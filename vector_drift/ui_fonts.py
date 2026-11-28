@@ -34,32 +34,39 @@ def _system_font(names, size, bold):
         return pygame.font.SysFont(names, size, bold=bold)
 
 
-def _needs_cjk_font(text):
-    """Whether ``text`` contains glyphs the bundled Latin face cannot draw.
+def _cjk_script(text):
+    """The script actually present in ``text``: "ja", "ko", "zh" or None.
 
-    Covers CJK ideographs (Chinese/Japanese kanji), kana and Hangul so mono
-    labels and mixed strings use a CJK-capable font too.
+    Used to pick a font by glyph rather than by the active language, so native
+    language names stay readable even while the interface is in English.
     """
     if not isinstance(text, str):
-        return False
-    return any(
-        "\u3040" <= char <= "\u30ff"      # hiragana / katakana
-        or "\u3400" <= char <= "\u9fff"   # CJK ideographs
-        or "\uac00" <= char <= "\ud7af"   # Hangul syllables
-        or "\u1100" <= char <= "\u11ff"   # Hangul jamo
-        for char in text
-    )
+        return None
+    if any("\u3040" <= c <= "\u30ff" for c in text):          # kana
+        return "ja"
+    if any("\uac00" <= c <= "\ud7af" or "\u1100" <= c <= "\u11ff" for c in text):  # Hangul
+        return "ko"
+    if any("\u3400" <= c <= "\u9fff" for c in text):          # CJK ideographs
+        return "zh"
+    return None
 
 
-def get_font(size, kind="ui", *, cjk=False):
-    """Font at a logical size (scaled to real pixels)."""
-    # The bundled Latin face does not contain CJK glyphs.  For Chinese,
-    # Japanese or Korean use a platform CJK face first so translated text
-    # never renders as empty boxes.
-    from .i18n import CJK_FONTS, CJK_LANGUAGES, preferences
+def _needs_cjk_font(text):
+    """Whether ``text`` contains glyphs the bundled Latin face cannot draw."""
+    return _cjk_script(text) is not None
+
+
+def get_font(size, kind="ui", *, cjk=False, script=None):
+    """Font at a logical size (scaled to real pixels).
+
+    ``script`` ("ja"/"ko"/"zh") is the glyph script, which may differ from the
+    active language: the Settings screen shows all native language names while
+    running in English.
+    """
+    from .i18n import CJK_FALLBACK_FONTS, CJK_FONTS, CJK_LANGUAGES, preferences
     language = preferences().language
     use_cjk = cjk or (language in CJK_LANGUAGES and kind in ("ui", "bold"))
-    key = (kind, size, language, use_cjk)
+    key = (kind, size, language, use_cjk, script)
     font = _font_cache.get(key)
     if font is None:
         filename, sys_names = _FONT_CHOICES[kind]
@@ -68,10 +75,14 @@ def get_font(size, kind="ui", *, cjk=False):
             font = pygame.font.Font(str(path), px(size))
         else:
             if use_cjk:
-                # Language-specific faces first (Japanese and Korean need
-                # different fonts from Traditional Chinese), then the usual
-                # Latin fallbacks for digits and formulas.
-                sys_names = CJK_FONTS.get(language, "notosans") + "," + sys_names
+                # Script-specific face first, then the active language's face,
+                # then a pan-CJK stack and the Latin fallbacks for formulas.
+                # _cjk_script reports "zh" for ideographs while the font table
+                # is keyed by locale ("zh-TW"); map it before the lookup.
+                font_key = {"zh": "zh-TW"}.get(script or "", script or "")
+                names = [CJK_FONTS.get(font_key, ""), CJK_FONTS.get(language, ""),
+                         CJK_FALLBACK_FONTS]
+                sys_names = ",".join(name for name in names if name) + "," + sys_names
             font = _system_font(sys_names, px(size), bold=(kind == "bold"))
         _font_cache[key] = font
     return font
@@ -80,7 +91,8 @@ def get_font(size, kind="ui", *, cjk=False):
 def draw_text(surface, text, pos, size=16, color=config.TEXT, kind="ui", anchor="topleft"):
     from .i18n import translate
     text = translate(text)
-    img = get_font(size, kind, cjk=_needs_cjk_font(text)).render(text, True, color)
+    script = _cjk_script(text)
+    img = get_font(size, kind, cjk=script is not None, script=script).render(text, True, color)
     rect = img.get_rect(**{anchor: pos})
     surface.blit(img, rect)
     return rect
@@ -97,7 +109,8 @@ def fit_text(text, max_width, size=16, kind="ui"):
     text = translate("" if text is None else str(text))
     if max_width <= 0:
         return ""
-    font = get_font(size, kind, cjk=_needs_cjk_font(text))
+    script = _cjk_script(text)
+    font = get_font(size, kind, cjk=script is not None, script=script)
     width = font.size(text)[0]
     if width <= max_width:
         return text
@@ -121,8 +134,9 @@ def wrap_text(text, size, max_width, kind="ui"):
     """
     from .i18n import translate
     text = translate(text)
-    cjk = _needs_cjk_font(text)
-    font = get_font(size, kind, cjk=cjk)
+    script = _cjk_script(text)
+    cjk = script is not None
+    font = get_font(size, kind, cjk=cjk, script=script)
     lines, line = [], ""
     # CJK languages do not use spaces between words, so split them at
     # characters rather than returning one over-wide unbreakable line.
@@ -159,8 +173,13 @@ def draw_icon_row(surface, parts, pos, size=16, kind="bold", anchor="topleft", g
     which are drawn at the font's height.  Returns the rect of the whole row.
     """
     from .i18n import translate
-    cjk = any(_needs_cjk_font(translate(p[0])) for p in parts if not isinstance(p, str))
-    font = get_font(size, kind, cjk=cjk)
+    script = None
+    for part in parts:
+        if not isinstance(part, str):
+            script = _cjk_script(translate(part[0]))
+            if script:
+                break
+    font = get_font(size, kind, cjk=script is not None, script=script)
     side = font.get_height()
     pieces = [_icon(p, side) if isinstance(p, str) else font.render(str(translate(p[0])), True, p[1])
               for p in parts]

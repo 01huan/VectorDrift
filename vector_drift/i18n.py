@@ -45,6 +45,14 @@ CJK_FONTS: dict[str, str] = {
     "ko": "malgun gothic,applesdgothicneo,notosanscjkr,nanumgothic,gulim,"
           "notosans",
 }
+# Broad pan-CJK stack for glyphs that are not part of the active language.
+# Without it, English mode finds no CJK_FONTS entry and native language names
+# ("繁體中文", "日本語", "한국어") render as empty squares.
+CJK_FALLBACK_FONTS: str = (
+    "notosanscjktc,notosanscjkjp,notosanscjkr,notosanscjk,"
+    "microsoftyahei,microsoftjhenghei,yugothic,meiryo,"
+    "malgun gothic,applesdgothicneo,pingfangtc,hiraginosans,notosans"
+)
 
 # Parameterized text that cannot be listed as exact catalog keys.  Each
 # language maps to (pattern, replacement) pairs; named groups keep the
