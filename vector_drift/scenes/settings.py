@@ -7,18 +7,37 @@ from ..config import px
 from ..ui import Button, draw_panel_box, draw_text
 from .base import Scene
 
+# Logical-pixel layout.  The card is sized from the number of languages so the
+# list never overlaps the title/subtitle or the Back button when a language is
+# added later.
+CARD_W = 560
+TITLE_Y, SUBTITLE_Y, LIST_TOP = 44, 90, 132
+BUTTON_W, BUTTON_H, BUTTON_GAP = 260, 48, 12
+BACK_W, BACK_H, BACK_PAD = 180, 46, 16
+
+
+def _layout():
+    """(card, first button top, back rect) for the current language count."""
+    count = len(i18n.SUPPORTED_LANGUAGES)
+    list_h = count * px(BUTTON_H) + (count - 1) * px(BUTTON_GAP)
+    card_h = px(LIST_TOP) + list_h + px(BACK_PAD) + px(BACK_H) + px(BACK_PAD)
+    card = pygame.Rect(0, 0, px(CARD_W), card_h)
+    card.center = (config.WINDOW_W // 2, config.WINDOW_H // 2)
+    back = (card.centerx - px(BACK_W) // 2, card.bottom - px(BACK_PAD) - px(BACK_H),
+            px(BACK_W), px(BACK_H))
+    return card, card.y + px(LIST_TOP), back
+
 
 class SettingsScene(Scene):
     def __init__(self, manager):
         super().__init__(manager)
-        self.back_button = Button((px(40), config.WINDOW_H - px(86), px(180), px(46)), "Back",
-                                  style="plain", font_size=17)
+        _card, top, back_rect = _layout()
+        self.back_button = Button(back_rect, "Back", style="plain", font_size=17)
         self.language_buttons = []
-        width, height, gap = px(260), px(48), px(14)
-        top = config.WINDOW_H // 2 - (len(i18n.SUPPORTED_LANGUAGES) * height
-                                      + (len(i18n.SUPPORTED_LANGUAGES) - 1) * gap) // 2
         for index, language in enumerate(i18n.SUPPORTED_LANGUAGES):
-            rect = (config.WINDOW_W // 2 - width // 2, top + index * (height + gap), width, height)
+            rect = (config.WINDOW_W // 2 - px(BUTTON_W) // 2,
+                    top + index * (px(BUTTON_H) + px(BUTTON_GAP)),
+                    px(BUTTON_W), px(BUTTON_H))
             self.language_buttons.append((language, Button(rect, i18n.LANGUAGE_NAMES[language],
                                                             style="plain", font_size=18)))
 
@@ -63,12 +82,13 @@ class SettingsScene(Scene):
 
     def draw(self, surface):
         surface.fill(config.BG)
-        card = pygame.Rect(0, 0, px(560), px(350))
-        card.center = (config.WINDOW_W // 2, config.WINDOW_H // 2)
+        card, _top, _back_rect = _layout()
         draw_panel_box(surface, card)
         current = self._current_language()
-        draw_text(surface, "Language Settings", (card.centerx, card.y + px(44)), 30, config.ACCENT, kind="bold", anchor="center")
-        draw_text(surface, "Choose the language used by Vector Drift.", (card.centerx, card.y + px(88)), 16, config.TEXT_DIM, anchor="center")
+        draw_text(surface, "Language Settings", (card.centerx, card.y + px(TITLE_Y)),
+                  30, config.ACCENT, kind="bold", anchor="center")
+        draw_text(surface, "Choose the language used by Vector Drift.",
+                  (card.centerx, card.y + px(SUBTITLE_Y)), 16, config.TEXT_DIM, anchor="center")
         for language, button in self.language_buttons:
             button.style = "primary" if language == current else "plain"
             button.draw(surface)
