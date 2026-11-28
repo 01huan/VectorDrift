@@ -225,6 +225,56 @@ def test_settings_scene_offers_every_language(monkeypatch, pygame_display):
     assert [code for code, _button in scene.language_buttons] == list(i18n.SUPPORTED_LANGUAGES)
 
 
+def test_settings_layout_keeps_buttons_clear_of_text_and_back(pygame_display):
+    from types import SimpleNamespace
+
+    from vector_drift.config import px
+    from vector_drift.scenes import settings as settings_module
+    from vector_drift.scenes.base import SceneManager
+    from vector_drift.scenes.settings import SettingsScene
+
+    manager = SceneManager(SimpleNamespace(play=lambda *a, **k: None))
+    scene = SettingsScene(manager)
+    card, list_top, back_rect = settings_module._layout()
+    subtitle_bottom = card.y + px(settings_module.SUBTITLE_Y) + 20
+
+    assert list_top > subtitle_bottom
+    for _language, button in scene.language_buttons:
+        assert button.rect.top >= list_top
+        assert button.rect.bottom <= back_rect[1]
+        assert card.contains(button.rect)
+
+
+@pytest.mark.parametrize("text, script", [
+    ("繁體中文", "zh"), ("日本語", "zh"),       # ideographs are shared
+    ("ひらがな", "ja"), ("カタカナ", "ja"),
+    ("한국어", "ko"), ("Start", None), ("Lv 5", None),
+])
+def test_glyph_script_detection(text, script):
+    from vector_drift.ui_fonts import _cjk_script
+
+    assert _cjk_script(text) == script
+
+
+def test_english_mode_uses_cjk_fonts_for_foreign_language_names(monkeypatch, tmp_path):
+    from vector_drift import ui_fonts
+
+    prefs = i18n.LanguagePreferences(tmp_path / "settings.json", system_locale=lambda: "en_US")
+    monkeypatch.setattr(i18n, "_preferences", prefs)
+    monkeypatch.setattr(ui_fonts, "_font_cache", {})
+
+    used = []
+    real_system_font = ui_fonts._system_font
+
+    def recording(names, size, bold):
+        used.append(names)
+        return real_system_font(names, size, bold)
+
+    monkeypatch.setattr(ui_fonts, "_system_font", recording)
+    ui_fonts.get_font(18, "ui", cjk=True, script="ko")
+    assert used and "malgun gothic" in used[0]
+
+
 def test_parameterized_templates_fall_back_to_english(monkeypatch, tmp_path):
     prefs = i18n.LanguagePreferences(tmp_path / "settings.json", system_locale=lambda: "en_US")
     monkeypatch.setattr(i18n, "_preferences", prefs)
