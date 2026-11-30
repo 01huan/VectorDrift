@@ -125,7 +125,7 @@ class Lesson:
 class Tutorial:
     basics: tuple                   # BasicsStep
     guide: tuple                    # GuideCategory
-    lesson: Lesson | None = None
+    lesson: Lesson
 
 
 # --- checks -------------------------------------------------------------------
@@ -359,8 +359,7 @@ def parse_tutorial(data):
         raise TutorialFormatError("tutorial.toml: needs at least one basics step")
     guide = _table("tutorial.toml guide", data.get("guide", {}))
     _only("tutorial.toml guide", guide, ("category",))
-    lesson = _parse_lesson(data["lesson"]) if "lesson" in data else None
-    return Tutorial(basics=steps, guide=_parse_guide(guide), lesson=lesson)
+    return Tutorial(basics=steps, guide=_parse_guide(guide), lesson=_parse_lesson(data.get("lesson")))
 
 
 def load_tutorial(path=TUTORIAL_PATH):
