@@ -54,6 +54,8 @@ The level selector displays 24 planned level slots. A displayed slot is not nece
 
 The current fixed campaign consists of Levels **1–14**. Level **15** is the only registered procedural level in this snapshot. The random level is always shown right after the last campaign level, not in the last planned slot, so adding a campaign level moves its card one slot along. The level selector reserves the other numbered slots for future content.
 
+Clearing a fixed campaign level adds a **Next level** button to the Mission Complete screen whenever a later campaign level is registered. It starts that level the same way the level selector would (including the imported function as the editor's starting formulas). The last campaign level has no next level, and neither the random level, the Daily Challenge nor custom/community levels show the button.
+
 ### Level ids and level numbers
 
 Every level has an **id** and a **number**, and they are not the same thing:

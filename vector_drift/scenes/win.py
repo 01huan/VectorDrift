@@ -5,7 +5,7 @@ import pygame
 from .. import config
 from ..config import px
 from ..daily_level import is_daily_level
-from ..data import is_custom_map
+from ..data import is_custom_map, next_campaign_level_id
 from ..image_assets import COIN_BALANCE
 from ..level_presets import is_dynamic_level
 from ..ui import Button, draw_coins, draw_text
@@ -16,6 +16,8 @@ from .xp_ui import draw_xp_bar_row, xp_bar_state
 CARD_H = 560                    # stats, coins, XP, up to two notes, the XP bar, the buttons
 BUTTONS_UP = 70                 # the buttons' top, this far above the card's bottom edge
 POPUP_W, POPUP_H = 480, 210     # the naming modal over the result card
+NEXT_BTN_W, NEXT_BTN_H = 180, 46   # the optional Next level button
+NEXT_BTN_BOTTOM = 20                # its distance from the screen bottom
 
 
 class WinScene(Scene):
@@ -28,6 +30,11 @@ class WinScene(Scene):
         self.save_function_button = Button((0, 0, px(116), px(46)), "Save function",
                                            style="plain", font_size=13)
         self._place_buttons()
+        # Only a fixed campaign level has a next one (the last one has none).
+        self.next_level_id = next_campaign_level_id(getattr(self.session, "level_id", None))
+        self.next_button = Button((0, 0, px(NEXT_BTN_W), px(NEXT_BTN_H)), "Next level",
+                                  style="primary", font_size=17)
+        self._place_next_button()
         self.xp_t = 0.0                 # seconds the XP bar has been growing
         self.xp_bar_rect = None
         self.save_popup = False
@@ -42,6 +49,12 @@ class WinScene(Scene):
         for i, button in enumerate((self.replay_button, self.levels_button,
                                     self.menu_button, self.save_function_button)):
             button.rect = pygame.Rect(left + i * (w + gap), y, w, h)
+
+    def _place_next_button(self):
+        """The primary Next action sits just below the result card."""
+        rect = pygame.Rect(0, 0, px(NEXT_BTN_W), px(NEXT_BTN_H))
+        rect.midbottom = (config.WINDOW_W // 2, config.WINDOW_H - px(NEXT_BTN_BOTTOM))
+        self.next_button.rect = rect
 
     def _current_formulas(self):
         """The Fx/Fy of the launch that just cleared (stats is the fallback)."""
@@ -72,6 +85,11 @@ class WinScene(Scene):
         if self.save_function_button.handle_event(event) == "click":
             self.audio.play("click")
             self._open_save_popup()
+            return
+        if self.next_level_id is not None and self.next_button.handle_event(event) == "click":
+            self.audio.play("click")
+            from .levels import start_level
+            start_level(self.manager, self.next_level_id)
             return
         if self.replay_button.handle_event(event) == "click" or (
                 event.type == pygame.KEYDOWN and event.key == pygame.K_RETURN):
@@ -165,5 +183,7 @@ class WinScene(Scene):
         self.xp_bar_rect = draw_xp_bar_row(surface, card, bar_y, level, fraction)
         for b in (self.replay_button, self.levels_button, self.menu_button, self.save_function_button):
             b.draw(surface)
+        if self.next_level_id is not None:
+            self.next_button.draw(surface)
         if self.save_popup:
             self._draw_save_popup(surface)

@@ -1,0 +1,121 @@
+"""The optional Next level button after clearing a fixed campaign level."""
+
+import pygame
+import pytest
+
+from types import SimpleNamespace
+
+from vector_drift import config, data
+from vector_drift.scenes.base import SceneManager
+from vector_drift.scenes.game import GameScene
+from vector_drift.scenes.win import WinScene
+
+pytestmark = pytest.mark.usefixtures("pygame_display")
+
+
+def _manager(level_id=1):
+    audio = SimpleNamespace(play=lambda *a, **k: None, toggle_mute=lambda: None,
+                            start_loop=lambda *a, **k: None, stop_loop=lambda *a, **k: None)
+    manager = SceneManager(audio)
+    manager.session.level_id = level_id
+    return manager
+
+
+def _click(scene, rect):
+    scene.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=rect.center))
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=rect.center))
+
+
+# --- the routing helper -----------------------------------------------------------
+
+def test_next_campaign_level_id_follows_the_campaign():
+    assert data.next_campaign_level_id(1) == 2
+    assert data.next_campaign_level_id(13) == 14
+    assert data.next_campaign_level_id(14) is None
+
+
+def test_only_fixed_campaign_levels_have_a_next():
+    from vector_drift.level_presets import RANDOM_LEVEL_ID
+    for level_id in (RANDOM_LEVEL_ID, config.DAILY_LEVEL_ID, 1000, -1, None, "1", True):
+        assert data.next_campaign_level_id(level_id) is None
+
+
+def test_registering_a_new_campaign_level_gives_the_last_one_a_next(monkeypatch):
+    extra = data.LEVELS[-1]
+    monkeypatch.setattr(data, "LEVELS", list(data.LEVELS) + [
+        SimpleNamespace(id=15, name=extra.name)])
+    assert data.next_campaign_level_id(14) == 15
+    assert data.next_campaign_level_id(15) is None
+
+
+# --- the win screen ---------------------------------------------------------------
+
+def test_a_fixed_level_clear_shows_the_next_button():
+    manager = _manager(1)
+    scene = WinScene(manager)
+    manager.switch(scene)
+    assert scene.next_level_id == 2
+    scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
+    assert scene.next_button.rect.bottom <= config.WINDOW_H
+    assert scene.next_button.rect.top > scene.menu_button.rect.bottom
+
+
+def test_the_next_button_starts_the_next_level_like_the_selector():
+    manager = _manager(1)
+    function = data.LEVELS[1]          # sanity: level 2 is registered
+    assert function.id == 2
+    # The imported function is used as the editor's starting formulas.
+    from vector_drift.function_library import make_function
+    imported = make_function("vortex", "-y", "x")
+    manager.session.function_library = [imported]
+    manager.session.imported_function_id = imported.id
+    scene = WinScene(manager)
+    manager.switch(scene)
+    _click(scene, scene.next_button.rect)
+    assert isinstance(manager.scene, GameScene)
+    assert manager.session.level_id == 2
+    assert manager.session.fx_text == "-y"
+    assert manager.session.fy_text == "x"
+    # A fresh history for the new level, not a carry-over from level 1.
+    assert manager.session.editor_history[0] == 2
+    assert manager.session.editor_history[1] == ("-y", "x")
+    assert manager.session.level_source == "levels"
+
+
+def test_the_last_campaign_level_has_no_next_button():
+    manager = _manager(14)
+    scene = WinScene(manager)
+    manager.switch(scene)
+    assert scene.next_level_id is None
+    scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
+    _click(scene, scene.next_button.rect)
+    assert isinstance(manager.scene, WinScene)
+
+
+@pytest.mark.parametrize("level_id", [999, config.DAILY_LEVEL_ID, 1000, -1])
+def test_standalone_levels_have_no_next_button(level_id):
+    manager = _manager(level_id)
+    scene = WinScene(manager)
+    manager.switch(scene)
+    assert scene.next_level_id is None
+    scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
+
+
+def test_the_naming_modal_keeps_the_next_button_from_firing():
+    manager = _manager(1)
+    scene = WinScene(manager)
+    manager.switch(scene)
+    _click(scene, scene.save_function_button.rect)
+    assert scene.save_popup
+    _click(scene, scene.next_button.rect)
+    assert isinstance(manager.scene, WinScene)
+    assert manager.session.level_id == 1
+
+
+def test_enter_still_replays_instead_of_advancing():
+    manager = _manager(1)
+    scene = WinScene(manager)
+    manager.switch(scene)
+    scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN, mod=0))
+    assert isinstance(manager.scene, GameScene)
+    assert manager.session.level_id == 1
