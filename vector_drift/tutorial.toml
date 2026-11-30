@@ -33,7 +33,7 @@ kind = "play"
 title = "Fly home"
 placeholders = ["5", "0"]
 text = """Your ship has no engine. You can't push it - but you can shape the space around it.
-Fx and Fy are the two parts of the force at every point of the map. The arrows show that force. The ship starts at rest and follows the arrows.
+Fx and Fy are the two parts of the force at every point of the map. The arrows show that force. The ship starts at rest and follows the arrows. Your ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.
 Type **Fx = 5** and **Fy = 0**, then press the green **Play** button at the top right of the Fx/Fy box."""
 success = "Home! Reach the planet to clear a level."
 map = { start = [-7.0, 0.0], target = [7.0, 0.0], target_radius = 1.0, time_limit = 10.0 }
