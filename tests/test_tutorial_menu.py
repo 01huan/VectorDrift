@@ -56,12 +56,13 @@ def test_the_tutorial_button_on_level_select_opens_the_menu():
 def test_the_buttons_from_top_to_bottom():
     _, scene = _open()
     assert [b.label for b, _action in scene.buttons] == [
-        "Story & Basics", "What is a vector field?", "Back"]
+        "Story", "Basics", "What is a vector field?", "Back"]
     tops = [b.rect.top for b, _action in scene.buttons]
     assert tops == sorted(tops)
     for (a, _), (b, _) in zip(scene.buttons, scene.buttons[1:]):
         assert a.rect.bottom < b.rect.top
     assert all(scene.card.contains(b.rect) for b, _action in scene.buttons)
+    assert pygame.Rect(0, 0, config.WINDOW_W, config.WINDOW_H).contains(scene.card)
 
 
 def test_the_title_is_tutorial(monkeypatch):
@@ -75,11 +76,17 @@ def test_the_title_is_tutorial(monkeypatch):
     assert "Tutorial" in drawn
 
 
-def test_story_and_basics_plays_the_story_then_the_tutorial_screen():
+def test_story_plays_the_story_then_returns_to_the_menu():
     manager, scene = _open()
-    _click(manager, _button(scene, "Story & Basics"))
+    _click(manager, _button(scene, "Story"))
     assert isinstance(manager.scene, StoryScene) and manager.scene.index == 0
     _key(manager, pygame.K_ESCAPE)                  # skip the story
+    assert isinstance(manager.scene, TutorialMenuScene)
+
+
+def test_basics_opens_the_tutorial_screen():
+    manager, scene = _open()
+    _click(manager, _button(scene, "Basics"))
     assert isinstance(manager.scene, TutorialScene) and manager.scene.inner.index == 0
 
 

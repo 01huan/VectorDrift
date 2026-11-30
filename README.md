@@ -426,9 +426,11 @@ The first time you press **Start**, the game plays a short opening story: six pa
 
 ### Tutorial
 
-The **Tutorial** button on the level selector opens a small menu with two choices, **Story & Basics** and **What is a vector field?**; **Back** or `Esc` returns to the level selector.
+The **Tutorial** button on the level selector opens a small menu with three choices, **Story**, **Basics** and **What is a vector field?**; **Back** or `Esc` returns to the level selector.
 
-**Story & Basics** plays the opening story again and then opens the tutorial screen, the same way the first **Start** does. However the story ends (played through, **Skip** or `Esc`), the tutorial screen comes next. It has two parts:
+**Story** plays the opening story again. However it ends (played through, **Skip** or `Esc`), it returns to the Tutorial menu.
+
+**Basics** opens the tutorial screen directly, without the story; it is the same screen that follows the story on the first **Start**. It has two parts:
 
 * **Basics**, the real game screen shown slightly smaller, with the step (Tutorial 1 / 4) and Exit above it: fly home with Fx = 5 and Fy = 0, what happens when time runs out or the ship leaves the map, and where to find help. `Esc`, Exit, or **Start playing** on the last step leaves to the level selector.
 * A list on the right of every rock, portal and pickup, grouped as Obstacles, Portals and Pickups, usable on every step. Clicking one opens a small window beside the list with a short looping clip of it, its name and what it does (items with several parts, like Shield, show which part is playing). Clicking another item switches the clip; clicking the same item again, the close button, the dimmed game screen, or pressing `Esc` closes it. While it is open, Basics is paused (dimmed, marked Paused) and carries on where it stopped once the window closes; `Esc` closes the window first, and only leaves the tutorial when no window is open.
@@ -549,7 +551,7 @@ The formula editor detaches from the operating-system input method while the gam
 | `<` / `>` arrows, `←` / `→` or the mouse wheel in the level selector | Previous / next page of nine levels (wheel down is the next page; the dots below the grid show the current page). |
 | Shop / Level Editor buttons | Open the ship shop or custom-level tools. |
 | Function Lab button | Open the Function Lab. |
-| Tutorial button | Open the Tutorial menu: Story & Basics, or the lesson What is a vector field? |
+| Tutorial button | Open the Tutorial menu: Story, Basics, or the lesson What is a vector field? |
 | Daily button | Open the [Daily Challenge](#daily-challenge) page (a check mark shows today's map is cleared). |
 | `Enter` or Play on the Daily Challenge page | Play today's map. |
 | `Esc` or Back on the Daily Challenge page | Return to the level selector. |

@@ -123,8 +123,12 @@ def test_readme_documents_the_tutorial_menu_and_the_lesson():
     text = README.read_text(encoding="utf-8").replace("\r\n", "\n")
     section = text.split("\n### Tutorial\n", 1)[1].split("\n## ", 1)[0]
     assert "**Tutorial** button on the level selector opens a small menu" in section
-    assert "**Story & Basics**" in section and "**What is a vector field?**" in section
+    assert "three choices, **Story**, **Basics** and **What is a vector field?**" in section
+    assert "Story & Basics" not in text
+    assert "\n**Story** plays the opening story again." in section
+    assert "returns to the Tutorial menu" in section
+    assert "\n**Basics** opens the tutorial screen directly, without the story" in section
     lesson = tutorial().lesson
     for n, page in enumerate(lesson.pages, start=1):
         assert f"{n}. **{page.title}**" in section
-    assert "| Tutorial button | Open the Tutorial menu" in text
+    assert "| Tutorial button | Open the Tutorial menu: Story, Basics, or the lesson" in text

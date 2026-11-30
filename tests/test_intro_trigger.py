@@ -54,11 +54,11 @@ def _enter(scene):
                                           unicode="\r", scancode=0))
 
 
-def _story_and_basics(scene):
-    """Story & Basics in the Tutorial menu that the Tutorial button opens."""
+def _story_from_the_menu(scene):
+    """Story in the Tutorial menu that the Tutorial button opens."""
     _click(scene, scene.tutorial_button)
     menu = scene.manager.scene
-    _click(menu, next(b for b, _action in menu.buttons if b.label == "Story & Basics"))
+    _click(menu, next(b for b, _action in menu.buttons if b.label == "Story"))
     return scene.manager.scene
 
 
@@ -135,23 +135,23 @@ def _level_select(seen_intro=True):
     return scene
 
 
-def test_story_and_basics_in_the_tutorial_menu_plays_the_story():
+def test_story_in_the_tutorial_menu_plays_the_story():
     scene = _level_select()
     assert scene.tutorial_button.label == levels_module.TUTORIAL_LABEL == "Tutorial"
-    story = _story_and_basics(scene)
+    story = _story_from_the_menu(scene)
     assert isinstance(story, StoryScene) and story.index == 0
 
 
-def test_story_from_the_tutorial_button_goes_on_to_the_tutorial_screen():
-    from vector_drift.scenes.tutorial_screen import TutorialScene
+def test_story_from_the_tutorial_button_goes_back_to_the_tutorial_menu():
+    from vector_drift.scenes.tutorial_menu import TutorialMenuScene
     scene = _level_select()
-    story = _story_and_basics(scene)
+    story = _story_from_the_menu(scene)
     assert isinstance(story, StoryScene)
     for _ in range(len(story.panels)):          # play it through
         story.update(3.0)               # long enough for the ship's line to be typed out
         story.update(3.0)
         story.next()
-    assert isinstance(story.manager.scene, TutorialScene)
+    assert isinstance(story.manager.scene, TutorialMenuScene)
 
 
 def test_tutorial_button_sits_with_shop_and_level_editor_without_overlap():
