@@ -1,7 +1,7 @@
 """The tutorial screen: the Basics walkthrough, shrunk, beside a list of the map's elements.
 
 Reached after the story (story.scene_after_story): after the first Start and
-from the Tutorial button on level select.
+from Story & Basics in the Tutorial menu.
 
   header  - "Tutorial n / 4" on the left, Exit on the right (its right edge on
             the frame's right edge).

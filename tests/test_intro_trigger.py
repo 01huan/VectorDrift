@@ -54,6 +54,14 @@ def _enter(scene):
                                           unicode="\r", scancode=0))
 
 
+def _story_and_basics(scene):
+    """Story & Basics in the Tutorial menu that the Tutorial button opens."""
+    _click(scene, scene.tutorial_button)
+    menu = scene.manager.scene
+    _click(menu, next(b for b, _action in menu.buttons if b.label == "Story & Basics"))
+    return scene.manager.scene
+
+
 def _escape(scene):
     scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE, mod=0,
                                           unicode="", scancode=0))
@@ -127,19 +135,17 @@ def _level_select(seen_intro=True):
     return scene
 
 
-def test_tutorial_button_plays_the_story_straight_away():
+def test_story_and_basics_in_the_tutorial_menu_plays_the_story():
     scene = _level_select()
     assert scene.tutorial_button.label == levels_module.TUTORIAL_LABEL == "Tutorial"
-    _click(scene, scene.tutorial_button)
-    story = scene.manager.scene
+    story = _story_and_basics(scene)
     assert isinstance(story, StoryScene) and story.index == 0
 
 
 def test_story_from_the_tutorial_button_goes_on_to_the_tutorial_screen():
     from vector_drift.scenes.tutorial_screen import TutorialScene
     scene = _level_select()
-    _click(scene, scene.tutorial_button)
-    story = scene.manager.scene
+    story = _story_and_basics(scene)
     assert isinstance(story, StoryScene)
     for _ in range(len(story.panels)):          # play it through
         story.update(3.0)               # long enough for the ship's line to be typed out

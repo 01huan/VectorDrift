@@ -1,5 +1,5 @@
 """How the tutorial is reached: first Start -> story -> tutorial screen -> level select,
-and the Tutorial button on level select (story -> tutorial screen, no menu)."""
+and the Tutorial button on level select (menu -> Story & Basics -> story -> tutorial screen)."""
 
 from types import SimpleNamespace
 
@@ -13,6 +13,7 @@ from vector_drift.scenes.levels import LevelSelectScene
 from vector_drift.scenes.menu import MenuScene
 from vector_drift.scenes.story import StoryScene
 from vector_drift.scenes.tutorial_basics import BasicsScene
+from vector_drift.scenes.tutorial_menu import TutorialMenuScene
 from vector_drift.scenes.tutorial_screen import TutorialScene
 
 pytestmark = pytest.mark.usefixtures("pygame_display")
@@ -55,6 +56,9 @@ def _press_tutorial(manager):
     scene = LevelSelectScene(manager)
     manager.switch(scene)
     _click(manager, scene.tutorial_button.rect)
+    assert isinstance(manager.scene, TutorialMenuScene)
+    story = next(b for b, _action in manager.scene.buttons if b.label == "Story & Basics")
+    _click(manager, story.rect)
     assert isinstance(manager.scene, StoryScene)
     return manager.scene
 
@@ -121,7 +125,7 @@ def test_a_skipped_story_unlocks_nothing():
 
 
 # --- the Tutorial button ----------------------------------------------------------------------
-def test_the_tutorial_button_plays_the_story_with_no_menu():
+def test_the_tutorial_button_plays_the_story_from_its_menu():
     manager = _manager(seen_intro=True)
     story = _press_tutorial(manager)
     assert story.index == 0
@@ -149,7 +153,7 @@ def test_the_tutorial_screen_exit_goes_back_to_level_select():
     assert isinstance(manager.scene, LevelSelectScene)
 
 
-def test_level_select_has_no_tutorial_menu():
+def test_level_select_itself_has_no_tutorial_popup():
     manager = _manager(seen_intro=True)
     scene = LevelSelectScene(manager)
     for name in ("tutorial_menu", "tutorial_items", "tutorial_card"):

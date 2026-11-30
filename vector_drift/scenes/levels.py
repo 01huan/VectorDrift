@@ -20,7 +20,7 @@ CARDS_PER_PAGE = PER_PAGE    # 3x3 grid, every slot a level card
 COLS = 3
 CARD_W, CARD_H, GAP = 220, 150, 30
 GRID_TOP = 180               # base px; leaves room for the page dots below the grid
-TUTORIAL_LABEL = "Tutorial"  # plays the story, then the tutorial screen
+TUTORIAL_LABEL = "Tutorial"  # opens the Tutorial menu (tutorial_menu.py)
 
 # Page arrows (base px). Each "<" / ">" is a drawn chevron at a screen side,
 # vertically centred on the grid; the click area is a tall strip around it.
@@ -217,10 +217,10 @@ class LevelSelectScene(Scene):
         self.manager.switch(ShopScene(self.manager))
 
     def _open_tutorial(self):
-        """The Tutorial button: the story, then the tutorial screen (story.scene_after_story)."""
+        """The Tutorial button: the Tutorial menu."""
         self.audio.play("click")
-        from .story import StoryScene
-        self.manager.switch(StoryScene(self.manager))
+        from .tutorial_menu import TutorialMenuScene
+        self.manager.switch(TutorialMenuScene(self.manager))
 
     def _open_lab(self):
         self.audio.play("click")

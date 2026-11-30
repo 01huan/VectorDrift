@@ -22,8 +22,8 @@ Click / Space / Right: next (while a panel is still fading in or its line
 is still being typed, the first press only shows it in full). Left: back.
 Esc or Skip ends the story at once, and Next on the last panel ends it
 too. However it ends, it goes on to the tutorial screen
-(scene_after_story): after the first Start and after the Tutorial button
-on level select alike.
+(scene_after_story): after the first Start and after Story & Basics in the
+Tutorial menu alike.
 """
 
 import pygame
