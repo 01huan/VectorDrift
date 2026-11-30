@@ -13,6 +13,7 @@ from ..tutorial import GuideItem, TutorialMap
 from ..ui import Button
 from ..ui_fonts import draw_text
 from .field_guide import GuideDemoScene
+from .game_layout import SETUP
 from .tutorial_play import TutorialGameScene, draw_rich
 
 CAPTION_GAP = 12                # from the map's bottom to the line below it (logical px)
@@ -60,9 +61,32 @@ class ExampleScene(GuideDemoScene):
         self.editor.enabled = False         # the formulas are only shown
 
 
+class TryScene(TutorialGameScene):
+    """The player's formulas on an empty map: Play, Stop, and again from the start."""
+
+    def __init__(self, manager, spec, restore):
+        super().__init__(manager, spec.map.level(spec.title), spec.force[0], spec.force[1], restore)
+
+    def _end_flight(self, outcome):
+        """However the flight ended, the ship just stays there until the next Play."""
+        self.audio.stop_loop("thruster_loop")
+        self._sync_trail()
+        self.state = SETUP
+        self._validate()                    # the next launch is from the start: check there
+
+    def _draw_section(self, surface, level, pickups, holes, offset, **kwargs):
+        kwargs.setdefault("target", False)  # there is no planet here
+        super()._draw_section(surface, level, pickups, holes, offset, **kwargs)
+
+    def draw(self, surface):
+        """The map only: the lesson draws the editor in its own column."""
+        surface.fill(config.BG)
+        self._draw_plot(surface)
+
+
 # --- the pages -----------------------------------------------------------------------------
 class LessonPageView:
-    """A page: its map and nothing else."""
+    """What every page has: its map (``game``), and an editor if it asks for one."""
 
     def __init__(self, screen, spec):
         self.screen = screen            # the LessonScene
@@ -70,8 +94,7 @@ class LessonPageView:
         self.game = self._make_game()
 
     def _make_game(self):
-        force = self.spec.force or self.spec.examples[0].part.force
-        return FieldMapScene(self.screen.manager, self.spec.title, force, self.screen.restore)
+        raise NotImplementedError
 
     def handle_event(self, event):
         pass
@@ -102,6 +125,9 @@ class LessonPageView:
 
 class ReadPage(LessonPageView):
     """Page 1: the mouse reads the force at the nearest half-meter point of the map."""
+
+    def _make_game(self):
+        return FieldMapScene(self.screen.manager, self.spec.title, self.spec.force, self.screen.restore)
 
     @property
     def point(self):
@@ -176,11 +202,29 @@ class ExamplesPage(LessonPageView):
                   (rect.x, self.example_buttons[0].rect.bottom + px(EXAMPLE_TOP)), rect.w, CAPTION_SIZE)
 
 
-PAGES = {"read": ReadPage, "examples": ExamplesPage}    # kind -> LessonPageView
+class TryPage(LessonPageView):
+    """Page 3: the game's own editor, Play and Stop on an empty map."""
+
+    def __init__(self, screen, spec):
+        super().__init__(screen, spec)
+        self._place_editor()
+
+    def _make_game(self):
+        return TryScene(self.screen.manager, self.spec, self.screen.restore)
+
+    def handle_event(self, event):
+        self.game.handle_event(event)
+
+    def draw(self, surface):
+        self._draw_editor(surface)
+        self.game.run_button.draw(surface)
+
+
+PAGES = {"read": ReadPage, "examples": ExamplesPage, "try": TryPage}
 
 
 def make_page(screen, spec):
-    return PAGES.get(spec.kind, LessonPageView)(screen, spec)
+    return PAGES[spec.kind](screen, spec)
 
 
 __all__ = ["FieldMapScene", "LessonPageView", "make_page"]
