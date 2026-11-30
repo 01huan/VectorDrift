@@ -202,6 +202,16 @@ _CATALOGS: dict[str, Mapping[str, str]] = {
         "Lasts 3 s. Stops the next hit: pass through one rock...": "持續 3 秒。抵擋下一次碰撞：穿過一塊岩石…",
         "...or bounce off the map edge once.": "…或在地圖邊緣反彈一次。",
         "Home! Reach the planet to clear a level.": "到家了！抵達星球即可通過關卡。",
+        # object_guide.py — hover notes on map objects during play
+        "Planet": "星球", "Checkpoint": "檢查點", "Launch point": "發射點",
+        "Reach the planet to clear the level.": "抵達星球即可通過關卡。",
+        "Reaching it moves you to the next section and restores one life. "
+        "It becomes the next launch point.": "抵達後會進入下一區段並恢復一條生命，同時成為下一次的發射點。",
+        "Your ship launches here from rest.": "飛船從這裡由靜止出發。",
+        "Restores one life, up to the level's maximum.": "恢復一條生命，最多至關卡上限。",
+        "Collects one coin.": "獲得一枚金幣。",
+        "Lasts 3 s. Stops the next hit: pass through one rock or bounce off the map edge once.":
+            "持續 3 秒，抵擋下一次碰撞：穿過一塊岩石，或在地圖邊緣反彈一次。",
         "It flew on from where it stopped.": "飛船會從停止的位置繼續飛行。",
         "Out of bounds. The ship left the map.": "超出範圍，飛船已離開地圖。",
         "Main engine offline. Fuel: zero.": "主引擎離線。燃料：零。",

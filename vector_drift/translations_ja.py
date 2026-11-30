@@ -148,6 +148,17 @@ JA: dict[str, str] = {
     "Lasts 3 s. Stops the next hit: pass through one rock...": "3 秒間持続します。次の衝突を防ぎ、岩を 1 つ通過できます…",
     "...or bounce off the map edge once.": "…またはマップの端で 1 回反発できます。",
     "Home! Reach the planet to clear a level.": "帰還！星球に到達するとレベルをクリアできます。",
+    # object_guide.py — hover notes on map objects during play
+    "Planet": "惑星", "Checkpoint": "チェックポイント", "Launch point": "発射地点",
+    "Reach the planet to clear the level.": "惑星に到達するとレベルをクリアできます。",
+    "Reaching it moves you to the next section and restores one life. "
+    "It becomes the next launch point.":
+        "到達すると次のセクションへ進み、生命が 1 つ回復します。次の発射地点になります。",
+    "Your ship launches here from rest.": "宇宙船はここから静止状態で発射されます。",
+    "Restores one life, up to the level's maximum.": "生命を 1 つ回復します（レベルの上限まで）。",
+    "Collects one coin.": "コインを 1 枚獲得します。",
+    "Lasts 3 s. Stops the next hit: pass through one rock or bounce off the map edge once.":
+        "3 秒間持続し、次の衝突を防ぎます。岩を 1 つ通過するか、マップの端で 1 回反発します。",
     "It flew on from where it stopped.": "停止した地点からそのまま飛行を続けます。",
     "Out of bounds. The ship left the map.": "場外です。宇宙船がマップ外へ出ました。",
     "Main engine offline. Fuel: zero.": "メインエンジン停止。燃料：ゼロ。",

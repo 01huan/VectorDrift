@@ -749,6 +749,17 @@ KO: dict[str, str] = {
     "Lasts 3 s. Stops the next hit: pass through one rock...": "3초 동안 지속됩니다. 다음 충격을 막아 바위 하나를 통과하거나...",
     "...or bounce off the map edge once.": "...지도 가장자리에서 한 번 튕길 수 있습니다.",
     "Home! Reach the planet to clear a level.": "집이다! 행성에 닿으면 단계를 클리어합니다.",
+    # object_guide.py — hover notes on map objects during play
+    "Planet": "행성", "Checkpoint": "체크포인트", "Launch point": "발사 지점",
+    "Reach the planet to clear the level.": "행성에 도착하면 단계를 클리어합니다.",
+    "Reaching it moves you to the next section and restores one life. "
+    "It becomes the next launch point.":
+        "도달하면 다음 구간으로 이동하고 목숨 1개가 회복됩니다. 다음 발사 지점이 됩니다.",
+    "Your ship launches here from rest.": "우주선이 여기서 정지 상태로 발사됩니다.",
+    "Restores one life, up to the level's maximum.": "목숨 1개를 회복합니다(단계 최대치까지).",
+    "Collects one coin.": "동전 1개를 획득합니다.",
+    "Lasts 3 s. Stops the next hit: pass through one rock or bounce off the map edge once.":
+        "3초 동안 지속되며 다음 충돌을 막습니다. 암석 하나를 통과하거나 지도 가장자리에서 한 번 튕겨 나갑니다.",
     "It flew on from where it stopped.": "멈춘 곳에서 다시 날아갑니다.",
     "Out of bounds. The ship left the map.": "지도 이탈. 우주선이 지도 밖으로 나갔습니다.",
     "Main engine offline. Fuel: zero.": "주 엔진 정지. 연료: 0.",
