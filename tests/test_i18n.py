@@ -256,7 +256,7 @@ def test_glyph_script_detection(text, script):
     assert _cjk_script(text) == script
 
 
-def test_english_mode_uses_cjk_fonts_for_foreign_language_names(monkeypatch, tmp_path):
+def test_english_mode_uses_cjk_fonts_for_foreign_language_names(monkeypatch, pygame_display, tmp_path):
     from vector_drift import ui_fonts
 
     prefs = i18n.LanguagePreferences(tmp_path / "settings.json", system_locale=lambda: "en_US")
