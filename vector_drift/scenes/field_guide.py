@@ -26,6 +26,7 @@ START_DELAY_S = 0.3             # the first clip starts this long after opening
 
 # --- the clip ------------------------------------------------------------------------------
 class GuideDemoScene(TutorialGameScene):
+    hold_s = HOLD_S                 # how long the last frame stays (the lesson's clips: longer)
 
     def __init__(self, manager, item, restore=None):
         self.item = item
@@ -50,7 +51,7 @@ class GuideDemoScene(TutorialGameScene):
     def _hold(self):
         self.audio.stop_loop("thruster_loop")
         self.state = HOLD
-        self.hold_left = HOLD_S
+        self.hold_left = self.hold_s
         self._refresh_buttons()
 
     def _update_flight(self, dt):
