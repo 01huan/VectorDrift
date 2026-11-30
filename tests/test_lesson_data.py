@@ -1,12 +1,16 @@
-"""tutorial.toml's [lesson], "What is a vector field?": its format and its texts."""
+"""tutorial.toml's [lesson], "What is a vector field?": its format, its texts and its flights."""
 
 import copy
+import math
 import re
 
 import pytest
 
+from vector_drift import config
+from vector_drift.data_models import SHIPS
 from vector_drift.expr_registry import CONSTANTS, FUNCTIONS
-from vector_drift.tutorial import TutorialFormatError, parse_tutorial, tutorial
+from vector_drift.physics import Flight, Outcome
+from vector_drift.tutorial import TutorialFormatError, force_field, parse_tutorial, tutorial
 
 # --- format ---------------------------------------------------------------------------------
 BASICS = {"step": [{"kind": "card", "title": "t", "text": "x", "button": "ok",
@@ -114,6 +118,9 @@ def test_a_wrong_lesson_is_reported(lesson, message):
 
 
 # --- the lesson in tutorial.toml ------------------------------------------------------------
+SHIP = SHIPS["ship01"]
+
+
 def page(n):
     return tutorial().lesson.pages[n - 1]
 
@@ -175,3 +182,39 @@ def test_page_3_lists_exactly_the_functions_and_constants_the_game_knows():
     functions = listed["functions"].split(", ")
     assert sorted(constants) == sorted(CONSTANTS)
     assert sorted(functions) == sorted(FUNCTIONS)
+
+
+# --- page 2's examples, flown ---------------------------------------------------------------
+def fly(example):
+    """Fly ``example`` with the game's own engine and step up to its cap: (flight, points)."""
+    part = example.part
+    flight = Flight(force_field(part.force), SHIP, part.map.level())
+    assert flight.dt == config.DT
+    points = [(flight.x, flight.y)]
+    while flight.running and flight.steps < round(part.cap / flight.dt):
+        flight.step()
+        points.append((flight.x, flight.y))
+    return flight, points
+
+
+def test_the_constant_force_leaves_through_the_right_edge():
+    flight, _points = fly(page(2).examples[0])
+    assert flight.outcome is Outcome.OUT_OF_BOUNDS and flight.time < 3.0
+    assert flight.x > config.WORLD_HALF_W and flight.y == pytest.approx(0.0)
+
+
+def test_the_pull_toward_x_0_swings_back_and_forth_on_the_map():
+    flight, points = fly(page(2).examples[1])
+    assert flight.running and flight.time == pytest.approx(7.0)
+    assert all(abs(x) <= config.WORLD_HALF_W and abs(y) <= config.WORLD_HALF_H for x, y in points)
+    assert any(a[0] < 0 <= b[0] or b[0] < 0 <= a[0] for a, b in zip(points, points[1:]))
+
+
+def test_the_sideways_push_turns_the_ship_around_the_center():
+    flight, points = fly(page(2).examples[2])
+    turned = 0.0
+    for a, b in zip(points, points[1:]):
+        turned += math.remainder(math.atan2(b[1], b[0]) - math.atan2(a[1], a[0]), math.tau)
+    assert turned >= 0.3 * math.tau
+    assert flight.outcome is Outcome.OUT_OF_BOUNDS or flight.time == pytest.approx(5.0)
+    assert math.hypot(*points[-1]) > math.hypot(*points[0])     # drifting outward
