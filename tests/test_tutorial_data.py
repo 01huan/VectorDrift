@@ -76,6 +76,14 @@ def test_texts_match_the_spec():
     assert item("Extratime").parts[0].show_timer
 
 
+def test_basics_1_says_what_the_mass_means_for_the_force():
+    text = step(1).text
+    assert ("The ship starts at rest and follows the arrows. "
+            "Your ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.\n"
+            "Type **Fx = 5**") in text
+    assert len(text.splitlines()) == 3
+
+
 def test_maps_are_ordinary_tutorial_levels():
     level = step(1).map.level()
     assert level.id == TUTORIAL_LEVEL_ID and level.ship_id == "ship01"
