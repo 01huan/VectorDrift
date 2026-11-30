@@ -116,6 +116,7 @@ The simulation uses a fixed **1/120-second** physics step and semi-implicit Eule
 - Live position, velocity, and force telemetry.
 - A time limit and remaining-life indicators.
 - A camera that zooms out while an Unbound ship travels beyond the normal map.
+- A hover note beside the cursor naming any map object under it — a rock, a pickup, a black/white hole, a checkpoint, the planet or the launch pad — and saying what it does, so its function is clear while playing. Notes follow the selected language; tutorial scenes keep their own Element guide instead.
 
 ### Obstacles and wormholes
 
@@ -549,6 +550,7 @@ The formula editor detaches from the operating-system input method while the gam
 | Lab button | List the functions saved in the Function Lab; picking one writes it into the editor. |
 | `B`, `V`, `M`, `T`, `G`, `X`, `Q` | Trigger an owned active ability during a flight (see **Ships and Shop**). |
 | Mouse drag / double-click | Select text in the active formula line. |
+| Hover over a map object | Show a short note explaining what that rock, pickup, hole, checkpoint, planet or launch pad does. |
 | `Shift` + Arrow / `Home` / `End` | Extend the text selection. |
 | `Ctrl+A`, `Ctrl+C`, `Ctrl+X`, `Ctrl+V` | Select all, copy, cut, and paste in the active line. |
 | `Ctrl+Z` | Undo in the active formula line. |
@@ -712,6 +714,7 @@ VectorDrift/
     ├── function_preview.py         # Shared vector-field preview and probe tracing (lab + community)
     ├── physics.py                  # Force fields and flight simulation
     ├── pickups.py                  # Pickup lifecycle and effect registry
+    ├── object_guide.py             # Hover notes: object names, descriptions, hit rules
     ├── hints.py / hints.toml       # Fixed-level hints and answer formulas
     ├── intro_story.py / .toml      # Opening story panels (played by scenes/story.py)
     ├── tutorial.py / .toml         # Tutorial text and maps (Basics, element demos)
@@ -736,6 +739,7 @@ VectorDrift/
         ├── tutorial_screen.py      # Tutorial screen: shrunk Basics, element list, demo popup
         ├── tutorial_basics.py      # Basics walkthrough (on tutorial_play.py's game screen)
         ├── field_guide.py          # Element demo clips (shown in the tutorial popup)
+        ├── game_render_tooltip.py  # Hover note for map objects during play
         └── game_functions.py       # In-game picker for the saved functions
 ```
 
