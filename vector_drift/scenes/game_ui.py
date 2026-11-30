@@ -378,6 +378,14 @@ class GameUIMixin:
                 p.consumed = True
 
     # ------------------------------------------------------------------ AI assistant
+    def _ai_text_width(self, text, size, kind):
+        """Width of ``text`` as ``draw_text`` renders it (i18n and font aware)."""
+        from ..i18n import translate
+        from ..ui_fonts import _cjk_script
+        text = translate("" if text is None else str(text))
+        script = _cjk_script(text)
+        return get_font(size, kind, cjk=script is not None, script=script).size(text)[0]
+
     def _ai_answer_rows(self):
         """(label, value) pairs shown in the AI popup's answer column."""
         best = self.ai_result.best if self.ai_result else None
@@ -403,10 +411,10 @@ class GameUIMixin:
         card = pygame.Rect(0, 0, px(560), px(320))
         card.center = (config.WINDOW_W // 2, config.WINDOW_H // 2)
         rows = self._ai_answer_rows()
-        label_w = max((get_font(15).size(label)[0] for label, _ in rows), default=0)
+        label_w = max((self._ai_text_width(label, 15, "ui") for label, _ in rows), default=0)
         x = card.x + px(24) + label_w + px(12)
         clip = pygame.Rect(x, card.y, max(1, card.right - px(24) - x), card.height)
-        text_w = max((get_font(15, "mono").size(value)[0] for _, value in rows), default=0)
+        text_w = max((self._ai_text_width(value, 15, "mono") for _, value in rows), default=0)
         return clip, max(0, text_w - clip.width)
 
     def _scroll_ai_answer(self, event):
@@ -600,7 +608,7 @@ class GameUIMixin:
         for label, value in rows:
             draw_text(surface, label, (card.x + px(24), y), 15,
                       config.TEXT_DIM, anchor="topleft")
-            if get_font(15, "mono").size(value)[0] <= clip.width:
+            if self._ai_text_width(value, 15, "mono") <= clip.width:
                 draw_text(surface, value, (card.right - px(24), y), 15,
                           config.TEXT, kind="mono", anchor="topright")
             else:
