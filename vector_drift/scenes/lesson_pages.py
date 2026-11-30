@@ -9,12 +9,17 @@ import pygame
 from .. import config, sprites
 from ..config import px
 from ..field_readout import map_point, readout_text, world_point
-from ..tutorial import TutorialMap
+from ..tutorial import GuideItem, TutorialMap
+from ..ui import Button
 from ..ui_fonts import draw_text
-from .tutorial_play import TutorialGameScene
+from .field_guide import GuideDemoScene
+from .tutorial_play import TutorialGameScene, draw_rich
 
 CAPTION_GAP = 12                # from the map's bottom to the line below it (logical px)
 READOUT_SIZE = 20
+CAPTION_SIZE = 15
+EXAMPLE_H, EXAMPLE_GAP = 30, 12     # page 2's buttons
+EXAMPLE_TOP = 6                     # ... this far below the map
 DOT_R = 6
 
 
@@ -32,6 +37,27 @@ class FieldMapScene(TutorialGameScene):
     def draw(self, surface):
         surface.fill(config.BG)
         surface.blit(self._plot_base_surface(), (self.viewport.left, self.viewport.top))
+
+
+class ExampleScene(GuideDemoScene):
+    """A chosen example's clip: it plays, holds its last frame a second, plays again."""
+
+    hold_s = 1.0
+
+    def __init__(self, manager, examples, restore):
+        self.items = [GuideItem(example.label, "", (example.part,)) for example in examples]
+        super().__init__(manager, self.items[0], restore)
+
+    def choose(self, k):
+        """Play example ``k`` from its start at once, whatever was playing."""
+        self.audio.stop_loop("thruster_loop")
+        self.item = self.items[k]
+        self.part_index = -1
+        self._next_clip()
+
+    def _refresh_buttons(self):
+        super()._refresh_buttons()
+        self.editor.enabled = False         # the formulas are only shown
 
 
 # --- the pages -----------------------------------------------------------------------------
@@ -55,6 +81,20 @@ class LessonPageView:
 
     def draw(self, surface):
         pass
+
+    # --- the game's own editor, in the lesson's left column ------------------------------
+    def _place_editor(self):
+        editor, run = self.game.editor, self.game.run_button
+        editor.rect.topleft = (self.screen.column.x, self.screen.controls_top)
+        editor.rect.w = self.screen.column.w
+        header = editor.header_rect
+        run.rect.topleft = (header.right - px(30), header.y + px(3))
+
+    def _draw_editor(self, surface):
+        """The formulas, PROBLEMS and TELEMETRY."""
+        game = self.game
+        game.editor.draw(surface)
+        game._draw_telemetry(surface, game.editor.footer_body)
 
     def on_exit(self):
         self.game.on_exit()
@@ -93,7 +133,50 @@ class ReadPage(LessonPageView):
         surface.set_clip(clip)
 
 
-PAGES = {"read": ReadPage}              # kind -> LessonPageView
+class ExamplesPage(LessonPageView):
+    """Page 2: a button per example below the map; the chosen one flies over and over."""
+
+    def __init__(self, screen, spec):
+        super().__init__(screen, spec)
+        self.chosen = 0
+        self._place_editor()
+        area, n = screen.map_rect, len(spec.examples)
+        width = (area.w - (n - 1) * px(EXAMPLE_GAP)) // n
+        self.example_buttons = [
+            Button((area.x + k * (width + px(EXAMPLE_GAP)), area.bottom + px(EXAMPLE_TOP), width,
+                    px(EXAMPLE_H)), example.label, style="plain", font_size=15)
+            for k, example in enumerate(spec.examples)]
+        self._mark_chosen()
+
+    def _make_game(self):
+        return ExampleScene(self.screen.manager, self.spec.examples, self.screen.restore)
+
+    def _mark_chosen(self):
+        for k, button in enumerate(self.example_buttons):
+            button.style = "primary" if k == self.chosen else "plain"
+
+    def choose(self, k):
+        self.chosen = k
+        self._mark_chosen()
+        self.game.choose(k)
+
+    def handle_event(self, event):
+        for k, button in enumerate(self.example_buttons):
+            if button.handle_event(event) == "click":
+                self.screen.audio.play("click")
+                self.choose(k)
+                return
+
+    def draw(self, surface):
+        self._draw_editor(surface)
+        for button in self.example_buttons:
+            button.draw(surface)
+        rect = self.screen.map_rect
+        draw_rich(surface, self.spec.examples[self.chosen].part.text,
+                  (rect.x, self.example_buttons[0].rect.bottom + px(EXAMPLE_TOP)), rect.w, CAPTION_SIZE)
+
+
+PAGES = {"read": ReadPage, "examples": ExamplesPage}    # kind -> LessonPageView
 
 
 def make_page(screen, spec):

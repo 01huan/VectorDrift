@@ -90,6 +90,12 @@ class LessonScene(Scene):
         """Where the room for the page's own controls starts (px)."""
         return px(CONTROLS_Y)
 
+    @property
+    def column(self):
+        """The left column (px), from the room for the page's controls down."""
+        top = self.controls_top
+        return pygame.Rect(px(COLUMN[0]), top, px(COLUMN[1]), px(BUTTONS_Y) - top)
+
     def buttons(self):
         """The buttons this page has, in reading order."""
         prev = [self.prev_button] if self.index > 0 else []
