@@ -15,7 +15,7 @@ Design a vector field, launch the ship, and see where the physics takes it. Reac
 ## Features
 
 - **Mathematical force-field editor** — write general expressions in `x` and `y`, with syntax highlighting, validation, error locations, and independent undo/redo histories for `Fx` and `Fy`.
-- **Function Lab** — write a force function of your own, watch the field it produces, choose where the probe starts, give it a name, save it in your library and import it into the normal levels.
+- **Function Lab** — write a force function of your own, watch the field it produces, choose where the probe starts, give it a name, save it in your library and import it into the normal levels. You can also name and save the function you are currently flying directly from the game screen or the Mission Complete screen.
 - **Physics-based flight** — acceleration, velocity, momentum, bumper collisions, force-field visualization, trajectory trails, and live telemetry.
 - **Campaign levels** — handcrafted challenges introduce bouncing, shockwaves, wormholes, extra time, Unbound, and checkpoints.
 - **Procedural level generation** — the random level (Level 15, right after the last campaign level) builds a new course by merging one to three seeded generation modules (two corridor flavours, wormhole network, maze, extreme time) into a single multi-screen map whose screens are chained by checkpoints.
@@ -326,6 +326,15 @@ The lab is a place of its own:
 Every library row has three actions: **Load** (put the function into the editor so it can be changed), **Import** (make it the function the levels use) and **×** (delete it).
 
 The game screen has a **Lab** button that lists the same library, so a saved function can be loaded into the editor at any time before a launch. The library and the imported function are part of the player profile: they are saved locally and, when signed in, synchronized with the cloud profile like the rest of the progress. Deleting the local data removes them too.
+
+### Saving the function you are using
+
+The formulas in the editor can be kept without going back to the lab:
+
+- **While playing**, open the game screen's **Lab** button. At the top of the picker the current `Fx`/`Fy` are shown; type a name and press **Save** to add them to the library, then keep playing. The same one-name-per-player rule applies: a name already in your library is refused with a message (case- and whitespace-insensitive), and a full library (60 functions) is refused too. Formulas that do not parse are not saved. The picker stays open after a save (or a refused save), so a function can be loaded or another one named without leaving it; **Cancel**, **Close** or `Esc` returns to the level.
+- **On clearing a level**, the **Save function** button on the Mission Complete screen opens the same naming panel with the formulas of that clear. Naming and saving them adds a new library entry; this does not change the imported function, best times, coins or XP. `Enter` confirms and `Esc` cancels while the panel is open.
+
+From the Function Lab, **Load** a saved entry to resume editing it and press **Save** to update that same entry instead of creating another one.
 
 ## Community
 

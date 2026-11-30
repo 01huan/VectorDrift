@@ -1,4 +1,4 @@
-"""Level-complete screen: stats + Replay / Levels / Main Menu."""
+"""Level-complete screen: stats + Replay / Levels / Main Menu / Save function."""
 
 import pygame
 
@@ -8,12 +8,14 @@ from ..daily_level import is_daily_level
 from ..data import is_custom_map
 from ..image_assets import COIN_BALANCE
 from ..level_presets import is_dynamic_level
-from ..ui import draw_coins, draw_text
+from ..ui import Button, draw_coins, draw_text
 from .base import Scene, back_label, draw_overlay_card, result_buttons
+from .function_save_popup import FunctionNamer
 from .xp_ui import draw_xp_bar_row, xp_bar_state
 
 CARD_H = 560                    # stats, coins, XP, up to two notes, the XP bar, the buttons
 BUTTONS_UP = 70                 # the buttons' top, this far above the card's bottom edge
+POPUP_W, POPUP_H = 480, 210     # the naming modal over the result card
 
 
 class WinScene(Scene):
@@ -21,10 +23,31 @@ class WinScene(Scene):
         super().__init__(manager)
         self.background = background
         self.replay_button, self.levels_button, self.menu_button = result_buttons("Replay", back_label(self.session))
-        for b in (self.replay_button, self.levels_button, self.menu_button):
-            b.rect.y = config.WINDOW_H // 2 + px(CARD_H // 2 - BUTTONS_UP)
+        # A fourth, secondary action: save the formulas of this clear straight
+        # into the Function Lab.  The original three keep their labels/order.
+        self.save_function_button = Button((0, 0, px(116), px(46)), "Save function",
+                                           style="plain", font_size=13)
+        self._place_buttons()
         self.xp_t = 0.0                 # seconds the XP bar has been growing
         self.xp_bar_rect = None
+        self.save_popup = False
+        self.save_popup_card = None
+        self.namer = FunctionNamer(*self._current_formulas())
+
+    def _place_buttons(self):
+        """Four buttons in one centred row inside the card's bottom area."""
+        y = config.WINDOW_H // 2 + px(CARD_H // 2 - BUTTONS_UP)
+        w, h, gap = px(116), px(46), px(10)
+        left = config.WINDOW_W // 2 - (4 * w + 3 * gap) // 2
+        for i, button in enumerate((self.replay_button, self.levels_button,
+                                    self.menu_button, self.save_function_button)):
+            button.rect = pygame.Rect(left + i * (w + gap), y, w, h)
+
+    def _current_formulas(self):
+        """The Fx/Fy of the launch that just cleared (stats is the fallback)."""
+        stats = self.session.stats
+        return (self.session.fx_text or stats.get("fx", "") or "",
+                self.session.fy_text or stats.get("fy", "") or "")
 
     def update(self, dt):
         self.xp_t += dt
@@ -38,6 +61,18 @@ class WinScene(Scene):
         return before, before + gained
 
     def handle_event(self, event):
+        if self.save_popup:
+            action = self.namer.handle_event(event)
+            if action == "save":
+                if self.namer.save(self.session, getattr(self.manager, "account", None)):
+                    self.save_popup = False
+            elif action == "cancel":
+                self.save_popup = False
+            return                       # modal: nothing behind it takes input
+        if self.save_function_button.handle_event(event) == "click":
+            self.audio.play("click")
+            self._open_save_popup()
+            return
         if self.replay_button.handle_event(event) == "click" or (
                 event.type == pygame.KEYDOWN and event.key == pygame.K_RETURN):
             self.audio.play("click")
@@ -78,6 +113,29 @@ class WinScene(Scene):
             return [(f"Streak bonus +{bonus['xp']} ({bonus['days']} days)", config.WARNING)]
         return []
 
+    def _open_save_popup(self):
+        """Open the naming modal with the formulas of this clear."""
+        self.namer.reset(*self._current_formulas())
+        card = pygame.Rect(0, 0, px(POPUP_W), px(POPUP_H))
+        card.center = (config.WINDOW_W // 2, config.WINDOW_H // 2)
+        self.save_popup_card = card
+        self.namer.place(card.x + px(20), card.y + px(90), card.w - px(40))
+        self.save_popup = True
+
+    def _draw_save_popup(self, surface):
+        """The naming modal over a dimmed result screen."""
+        shade = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
+        shade.fill((5, 8, 18, 200))
+        surface.blit(shade, (0, 0))
+        card = self.save_popup_card
+        pygame.draw.rect(surface, config.PANEL_BG, card, border_radius=px(6))
+        pygame.draw.rect(surface, config.ACCENT, card, width=max(1, px(1)), border_radius=px(6))
+        draw_text(surface, "SAVE TO FUNCTION LAB", (card.centerx, card.y + px(22)), 24,
+                  config.TEXT, kind="bold", anchor="center")
+        draw_text(surface, "Give the formulas you just used a name:",
+                  (card.x + px(20), card.y + px(56)), 14, config.TEXT_DIM, anchor="midleft")
+        self.namer.draw(surface)
+
     def draw(self, surface):
         s = self.session.stats
         lines = [
@@ -105,5 +163,7 @@ class WinScene(Scene):
         bar_y = coins_y + px(30) + px(36) + 2 * px(26) + px(8)
         level, fraction = xp_bar_state(*self._xp_span(s), self.xp_t)
         self.xp_bar_rect = draw_xp_bar_row(surface, card, bar_y, level, fraction)
-        for b in (self.replay_button, self.levels_button, self.menu_button):
+        for b in (self.replay_button, self.levels_button, self.menu_button, self.save_function_button):
             b.draw(surface)
+        if self.save_popup:
+            self._draw_save_popup(surface)
