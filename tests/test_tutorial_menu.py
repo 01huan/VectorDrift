@@ -55,7 +55,8 @@ def test_the_tutorial_button_on_level_select_opens_the_menu():
 
 def test_the_buttons_from_top_to_bottom():
     _, scene = _open()
-    assert [b.label for b, _action in scene.buttons] == ["Story & Basics", "Back"]
+    assert [b.label for b, _action in scene.buttons] == [
+        "Story & Basics", "What is a vector field?", "Back"]
     tops = [b.rect.top for b, _action in scene.buttons]
     assert tops == sorted(tops)
     for (a, _), (b, _) in zip(scene.buttons, scene.buttons[1:]):
@@ -80,6 +81,13 @@ def test_story_and_basics_plays_the_story_then_the_tutorial_screen():
     assert isinstance(manager.scene, StoryScene) and manager.scene.index == 0
     _key(manager, pygame.K_ESCAPE)                  # skip the story
     assert isinstance(manager.scene, TutorialScene) and manager.scene.inner.index == 0
+
+
+def test_what_is_a_vector_field_opens_the_lesson():
+    from vector_drift.scenes.lesson import LessonScene
+    manager, scene = _open()
+    _click(manager, _button(scene, "What is a vector field?"))
+    assert isinstance(manager.scene, LessonScene) and manager.scene.index == 0
 
 
 def test_back_goes_to_level_select():

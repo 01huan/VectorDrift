@@ -2,6 +2,7 @@
 
 Story & Basics plays the opening story, then the tutorial screen
 (story.scene_after_story), as the first Start does without this menu.
+"What is a vector field?" opens the lesson (lesson.LessonScene) on page 1.
 Back and Esc return to level select.
 """
 
@@ -17,7 +18,8 @@ BUTTON_W, BUTTON_H, GAP = 340, 48, 14
 TOP = 92                        # title area above the first button
 PAD = 32
 TITLE_Y = 46
-ROWS = (("Story & Basics", "story", "primary"), ("Back", "back", "plain"))
+ROWS = (("Story & Basics", "story", "primary"), ("What is a vector field?", "lesson", "primary"),
+        ("Back", "back", "plain"))
 
 
 class TutorialMenuScene(Scene):
@@ -42,6 +44,9 @@ class TutorialMenuScene(Scene):
         if action == "story":
             from .story import StoryScene
             self.manager.switch(StoryScene(self.manager))
+        elif action == "lesson":
+            from .lesson import LessonScene
+            self.manager.switch(LessonScene(self.manager))
         else:
             from .levels import LevelSelectScene
             self.manager.switch(LevelSelectScene(self.manager))
