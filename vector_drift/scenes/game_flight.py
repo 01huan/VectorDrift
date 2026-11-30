@@ -68,6 +68,8 @@ class GameFlightMixin:
                 self.audio.play("click")
                 self.ai_popup = False
                 return
+            if self._scroll_ai_answer(event):
+                return
             return                      # swallow everything else
         if self.pause_menu is not None:
             self._handle_pause_event(event)

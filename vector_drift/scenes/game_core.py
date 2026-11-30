@@ -179,6 +179,7 @@ class GameCoreMixin:
         self.ai_status = "idle"        # idle | solving | ready | error
         self.ai_message = ""
         self.ai_popup = False
+        self.ai_scroll_x = 0            # horizontal pan of the AI answer column
         self.ai_button = Button((px(PAD + LAB_BTN_W + 8), px(BUTTONS_Y), px(CONTENT_W - LAB_BTN_W - 8), px(28)),
                                 "Hint" if self.hint_mode else "AI Solver", style="plain", font_size=15)
         self.ai_apply_button = Button((0, 0, px(100), px(40)), "Apply",
@@ -188,6 +189,8 @@ class GameCoreMixin:
         self.ai_reveal_button = Button((0, 0, px(160), px(40)), "Reveal",
                                        style="primary", font_size=15)
         self.ai_reveal_button.price = config.AI_SOLVER_COST
+        self.ai_scroll_prev_button = Button((0, 0, px(28), px(26)), "‹", style="plain", font_size=16)
+        self.ai_scroll_next_button = Button((0, 0, px(28), px(26)), "›", style="plain", font_size=16)
         self.ai_job_state_key = None
         self.ai_best_by_state = {}
         self._last_state_key = None

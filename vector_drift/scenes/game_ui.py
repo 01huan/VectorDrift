@@ -11,7 +11,7 @@ from ..daily_level import is_daily_level
 from ..data import (is_custom_map, section_level)
 from ..level_presets import is_dynamic_level
 from ..image_assets import COIN_BALANCE
-from ..ui import coin_price_parts
+from ..ui import coin_price_parts, get_font
 from .base import back_label
 from .daily_answer_popup import DailyAnswerPopup
 from .hint_popup import HintPopup, confirm_text
@@ -377,6 +377,71 @@ class GameUIMixin:
                 p.consumed = True
 
     # ------------------------------------------------------------------ AI assistant
+    def _ai_answer_rows(self):
+        """(label, value) pairs shown in the AI popup's answer column."""
+        best = self.ai_result.best if self.ai_result else None
+        if self.ai_status == "solving" and best is None:
+            return [("S", "Solving… (offline PSO, no network needed)")]
+        if best is None:
+            return [("Status", self.ai_message or "Ready")]
+        rows = [("Status", "Solution found" if self.ai_result.best_score >= 1.5
+                 else "No feasible solution found"),
+                ("Template", best.template)]
+        if self._ai_revealed():                 # Fx / Fy stay hidden until this map is paid
+            rows += [("Fx", best.fx_text), ("Fy", best.fy_text)]
+        rows.append(("Coins", f"{max(0, int(round(self.ai_result.best_score - 1.5)))}"))
+        return rows
+
+    def _ai_answer_layout(self):
+        """(clip rect, max horizontal scroll) for the AI popup's answer column.
+
+        Long formulas (e.g. the all-in-one template) are drawn on one line and
+        clipped to this column, so they can be panned instead of spilling out
+        of the card.
+        """
+        card = pygame.Rect(0, 0, px(560), px(320))
+        card.center = (config.WINDOW_W // 2, config.WINDOW_H // 2)
+        rows = self._ai_answer_rows()
+        label_w = max((get_font(15).size(label)[0] for label, _ in rows), default=0)
+        x = card.x + px(24) + label_w + px(12)
+        clip = pygame.Rect(x, card.y, max(1, card.right - px(24) - x), card.height)
+        text_w = max((get_font(15, "mono").size(value)[0] for _, value in rows), default=0)
+        return clip, max(0, text_w - clip.width)
+
+    def _scroll_ai_answer(self, event):
+        """Pan the AI answer column; True when the event was consumed."""
+        max_scroll = self._ai_answer_layout()[1]
+        if max_scroll <= 0:
+            return False
+        if event.type == pygame.KEYDOWN:
+            step = px(24)
+            if event.key == pygame.K_LEFT:
+                self.ai_scroll_x -= step
+            elif event.key == pygame.K_RIGHT:
+                self.ai_scroll_x += step
+            elif event.key == pygame.K_HOME:
+                self.ai_scroll_x = 0
+            elif event.key == pygame.K_END:
+                self.ai_scroll_x = max_scroll
+            else:
+                return False
+        elif event.type == pygame.MOUSEMOTION:
+            self.ai_scroll_prev_button.handle_event(event)
+            self.ai_scroll_next_button.handle_event(event)
+            return False                # hover: the popup still owns the event
+        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if self.ai_scroll_prev_button.handle_event(event) == "click":
+                self.ai_scroll_x -= px(24)
+            elif self.ai_scroll_next_button.handle_event(event) == "click":
+                self.ai_scroll_x += px(24)
+            else:
+                return False
+        else:
+            return False
+        self.ai_scroll_x = max(0, min(max_scroll, self.ai_scroll_x))
+        self._position_ai_popup_buttons()
+        return True
+
     def _position_ai_popup_buttons(self):
         """Center Apply (or Reveal) and Close under the standard popup card."""
         card = pygame.Rect(0, 0, px(560), px(320))
@@ -390,6 +455,15 @@ class GameUIMixin:
         self.ai_reveal_button.enabled = self._available_coins() >= config.AI_SOLVER_COST
         self.ai_reveal_button.price_short = not self.ai_reveal_button.enabled
         self.ai_close_button.rect = pygame.Rect(x0 + first_w + gap, by, bw, bh)
+        # Pan arrows sit just above the main buttons, only shown when needed.
+        max_scroll = self._ai_answer_layout()[1]
+        ay = card.bottom - px(96)
+        self.ai_scroll_next_button.rect = pygame.Rect(card.right - px(24) - px(28), ay,
+                                                       px(28), px(26))
+        self.ai_scroll_prev_button.rect = pygame.Rect(
+            self.ai_scroll_next_button.rect.x - px(4) - px(28), ay, px(28), px(26))
+        self.ai_scroll_prev_button.enabled = max_scroll > 0 and self.ai_scroll_x > 0
+        self.ai_scroll_next_button.enabled = max_scroll > 0 and self.ai_scroll_x < max_scroll
 
     def _solver_map_key(self):
         """The unit an AI Solver reveal is paid for: this random map."""
@@ -404,6 +478,7 @@ class GameUIMixin:
         if self._available_coins() < cost:
             self.audio.play("error")
             return
+        self.ai_scroll_x = 0
         self.audio.play("click")
         self._reveal_solution()
         self.session.money.spend(cost)
@@ -482,6 +557,7 @@ class GameUIMixin:
         else:
             self._kick_ai_for_state()
         self.ai_popup = True
+        self.ai_scroll_x = 0
         self._position_ai_popup_buttons()
         self._note_ai_answer_shown()
 
@@ -516,28 +592,28 @@ class GameUIMixin:
         best = self.ai_result.best if self.ai_result else None
         revealed = self._ai_revealed()
         y = card.y + px(74)
-        rows = []
-        if self.ai_status == "solving" and best is None:
-            rows.append(("S", "Solving… (offline PSO, no network needed)"))
-        elif best is not None:
-            rows.append(("Status", "Solution found" if self.ai_result.best_score >= 1.5
-                         else "No feasible solution found"))
-            rows.append(("Template", best.template))
-            if revealed:                    # Fx / Fy stay hidden until this map is paid
-                rows.append(("Fx", best.fx_text))
-                rows.append(("Fy", best.fy_text))
-            rows.append(("Coins", f"{max(0, int(round(self.ai_result.best_score - 1.5)))}"))
-        else:
-            rows.append(("Status", self.ai_message or "Ready"))
+        rows = self._ai_answer_rows()
+        clip, max_scroll = self._ai_answer_layout()
+        self.ai_scroll_x = max(0, min(self.ai_scroll_x, max_scroll))
 
         for label, value in rows:
             draw_text(surface, label, (card.x + px(24), y), 15,
                       config.TEXT_DIM, anchor="topleft")
-            draw_text(surface, value, (card.right - px(24), y), 15,
-                      config.TEXT, kind="mono", anchor="topright")
+            if get_font(15, "mono").size(value)[0] <= clip.width:
+                draw_text(surface, value, (card.right - px(24), y), 15,
+                          config.TEXT, kind="mono", anchor="topright")
+            else:
+                old_clip = surface.get_clip()
+                surface.set_clip(clip)
+                draw_text(surface, value, (clip.x - self.ai_scroll_x, y), 15,
+                          config.TEXT, kind="mono", anchor="topleft")
+                surface.set_clip(old_clip)
             y += px(30)
 
         self._position_ai_popup_buttons()
+        if max_scroll > 0:
+            self.ai_scroll_prev_button.draw(surface)
+            self.ai_scroll_next_button.draw(surface)
         if revealed:
             self.ai_apply_button.enabled = best is not None
             self.ai_apply_button.draw(surface)
