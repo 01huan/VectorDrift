@@ -4,9 +4,18 @@ A page runs a game scene (``game``), whose plot the lesson draws as the map,
 and draws what belongs to it alone.
 """
 
-from .. import config
+import pygame
+
+from .. import config, sprites
+from ..config import px
+from ..field_readout import map_point, readout_text, world_point
 from ..tutorial import TutorialMap
+from ..ui_fonts import draw_text
 from .tutorial_play import TutorialGameScene
+
+CAPTION_GAP = 12                # from the map's bottom to the line below it (logical px)
+READOUT_SIZE = 20
+DOT_R = 6
 
 
 # --- the maps ------------------------------------------------------------------------------
@@ -51,7 +60,40 @@ class LessonPageView:
         self.game.on_exit()
 
 
-PAGES = {}                              # kind -> LessonPageView
+class ReadPage(LessonPageView):
+    """Page 1: the mouse reads the force at the nearest half-meter point of the map."""
+
+    @property
+    def point(self):
+        return map_point(self.screen.mouse, self.screen.map_rect)
+
+    @property
+    def force(self):
+        return None if self.point is None else self.game.field.at(*self.point)
+
+    @property
+    def text(self):
+        return readout_text(self.point, self.force)
+
+    def draw(self, surface):
+        rect = self.screen.map_rect
+        if self.point is not None:
+            self._draw_point(surface, rect)
+        draw_text(surface, self.text, (rect.centerx, rect.bottom + px(CAPTION_GAP)), READOUT_SIZE,
+                  config.TEXT, kind="mono", anchor="midtop")
+
+    def _draw_point(self, surface, rect):
+        """The force's arrow and a dot where it is read, in the force colour of the ship's arrow."""
+        clip = surface.get_clip()
+        surface.set_clip(rect)
+        spot = world_point(self.point, rect)
+        sprites.draw_vector(surface, spot, self.force, config.FORCE_VEC)
+        pygame.draw.circle(surface, config.OUTLINE, spot, px(DOT_R + 2))
+        pygame.draw.circle(surface, config.FORCE_VEC, spot, px(DOT_R))
+        surface.set_clip(clip)
+
+
+PAGES = {"read": ReadPage}              # kind -> LessonPageView
 
 
 def make_page(screen, spec):
