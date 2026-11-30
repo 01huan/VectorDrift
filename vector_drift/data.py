@@ -78,6 +78,24 @@ def all_levels():
     return cards
 
 
+def next_campaign_level_id(level_id):
+    """The fixed campaign level after ``level_id``, or None when there is none.
+
+    Only fixed campaign levels have a "next": the random, daily, custom and
+    community maps are standalone.  A campaign level's id is also its number,
+    so the next one is ``level_id + 1`` when that level is registered.  Adding
+    a campaign level at the end gives the previous one a next automatically,
+    and the last level simply has none.
+    """
+    if not isinstance(level_id, int) or isinstance(level_id, bool):
+        return None
+    fixed_ids = {level.id for level in LEVELS}
+    if level_id not in fixed_ids:
+        return None
+    candidate = level_id + 1
+    return candidate if candidate in fixed_ids else None
+
+
 # Custom (player-created) levels registry.
 CUSTOM_LEVELS: dict[int, "LevelSpec"] = {}
 
@@ -264,7 +282,7 @@ def get_level(level_id, seed=None):
 __all__ = [
     "ShipSpec", "ObstacleSpec", "PickupSpec", "LevelSpec", "SectionSpec",
     "HoleSpec", "SHIPS", "LEVELS", "CUSTOM_LEVELS", "COMMUNITY_LEVELS",
-    "all_levels", "get_level", "level_number",
+    "all_levels", "get_level", "level_number", "next_campaign_level_id",
     "register_custom_level", "is_custom_level", "community_level_id",
     "clean_level_name", "unique_level_name",
     "register_community_level", "is_community_level", "is_custom_map",

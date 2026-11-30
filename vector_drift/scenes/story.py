@@ -21,9 +21,10 @@ at 4K). The placeholder text does not zoom.
 Click / Space / Right: next (while a panel is still fading in or its line
 is still being typed, the first press only shows it in full). Left: back.
 Esc or Skip ends the story at once, and Next on the last panel ends it
-too. However it ends, it goes on to the tutorial screen
-(scene_after_story): after the first Start and after the Tutorial button
-on level select alike.
+too. However it ends, it goes on to the same place: the tutorial screen
+(scene_after_story) unless the scene was given another one (``after``).
+The first Start uses the default; Story in the Tutorial menu passes the
+way back to that menu.
 """
 
 import pygame
@@ -76,8 +77,10 @@ def scene_after_story(manager):
 class StoryScene(Scene):
     music = None            # set to "opening" when that track exists, else the music stays
 
-    def __init__(self, manager):
+    def __init__(self, manager, after=None):
+        """``after(manager)`` makes the scene the story ends at; scene_after_story if not given."""
         super().__init__(manager)
+        self.after = after
         if "opening" in (getattr(self.audio, "music_paths", None) or {}):
             self.music = "opening"
         self.panels = story_panels()
@@ -172,7 +175,8 @@ class StoryScene(Scene):
 
     def finish(self):
         """End the story (last panel, Skip or Esc)."""
-        self.manager.switch(scene_after_story(self.manager))
+        after = self.after or scene_after_story
+        self.manager.switch(after(self.manager))
 
     # --- scene ------------------------------------------------------------------
     def handle_event(self, event):

@@ -15,7 +15,7 @@ Design a vector field, launch the ship, and see where the physics takes it. Reac
 ## Features
 
 - **Mathematical force-field editor** — write general expressions in `x` and `y`, with syntax highlighting, validation, error locations, and independent undo/redo histories for `Fx` and `Fy`.
-- **Function Lab** — write a force function of your own, watch the field it produces, choose where the probe starts, give it a name, save it in your library and import it into the normal levels.
+- **Function Lab** — write a force function of your own, watch the field it produces, choose where the probe starts, give it a name, save it in your library and import it into the normal levels. You can also name and save the function you are currently flying directly from the game screen or the Mission Complete screen.
 - **Physics-based flight** — acceleration, velocity, momentum, bumper collisions, force-field visualization, trajectory trails, and live telemetry.
 - **Campaign levels** — handcrafted challenges introduce bouncing, shockwaves, wormholes, extra time, Unbound, and checkpoints.
 - **Procedural level generation** — the random level (Level 15, right after the last campaign level) builds a new course by merging one to three seeded generation modules (two corridor flavours, wormhole network, maze, extreme time) into a single multi-screen map whose screens are chained by checkpoints.
@@ -26,7 +26,7 @@ Design a vector field, launch the ship, and see where the physics takes it. Reac
 - **Custom level editor** — create, edit, save, and play your own layouts.
 - **Community levels and functions** — browse, search and sort public content (fuzzy search by name and uploader; click the dropdown to pick a sort), favorite and rate it (five stars on the card), and publish or delete your own uploads through an optional Supabase backend.
 - **Replays** — review the latest ten launches, including the formulas, trajectory, force and velocity data, and the state of the level.
-- **Progression and persistence** — earn coins and [experience points](#experience-and-levels) that raise your player level, buy abilities, keep best times, and save progress locally or to an optional online account.
+- **Progression and persistence** — earn coins and experience points that raise your player level, buy abilities, keep best times, and save progress locally or to an optional online account.
 - **Music and art** — music, sound effects, and replaceable image/audio assets.
 
 ## Current game content
@@ -54,6 +54,8 @@ The level selector displays 24 planned level slots. A displayed slot is not nece
 
 The current fixed campaign consists of Levels **1–14**. Level **15** is the only registered procedural level in this snapshot. The random level is always shown right after the last campaign level, not in the last planned slot, so adding a campaign level moves its card one slot along. The level selector reserves the other numbered slots for future content.
 
+Clearing a fixed campaign level adds a **Next level** button to the Mission Complete screen whenever a later campaign level is registered. It starts that level the same way the level selector would (including the imported function as the editor's starting formulas). The last campaign level has no next level, and neither the random level, the Daily Challenge nor custom/community levels show the button.
+
 ### Level ids and level numbers
 
 Every level has an **id** and a **number**, and they are not the same thing:
@@ -72,7 +74,7 @@ The modules:
 - **Corridor (Random Drift I / II)** — the original hidden-waypoint route. Obstacles are placed outside a clearance corridor around a hidden route and block the direct start-to-target line, so a straight-line solution is not enough. Template I uses a 10-second limit, 5 lives, 5–20 obstacles with money, extra-time, life and Unbound pickups and two black/white wormhole pairs; template II uses a 12-second limit, 3 lives, 10–18 obstacles and groups of shockwave, extra-time, shield, life, money and Unbound pickups.
 - **Wormhole network (Random Drift III)** — full-height walls of bumper rocks seal the map behind gates. Each gate is a black/white wormhole pair and the hidden route chains through them, so the only way through a sealed sector is by teleporting. 12 seconds, 4 lives, money, life and Unbound pickups.
 - **Maze (Random Drift IV)** — a braided perfect maze (randomized depth-first search with extra loops knocked out) whose walls are bumper rocks; the start and target sit in opposite corner cells. 15 seconds, 5 lives, money, extra-time, life and Unbound pickups.
-- **Extreme time (Random Drift V)** — a winding slalom route against a very tight 6-second limit, with extra-time pickups placed along the route. 3 lives, extra-time, money and Unbound pickups.
+- **Extreme time (Random Drift V)** — a winding slalom route against a very tight 0.5 s limit, with extra-time pickups along the route. 2 lives, extra-time, money and Unbound pickups.
 
 Each template lists the pickup groups it places; the groups are drawn at random inside their range, so the number of pickups on a screen scales with the screen's difficulty instead of being fixed. A screen never ends up empty-handed and never turns into a treasure hunt.
 
@@ -116,6 +118,7 @@ The simulation uses a fixed **1/120-second** physics step and semi-implicit Eule
 - Live position, velocity, and force telemetry.
 - A time limit and remaining-life indicators.
 - A camera that zooms out while an Unbound ship travels beyond the normal map.
+- A hover note beside the cursor naming any map object under it — a rock, a pickup, a black/white hole, a checkpoint, the planet or the launch pad — and saying what it does, so its function is clear while playing. Notes follow the selected language; tutorial scenes keep their own Element guide instead.
 
 ### Obstacles and wormholes
 
@@ -326,6 +329,15 @@ Every library row has three actions: **Load** (put the function into the editor 
 
 The game screen has a **Lab** button that lists the same library, so a saved function can be loaded into the editor at any time before a launch. The library and the imported function are part of the player profile: they are saved locally and, when signed in, synchronized with the cloud profile like the rest of the progress. Deleting the local data removes them too.
 
+### Saving the function you are using
+
+The formulas in the editor can be kept without going back to the lab:
+
+- **While playing**, open the game screen's **Lab** button. At the top of the picker the current `Fx`/`Fy` are shown; type a name and press **Save** to add them to the library, then keep playing. The same one-name-per-player rule applies: a name already in your library is refused with a message (case- and whitespace-insensitive), and a full library (60 functions) is refused too. Formulas that do not parse are not saved. The picker stays open after a save (or a refused save), so a function can be loaded or another one named without leaving it; **Cancel**, **Close** or `Esc` returns to the level.
+- **On clearing a level**, the **Save function** button on the Mission Complete screen opens the same naming panel with the formulas of that clear. Naming and saving them adds a new library entry; this does not change the imported function, best times, coins or XP. `Enter` confirms and `Esc` cancels while the panel is open.
+
+From the Function Lab, **Load** a saved entry to resume editing it and press **Save** to update that same entry instead of creating another one.
+
 ## Community
 
 The Community is one place with two content categories: **Levels** and **Functions**. Open the **Levels** tab from the Level Editor menu (**Public Levels**) or the **Functions** tab from the Function Lab (**Public Functions**); the tab bar at the top of the page switches between the two without leaving the community page. Both tabs share the same search, sort, pagination, upload, ownership and statistics machinery.
@@ -414,10 +426,20 @@ The first time you press **Start**, the game plays a short opening story: six pa
 
 ### Tutorial
 
-The **Tutorial** button on the level selector plays the opening story again and then opens the tutorial screen, the same way the first **Start** does. However the story ends (played through, **Skip** or `Esc`), the tutorial screen comes next. It has two parts:
+The **Tutorial** button on the level selector opens a small menu with three choices, **Story**, **Basics** and **What is a vector field?**; **Back** or `Esc` returns to the level selector.
+
+**Story** plays the opening story again. However it ends (played through, **Skip** or `Esc`), it returns to the Tutorial menu.
+
+**Basics** opens the tutorial screen directly, without the story; it is the same screen that follows the story on the first **Start**. It has two parts:
 
 * **Basics**, the real game screen shown slightly smaller, with the step (Tutorial 1 / 4) and Exit above it: fly home with Fx = 5 and Fy = 0, what happens when time runs out or the ship leaves the map, and where to find help. `Esc`, Exit, or **Start playing** on the last step leaves to the level selector.
 * A list on the right of every rock, portal and pickup, grouped as Obstacles, Portals and Pickups, usable on every step. Clicking one opens a small window beside the list with a short looping clip of it, its name and what it does (items with several parts, like Shield, show which part is playing). Clicking another item switches the clip; clicking the same item again, the close button, the dimmed game screen, or pressing `Esc` closes it. While it is open, Basics is paused (dimmed, marked Paused) and carries on where it stopped once the window closes; `Esc` closes the window first, and only leaves the tutorial when no window is open.
+
+**What is a vector field?** is a three-page lesson:
+
+1. **A force at every point**: Fx and Fy are a rule, like a function, that gives the force at each point; moving the mouse over the map reads it.
+2. **Different rules, different fields**: three example fields (a constant force, a pull toward x = 0, a sideways push), each with a ship flying it over and over.
+3. **Try it yourself**: everything a formula can use, and a map without a planet to fly your own on.
 
 Nothing done in the tutorial pays coins, changes level progress or best times, saves replays, or counts toward achievements; only watching the opening story through unlocks its achievement as usual. All tutorial text and maps are in `vector_drift/tutorial.toml`.
 
@@ -529,12 +551,13 @@ The formula editor detaches from the operating-system input method while the gam
 | `<` / `>` arrows, `←` / `→` or the mouse wheel in the level selector | Previous / next page of nine levels (wheel down is the next page; the dots below the grid show the current page). |
 | Shop / Level Editor buttons | Open the ship shop or custom-level tools. |
 | Function Lab button | Open the Function Lab. |
-| Tutorial button | Play the opening story, then the tutorial screen. |
+| Tutorial button | Open the Tutorial menu: Story, Basics, or the lesson What is a vector field? |
 | Daily button | Open the [Daily Challenge](#daily-challenge) page (a check mark shows today's map is cleared). |
 | `Enter` or Play on the Daily Challenge page | Play today's map. |
 | `Esc` or Back on the Daily Challenge page | Return to the level selector. |
 | `<` / `>` arrows or `←` / `→` on the Daily Challenge page | Previous / next month of the calendar. |
 | Replays button | Open saved launch replays. |
+| Settings button (top-right) | Open language settings. |
 
 ### In a level
 
@@ -548,6 +571,7 @@ The formula editor detaches from the operating-system input method while the gam
 | Lab button | List the functions saved in the Function Lab; picking one writes it into the editor. |
 | `B`, `V`, `M`, `T`, `G`, `X`, `Q` | Trigger an owned active ability during a flight (see **Ships and Shop**). |
 | Mouse drag / double-click | Select text in the active formula line. |
+| Hover over a map object | Show a short note explaining what that rock, pickup, hole, checkpoint, planet or launch pad does. |
 | `Shift` + Arrow / `Home` / `End` | Extend the text selection. |
 | `Ctrl+A`, `Ctrl+C`, `Ctrl+X`, `Ctrl+V` | Select all, copy, cut, and paste in the active line. |
 | `Ctrl+Z` | Undo in the active formula line. |
@@ -589,6 +613,14 @@ The formula editor also supports paired-parenthesis editing: typing `(` around a
 | Mouse wheel | Resize the selected resizable object. |
 | `+` / `-` | Increase / decrease the selected object's radius. |
 | `Delete` / `Backspace` | Delete the selected object. |
+
+## Language
+
+Vector Drift supports English, 繁體中文, 日本語 and 한국어. It starts in the language of your operating system when it has no saved choice, then remembers your selection. Click **Settings** in the main menu (top-right) and pick a language to switch immediately — the whole interface, including menus, hints, tutorials and story text, changes without restarting.
+
+The choice is stored in `~/.vector_drift/settings.json` and, when you sign in, travels with your cloud profile so the same language follows you to another device. Language is an app preference, not game progress: a language-only difference never triggers the "local and cloud data differ" choice at login. If a save comes from an older version without a language, your current choice is kept and written back on the next save.
+
+Adding a language means: add its code and native name to `LANGUAGES` in `vector_drift/i18n.py`; add a catalog module (see `translations.py`, `translations_ja.py`, `translations_ko.py`) and wire it into `_CATALOGS`; add its parameterized patterns to `_PATTERNS`; and, for scripts the bundled Latin font cannot draw, add the locale to `CJK_LANGUAGES` and a font list to `CJK_FONTS`. Any string missing from a catalog deliberately stays in English rather than breaking the interface.
 
 ## Formula Language
 
@@ -634,6 +666,7 @@ The game comes with a default Supabase configuration, so players can use online 
 Players who prefer to use their own Supabase backend can override the default configuration by creating a .env file in the project root.
 
 ### Use the default Supabase backend
+
 No additional configuration is required. Simply launch the game, and the built-in Supabase configuration will be used automatically.
 
 ### Use your own Supabase project
@@ -702,6 +735,7 @@ VectorDrift/
     ├── function_preview.py         # Shared vector-field preview and probe tracing (lab + community)
     ├── physics.py                  # Force fields and flight simulation
     ├── pickups.py                  # Pickup lifecycle and effect registry
+    ├── object_guide.py             # Hover notes: object names, descriptions, hit rules
     ├── hints.py / hints.toml       # Fixed-level hints and answer formulas
     ├── intro_story.py / .toml      # Opening story panels (played by scenes/story.py)
     ├── tutorial.py / .toml         # Tutorial text and maps (Basics, element demos)
@@ -726,6 +760,7 @@ VectorDrift/
         ├── tutorial_screen.py      # Tutorial screen: shrunk Basics, element list, demo popup
         ├── tutorial_basics.py      # Basics walkthrough (on tutorial_play.py's game screen)
         ├── field_guide.py          # Element demo clips (shown in the tutorial popup)
+        ├── game_render_tooltip.py  # Hover note for map objects during play
         └── game_functions.py       # In-game picker for the saved functions
 ```
 

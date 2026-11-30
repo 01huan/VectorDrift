@@ -34,23 +34,65 @@ def _system_font(names, size, bold):
         return pygame.font.SysFont(names, size, bold=bold)
 
 
-def get_font(size, kind="ui"):
-    """Font at a logical size (scaled to real pixels)."""
-    key = (kind, size)
+def _cjk_script(text):
+    """The script actually present in ``text``: "ja", "ko", "zh" or None.
+
+    Used to pick a font by glyph rather than by the active language, so native
+    language names stay readable even while the interface is in English.
+    """
+    if not isinstance(text, str):
+        return None
+    if any("\u3040" <= c <= "\u30ff" for c in text):          # kana
+        return "ja"
+    if any("\uac00" <= c <= "\ud7af" or "\u1100" <= c <= "\u11ff" for c in text):  # Hangul
+        return "ko"
+    if any("\u3400" <= c <= "\u9fff" for c in text):          # CJK ideographs
+        return "zh"
+    return None
+
+
+def _needs_cjk_font(text):
+    """Whether ``text`` contains glyphs the bundled Latin face cannot draw."""
+    return _cjk_script(text) is not None
+
+
+def get_font(size, kind="ui", *, cjk=False, script=None):
+    """Font at a logical size (scaled to real pixels).
+
+    ``script`` ("ja"/"ko"/"zh") is the glyph script, which may differ from the
+    active language: the Settings screen shows all native language names while
+    running in English.
+    """
+    from .i18n import CJK_FALLBACK_FONTS, CJK_FONTS, CJK_LANGUAGES, preferences
+    language = preferences().language
+    use_cjk = cjk or (language in CJK_LANGUAGES and kind in ("ui", "bold"))
+    key = (kind, size, language, use_cjk, script)
     font = _font_cache.get(key)
     if font is None:
         filename, sys_names = _FONT_CHOICES[kind]
         path = config.ASSETS_DIR / "fonts" / filename
-        if path.exists():
+        if path.exists() and not use_cjk:
             font = pygame.font.Font(str(path), px(size))
         else:
+            if use_cjk:
+                # Script-specific face first, then the active language's face,
+                # then a pan-CJK stack and the Latin fallbacks for formulas.
+                # _cjk_script reports "zh" for ideographs while the font table
+                # is keyed by locale ("zh-TW"); map it before the lookup.
+                font_key = {"zh": "zh-TW"}.get(script or "", script or "")
+                names = [CJK_FONTS.get(font_key, ""), CJK_FONTS.get(language, ""),
+                         CJK_FALLBACK_FONTS]
+                sys_names = ",".join(name for name in names if name) + "," + sys_names
             font = _system_font(sys_names, px(size), bold=(kind == "bold"))
         _font_cache[key] = font
     return font
 
 
 def draw_text(surface, text, pos, size=16, color=config.TEXT, kind="ui", anchor="topleft"):
-    img = get_font(size, kind).render(text, True, color)
+    from .i18n import translate
+    text = translate(text)
+    script = _cjk_script(text)
+    img = get_font(size, kind, cjk=script is not None, script=script).render(text, True, color)
     rect = img.get_rect(**{anchor: pos})
     surface.blit(img, rect)
     return rect
@@ -63,10 +105,12 @@ def fit_text(text, max_width, size=16, kind="ui"):
     and must not spill out of their panel.  The cut is estimated first, so a
     long name does not need one font measurement per character.
     """
-    text = "" if text is None else str(text)
+    from .i18n import translate
+    text = translate("" if text is None else str(text))
     if max_width <= 0:
         return ""
-    font = get_font(size, kind)
+    script = _cjk_script(text)
+    font = get_font(size, kind, cjk=script is not None, script=script)
     width = font.size(text)[0]
     if width <= max_width:
         return text
@@ -88,10 +132,17 @@ def wrap_text(text, size, max_width, kind="ui"):
 
     A single word wider than `max_width` keeps a line of its own.
     """
-    font = get_font(size, kind)
+    from .i18n import translate
+    text = translate(text)
+    script = _cjk_script(text)
+    cjk = script is not None
+    font = get_font(size, kind, cjk=cjk, script=script)
     lines, line = [], ""
-    for word in text.split():
-        trial = f"{line} {word}" if line else word
+    # CJK languages do not use spaces between words, so split them at
+    # characters rather than returning one over-wide unbreakable line.
+    words = list(text) if cjk else text.split()
+    for word in words:
+        trial = f"{line}{word}" if cjk or not line else f"{line} {word}"
         if line and font.size(trial)[0] > max_width:
             lines.append(line)
             line = word
@@ -121,9 +172,16 @@ def draw_icon_row(surface, parts, pos, size=16, kind="bold", anchor="topleft", g
     ``parts`` holds ``(text, color)`` pairs and image keys (str) for icons,
     which are drawn at the font's height.  Returns the rect of the whole row.
     """
-    font = get_font(size, kind)
+    from .i18n import translate
+    script = None
+    for part in parts:
+        if not isinstance(part, str):
+            script = _cjk_script(translate(part[0]))
+            if script:
+                break
+    font = get_font(size, kind, cjk=script is not None, script=script)
     side = font.get_height()
-    pieces = [_icon(p, side) if isinstance(p, str) else font.render(str(p[0]), True, p[1])
+    pieces = [_icon(p, side) if isinstance(p, str) else font.render(str(translate(p[0])), True, p[1])
               for p in parts]
     space = px(gap)
     rect = pygame.Rect(0, 0, sum(s.get_width() for s in pieces) + space * (len(pieces) - 1),

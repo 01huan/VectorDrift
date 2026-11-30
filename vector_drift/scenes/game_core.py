@@ -18,6 +18,7 @@ from ..solver import (PSOSolver, Solver)
 from ..solver.interface import SolveResult
 from . import ability_effects as afx
 from . import pickup_effects as pfx
+from .function_save_popup import FunctionNamer
 log = logging.getLogger(__name__)
 
 # Physics-expected failures (bad user expression, overflow, huge-finite clamp).
@@ -133,6 +134,9 @@ class GameCoreMixin:
         self.lab_prev_button = Button((0, 0, px(70), px(34)), "‹", style="plain", font_size=15)
         self.lab_next_button = Button((0, 0, px(70), px(34)), "›", style="plain", font_size=15)
         self.lab_close_button = Button((0, 0, px(90), px(34)), "Close", style="plain", font_size=15)
+        # The picker also lets the player name and save the formulas currently
+        # in the editor; the widgets are shared with the win screen's panel.
+        self.lab_namer = FunctionNamer()
 
         self.field = ForceField()
         self.field_layer = None
@@ -306,7 +310,10 @@ class GameCoreMixin:
         bad = self.field.invalid_components(x, y)
         if not bad:
             return
-        msg = f"Undefined at launch point ({x:.2f}, {y:.2f})"
+        if self.field.excessive_components(x, y):
+            msg = "Number too large at launch point"
+        else:
+            msg = f"Undefined at launch point ({x:.2f}, {y:.2f})"
         self.editor.set_errors([(msg, 0) if i in bad else None
                                 for i in range(self.editor.n)])
         self.valid = False

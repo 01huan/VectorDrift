@@ -240,9 +240,21 @@ def test_every_way_out_of_the_story_goes_to_the_same_place(monkeypatch, how):
     assert scene.manager.scene is marker
 
 
-def test_a_story_takes_no_other_end():
-    import inspect
-    assert "after" not in inspect.signature(StoryScene.__init__).parameters
+@pytest.mark.parametrize("how", ["played through", "skip", "esc"])
+def test_a_story_given_another_end_goes_there_every_way_out(how):
+    marker = SimpleNamespace(music=None)
+    manager = SceneManager(Audio())
+    scene = StoryScene(manager, after=lambda manager: marker)
+    manager.switch(scene)
+    if how == "played through":
+        for _ in range(5):
+            _next(scene)
+        _key(scene, pygame.K_SPACE)
+    elif how == "skip":
+        _click(scene, scene.skip_button.rect.center)
+    else:
+        _key(scene, pygame.K_ESCAPE)
+    assert scene.manager.scene is marker
 
 
 # --- fades ---------------------------------------------------------------------------

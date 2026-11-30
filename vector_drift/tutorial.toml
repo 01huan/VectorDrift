@@ -1,7 +1,8 @@
-# Tutorial mode: the Basics walkthrough and the element demos (read by tutorial.py).
-# Both are on the tutorial screen (scenes/tutorial_screen.py), reached through
-# the story: the Basics steps in the frame, the [guide] items in the list on
-# the right, each opening its demo in a popup.
+# Tutorial mode: the Basics walkthrough, the element demos and the lesson "What
+# is a vector field?" (read by tutorial.py).
+# The first two are on the tutorial screen (scenes/tutorial_screen.py), reached
+# through the story: the Basics steps in the frame, the [guide] items in the list
+# on the right, each opening its demo in a popup. The lesson has its own screen.
 #
 # Every text here is shown in the game as written. The maps are flown by the
 # real physics engine; tests/test_tutorial_data.py checks each one gives the
@@ -32,8 +33,8 @@ kind = "play"
 title = "Fly home"
 placeholders = ["5", "0"]
 text = """Your ship has no engine. You can't push it - but you can shape the space around it.
-Fx and Fy are the two parts of the force at every point of the map. The arrows show that force. The ship starts at rest and follows the arrows.
-Type **Fx = 5** and **Fy = 0**, then press **Play**."""
+Fx and Fy are the two parts of the force at every point of the map. The arrows show that force. The ship starts at rest and follows the arrows. Your ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.
+Type **Fx = 5** and **Fy = 0**, then press the green **Play** button at the top right of the Fx/Fy box."""
 success = "Home! Reach the planet to clear a level."
 map = { start = [-7.0, 0.0], target = [7.0, 0.0], target_radius = 1.0, time_limit = 10.0 }
 
@@ -43,7 +44,7 @@ title = "Time's up"
 force = ["1", "0"]
 map = { start = [-7.0, 0.0], target = [7.0, 0.0], target_radius = 1.0, time_limit = 4.0 }
 beat = [
-  { launch = true, point = "ship", text = """Time's up. Every launch has a time limit (the timer).
+  { launch = true, point = "ship", text = """Time's up. Every launch has a time limit (the timer at the top left).
 When it runs out, the next launch starts right here, at rest.""" },
   { launch = true, point = "", text = "It flew on from where it stopped." },
 ]
@@ -66,7 +67,7 @@ point = "hint"
 button = "Start playing"
 text = """Stuck? **Hint** gives step-by-step tips for the level.
 Press **Esc** at any time for the menu (restart, levels, quit).
-Want to know what a rock, portal or pickup does? Click it in the list on the right."""
+Want to know what a rock, portal or pickup does? Click it in the **Element guide** on the right."""
 map = { start = [-7.0, 0.0], target = [7.0, 0.0], target_radius = 1.0, time_limit = 10.0 }
 
 # --- Element demos (the list on the tutorial screen) -----------------------
@@ -166,3 +167,59 @@ force = ["0", "5"]
 cap = 3.2
 start = [0.0, 0.0]
 pickups = [{ center = [0.0, 2.0], kind = "shield" }]
+
+# --- The lesson ------------------------------------------------------------
+# Pages in order:
+# kind = "read":     the arrows of `force`; the mouse reads the force at a point.
+# kind = "examples": one button per [[lesson.page.example]] (label); each flies
+#                    `force` from `start` for `cap` seconds (or until the flight
+#                    ends), over and over, with `text` below.
+# kind = "try":      the player's own formulas (`force` fills the editor first),
+#                    flown on `map` (start, time_limit; no planet).
+# The "try" page lists every function and constant of expr_registry.py;
+# tests/test_lesson_data.py fails if the two ever differ.
+
+[lesson]
+title = "What is a vector field?"
+
+[[lesson.page]]
+kind = "read"
+title = "A force at every point"
+force = ["-x", "0"]
+text = """Fx and Fy are not one force. They are a rule, like a function: give it a point (x, y), and it gives back the force at that point.
+Move the mouse over the map to see the force at any point. Here the rule is Fx = -x, Fy = 0.
+Your ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration."""
+
+[[lesson.page]]
+kind = "examples"
+title = "Different rules, different fields"
+text = "Each rule puts different arrows in different places. The ship always follows the arrows."
+
+[[lesson.page.example]]
+label = "F = (5, 0)"
+force = ["5", "0"]
+start = [-7.0, 0.0]
+cap = 3.0
+text = "The same arrow everywhere: a constant force. This is the field from Basics."
+
+[[lesson.page.example]]
+label = "F = (-x, 0)"
+force = ["-x", "0"]
+start = [-6.0, 2.0]
+cap = 7.0
+text = "Pulls toward the line x = 0, harder the farther away. The ship swings back and forth."
+
+[[lesson.page.example]]
+label = "F = (-y, x)"
+force = ["-y", "x"]
+start = [1.0, 0.0]
+cap = 5.0
+text = "Always pushes sideways, turning the ship around (0, 0). It never pulls inward, so the ship curves around the center while drifting outward."
+
+[[lesson.page]]
+kind = "try"
+title = "Try it yourself"
+force = ["-x", "-y"]
+map = { start = [-7.0, 0.0], time_limit = 20.0 }
+text = """Type any rule for Fx and Fy. The arrows change as you type. Press Play to watch the ship fly. There is no planet here.
+You can use: x and y, numbers, + - * / ^ and brackets, pi and e, and the functions sin, cos, tan, asin, acos, atan, sinh, cosh, tanh, exp, log, ln, log10, sqrt, abs, floor, ceil, min, max."""

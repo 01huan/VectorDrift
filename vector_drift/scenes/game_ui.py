@@ -55,6 +55,7 @@ class GameUIMixin:
             self.daily_popup.draw(surface)
         self._draw_coins(surface)
         self._draw_ability_tooltip(surface)
+        self._draw_object_tooltip(surface)
         if self.pause_menu is not None:
             self.pause_menu.draw(surface)
 

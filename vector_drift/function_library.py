@@ -209,10 +209,59 @@ def library_from_rows(rows: Any) -> list:
     return functions[:MAX_FUNCTIONS]
 
 
+@dataclass(frozen=True)
+class SaveFunctionResult:
+    """Outcome of writing a named formula pair into the player's library."""
+
+    ok: bool
+    message: str
+    function: Optional[SavedFunction] = None
+
+
+def save_current_function(session: Any, name: Any, fx: Any, fy: Any, *,
+                          description: Any = "", tags: Any = ()) -> SaveFunctionResult:
+    """Store ``fx``/``fy`` as a new named function in ``session.function_library``.
+
+    This is the data-side operation shared by the game screen and the win
+    screen, so both save the formulas the player just used the same way the
+    Function Lab does.  The rules are the lab's rules: the formulas must parse,
+    one name per player, and at most ``MAX_FUNCTIONS`` entries.  Only the data
+    changes here; the calling scene persists the profile afterwards, so this
+    module stays free of account I/O.
+    """
+    from .expr_parser import diagnose_expression
+
+    fx = "" if fx is None else str(fx)
+    fy = "" if fy is None else str(fy)
+    if diagnose_expression(fx)[1] is not None or diagnose_expression(fy)[1] is not None:
+        return SaveFunctionResult(False, "Fix the formulas before saving.")
+
+    # The library normally holds SavedFunction objects, but tolerate plain
+    # rows too (the lab and the game's function picker do the same).
+    functions = []
+    for item in getattr(session, "function_library", ()) or ():
+        function = item if isinstance(item, SavedFunction) else SavedFunction.from_row(item)
+        if function is not None:
+            functions.append(function)
+
+    clean = clean_name(name)
+    if name_taken(clean, functions):
+        return SaveFunctionResult(
+            False, f"A function called “{clean}” already exists in your library.")
+    if len(functions) >= MAX_FUNCTIONS:
+        return SaveFunctionResult(
+            False, f"The library holds at most {MAX_FUNCTIONS} functions.")
+
+    saved = make_function(clean, fx, fy, description=description, tags=tags)
+    session.function_library = functions + [saved]
+    return SaveFunctionResult(True, f"Saved “{saved.name}” to the Function Lab.", saved)
+
+
 __all__ = [
     "SavedFunction", "MAX_NAME_LEN", "MAX_FUNCTIONS", "DEFAULT_NAME",
     "MAX_TAGS", "MAX_TAG_LEN",
     "new_id", "clean_name", "clean_description", "clean_tags",
     "make_function", "find_function", "name_taken", "unique_name",
     "library_to_rows", "library_from_rows",
+    "SaveFunctionResult", "save_current_function",
 ]

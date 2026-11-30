@@ -1,5 +1,6 @@
 """How the tutorial is reached: first Start -> story -> tutorial screen -> level select,
-and the Tutorial button on level select (story -> tutorial screen, no menu)."""
+and the Tutorial button on level select (menu -> Story -> story -> menu,
+or menu -> Basics -> tutorial screen)."""
 
 from types import SimpleNamespace
 
@@ -13,6 +14,7 @@ from vector_drift.scenes.levels import LevelSelectScene
 from vector_drift.scenes.menu import MenuScene
 from vector_drift.scenes.story import StoryScene
 from vector_drift.scenes.tutorial_basics import BasicsScene
+from vector_drift.scenes.tutorial_menu import TutorialMenuScene
 from vector_drift.scenes.tutorial_screen import TutorialScene
 
 pytestmark = pytest.mark.usefixtures("pygame_display")
@@ -51,11 +53,23 @@ def _play_story_through(manager):
         story.next()
 
 
-def _press_tutorial(manager):
+def _end_story(manager, how):
+    if how == "played through":
+        _play_story_through(manager)
+    elif how == "skip":
+        _click(manager, manager.scene.skip_button.rect)
+    else:
+        _key(manager, pygame.K_ESCAPE)
+
+
+def _press_tutorial(manager, label="Story"):
+    """The Tutorial button, then ``label`` in its menu: the scene that opens."""
     scene = LevelSelectScene(manager)
     manager.switch(scene)
     _click(manager, scene.tutorial_button.rect)
-    assert isinstance(manager.scene, StoryScene)
+    assert isinstance(manager.scene, TutorialMenuScene)
+    button = next(b for b, _action in manager.scene.buttons if b.label == label)
+    _click(manager, button.rect)
     return manager.scene
 
 
@@ -74,11 +88,12 @@ def test_first_start_plays_the_story_then_basics_then_level_select():
     assert isinstance(manager.scene, LevelSelectScene)
 
 
-def test_skipping_the_first_story_still_opens_basics():
+@pytest.mark.parametrize("how", ["skip", "esc"])
+def test_skipping_the_first_story_still_opens_basics(how):
     manager = _manager()
     _start(manager)
-    _click(manager, manager.scene.skip_button.rect)
-    assert isinstance(manager.scene, TutorialScene)
+    _end_story(manager, how)
+    assert _on_tutorial_screen(manager)
 
 
 def test_after_basics_start_goes_straight_to_level_select():
@@ -110,7 +125,7 @@ def test_the_story_from_the_tutorial_button_unlocks_it_too():
     _press_tutorial(manager)
     _play_story_through(manager)
     assert "is_anyone_out_there" in manager.session.achievements
-    assert _on_tutorial_screen(manager)
+    assert isinstance(manager.scene, TutorialMenuScene)
 
 
 def test_a_skipped_story_unlocks_nothing():
@@ -121,35 +136,43 @@ def test_a_skipped_story_unlocks_nothing():
 
 
 # --- the Tutorial button ----------------------------------------------------------------------
-def test_the_tutorial_button_plays_the_story_with_no_menu():
+def test_the_tutorial_button_plays_the_story_from_its_menu():
     manager = _manager(seen_intro=True)
     story = _press_tutorial(manager)
-    assert story.index == 0
+    assert isinstance(story, StoryScene) and story.index == 0
 
 
 @pytest.mark.parametrize("how", ["played through", "skip", "esc"])
-def test_the_story_from_the_tutorial_button_always_ends_on_the_tutorial_screen(how):
+def test_the_story_from_the_tutorial_button_always_ends_on_the_tutorial_menu(how):
     manager = _manager(seen_intro=True)
-    story = _press_tutorial(manager)
-    if how == "played through":
-        _play_story_through(manager)
-    elif how == "skip":
-        _click(manager, story.skip_button.rect)
-    else:
-        _key(manager, pygame.K_ESCAPE)
-    assert _on_tutorial_screen(manager)
+    _press_tutorial(manager)
+    _end_story(manager, how)
+    assert isinstance(manager.scene, TutorialMenuScene)
     assert ("is_anyone_out_there" in manager.session.achievements) == (how == "played through")
 
 
-def test_the_tutorial_screen_exit_goes_back_to_level_select():
+def test_basics_from_the_tutorial_button_opens_the_tutorial_screen_without_the_story():
     manager = _manager(seen_intro=True)
-    _press_tutorial(manager)
-    _key(manager, pygame.K_ESCAPE)                  # skip the story
-    _click(manager, manager.scene.exit_button.rect)
+    visited = []
+    real = manager.switch
+    manager.switch = lambda scene, *a, **k: visited.append(scene) or real(scene, *a, **k)
+    _press_tutorial(manager, "Basics")
+    assert [type(s) for s in visited] == [LevelSelectScene, TutorialMenuScene, TutorialScene]
+    assert _on_tutorial_screen(manager)
+
+
+@pytest.mark.parametrize("how", ["exit", "esc"])
+def test_leaving_the_tutorial_screen_goes_back_to_level_select(how):
+    manager = _manager(seen_intro=True)
+    scene = _press_tutorial(manager, "Basics")
+    if how == "exit":
+        _click(manager, scene.exit_button.rect)
+    else:
+        _key(manager, pygame.K_ESCAPE)
     assert isinstance(manager.scene, LevelSelectScene)
 
 
-def test_level_select_has_no_tutorial_menu():
+def test_level_select_itself_has_no_tutorial_popup():
     manager = _manager(seen_intro=True)
     scene = LevelSelectScene(manager)
     for name in ("tutorial_menu", "tutorial_items", "tutorial_card"):

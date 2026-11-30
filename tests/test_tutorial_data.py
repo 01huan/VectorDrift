@@ -68,12 +68,20 @@ def test_no_ability_in_the_guide():
 def test_texts_match_the_spec():
     assert step(1).placeholders == ("5", "0")
     assert step(1).success == "Home! Reach the planet to clear a level."
-    assert "Type **Fx = 5** and **Fy = 0**, then press **Play**." in step(1).text
+    assert "Type **Fx = 5** and **Fy = 0**, then press the green **Play** button" in step(1).text
     assert step(2).beats[1].text == "It flew on from where it stopped."
     assert step(3).beats[0].text == "Out of bounds. The ship left the map."
     assert step(4).button == "Start playing" and step(4).point == "hint"
     assert item("Shockwave").parts[0].text == "Blasts every rock within 3 m."
     assert item("Extratime").parts[0].show_timer
+
+
+def test_basics_1_says_what_the_mass_means_for_the_force():
+    text = step(1).text
+    assert ("The ship starts at rest and follows the arrows. "
+            "Your ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.\n"
+            "Type **Fx = 5**") in text
+    assert len(text.splitlines()) == 3
 
 
 def test_maps_are_ordinary_tutorial_levels():
