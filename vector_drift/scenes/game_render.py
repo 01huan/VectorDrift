@@ -2,14 +2,16 @@
 from .game_render_world import GameWorldRenderMixin
 from .game_render_section import GameSectionRenderMixin
 from .game_render_hud import GameHudRenderMixin
+from .game_render_tooltip import GameTooltipRenderMixin
 
 
-class GameRenderMixin(GameWorldRenderMixin, GameSectionRenderMixin, GameHudRenderMixin):
+class GameRenderMixin(GameWorldRenderMixin, GameSectionRenderMixin, GameHudRenderMixin,
+                      GameTooltipRenderMixin):
     """Drawing for GameScene.
 
-    The world (plot, arrows, trails), the sections (start/target/props) and
-    the left panel (level row, ship, clock, telemetry) each live in their own
-    module; this class only assembles them.
+    The world (plot, arrows, trails), the sections (start/target/props), the
+    left panel (level row, ship, clock, telemetry) and the hover tooltip each
+    live in their own module; this class only assembles them.
     """
 
     def _ship_state(self):
