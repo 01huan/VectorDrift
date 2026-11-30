@@ -1,10 +1,12 @@
-"""tutorial.toml's [lesson], "What is a vector field?": its format."""
+"""tutorial.toml's [lesson], "What is a vector field?": its format and its texts."""
 
 import copy
+import re
 
 import pytest
 
-from vector_drift.tutorial import TutorialFormatError, parse_tutorial
+from vector_drift.expr_registry import CONSTANTS, FUNCTIONS
+from vector_drift.tutorial import TutorialFormatError, parse_tutorial, tutorial
 
 # --- format ---------------------------------------------------------------------------------
 BASICS = {"step": [{"kind": "card", "title": "t", "text": "x", "button": "ok",
@@ -109,3 +111,67 @@ def test_a_wrong_example_field_is_reported(key, value):
 def test_a_wrong_lesson_is_reported(lesson, message):
     with pytest.raises(TutorialFormatError, match=message):
         parse_tutorial({**_data(), "lesson": lesson})
+
+
+# --- the lesson in tutorial.toml ------------------------------------------------------------
+def page(n):
+    return tutorial().lesson.pages[n - 1]
+
+
+def test_the_lesson_is_required():
+    data = _data()
+    del data["lesson"]
+    with pytest.raises(TutorialFormatError, match="lesson"):
+        parse_tutorial(data)
+
+
+def test_the_lesson_has_three_pages_in_order():
+    lesson = tutorial().lesson
+    assert lesson.title == "What is a vector field?"
+    assert [p.kind for p in lesson.pages] == ["read", "examples", "try"]
+    assert [p.title for p in lesson.pages] == [
+        "A force at every point", "Different rules, different fields", "Try it yourself"]
+
+
+def test_page_1():
+    assert page(1).force == ("-x", "0")
+    assert page(1).text == (
+        "Fx and Fy are not one force. They are a rule, like a function: give it a point (x, y), "
+        "and it gives back the force at that point.\n"
+        "Move the mouse over the map to see the force at any point. Here the rule is Fx = -x, Fy = 0.\n"
+        "Your ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.")
+
+
+def test_page_2():
+    assert page(2).text == ("Each rule puts different arrows in different places. "
+                            "The ship always follows the arrows.")
+    assert [(e.label, e.part.force, e.part.map.start, e.part.cap, e.part.text)
+            for e in page(2).examples] == [
+        ("F = (5, 0)", ("5", "0"), (-7.0, 0.0), 3.0,
+         "The same arrow everywhere: a constant force. This is the field from Basics."),
+        ("F = (-x, 0)", ("-x", "0"), (-6.0, 2.0), 7.0,
+         "Pulls toward the line x = 0, harder the farther away. The ship swings back and forth."),
+        ("F = (-y, x)", ("-y", "x"), (1.0, 0.0), 5.0,
+         "Always pushes sideways, turning the ship around (0, 0). It never pulls inward, so the ship "
+         "curves around the center while drifting outward."),
+    ]
+
+
+def test_page_3():
+    assert page(3).force == ("-x", "-y")
+    assert page(3).map.start == (-7.0, 0.0) and page(3).map.time_limit == 20.0
+    assert page(3).text == (
+        "Type any rule for Fx and Fy. The arrows change as you type. Press Play to watch the ship fly. "
+        "There is no planet here.\n"
+        "You can use: x and y, numbers, + - * / ^ and brackets, pi and e, and the functions sin, cos, "
+        "tan, asin, acos, atan, sinh, cosh, tanh, exp, log, ln, log10, sqrt, abs, floor, ceil, min, max.")
+
+
+def test_page_3_lists_exactly_the_functions_and_constants_the_game_knows():
+    """Adding or removing a function in expr_registry means changing this page's text."""
+    listed = re.search(r"brackets, (?P<constants>[^.]+?), and the functions (?P<functions>[^.]+)\.",
+                       page(3).text)
+    constants = re.split(r", | and ", listed["constants"])
+    functions = listed["functions"].split(", ")
+    assert sorted(constants) == sorted(CONSTANTS)
+    assert sorted(functions) == sorted(FUNCTIONS)
