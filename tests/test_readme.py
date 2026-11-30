@@ -116,3 +116,15 @@ def test_readme_documents_the_daily_answer_page_and_xp():
     assert "Streak bonus" in daily and "(#experience-and-levels)" in daily
     coins = _section(text, "Coins")
     assert "`DAILY_ANSWER_COST`" in coins and "daily answer" in coins
+
+
+def test_readme_documents_the_tutorial_menu_and_the_lesson():
+    from vector_drift.tutorial import tutorial
+    text = README.read_text(encoding="utf-8").replace("\r\n", "\n")
+    section = text.split("\n### Tutorial\n", 1)[1].split("\n## ", 1)[0]
+    assert "**Tutorial** button on the level selector opens a small menu" in section
+    assert "**Story & Basics**" in section and "**What is a vector field?**" in section
+    lesson = tutorial().lesson
+    for n, page in enumerate(lesson.pages, start=1):
+        assert f"{n}. **{page.title}**" in section
+    assert "| Tutorial button | Open the Tutorial menu" in text
