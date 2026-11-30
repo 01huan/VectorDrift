@@ -1,15 +1,15 @@
 """Tutorial mode data, read from tutorial.toml.
 
-The Basics walkthrough (scenes/tutorial_basics.py) and the element demos
-(scenes/field_guide.py, in the tutorial screen's popup) take every text and
-every map from here, so the
+The Basics walkthrough (scenes/tutorial_basics.py), the element demos
+(scenes/field_guide.py, in the tutorial screen's popup) and the lesson
+"What is a vector field?" take every text and every map from here, so the
 scenes hold no tutorial content of their own. Each map becomes an ordinary
 LevelSpec and each force an ordinary ForceField: the tutorial flies the same
 physics as the game.
 """
 
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path
 
@@ -25,6 +25,7 @@ STEP_KINDS = ("play", "demo", "card")
 POINTS = ("", "ship", "start", "hint")
 PICKUP_KINDS = ("shockwave", "extratime", "shield", "unbound")
 ICONS = ("rock", "holes") + PICKUP_KINDS
+PAGE_KINDS = ("read", "examples", "try")
 MAP_KEYS = ("start", "target", "target_radius", "time_limit", "obstacles", "pickups", "holes")
 
 
@@ -99,9 +100,32 @@ class GuideCategory:
 
 
 @dataclass(frozen=True)
+class LessonExample:
+    label: str                      # its button
+    part: GuidePart                 # the flight, as an element demo flies it
+
+
+@dataclass(frozen=True)
+class LessonPage:
+    kind: str                       # "read" | "examples" | "try"
+    title: str
+    text: str
+    force: tuple = ()               # read: the field shown; try: the editor's first formulas
+    examples: tuple = ()            # examples: LessonExample
+    map: TutorialMap | None = None  # try: where (and how long) the ship flies
+
+
+@dataclass(frozen=True)
+class Lesson:
+    title: str
+    pages: tuple                    # LessonPage
+
+
+@dataclass(frozen=True)
 class Tutorial:
     basics: tuple                   # BasicsStep
     guide: tuple                    # GuideCategory
+    lesson: Lesson | None = None
 
 
 # --- checks -------------------------------------------------------------------
@@ -277,9 +301,56 @@ def _parse_guide(data):
     return tuple(categories)
 
 
+def _parse_example(where, entry):
+    entry = _table(where, entry)
+    _only(where, entry, ("label", "force", "start", "cap", "text"))
+    cap = _number(where, entry, "cap")
+    fly_map = TutorialMap(start=_point(f"{where} start", entry.get("start")), target=None)
+    # The clip ends at its cap, never because the flight ran out of time.
+    fly_map = replace(fly_map, time_limit=max(fly_map.time_limit, cap))
+    return LessonExample(_text(where, entry, "label"),
+                         GuidePart(text=_text(where, entry, "text"), force=_force(where, entry),
+                                   cap=cap, map=fly_map))
+
+
+def _parse_page(n, entry):
+    where = f"tutorial.toml lesson page {n}"
+    entry = _table(where, entry)
+    kind = entry.get("kind")
+    if kind not in PAGE_KINDS:
+        raise TutorialFormatError(f"{where}: 'kind' must be one of {list(PAGE_KINDS)}")
+    extra = {"read": ("force",), "examples": ("example",), "try": ("force", "map")}[kind]
+    _only(where, entry, ("kind", "title", "text") + extra)
+    page = dict(kind=kind, title=_text(where, entry, "title"), text=_text(where, entry, "text"))
+    if "force" in extra:
+        page["force"] = _force(where, entry)
+    if kind == "examples":
+        page["examples"] = tuple(_parse_example(f"{where} example {k}", example)
+                                 for k, example in enumerate(_list(where, entry, "example"), start=1))
+        if not page["examples"]:
+            raise TutorialFormatError(f"{where}: needs at least one example")
+    elif kind == "try":
+        at = f"{where} map"
+        fly_map = _table(at, entry.get("map"))
+        _only(at, fly_map, ("start", "time_limit"))
+        _number(at, fly_map, "time_limit")          # no default here: the page says how long
+        page["map"] = _parse_map(at, fly_map)
+    return LessonPage(**page)
+
+
+def _parse_lesson(data):
+    where = "tutorial.toml lesson"
+    data = _table(where, data)
+    _only(where, data, ("title", "page"))
+    pages = tuple(_parse_page(n, page) for n, page in enumerate(_list(where, data, "page"), start=1))
+    if not pages:
+        raise TutorialFormatError(f"{where}: needs at least one page")
+    return Lesson(_text(where, data, "title"), pages)
+
+
 def parse_tutorial(data):
     """Check parsed TOML data and return the Tutorial."""
-    _only("tutorial.toml", data, ("basics", "guide"))
+    _only("tutorial.toml", data, ("basics", "guide", "lesson"))
     basics = _table("tutorial.toml basics", data.get("basics", {}))
     _only("tutorial.toml basics", basics, ("step",))
     steps = tuple(_parse_step(n, s) for n, s in enumerate(_list("tutorial.toml basics", basics, "step"),
@@ -288,7 +359,8 @@ def parse_tutorial(data):
         raise TutorialFormatError("tutorial.toml: needs at least one basics step")
     guide = _table("tutorial.toml guide", data.get("guide", {}))
     _only("tutorial.toml guide", guide, ("category",))
-    return Tutorial(basics=steps, guide=_parse_guide(guide))
+    lesson = _parse_lesson(data["lesson"]) if "lesson" in data else None
+    return Tutorial(basics=steps, guide=_parse_guide(guide), lesson=lesson)
 
 
 def load_tutorial(path=TUTORIAL_PATH):
