@@ -147,6 +147,8 @@ KO: dict[str, str] = {
     "Always pushes sideways, turning the ship around (0, 0). It never pulls inward, so the ship curves around the center while drifting outward.": "항상 옆으로 밀어 우주선이 (0, 0) 주위를 돌게 합니다. 안쪽으로 당기지는 않으므로 중심 주위를 휘면서 바깥쪽으로 흘러갑니다.",
     "Try it yourself": "직접 해 보세요",
     "Type any rule for Fx and Fy. The arrows change as you type. Press Play to watch the ship fly. There is no planet here.\nYou can use: x and y, numbers, + - * / ^ and brackets, pi and e, and the functions sin, cos, tan, asin, acos, atan, sinh, cosh, tanh, exp, log, ln, log10, sqrt, abs, floor, ceil, min, max.": "Fx와 Fy에 원하는 규칙을 입력하세요. 입력에 따라 화살표가 바뀝니다. 시작 버튼을 누르면 우주선이 날아가는 모습을 볼 수 있습니다. 여기에는 행성이 없습니다.\n사용할 수 있는 것: x와 y, 숫자, + - * / ^와 괄호, pi와 e, 그리고 sin, cos, tan, asin, acos, atan, sinh, cosh, tanh, exp, log, ln, log10, sqrt, abs, floor, ceil, min, max 함수.",
+    # field_readout.py — caption when the mouse is not over the lesson map
+    "Point at the map to read the force.": "지도 위에 마우스를 올리면 그 지점의 힘을 읽을 수 있습니다.",
 
     # intro_story.toml — scene descriptions
     "[Deep space, stars all around. A small coral-red rocket's engine flame sputters and goes out; the rocket slows down and comes to a stop. Red warning lights blink on the hull.]": "[심우주, 사방이 별로 가득합니다. 산호빛 작은 로켓의 엔진 불꽃이 툭툭 꺼지고, 로켓은 속도를 줄이며 멈춰 섭니다. 선체에 붉은 경고등이 깜빡입니다.]",
@@ -415,6 +417,8 @@ KO: dict[str, str] = {
     "Coins": "동전",
     "Ready": "준비 완료",
     "Solver Error: {error}": "솔버 오류: {error}",
+    # game_core.py — pre-launch formula checks shown in PROBLEMS
+    "Number too large at launch point": "발사 지점에서 숫자가 너무 큽니다",
     # game_render_hud.py / game_render_section.py
     "DAILY": "일일",
     "VECTOR DRIFT": "VECTOR DRIFT",
@@ -451,6 +455,8 @@ KO: dict[str, str] = {
     "  The force cannot be used at that point.": "  그 지점에서는 힘을 사용할 수 없습니다.",
     "Start point back at ({x}, {y}) m.": "시작점이 ({x}, {y}) m로 돌아갔습니다.",
     "Cannot be shown on the grid": "격자에 표시할 수 없습니다",
+    # function_preview.py — probe/field build error
+    "Cannot be used to build the field": "힘의 장을 만들 수 없습니다",
     "Fix the formulas before saving.": "저장하기 전에 공식을 수정하세요.",
     "A function called “{name}” already exists in your library.": "라이브러리에 “{name}”이라는 함수가 이미 있습니다.",
     "Updated “{name}”.": "“{name}”을(를) 업데이트했습니다.",
@@ -536,6 +542,7 @@ KO: dict[str, str] = {
     "No community {label} yet — be the first to share one!": "아직 커뮤니티 {label}이(가) 없습니다. 첫 번째로 공유해 보세요!",
     "Failed to load community {label}: {error}": "커뮤니티 {label}을(를) 불러오지 못했습니다: {error}",
     "You can only delete your own uploads.": "자신이 업로드한 항목만 삭제할 수 있습니다.",
+    "You can only edit your own uploads.": "자신이 업로드한 항목만 편집할 수 있습니다.",
     "Deleting...": "삭제 중...",
     "Delete failed: {error}": "삭제 실패: {error}",
     "Editing is not available here.": "여기서는 편집할 수 없습니다.",

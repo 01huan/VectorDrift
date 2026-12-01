@@ -152,6 +152,8 @@ ZH_TW: dict[str, str] = {
     "Always pushes sideways, turning the ship around (0, 0). It never pulls inward, so the ship curves around the center while drifting outward.": "力總是往側向推，讓飛船繞著 (0, 0) 旋轉。它不會向內拉，因此飛船會一邊繞著中心彎曲，一邊向外飄。",
     "Try it yourself": "自己試試看",
     "Type any rule for Fx and Fy. The arrows change as you type. Press Play to watch the ship fly. There is no planet here.\nYou can use: x and y, numbers, + - * / ^ and brackets, pi and e, and the functions sin, cos, tan, asin, acos, atan, sinh, cosh, tanh, exp, log, ln, log10, sqrt, abs, floor, ceil, min, max.": "隨意為 Fx 與 Fy 寫一條規則，箭頭會隨著你輸入而改變。按下開始遊玩，就能看飛船飛行。這裡沒有星球。\n你可以使用：x 與 y、數字、+ - * / ^ 與括號、pi 與 e，以及 sin、cos、tan、asin、acos、atan、sinh、cosh、tanh、exp、log、ln、log10、sqrt、abs、floor、ceil、min、max 這些函數。",
+    # field_readout.py — caption when the mouse is not over the lesson map
+    "Point at the map to read the force.": "將滑鼠移到地圖上，即可讀取該點的力。",
 
     # intro_story.toml — scene descriptions
     "[Deep space, stars all around. A small coral-red rocket's engine flame sputters and goes out; the rocket slows down and comes to a stop. Red warning lights blink on the hull.]": "[深空之中，滿天星辰。一枚珊瑚紅色的小火箭，引擎火焰閃了幾下便熄滅；火箭漸漸減速、停了下來。機身亮起紅色警示燈。]",
@@ -244,7 +246,7 @@ ZH_TW: dict[str, str] = {
     "First Blast": "初次爆破",
     "First Wormhole": "初次蟲洞",
     "First Extratime": "初次延時",
-    "First Unbound": "初次解界",
+    "First Unbound": "初次解除邊界",
     "First Shield": "初次護盾",
     "New Horizon": "新地平線",
     "Ascent": "攀升",
@@ -409,6 +411,8 @@ ZH_TW: dict[str, str] = {
     "Coins": "金幣",
     "Ready": "準備就緒",
     "Solver Error: {error}": "解題器錯誤：{error}",
+    # game_core.py — pre-launch formula checks shown in PROBLEMS
+    "Number too large at launch point": "起點處數值過大",
 
     # game_render_hud.py / game_render_section.py
     "DAILY": "每日",
@@ -448,6 +452,8 @@ ZH_TW: dict[str, str] = {
     "  The force cannot be used at that point.": "  該點無法使用這個力。",
     "Start point back at ({x}, {y}) m.": "起點已回到 ({x}, {y}) m。",
     "Cannot be shown on the grid": "無法顯示在格線中",
+    # function_preview.py — probe/field build error
+    "Cannot be used to build the field": "無法用來建立力場",
     "Fix the formulas before saving.": "請先修正公式再儲存。",
     "A function called “{name}” already exists in your library.": "函數庫中已有名為「{name}」的函數。",
     "Updated “{name}”.": "已更新「{name}」。",
@@ -540,6 +546,7 @@ ZH_TW: dict[str, str] = {
     "No community {label} yet — be the first to share one!": "還沒有任何社群{label}——快來第一個分享！",
     "Failed to load community {label}: {error}": "載入社群{label}失敗：{error}",
     "You can only delete your own uploads.": "你只能刪除自己上傳的內容。",
+    "You can only edit your own uploads.": "你只能編輯自己上傳的內容。",
     "Deleting...": "正在刪除…",
     "Delete failed: {error}": "刪除失敗：{error}",
     "Editing is not available here.": "這裡無法編輯。",

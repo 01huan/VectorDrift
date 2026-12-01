@@ -324,6 +324,8 @@ JA: dict[str, str] = {
     "Always pushes sideways, turning the ship around (0, 0). It never pulls inward, so the ship curves around the center while drifting outward.": "常に横方向へ押すため、宇宙船は (0, 0) の周りを回ります。内側へ引くことはないので、中心の周りを曲がりながら外側へ流れていきます。",
     "Try it yourself": "自分で試してみよう",
     "Type any rule for Fx and Fy. The arrows change as you type. Press Play to watch the ship fly. There is no planet here.\nYou can use: x and y, numbers, + - * / ^ and brackets, pi and e, and the functions sin, cos, tan, asin, acos, atan, sinh, cosh, tanh, exp, log, ln, log10, sqrt, abs, floor, ceil, min, max.": "Fx と Fy に好きなルールを入力してください。入力に合わせて矢印が変わります。プレイを押すと宇宙船の飛行が見られます。ここには惑星はありません。\n使えるもの：x と y、数値、+ - * / ^ と括弧、pi と e、そして sin、cos、tan、asin、acos、atan、sinh、cosh、tanh、exp、log、ln、log10、sqrt、abs、floor、ceil、min、max の関数。",
+    # field_readout.py — caption when the mouse is not over the lesson map
+    "Point at the map to read the force.": "マップ上にマウスを合わせると、その地点の力を確認できます。",
 
     # intro_story.toml — scene descriptions
     "[Deep space, stars all around. A small coral-red rocket's engine flame sputters and goes out; the rocket slows down and comes to a stop. Red warning lights blink on the hull.]": "[深宇宙、星々が四方を取り巻いている。小さな珊瑚色のロケットのエンジン炎が揺らぎ、消える。ロケットは減速して止まる。船体に赤い警告灯が点滅する。]",
@@ -599,14 +601,16 @@ JA: dict[str, str] = {
     "ABORTED": "中止",
     "Need": "必要",
     "AI Assistant": "AI アシスタント",
-    "Solving (offline PSO, no network needed)": "解算中（オフライン PSO、ネットワーク不要）",
-    "Solving… (offline PSO, no network needed)": "解算中…（オフライン PSO、ネットワーク不要）",
+    "Solving (offline PSO, no network needed)": "解法を探索中（オフライン PSO、ネットワーク不要）",
+    "Solving… (offline PSO, no network needed)": "解法を探索中…（オフライン PSO、ネットワーク不要）",
     "Solution found": "解法が見つかりました",
     "No feasible solution found": "実行可能な解法が見つかりません",
     "Template": "テンプレート",
     "Coins": "コイン",
     "Ready": "準備完了",
     "Solver Error: {error}": "ソルバーエラー：{error}",
+    # game_core.py — pre-launch formula checks shown in PROBLEMS
+    "Number too large at launch point": "発射地点で数値が大きすぎます",
 
     # game_render_hud.py / game_render_section.py
     "DAILY": "デイリー",
@@ -646,6 +650,8 @@ JA: dict[str, str] = {
     "  The force cannot be used at that point.": "  その地点では力を使用できません。",
     "Start point back at ({x}, {y}) m.": "起点を ({x}, {y}) m に戻しました。",
     "Cannot be shown on the grid": "グリッドに表示できません",
+    # function_preview.py — probe/field build error
+    "Cannot be used to build the field": "力場を構築できません",
     "Fix the formulas before saving.": "保存する前に式を修正してください。",
     "A function called “{name}” already exists in your library.": "「{name}」という関数はすでにライブラリにあります。",
     "Updated “{name}”.": "「{name}」を更新しました。",
@@ -737,12 +743,13 @@ JA: dict[str, str] = {
     "No community {label} yet — be the first to share one!": "コミュニティの{label}はまだありません。最初に共有しましょう！",
     "Failed to load community {label}: {error}": "コミュニティの{label}を読み込めませんでした：{error}",
     "You can only delete your own uploads.": "削除できるのは自分のアップロードだけです。",
+    "You can only edit your own uploads.": "編集できるのは自分のアップロードだけです。",
     "Deleting...": "削除中…",
     "Delete failed: {error}": "削除に失敗しました：{error}",
     "Editing is not available here.": "ここでは編集できません。",
-    "Please log in to favorite {label}.": "お気に入りにするにはログインしてください：{label}",
+    "Please log in to favorite {label}.": "{label} をお気に入りにするにはログインしてください。",
     "Could not update your favorite: {error}": "お気に入りを更新できませんでした：{error}",
-    "Please log in to rate {label}.": "評価するにはログインしてください：{label}",
+    "Please log in to rate {label}.": "{label} に評価するにはログインしてください。",
     "Could not save your rating: {error}": "評価を保存できませんでした：{error}",
     "{shown} of {total} {label} · page {page}/{pages}": "{total} 件中 {shown} 件の{label} · {page}/{pages} ページ",
     "no {label}": "{label}なし",

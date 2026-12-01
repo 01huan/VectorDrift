@@ -139,7 +139,11 @@ def split_key(key):
 
 
 def display_name(achievement, tier=0):
-    return f"{achievement.name} {ROMAN[tier - 1]}" if tier else achievement.name
+    # Translate the base name before adding the tier: "Frequent Flyer I" is a
+    # composed label with no catalog entry, but "Frequent Flyer" has one.
+    from .i18n import translate
+    name = translate(achievement.name)
+    return f"{name} {ROMAN[tier - 1]}" if tier else name
 
 
 def unlocked(session):
@@ -301,12 +305,15 @@ def tier_met(achievement, current, threshold):
 
 def describe(achievement, tier):
     """Text of tier ``tier`` (1-4) of a tiered achievement."""
+    from .i18n import t, translate
     threshold = achievement.tiers[tier - 1]
     if threshold == ALL:
-        return achievement.all_text
+        return translate(achievement.all_text)
     if threshold == 1 and achievement.one_text:
-        return achievement.one_text
-    return achievement.description.format(n=threshold)
+        return translate(achievement.one_text)
+    # t() translates the template first, then fills {n}: formatting before
+    # lookup ("Launch 25 times") would miss the catalog key "Launch {n} times".
+    return t(achievement.description, n=threshold)
 
 
 # --- what the game reports ---------------------------------------------------------------

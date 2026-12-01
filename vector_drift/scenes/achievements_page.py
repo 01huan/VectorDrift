@@ -56,7 +56,8 @@ def tier_status(session, achievement):
     else:
         fraction = min(1.0, (current or 0) / limit) if limit else 0.0
     if achievement.lower_is_better:
-        number = "best —" if current is None else f"best {current:.2f} s"
+        from ..i18n import t
+        number = "best —" if current is None else t("best {current:.2f} s", current=current)
     else:
         number = f"{min(current or 0, limit)} / {limit}"
     return reached, describe(achievement, goal), fraction, number
