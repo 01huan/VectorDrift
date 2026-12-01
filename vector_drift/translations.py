@@ -136,10 +136,22 @@ ZH_TW: dict[str, str] = {
     "A switch at x = -2 with a steady push up:": "在 x = -2 設開關，搭配穩定的向上推力：",
 
     # tutorial.toml — basics (multi-line strings keep their newlines)
-    "Your ship has no engine. You can't push it - but you can shape the space around it.\nFx and Fy are the two parts of the force at every point of the map. The arrows show that force. The ship starts at rest and follows the arrows.\nType **Fx = 5** and **Fy = 0**, then press the green **Play** button at the top right of the Fx/Fy box.": "你的飛船沒有引擎，無法自己推進——但你可以塑造它周圍的空間。\nFx 與 Fy 是地圖上每一點的力分量，箭頭顯示的就是這個力。飛船一開始是靜止的，會順著箭頭移動。\n輸入 **Fx = 5** 與 **Fy = 0**，然後按下 Fx/Fy 方框右上角的綠色 **開始遊玩** 按鈕。",
+    "Your ship has no engine. You can't push it - but you can shape the space around it.\nFx and Fy are the two parts of the force at every point of the map. The arrows show that force. The ship starts at rest and follows the arrows. Your ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.\nType **Fx = 5** and **Fy = 0**, then press the green **Play** button at the top right of the Fx/Fy box.": "你的飛船沒有引擎，無法自己推進——但你可以塑造它周圍的空間。\nFx 與 Fy 是地圖上每一點的力分量，箭頭顯示的就是這個力。飛船一開始是靜止的，會順著箭頭移動。飛船質量為 1 kg，所以 1 N 的力會產生 1 m/s² 的加速度。\n輸入 **Fx = 5** 與 **Fy = 0**，然後按下 Fx/Fy 方框右上角的綠色 **開始遊玩** 按鈕。",
     "Time's up. Every launch has a time limit (the timer at the top left).\nWhen it runs out, the next launch starts right here, at rest.": "時間到。每次發射都有時間限制（左上角的計時器）。\n時間用完時，下一次發射會從當前位置靜止開始。",
     "After flying out of the map, the next launch starts back at the start.\nThe same happens if the force becomes infinite or cannot be computed (diverged), or if you press Stop.": "飛出地圖後，下一次發射會回到起點重新開始。\n如果力變成無限大或無法計算（發散），或是你按下停止，也會有一樣的結果。",
     "Stuck? **Hint** gives step-by-step tips for the level.\nPress **Esc** at any time for the menu (restart, levels, quit).\nWant to know what a rock, portal or pickup does? Click it in the **Element guide** on the right.": "卡住了嗎？**提示** 會逐步說明過關技巧。\n隨時按 **Esc** 開啟選單（重新開始、關卡、離開）。\n想知道岩石、傳送門或拾取物有什麼作用？在右側的 **元素指南** 中點選它。",
+
+    # tutorial.toml — the vector field lesson
+    "What is a vector field?": "什麼是向量場？",
+    "A force at every point": "每一點都有力",
+    "Fx and Fy are not one force. They are a rule, like a function: give it a point (x, y), and it gives back the force at that point.\nMove the mouse over the map to see the force at any point. Here the rule is Fx = -x, Fy = 0.\nYour ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.": "Fx 與 Fy 不是單一的力，而是一條規則，就像函數：給它一個點 (x, y)，它就回傳該點的力。\n將滑鼠移到地圖上，就能看到任一點的力。這裡的規則是 Fx = -x、Fy = 0。\n你的飛船質量為 1 kg，所以 1 N 的力會產生 1 m/s² 的加速度。",
+    "Different rules, different fields": "規則不同，力場就不同",
+    "Each rule puts different arrows in different places. The ship always follows the arrows.": "每條規則都會在不同位置畫出不同的箭頭，而飛船永遠順著箭頭飛。",
+    "The same arrow everywhere: a constant force. This is the field from Basics.": "每一處的箭頭都一樣：這是一個固定的力，也就是基礎教學裡的力場。",
+    "Pulls toward the line x = 0, harder the farther away. The ship swings back and forth.": "把飛船拉向 x = 0 這條線，離得越遠拉力越強，飛船便來回擺盪。",
+    "Always pushes sideways, turning the ship around (0, 0). It never pulls inward, so the ship curves around the center while drifting outward.": "力總是往側向推，讓飛船繞著 (0, 0) 旋轉。它不會向內拉，因此飛船會一邊繞著中心彎曲，一邊向外飄。",
+    "Try it yourself": "自己試試看",
+    "Type any rule for Fx and Fy. The arrows change as you type. Press Play to watch the ship fly. There is no planet here.\nYou can use: x and y, numbers, + - * / ^ and brackets, pi and e, and the functions sin, cos, tan, asin, acos, atan, sinh, cosh, tanh, exp, log, ln, log10, sqrt, abs, floor, ceil, min, max.": "隨意為 Fx 與 Fy 寫一條規則，箭頭會隨著你輸入而改變。按下開始遊玩，就能看飛船飛行。這裡沒有星球。\n你可以使用：x 與 y、數字、+ - * / ^ 與括號、pi 與 e，以及 sin、cos、tan、asin、acos、atan、sinh、cosh、tanh、exp、log、ln、log10、sqrt、abs、floor、ceil、min、max 這些函數。",
 
     # intro_story.toml — scene descriptions
     "[Deep space, stars all around. A small coral-red rocket's engine flame sputters and goes out; the rocket slows down and comes to a stop. Red warning lights blink on the hull.]": "[深空之中，滿天星辰。一枚珊瑚紅色的小火箭，引擎火焰閃了幾下便熄滅；火箭漸漸減速、停了下來。機身亮起紅色警示燈。]",

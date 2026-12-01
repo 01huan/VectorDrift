@@ -308,10 +308,22 @@ JA: dict[str, str] = {
     "A switch at x = -2 with a steady push up:": "x = -2 のスイッチと、一定の上への推力：",
 
     # tutorial.toml — basics
-    "Your ship has no engine. You can't push it - but you can shape the space around it.\nFx and Fy are the two parts of the force at every point of the map. The arrows show that force. The ship starts at rest and follows the arrows.\nType **Fx = 5** and **Fy = 0**, then press the green **Play** button at the top right of the Fx/Fy box.": "あなたの宇宙船にはエンジンがありません。自分で押すことはできませんが、周囲の空間を形づくることができます。\nFx と Fy はマップ上の各地点における力の 2 つの成分です。矢印がその力を示します。宇宙船は静止状態から始まり、矢印に従って動きます。\n**Fx = 5** と **Fy = 0** を入力し、Fx/Fy ボックス右上の緑色の **プレイ** ボタンを押してください。",
+    "Your ship has no engine. You can't push it - but you can shape the space around it.\nFx and Fy are the two parts of the force at every point of the map. The arrows show that force. The ship starts at rest and follows the arrows. Your ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.\nType **Fx = 5** and **Fy = 0**, then press the green **Play** button at the top right of the Fx/Fy box.": "あなたの宇宙船にはエンジンがありません。自分で押すことはできませんが、周囲の空間を形づくることができます。\nFx と Fy はマップ上の各地点における力の 2 つの成分です。矢印がその力を示します。宇宙船は静止状態から始まり、矢印に従って動きます。宇宙船の質量は 1 kg なので、1 N の力で 1 m/s² の加速度が生じます。\n**Fx = 5** と **Fy = 0** を入力し、Fx/Fy ボックス右上の緑色の **プレイ** ボタンを押してください。",
     "Time's up. Every launch has a time limit (the timer at the top left).\nWhen it runs out, the next launch starts right here, at rest.": "時間切れです。発射ごとに制限時間があります（左上のタイマー）。\n時間が尽きると、次の発射はこの場所から静止状態で始まります。",
     "After flying out of the map, the next launch starts back at the start.\nThe same happens if the force becomes infinite or cannot be computed (diverged), or if you press Stop.": "マップ外へ飛び出した場合、次の発射はスタート地点からやり直しになります。\n力が無限大になったり計算できない（発散）場合、あるいは停止ボタンを押した場合も同様です。",
     "Stuck? **Hint** gives step-by-step tips for the level.\nPress **Esc** at any time for the menu (restart, levels, quit).\nWant to know what a rock, portal or pickup does? Click it in the **Element guide** on the right.": "行き詰まったら、**ヒント** がステージの攻略を順を追って教えてくれます。\nいつでも **Esc** を押すとメニュー（再起動、レベル、終了）が開きます。\n岩やワームホール、アイテムの効果が知りたい場合は、右の **元素ガイド** でそれをクリックしてください。",
+
+    # tutorial.toml — the vector field lesson
+    "What is a vector field?": "ベクトル場とは何か？",
+    "A force at every point": "すべての点に働く力",
+    "Fx and Fy are not one force. They are a rule, like a function: give it a point (x, y), and it gives back the force at that point.\nMove the mouse over the map to see the force at any point. Here the rule is Fx = -x, Fy = 0.\nYour ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.": "Fx と Fy は一つの力ではなく、関数のようなルールです。点 (x, y) を渡すと、その点での力を返します。\nマップ上でマウスを動かすと、どの点の力でも確認できます。ここでのルールは Fx = -x、Fy = 0 です。\n宇宙船の質量は 1 kg なので、1 N の力で 1 m/s² の加速度が生じます。",
+    "Different rules, different fields": "ルールが違えば、場も違う",
+    "Each rule puts different arrows in different places. The ship always follows the arrows.": "ルールごとに矢印が現れる場所が変わります。宇宙船は常に矢印に従って進みます。",
+    "The same arrow everywhere: a constant force. This is the field from Basics.": "どこでも同じ矢印：一定の力です。これは基礎編の場と同じです。",
+    "Pulls toward the line x = 0, harder the farther away. The ship swings back and forth.": "x = 0 の線へ引き寄せます。離れるほど強く引き、宇宙船は行ったり来たりします。",
+    "Always pushes sideways, turning the ship around (0, 0). It never pulls inward, so the ship curves around the center while drifting outward.": "常に横方向へ押すため、宇宙船は (0, 0) の周りを回ります。内側へ引くことはないので、中心の周りを曲がりながら外側へ流れていきます。",
+    "Try it yourself": "自分で試してみよう",
+    "Type any rule for Fx and Fy. The arrows change as you type. Press Play to watch the ship fly. There is no planet here.\nYou can use: x and y, numbers, + - * / ^ and brackets, pi and e, and the functions sin, cos, tan, asin, acos, atan, sinh, cosh, tanh, exp, log, ln, log10, sqrt, abs, floor, ceil, min, max.": "Fx と Fy に好きなルールを入力してください。入力に合わせて矢印が変わります。プレイを押すと宇宙船の飛行が見られます。ここには惑星はありません。\n使えるもの：x と y、数値、+ - * / ^ と括弧、pi と e、そして sin、cos、tan、asin、acos、atan、sinh、cosh、tanh、exp、log、ln、log10、sqrt、abs、floor、ceil、min、max の関数。",
 
     # intro_story.toml — scene descriptions
     "[Deep space, stars all around. A small coral-red rocket's engine flame sputters and goes out; the rocket slows down and comes to a stop. Red warning lights blink on the hull.]": "[深宇宙、星々が四方を取り巻いている。小さな珊瑚色のロケットのエンジン炎が揺らぎ、消える。ロケットは減速して止まる。船体に赤い警告灯が点滅する。]",
