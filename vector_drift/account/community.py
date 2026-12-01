@@ -478,6 +478,35 @@ def delete_community_level_by_local_id(
     _run_async(_fn, on_success=on_success, on_error=on_error)
 
 
+def is_own_level_uploaded(
+    account: Any,
+    local_level_id: int,
+    on_success: Optional[Callable[[bool], None]] = None,
+    on_error: Optional[Callable[[Exception], None]] = None,
+) -> None:
+    """Check whether the signed-in player already published ``local_level_id``.
+
+    The local id is the ``id`` stored inside the uploaded ``level_data``, so
+    this finds a row even after the level has been renamed.  The query runs on
+    a background thread; ``on_success`` receives a bool (False when signed out
+    or when no matching row exists).
+    """
+
+    def _fn() -> bool:
+        if account is None or not account.is_authenticated() or account.current_user is None:
+            return False
+        client = get_client()
+        target = str(local_level_id)
+        rows = select_all_pages(
+            lambda: client.table(TABLE).select("level_data").eq("user_id", account.current_user.id)
+        )
+        return any(
+            str((row.get("level_data") or {}).get("id")) == target for row in rows
+        )
+
+    _run_async(_fn, on_success=on_success, on_error=on_error)
+
+
 def update_community_level_by_local_id(
     account: Any,
     local_level_id: int,
@@ -561,5 +590,6 @@ __all__ = [
     "delete_user_community_levels",
     "update_community_levels_uploader_name",
     "delete_community_level_by_local_id",
+    "is_own_level_uploaded",
     "update_community_level_by_local_id",
 ]
