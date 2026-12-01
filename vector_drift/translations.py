@@ -17,7 +17,7 @@ ZH_TW: dict[str, str] = {
     # hints.toml — level 2
     "A rock blocks the middle. Pushing straight right, like in Level 1, crashes into it. You need a curved path.": "中間有一塊岩石擋著。像第 1 關那樣直接往右推會撞上去，你需要一條彎曲的路徑。",
     "Try a swirl: F = (-y, x) always pushes sideways, turning the ship around the point (0, 0).": "試試漩渦：F = (-y, x) 總是往側向推，讓飛船繞著 (0, 0) 旋轉。",
-    "The swirl only pushes sideways and never pulls inward, so inertia carries the ship outward: it spirals, getting wider. Centered at (0, 0), the ship starts 7 m away and the force is too strong, so it gets flung out.": "漩渦只往側向推、不會向內拉，因此慣性會把飛船往外帶：它會螺旋向外擴散。以 (0, 0) 為中心時，飛船從 7 m 外出發，力又太強，所以被甩了出去。",
+    "The swirl only pushes sideways and never pulls inward, so inertia carries the ship outward: it spirals, getting wider. Centered at (0, 0), the ship starts 7 m away and the force is too strong, so it gets flung out.": "漩渦只往側向推、不會向內拉，因此慣性會把飛船往外帶：它會呈螺旋狀向外擴大。以 (0, 0) 為中心時，飛船從 7 m 外出發，力又太強，所以被甩了出去。",
     "Move the swirl center: replace x with (x - h) to center it at (h, 0). Put the center just to the right of the ship, so the spiral starts small and opens up around the rock.": "移動漩渦中心：把 x 換成 (x - h)，中心就會落在 (h, 0)。把中心放在飛船右側一點，螺旋就會從小圈開始，繞著岩石慢慢張開。",
     "A swirl centered at (-6, 0).": "以 (-6, 0) 為中心的漩渦。",
     # hints.toml — level 3
@@ -38,7 +38,7 @@ ZH_TW: dict[str, str] = {
     "Pushing straight right hits the first rock. Use the swirl from Level 2: F = (-y, x - h) turns the ship around the point (h, 0). Put the center just right of the ship and the spiral swings down, passes under both rocks, and curls back up into the planet.": "直接往右推會撞上第一塊岩石。改用第 2 關的漩渦：F = (-y, x - h) 會讓飛船繞著 (h, 0) 旋轉。把中心放在飛船右側一點，螺旋就會往下盪、從兩塊岩石下方穿過，再向上捲回星球。",
     "The center decides where the spiral comes back to y = 0 on the right. Here it has to sit about 1.3 m right of the ship, near (-6.7, 0). But a round swirl centered there loops about 4.8 m high and crashes into the rows of rocks above and below.": "中心位置決定螺旋在右側回到 y = 0 的地點。這裡中心必須在飛船右方約 1.3 m，靠近 (-6.7, 0)。但以那裡為中心的圓形漩渦會繞到約 4.8 m 高，撞上上下兩排岩石。",
     "The two coefficients do not have to match. In F = (-a y, b (x - h)), the left-right motion stays exactly the same, but every height is multiplied by the square root of b/a. A bigger a squashes the round spiral into a flat ellipse.": "兩個係數不必相同。在 F = (-a y, b (x - h)) 中，左右方向的運動完全不變，但所有高度都會乘上 b/a 的平方根。a 越大，圓形螺旋就會被壓成扁平的橢圓。",
-    "Keep Fy = x + 6.7 and double the y term: Fx = -2y. Now a/b = 2, so the loop is 1/sqrt(2), about 0.7 times as tall: it peaks near 3.4 m, slips between the rock rows, and still lands on the planet.": "保持 Fy = x + 6.7，把 y 項加倍成 Fx = -2y。此時 a/b = 2，迴圈高度變成 1/sqrt(2)，約為原本的 0.7 倍：最高點接近 3.4 m，剛好穿過兩排岩石之間，仍會落在星球上。",
+    "Keep Fy = x + 6.7 and double the y term: Fx = -2y. Now a/b = 2, so the loop is 1/sqrt(2), about 0.7 times as tall: it peaks near 3.4 m, slips between the rock rows, and still lands on the planet.": "保持 Fy = x + 6.7，把 y 項加倍成 Fx = -2y。此時 a/b = 2，螺旋高度變成 1/sqrt(2)，約為原本的 0.7 倍：最高點接近 3.4 m，剛好穿過兩排岩石之間，仍會落在星球上。",
     "A swirl centered at (-6.7, 0), flattened by a bigger y term. Flip both signs to go over the top instead:": "以 (-6.7, 0) 為中心、用較大的 y 項壓扁的漩渦。把兩個符號都反轉，就能改從上方繞過去：",
     "Flat ellipse, under the rocks": "扁平橢圓，從岩石下方通過",
     "Flat ellipse, over the rocks": "扁平橢圓，從岩石上方通過",
@@ -144,14 +144,14 @@ ZH_TW: dict[str, str] = {
     # tutorial.toml — the vector field lesson
     "What is a vector field?": "什麼是向量場？",
     "A force at every point": "每一點都有力",
-    "Fx and Fy are not one force. They are a rule, like a function: give it a point (x, y), and it gives back the force at that point.\nMove the mouse over the map to see the force at any point. Here the rule is Fx = -x, Fy = 0.\nYour ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.": "Fx 與 Fy 不是單一的力，而是一條規則，就像函數：給它一個點 (x, y)，它就回傳該點的力。\n將滑鼠移到地圖上，就能看到任一點的力。這裡的規則是 Fx = -x、Fy = 0。\n你的飛船質量為 1 kg，所以 1 N 的力會產生 1 m/s² 的加速度。",
+    "Fx and Fy are not one force. They are a rule, like a function: give it a point (x, y), and it gives back the force at that point.\nMove the mouse over the map to see the force at any point. Here the rule is Fx = -x, Fy = 0.\nYour ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.": "Fx 與 Fy 不是單一的力，而是一個規則，就像函數：給它一個點 (x, y)，它就回傳該點的力。\n將滑鼠移到地圖上，就能看到任一點的力。這裡的規則是 Fx = -x、Fy = 0。\n你的飛船質量為 1 kg，所以 1 N 的力會產生 1 m/s² 的加速度。",
     "Different rules, different fields": "規則不同，力場就不同",
     "Each rule puts different arrows in different places. The ship always follows the arrows.": "每條規則都會在不同位置畫出不同的箭頭，而飛船永遠順著箭頭飛。",
     "The same arrow everywhere: a constant force. This is the field from Basics.": "每一處的箭頭都一樣：這是一個固定的力，也就是基礎教學裡的力場。",
     "Pulls toward the line x = 0, harder the farther away. The ship swings back and forth.": "把飛船拉向 x = 0 這條線，離得越遠拉力越強，飛船便來回擺盪。",
     "Always pushes sideways, turning the ship around (0, 0). It never pulls inward, so the ship curves around the center while drifting outward.": "力總是往側向推，讓飛船繞著 (0, 0) 旋轉。它不會向內拉，因此飛船會一邊繞著中心彎曲，一邊向外飄。",
     "Try it yourself": "自己試試看",
-    "Type any rule for Fx and Fy. The arrows change as you type. Press Play to watch the ship fly. There is no planet here.\nYou can use: x and y, numbers, + - * / ^ and brackets, pi and e, and the functions sin, cos, tan, asin, acos, atan, sinh, cosh, tanh, exp, log, ln, log10, sqrt, abs, floor, ceil, min, max.": "隨意為 Fx 與 Fy 寫一條規則，箭頭會隨著你輸入而改變。按下開始遊玩，就能看飛船飛行。這裡沒有星球。\n你可以使用：x 與 y、數字、+ - * / ^ 與括號、pi 與 e，以及 sin、cos、tan、asin、acos、atan、sinh、cosh、tanh、exp、log、ln、log10、sqrt、abs、floor、ceil、min、max 這些函數。",
+    "Type any rule for Fx and Fy. The arrows change as you type. Press Play to watch the ship fly. There is no planet here.\nYou can use: x and y, numbers, + - * / ^ and brackets, pi and e, and the functions sin, cos, tan, asin, acos, atan, sinh, cosh, tanh, exp, log, ln, log10, sqrt, abs, floor, ceil, min, max.": "隨意為 Fx 與 Fy 寫一個規則，箭頭會隨著你輸入而改變。按下開始遊玩，就能看飛船飛行。這裡沒有星球。\n你可以使用：x 與 y、數字、+ - * / ^ 與括號、pi 與 e，以及 sin、cos、tan、asin、acos、atan、sinh、cosh、tanh、exp、log、ln、log10、sqrt、abs、floor、ceil、min、max 這些函數。",
     # field_readout.py — caption when the mouse is not over the lesson map
     "Point at the map to read the force.": "將滑鼠移到地圖上，即可讀取該點的力。",
 
@@ -167,9 +167,9 @@ ZH_TW: dict[str, str] = {
     "Boost": "加速衝刺",
     "Instant speed burst along your heading.": "沿目前方向瞬間加速。",
     "Shield Pulse": "護盾脈衝",
-    "Instant 3 s shield: the next bumper is passed.": "立即獲得 3 秒護盾：可通過下一次撞擊。",
+    "Instant 3 s shield: the next bumper is passed.": "立即獲得 3 秒護盾：可通過下一個障礙物。",
     "Magnet": "磁鐵",
-    "Pull toward the target for 3 s during a flight.": "飛行中 3 秒內朝目標拉近。",
+    "Pull toward the target for 3 s during a flight.": "飛行中 3 秒內將飛船朝目標拉近。",
     "Time Freeze": "時間凍結",
     "Pause the flight clock for 3 s.": "讓飛行計時暫停 3 秒。",
     "Phase Shift": "相位轉移",
@@ -193,7 +193,7 @@ ZH_TW: dict[str, str] = {
     "Clear a level with one life left {n} times": "剩下一條生命時通關 {n} 次",
     "Clear a level with one life left": "剩下一條生命時通關",
     "Faster Than Light": "比光速還快",
-    "Clear a level in under {n} seconds of flight": "在 {n} 秒內飛行通關",
+    "Clear a level in under {n} seconds of flight": "飛行時間少於 {n} 秒通關",
     "Roll the Dice": "擲骰子",
     "Clear the random level {n} times": "通關隨機關卡 {n} 次",
     "Who Needs Robots?": "誰需要機器人？",
@@ -224,7 +224,7 @@ ZH_TW: dict[str, str] = {
     "Fashionably Late": "遲到也得體",
     "Run out of time, keep going, and still make it": "時間用完後繼續飛行，仍然通關",
     "One-Liner": "一行搞定",
-    "Clear Level 3 or later with Fx and Fy in 6 characters or fewer": "Fx 與 Fy 合計不超過 6 個字元通關第 3 關或之後的關卡",
+    "Clear Level 3 or later with Fx and Fy in 6 characters or fewer": "以合計不超過 6 個字元的 Fx 與 Fy 通關第 3 關或之後的關卡",
     "Pinball Wizard": "彈珠高手",
     "Bounce off rocks 5 times in one flight and still make it": "同一次飛行中從岩石反彈 5 次仍通關",
     "Chain Reaction": "連鎖反應",
@@ -245,7 +245,7 @@ ZH_TW: dict[str, str] = {
     "First Bounce": "初次反彈",
     "First Blast": "初次爆破",
     "First Wormhole": "初次蟲洞",
-    "First Extratime": "初次延時",
+    "First Extratime": "初次延長時間",
     "First Unbound": "初次解除邊界",
     "First Shield": "初次護盾",
     "New Horizon": "新地平線",
@@ -264,8 +264,8 @@ ZH_TW: dict[str, str] = {
     "Random Drift V": "隨機漂移 V",
     "Random Drift": "隨機漂移",
     "New maze every visit": "每次遊玩都是新迷宮",
-    "Denser maze, smaller target; shockwaves, extratime and shields": "更密集的迷宮、更小的目標；震波、延時與護盾",
-    "Wormhole gates: chain the black holes through sealed sectors": "蟲洞傳送：串連黑洞穿越封閉區域",
+    "Denser maze, smaller target; shockwaves, extratime and shields": "更密集的迷宮、更小的目標；震波、延長時間與護盾",
+    "Wormhole gates: chain the black holes through sealed sectors": "蟲洞傳送：串連黑洞，穿越封閉區域",
     "A sealed maze; find the hidden route to the planet": "封閉迷宮；找出通往星球的隱藏路線",
     "Extreme time: a fast slalom against the clock": "極限時間：與時間賽跑的快速障礙賽",
     "One to three merged screens per visit: wormhole gates, maze, extreme time": "每次遊玩合併一至三個畫面：蟲洞、迷宮、極限時間",
@@ -303,7 +303,7 @@ ZH_TW: dict[str, str] = {
     "Password (min 6 chars)": "密碼（至少 6 個字元）",
     "Email and password are required.": "必須輸入電子郵件與密碼。",
     "Supabase is not configured.": "尚未設定 Supabase。",
-    "Please wait, finishing previous request...": "請稍候，正在完成上一筆要求…",
+    "Please wait, finishing previous request...": "請稍候，正在處理上一筆請求…",
     "Signing in...": "正在登入…",
     "Local and cloud data differ. Choose which to keep.": "本機與雲端資料不同，請選擇要保留哪一份。",
     "Login failed: {error}": "登入失敗：{error}",
@@ -333,6 +333,7 @@ ZH_TW: dict[str, str] = {
     "Name too long (max 32 chars).": "名稱太長（最多 32 個字元）。",
     "Saving...": "正在儲存…",
     "Name updated to \"{result}\".": "名稱已更新為「{result}」。",
+    " (community name sync failed)": "（社群名稱同步失敗）",
     "Failed: {error}": "失敗：{error}",
 
     # levels.py
@@ -345,8 +346,8 @@ ZH_TW: dict[str, str] = {
     "Best {best:.2f} s": "最佳 {best:.2f} 秒",
 
     # shop.py / ui_fonts.py
-    "Abilities are one-use charges. Press the key during a flight.": "能力為單次使用次數，飛行中按下對應按鍵即可發動。",
-    "· You have": "· 你有",
+    "Abilities are one-use charges. Press the key during a flight.": "能力為單次使用，飛行中按下對應按鍵即可發動。",
+    "· You have": "· 持有",
 
     # achievements_page.py
     "Hidden achievement": "隱藏成就",
@@ -384,7 +385,7 @@ ZH_TW: dict[str, str] = {
     "Not yet": "尚未到來",
 
     # daily_answer_popup.py
-    "Paying is the only cost: coins you collect and the clear reward still count. You pay once per day; today's answer stays free after that.": "只需付費一次：你收集的金幣與通關獎勵仍然照常計算。每天只需付費一次，之後當天的答案就可免費查看。",
+    "Paying is the only cost: coins you collect and the clear reward still count. You pay once per day; today's answer stays free after that.": "唯一的代價就是付費：你收集的金幣與通關獎勵仍然照常計算。每天只需付費一次，之後當天的答案就可免費查看。",
     "Today's reference answer. Other force fields can reach the target too.": "今日的參考答案。其他力場也同樣能抵達目標。",
     "Show today's answer for {price} coins? (You have {balance})": "花費 {price} 枚金幣查看今日答案？（你有 {balance} 枚）",
     "You need {price} coins to see today's answer.": "你需要 {price} 枚金幣才能查看今日答案。",
@@ -393,7 +394,7 @@ ZH_TW: dict[str, str] = {
 
     # hint_popup.py
     "Showing the answer reveals the full formulas. Applying it resets the current section to its start/checkpoint (your lives stay). The answer price is the only cost: best time, clear reward, and coins collected this run all still count as usual.": "顯示答案會公開完整公式。套用答案會把目前區段重設到起點或檢查點（生命數不變）。答案費用是唯一代價：最佳時間、通關獎勵與本次收集的金幣仍照常計算。",
-    "Showing the answer reveals the full formulas. Applying it resets the current section to its start/checkpoint (your lives stay). The answer price is the only cost: best time, clear reward, and coins collected this run all still count as usual. You won't be asked again until you restart the game.": "顯示答案會公開完整公式。套用答案會把目前區段重設到起點或檢查點（生命數不變）。答案費用是唯一代價：最佳時間、通關獎勵與本次收集的金幣仍照常計算。重新啟動遊戲前不會再詢問你一次。",
+    "Showing the answer reveals the full formulas. Applying it resets the current section to its start/checkpoint (your lives stay). The answer price is the only cost: best time, clear reward, and coins collected this run all still count as usual. You won't be asked again until you restart the game.": "顯示答案會公開完整公式。套用答案會把目前區段重設到起點或檢查點（生命數不變）。答案費用是唯一代價：最佳時間、通關獎勵與本次收集的金幣仍照常計算。重新啟動遊戲前不會再詢問你。",
     # "Hint N / M" is handled by a pattern in i18n._PATTERNS (two distinct values).
 
     # game_layout.py / game_ui.py / game_update.py
@@ -543,7 +544,7 @@ ZH_TW: dict[str, str] = {
     "Nothing matches — try a different search.": "沒有符合的結果——試試其他搜尋條件。",
     "Loading community {label}...": "正在載入社群{label}…",
     "Found {count} community {item}(s).": "找到 {count} 個社群{item}。",
-    "No community {label} yet — be the first to share one!": "還沒有任何社群{label}——快來第一個分享！",
+    "No community {label} yet — be the first to share one!": "還沒有任何社群{label}——快來成為第一個分享的人！",
     "Failed to load community {label}: {error}": "載入社群{label}失敗：{error}",
     "You can only delete your own uploads.": "你只能刪除自己上傳的內容。",
     "You can only edit your own uploads.": "你只能編輯自己上傳的內容。",

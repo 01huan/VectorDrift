@@ -158,7 +158,7 @@ _CATALOGS: dict[str, Mapping[str, str]] = {
         "Back": "返回", "Main Menu": "主選單", "Levels": "關卡", "Shop": "商店",
         "Daily": "每日挑戰", "Level Editor": "關卡編輯器", "Function Lab": "函數實驗室",
         "Tutorial": "教學", "Cancel": "取消", "Save": "儲存", "Play": "開始遊玩",
-        "Pause": "暫停", "Resume": "繼續", "Retry": "再試一次", "Next": "下一步",
+        "Pause": "暫停", "Resume": "繼續", "Retry": "再試一次", "Next": "下一頁",
         "Prev": "上一頁", "Exit": "離開", "Buy": "購買", "Locked": "尚未解鎖",
         "Paused": "已暫停", "Continue": "繼續", "Close": "關閉", "Delete": "刪除",
         "Apply": "套用", "Shape the field, guide the ship": "塑造力場，引導飛船",

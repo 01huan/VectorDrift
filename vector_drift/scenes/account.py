@@ -195,7 +195,8 @@ class AccountScene(Scene):
                 community.update_community_levels_uploader_name(account, result or "")
                 community.update_community_functions_uploader_name(account, result or "")
             except Exception:  # noqa: BLE001 - 本機改名完成後不應被社區同步阻擋
-                self.name_status += " (社區名稱同步失敗)"
+                from ..i18n import translate
+                self.name_status += translate(" (community name sync failed)")
 
         def err(exc):
             self.name_status = f"Failed: {exc}"
