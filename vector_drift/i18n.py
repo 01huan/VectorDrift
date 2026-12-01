@@ -216,7 +216,7 @@ _CATALOGS: dict[str, Mapping[str, str]] = {
         "Out of bounds. The ship left the map.": "超出範圍，飛船已離開地圖。",
         "Main engine offline. Fuel: zero.": "主引擎離線。燃料：零。",
         "No thrust. Home is out of reach.": "沒有推力，家園遙不可及。",
-        "Broadcasting on all frequencies… Can anyone hear me?": "正在所有頻率廣播…有人聽得到嗎？",
+        "Broadcasting on all frequencies… Can anyone hear me?": "正在向所有頻率廣播…有人聽得到嗎？",
         "Someone answers. Not a ship. Not a station. The one who shapes space itself.": "有人回應了。不是飛船，也不是太空站，而是塑造空間本身的存在。",
         "You can bend space… You are the Cosmic Architect.": "你能扭曲空間…你就是宇宙建築師。",
         "I can't move on my own. Write the field, Architect. Guide me home.": "我無法自行移動。建築師，寫下力場，引導我回家。",
