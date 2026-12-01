@@ -399,7 +399,7 @@ class RegisterScene(Scene):
         cx = config.WINDOW_W // 2
         self.email_input = _TextInput((cx - px(180), px(200), px(360), px(40)), "Email")
         self.email_input.active = True
-        self.name_input = _TextInput((cx - px(180), px(260), px(360), px(40)), "帳號名稱 / ID (選填)")
+        self.name_input = _TextInput((cx - px(180), px(260), px(360), px(40)), "Name / ID (optional)")
         self.password_input = _TextInput((cx - px(180), px(320), px(360), px(40)), "Password (min 6 chars)", password=True)
         self.confirm_input = _TextInput((cx - px(180), px(380), px(360), px(40)), "Confirm password", password=True)
         self.register_button = Button((cx - px(180), px(440), px(170), px(44)), "Create account", style="primary", font_size=15)

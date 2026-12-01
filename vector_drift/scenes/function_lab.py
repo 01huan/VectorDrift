@@ -23,6 +23,7 @@ from .. import config, render
 from ..config import px
 from ..coords import Viewport
 from ..expr_parser import diagnose_expression
+from ..i18n import translate
 from ..function_library import (
     MAX_FUNCTIONS,
     MAX_NAME_LEN,
@@ -779,14 +780,16 @@ class FunctionLabScene(Scene):
         self.tags_input.draw(surface)
         self._draw_plot(surface)
 
-        probe_text = (f"Probe: a 1 kg particle released at "
-                      f"({_format_coordinate(self.start_x)}, "
-                      f"{_format_coordinate(self.start_y)}) m.")
+        # Translate each sentence before joining: a concatenated pair is not a
+        # catalog key, and translating them together would leave them in English.
+        probe_text = translate(f"Probe: a 1 kg particle released at "
+                               f"({_format_coordinate(self.start_x)}, "
+                               f"{_format_coordinate(self.start_y)}) m.")
         if self.probe:
             end = self.probe[-1]
-            probe_text += f"  It ended at ({end[0]:.2f}, {end[1]:.2f}) m."
+            probe_text += translate(f"  It ended at ({end[0]:.2f}, {end[1]:.2f}) m.")
         elif self.valid:
-            probe_text += self._no_probe_reason()
+            probe_text += translate(self._no_probe_reason())
         draw_text(surface, probe_text, (px(PLOT_X), px(LEGEND_TEXT_Y)), 13, config.TEXT_DIM)
         self._draw_library(surface)
 

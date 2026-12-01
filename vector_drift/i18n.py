@@ -122,7 +122,7 @@ _PATTERNS: dict[str, tuple[tuple[str, str], ...]] = {
         (r"Hint (?P<page>\d+) / (?P<total>\d+)", "힌트 {page} / {total}"),
         (r"Page (?P<page>\d+) / (?P<total>\d+)", "{page} / {total} 페이지"),
         (r"Tutorial (?P<step>\d+) / (?P<total>\d+)", "튜토리얼 {step} / {total}"),
-        (r"Section (?P<section>\d+) / (?P<total>\d+)", "섹션 {section} / {total}"),
+        (r"Section (?P<section>\d+) / (?P<total>\d+)", "구역 {section} / {total}"),
         (r"LV(?P<level>\d+)", "레벨 {level}"),
         (r"Mass: (?P<mass>[\d.]+) kg", "질량: {mass} kg"),
         (r"Undefined at launch point \((?P<x>-?[\d.]+), (?P<y>-?[\d.]+)\)",
@@ -132,7 +132,7 @@ _PATTERNS: dict[str, tuple[tuple[str, str], ...]] = {
         (r"(?P<n>\d+) lives? left · resume from \((?P<x>-?[\d.]+), (?P<y>-?[\d.]+)\)",
          "남은 목숨 {n}개 · ({x}, {y})에서 다시 시작"),
         (r"Daily (?P<day>\d{4}-\d{2}-\d{2}) · section (?P<n>\d+)/(?P<total>\d+)",
-         "데일리 {day} · 섹션 {n}/{total}"),
+         "데일리 {day} · 구역 {n}/{total}"),
         (r"uses (?P<uses>\d+) · users (?P<users>\d+)", "사용 {uses}회 · 사용자 {users}명"),
         (r"Uses (?P<uses>\d+) · successful (?P<ok>\d+) \((?P<pct>\d+)%\)",
          "사용 {uses}회 · 성공 {ok}회 ({pct}%)"),
@@ -152,7 +152,7 @@ _CATALOGS: dict[str, Mapping[str, str]] = {
         # context-appropriate wording is needed.
         **ZH_TW,
         "Start": "開始", "Quit": "離開", "Login": "登入", "Account": "帳號",
-        "Replays": "重播", "Achievements": "成就", "Settings": "設定",
+        "Replays": "重播紀錄", "Achievements": "成就", "Settings": "設定",
         "Language": "語言", "Language Settings": "語言設定",
         "Choose the language used by Vector Drift.": "選擇 Vector Drift 使用的語言。",
         "Back": "返回", "Main Menu": "主選單", "Levels": "關卡", "Shop": "商店",
@@ -202,15 +202,15 @@ _CATALOGS: dict[str, Mapping[str, str]] = {
         "Loading...": "載入中…", "Coming soon": "即將推出", "Locked": "尚未解鎖",
         "Rocks bounce the ship off. The bounce keeps its speed.": "岩石會彈開飛船，反彈後會保持速度。",
         "Enter the black hole, come out of the white hole, at the same speed.": "進入黑洞後會從白洞出來，速度維持不變。",
-        "Blasts every rock within 3 m.": "摧毀 3 公尺內的所有岩石。",
+        "Blasts every rock within 3 m.": "摧毀 3 m 內的所有岩石。",
         "Adds 3 seconds to this flight.": "本次飛行增加 3 秒。",
         "For the rest of this life the ship can leave the map.": "在這條生命剩餘期間，飛船可以飛出地圖。",
         "Lasts 3 s. Stops the next hit: pass through one rock...": "持續 3 秒。抵擋下一次碰撞：穿過一塊岩石…",
         "...or bounce off the map edge once.": "…或在地圖邊緣反彈一次。",
-        "Home! Reach the planet to clear a level.": "到家了！抵達星球即可通過關卡。",
+        "Home! Reach the planet to clear a level.": "到家了！抵達星球即可通關。",
         # object_guide.py — hover notes on map objects during play
         "Planet": "星球", "Checkpoint": "檢查點", "Launch point": "發射點",
-        "Reach the planet to clear the level.": "抵達星球即可通過關卡。",
+        "Reach the planet to clear the level.": "抵達星球即可通關。",
         "Reaching it moves you to the next section and restores one life. "
         "It becomes the next launch point.": "抵達後會進入下一區段並恢復一條生命，同時成為下一次的發射點。",
         "Your ship launches here from rest.": "飛船從這裡由靜止出發。",
@@ -243,6 +243,92 @@ _CATALOGS: dict[str, Mapping[str, str]] = {
     "ja": JA,
     "ko": KO,
 }
+
+
+# Many call sites build a message with an f-string and draw it directly, so
+# translate() receives the *formatted* text ("Show today's answer for 10
+# coins? ...") rather than the catalog's template key ("... {price} ...").
+# Build reverse patterns from those template keys once so such messages are
+# translated too.  The explicit _PATTERNS above still take precedence; these
+# patterns are only a fallback, and a malformed translation is skipped.
+_PLACEHOLDER_RE = re.compile(r"\{([A-Za-z_][A-Za-z0-9_.]*)(?::[^}]*)?\}")
+# A few placeholders hold a UI noun rather than arbitrary data ("community
+# {label}", "this {where}").  Their values are catalog keys in their own right,
+# so translate them too; error text and user-supplied names stay untouched.
+_LABEL_PLACEHOLDERS = frozenset({"label", "item", "where", "which"})
+# (is_literal, literal text or group name, source placeholder name)
+_Pieces = list[tuple[bool, str, str]]
+_TEMPLATE_PATTERNS: dict[str, dict[str, list[tuple[re.Pattern[str], _Pieces]]]] = {}
+
+
+def _build_template_patterns() -> None:
+    """Index catalog templates by a literal anchor for fast lookup."""
+    for language, catalog in _CATALOGS.items():
+        index: dict[str, list[tuple[re.Pattern[str], _Pieces]]] = {}
+        for key, value in catalog.items():
+            if "{" not in key or "{" not in value:
+                continue
+            names: list[str] = []
+            regex_parts: list[str] = []
+            literals: list[str] = []
+            last = 0
+            for match in _PLACEHOLDER_RE.finditer(key):
+                regex_parts.append(re.escape(key[last:match.start()]))
+                literals.append(key[last:match.start()])
+                names.append(match.group(1))
+                # A captured value must not cross a sentence boundary: without
+                # this guard, a template could swallow a following sentence and
+                # produce a half-translated hybrid.
+                regex_parts.append(r"(?P<g%d>(?:(?!\.\s).)+?)" % (len(names) - 1))
+                last = match.end()
+            regex_parts.append(re.escape(key[last:]))
+            literals.append(key[last:])
+            if not names:
+                continue
+            # The translated value may reorder placeholders; map by name.
+            pieces: _Pieces = []
+            last = 0
+            used: set[str] = set()
+            for match in _PLACEHOLDER_RE.finditer(value):
+                name = match.group(1)
+                if name not in names:
+                    break
+                pieces.append((True, value[last:match.start()], ""))
+                pieces.append((False, f"g{names.index(name)}", name))
+                used.add(name)
+                last = match.end()
+            else:
+                if used != set(names):
+                    continue
+                pieces.append((True, value[last:], ""))
+                anchor = max(literals, key=len)
+                if len(anchor) < 3:
+                    continue
+                compiled = re.compile("^" + "".join(regex_parts) + "$", re.DOTALL)
+                index.setdefault(anchor, []).append((compiled, pieces))
+        _TEMPLATE_PATTERNS[language] = index
+
+
+_build_template_patterns()
+
+
+def _translate_template(text: str, language: str) -> str | None:
+    """Translate a formatted message using a catalog template key, if any."""
+    for anchor, patterns in _TEMPLATE_PATTERNS.get(language, {}).items():
+        if anchor not in text:
+            continue
+        for pattern, pieces in patterns:
+            match = pattern.fullmatch(text)
+            if match is not None:
+                rendered = []
+                for is_literal, value, name in pieces:
+                    if is_literal:
+                        rendered.append(value)
+                    else:
+                        captured = match.group(value)
+                        rendered.append(translate(captured) if name in _LABEL_PLACEHOLDERS else captured)
+                return "".join(rendered)
+    return None
 
 
 def _settings_path() -> Path:
@@ -398,15 +484,15 @@ def translate(text: object) -> object:
     translated = _CATALOGS.get(language, {}).get(text)
     if translated is not None:
         return translated
-    # Parameterized strings that cannot be enumerated in the catalog. Every
-    # pattern contains a number, so plain prose skips the regex loop entirely
-    # (translate runs on every drawn label, including hot HUD paths).
-    if not any(char.isdigit() for char in text):
-        return text
+    # Parameterized strings that cannot be enumerated in the catalog. The
+    # explicit patterns are tried first (they distinguish ambiguous forms such
+    # as "Level N"); the template fallback then covers f-string messages that
+    # correspond to catalog keys with {placeholders}. Both loops are anchored
+    # to literal text, so ordinary prose returns quickly even on hot HUD paths.
     for pattern, replacement in _PATTERNS.get(language, ()):
         if match := re.fullmatch(pattern, text):
             return replacement.format(**match.groupdict())
-    return text
+    return _translate_template(text, language) or text
 
 
 def t(template: str, **values: object) -> str:

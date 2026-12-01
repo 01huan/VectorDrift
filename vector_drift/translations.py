@@ -142,6 +142,7 @@ ZH_TW: dict[str, str] = {
     "Stuck? **Hint** gives step-by-step tips for the level.\nPress **Esc** at any time for the menu (restart, levels, quit).\nWant to know what a rock, portal or pickup does? Click it in the **Element guide** on the right.": "卡住了嗎？**提示** 會逐步說明過關技巧。\n隨時按 **Esc** 開啟選單（重新開始、關卡、離開）。\n想知道岩石、傳送門或拾取物有什麼作用？在右側的 **元素指南** 中點選它。",
 
     # tutorial.toml — the vector field lesson
+    "Story": "故事", "Basics": "基礎",
     "What is a vector field?": "什麼是向量場？",
     "A force at every point": "每一點都有力",
     "Fx and Fy are not one force. They are a rule, like a function: give it a point (x, y), and it gives back the force at that point.\nMove the mouse over the map to see the force at any point. Here the rule is Fx = -x, Fy = 0.\nYour ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.": "Fx 與 Fy 不是單一的力，而是一個規則，就像函數：給它一個點 (x, y)，它就回傳該點的力。\n將滑鼠移到地圖上，就能看到任一點的力。這裡的規則是 Fx = -x、Fy = 0。\n你的飛船質量為 1 kg，所以 1 N 的力會產生 1 m/s² 的加速度。",
@@ -220,7 +221,7 @@ ZH_TW: dict[str, str] = {
     "Look Ma, No Hints": "看！我不用提示",
     "Clear every campaign level without peeking at an answer": "不看答案通關所有主線關卡",
     "Keep It Constant": "保持不變",
-    "Clear a level with rocks without a single x or y": "不使用任何 x 或 y 通過有岩石的關卡",
+    "Clear a level with rocks without a single x or y": "不使用任何 x 或 y 通關有岩石的關卡",
     "Fashionably Late": "遲到也得體",
     "Run out of time, keep going, and still make it": "時間用完後繼續飛行，仍然通關",
     "One-Liner": "一行搞定",
@@ -300,6 +301,7 @@ ZH_TW: dict[str, str] = {
     "REGISTER": "註冊",
     "Register": "註冊",
     "Name / ID": "名稱／ID",
+    "Name / ID (optional)": "名稱／ID（選填）",
     "Password (min 6 chars)": "密碼（至少 6 個字元）",
     "Email and password are required.": "必須輸入電子郵件與密碼。",
     "Supabase is not configured.": "尚未設定 Supabase。",
@@ -362,6 +364,7 @@ ZH_TW: dict[str, str] = {
     "January": "一月", "February": "二月", "March": "三月", "April": "四月", "May": "五月",
     "June": "六月", "July": "七月", "August": "八月", "September": "九月", "October": "十月",
     "November": "十一月", "December": "十二月",
+    "Current": "目前", "Longest": "最長",
     "Cleared": "已通關",
     "Yes": "是",
     "No": "否",
@@ -385,7 +388,7 @@ ZH_TW: dict[str, str] = {
     "Not yet": "尚未到來",
 
     # daily_answer_popup.py
-    "Paying is the only cost: coins you collect and the clear reward still count. You pay once per day; today's answer stays free after that.": "唯一的代價就是付費：你收集的金幣與通關獎勵仍然照常計算。每天只需付費一次，之後當天的答案就可免費查看。",
+    "Paying is the only cost: coins you collect and the clear reward still count. You pay once per day; today's answer stays free after that.": "唯一要付出的只有這筆費用：你收集的金幣與通關獎勵仍然照常計算。每天只需付費一次，之後當天的答案就可免費查看。",
     "Today's reference answer. Other force fields can reach the target too.": "今日的參考答案。其他力場也同樣能抵達目標。",
     "Show today's answer for {price} coins? (You have {balance})": "花費 {price} 枚金幣查看今日答案？（你有 {balance} 枚）",
     "You need {price} coins to see today's answer.": "你需要 {price} 枚金幣才能查看今日答案。",
@@ -393,8 +396,8 @@ ZH_TW: dict[str, str] = {
     "Not enough coins": "金幣不足",
 
     # hint_popup.py
-    "Showing the answer reveals the full formulas. Applying it resets the current section to its start/checkpoint (your lives stay). The answer price is the only cost: best time, clear reward, and coins collected this run all still count as usual.": "顯示答案會公開完整公式。套用答案會把目前區段重設到起點或檢查點（生命數不變）。答案費用是唯一代價：最佳時間、通關獎勵與本次收集的金幣仍照常計算。",
-    "Showing the answer reveals the full formulas. Applying it resets the current section to its start/checkpoint (your lives stay). The answer price is the only cost: best time, clear reward, and coins collected this run all still count as usual. You won't be asked again until you restart the game.": "顯示答案會公開完整公式。套用答案會把目前區段重設到起點或檢查點（生命數不變）。答案費用是唯一代價：最佳時間、通關獎勵與本次收集的金幣仍照常計算。重新啟動遊戲前不會再詢問你。",
+    "Showing the answer reveals the full formulas. Applying it resets the current section to its start/checkpoint (your lives stay). The answer price is the only cost: best time, clear reward, and coins collected this run all still count as usual.": "顯示答案即可看到完整公式。套用答案會把目前區段重設到起點或檢查點（生命數不變）。答案費用是唯一代價：最佳時間、通關獎勵與本次收集的金幣仍照常計算。",
+    "Showing the answer reveals the full formulas. Applying it resets the current section to its start/checkpoint (your lives stay). The answer price is the only cost: best time, clear reward, and coins collected this run all still count as usual. You won't be asked again until you restart the game.": "顯示答案即可看到完整公式。套用答案會把目前區段重設到起點或檢查點（生命數不變）。答案費用是唯一代價：最佳時間、通關獎勵與本次收集的金幣仍照常計算。重新啟動遊戲前不會再詢問你。",
     # "Hint N / M" is handled by a pattern in i18n._PATTERNS (two distinct values).
 
     # game_layout.py / game_ui.py / game_update.py
@@ -446,7 +449,7 @@ ZH_TW: dict[str, str] = {
     "Public Functions": "公開函數",
     "Describe this function (shown in the community)": "描述這個函數（顯示於社群中）",
     "tags, comma separated": "標籤，以逗號分隔",
-    "The start point must be a number (metres).": "起點必須是數字（公尺）。",
+    "The start point must be a number (metres).": "起點必須是數字（m）。",
     "The start point must stay inside the preview (x within ±{limit_x:.1f} m, y within ±{limit_y:.1f} m).": "起點必須留在預覽範圍內（x 在 ±{limit_x:.1f} m 內，y 在 ±{limit_y:.1f} m 內）。",
     "The start point must be a number inside the preview.": "起點必須是預覽範圍內的數字。",
     "  It does not move.": "  它沒有移動。",
@@ -461,6 +464,7 @@ ZH_TW: dict[str, str] = {
     "The library holds at most {n} functions.": "函數庫最多可保存 {n} 個函數。",
     "Saved “{saved.name}”.": "已儲存「{saved.name}」。",
     "Saved “{name}”.": "已儲存「{name}」。",
+    "Saved “{name}” to the Function Lab.": "已將「{name}」儲存至函數實驗室。",
     "Saved locally; the community copy could not be updated: {error}": "已儲存在本機，但無法更新社群版本：{error}",
     "Please log in to upload.": "請登入後再上傳。",
     "Fix the formulas before uploading.": "請先修正公式再上傳。",
@@ -481,7 +485,7 @@ ZH_TW: dict[str, str] = {
     "Write a force function, watch it act, name it and save it.": "寫一個力函數，觀察它的作用，為它命名並儲存。",
     "Update": "更新",
     "Probe: a 1 kg particle released at ({x}, {y}) m.": "探測：質量 1 kg 的質點從 ({x}, {y}) m 釋放。",
-    "  It ended at ({x}, {y}) m.": "  它最後停在 ({x}, {y}) m。",
+    "  It ended at ({x}, {y}) m.": "  最終位置為 ({x}, {y}) m。",
     "The probe's start point is yours to choose: write it in the two coordinate fields or click the preview. Import a function to use it in the normal levels: the editor starts with it, and the game screen's Lab button loads any saved function.": "探測起點由你決定：填入兩個座標欄位，或直接在預覽中點選。匯入函數即可在一般關卡中使用：編輯器會以它為起始內容，遊戲畫面的實驗室按鈕則可載入任何已儲存的函數。",
 
     # level_editor.py / level_editor_menu.py
@@ -503,6 +507,7 @@ ZH_TW: dict[str, str] = {
     "target": "目標",
     "obstacle": "障礙物",
     "hole": "蟲洞",
+    "shockwave": "震波", "extratime": "延長時間",
     "shield": "護盾",
     "life": "生命",
     "money": "金幣",
@@ -535,6 +540,9 @@ ZH_TW: dict[str, str] = {
 
     # community_browser.py
     "Name": "名稱",
+    "level name": "關卡名稱",
+    "plays": "遊玩次數", "clears": "通關次數", "players": "玩家數",
+    "name": "名稱", "description": "說明", "tags (comma separated)": "標籤（以逗號分隔）",
     "By": "作者",
     "uploader": "上傳者",
     "Sort: ": "排序：",
@@ -542,6 +550,9 @@ ZH_TW: dict[str, str] = {
     "Community": "社群",
     "one place, every player's creations": "一個地方，匯集每位玩家的創作",
     "Nothing matches — try a different search.": "沒有符合的結果——試試其他搜尋條件。",
+    # Lower-case nouns inserted into parameterized messages at runtime.
+    "levels": "關卡", "functions": "函數", "level": "關卡", "function": "函數",
+    "map": "地圖", "content": "內容",
     "Loading community {label}...": "正在載入社群{label}…",
     "Found {count} community {item}(s).": "找到 {count} 個社群{item}。",
     "No community {label} yet — be the first to share one!": "還沒有任何社群{label}——快來成為第一個分享的人！",
@@ -603,7 +614,7 @@ ZH_TW: dict[str, str] = {
 
     # expr_lexer.py
     "Invalid number": "數字無效",
-    "Invalid number (two decimal points)": "數字無效（有小數點兩次）",
+    "Invalid number (two decimal points)": "數字無效（有兩個小數點）",
     "Number too large": "數字太大",
     "Unexpected character '{char}'": "出現非預期字元 '{char}'",
     "Enter only the expression, without '='": "只需輸入運算式，不要輸入 '='",
