@@ -4,7 +4,7 @@ import pygame
 from .. import config, data
 from ..config import px
 from ..image_assets import load_image
-from ..ui import Button, draw_text
+from ..ui import Button, draw_text, fit_text
 from ..account import community
 from .base import Scene, map_world_to_screen
 
@@ -32,7 +32,9 @@ class LevelEditorMenuScene(Scene):
         self.next_button = None
         
         all_levels = self.session.custom_levels
-        page_size = 12
+        # One slot per page is reserved for the NEW card, so a full page is
+        # 11 levels + NEW (3 rows of 4) instead of spilling off the screen.
+        page_size = 11
         self.page_count = max(1, (len(all_levels) + page_size - 1) // page_size)
         self.page = max(0, min(self.page, self.page_count - 1))
         
@@ -269,7 +271,9 @@ class LevelEditorMenuScene(Scene):
                 continue
             self._draw_level_preview(surface, lv, preview)
             from ..i18n import t
-            draw_text(surface, getattr(lv, "name", t("Campaign level {level}", level=lv.id)),
+            name = getattr(lv, "name", None) or t("Campaign level {level}", level=lv.id)
+            # Leave room for the delete button at the card's top-right corner.
+            draw_text(surface, fit_text(name, px(120), 16, "bold"),
                       (rect.x + px(90), rect.y + px(10)), 16, config.TEXT, kind="bold")
             hover = del_rect.collidepoint(pygame.mouse.get_pos())
             bg = config.DANGER if hover else (140, 60, 70)
@@ -277,8 +281,11 @@ class LevelEditorMenuScene(Scene):
             draw_text(surface, "×", del_rect.center, 16, (255, 255, 255),
                       kind="bold", anchor="center")
         if self.message:
-            draw_text(surface, self.message, (config.WINDOW_W // 2, config.WINDOW_H - px(60)),
-                      15, config.SUCCESS, anchor="center")
+            # The bottom centre is used by the page indicator; put status text
+            # above the cards instead so the two cannot be drawn on top of
+            # each other in any language.
+            draw_text(surface, fit_text(self.message, config.WINDOW_W - px(80), 15),
+                      (config.WINDOW_W // 2, px(74)), 15, config.SUCCESS, anchor="center")
 
 
 # aliases
