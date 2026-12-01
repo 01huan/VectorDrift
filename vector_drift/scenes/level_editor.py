@@ -5,7 +5,8 @@ from .. import config, data, sprites
 from ..config import px
 from ..data import LevelSpec, ObstacleSpec, PickupSpec
 from ..image_assets import load_image
-from ..ui import Button, draw_text
+from ..ui import Button, draw_panel_box, draw_text, fit_text
+from ..i18n import t
 from ..account import community
 from ..account.integration import save_progress
 from ..coords import Viewport
@@ -17,6 +18,7 @@ class LevelEditorScene(Scene):
     MIN_RADIUS = 0.1
     MAX_RADIUS = 5.0
     START_RADIUS = 0.45
+    MAX_NAME_LEN = 40
 
     def __init__(self, manager, level=None):
         super().__init__(manager)
@@ -27,13 +29,15 @@ class LevelEditorScene(Scene):
                                  "Leave", style="plain", font_size=16)
         self.save_button = Button((config.WINDOW_W - px(130), config.WINDOW_H - px(60), px(120), px(40)),
                                  "Save", style="primary", font_size=16)
-        self.upload_button = Button((config.WINDOW_W - px(390), config.WINDOW_H - px(60), px(120), px(40)),
-                                    "Upload", style="primary", font_size=16)
+        # Wider buttons: translated labels (e.g. Japanese "Upload (login)")
+        # must not spill out of their box and overlap the next button.
+        self.upload_button = Button((config.WINDOW_W - px(460), config.WINDOW_H - px(60), px(190), px(40)),
+                                    "Upload", style="primary", font_size=13)
         self.palette = ["start", "target", "obstacle", "hole", "shockwave", "extratime", "shield", "life", "money", "unbound"]
         self.add_checkpoint_button = Button((config.WINDOW_W - px(620), config.WINDOW_H - px(60), px(150), px(40)),
-                                           "Add Checkpoint", style="primary", font_size=14)
+                                           "Add Checkpoint", style="primary", font_size=13)
         self.delete_checkpoint_button = Button((config.WINDOW_W - px(780), config.WINDOW_H - px(60), px(150), px(40)),
-                                              "Delete Checkpoint", style="plain", font_size=14)
+                                              "Delete Checkpoint", style="plain", font_size=13)
         self.prev_section_button = Button((config.WINDOW_W - px(940), config.WINDOW_H - px(60), px(70), px(40)),
                                          "Prev", style="plain", font_size=14)
         self.next_section_button = Button((config.WINDOW_W - px(860), config.WINDOW_H - px(60), px(70), px(40)),
@@ -61,6 +65,23 @@ class LevelEditorScene(Scene):
         self.message = ""
         self.busy = False             # set while a community upload is in flight
         self.uploaded = False         # an upload finished; reported to achievements on the main thread
+        # Editing a saved level offers a choice: save over it, or Save As a
+        # separate copy with a new (unique) name and a fresh id.
+        self.save_choice = None        # None or {"upload": bool} while the choice panel is open
+        card_w, card_h = px(470), px(196)
+        self.choice_rect = pygame.Rect(0, 0, card_w, card_h)
+        self.choice_rect.center = (config.WINDOW_W // 2, config.WINDOW_H // 2)
+        btn_w, btn_h, gap = px(132), px(40), px(10)
+        row_x = self.choice_rect.centerx - (3 * btn_w + 2 * gap) // 2
+        row_y = self.choice_rect.bottom - px(52)
+        self.save_as_button = Button((row_x, row_y, btn_w, btn_h), "Save As", style="primary", font_size=15)
+        self.save_direct_button = Button((row_x + btn_w + gap, row_y, btn_w, btn_h),
+                                         "Save", style="primary", font_size=15)
+        self.save_choice_cancel_button = Button((row_x + 2 * (btn_w + gap), row_y, btn_w, btn_h),
+                                                "Cancel", style="plain", font_size=15)
+        self._naming_save_as = False   # naming mode creates a new copy instead of renaming this level
+        self.is_uploaded = False       # this level already has a public community row
+        self._upload_state_checked = False
         if level is not None:
             self.start = getattr(level, "start", self.start)
             self.target = getattr(level, "target_center", self.target)
@@ -85,6 +106,52 @@ class LevelEditorScene(Scene):
 
     def _screen_to_world(self, pos):
         return self.viewport.to_world(*pos)
+
+    def _naming_box(self):
+        """The single name-input rectangle, shared by input and drawing."""
+        return pygame.Rect(config.WINDOW_W // 2 - px(220), config.WINDOW_H - px(120),
+                           px(440), px(44))
+
+    def _own_level_id(self):
+        """Id of an editor-created level (community copies are not ours to remove)."""
+        level_id = getattr(self.level, "id", None) if self.level is not None else None
+        try:
+            return level_id if level_id is not None and int(level_id) >= 1000 else None
+        except (TypeError, ValueError, OverflowError):
+            return None
+
+    def _on_upload_state(self, uploaded):
+        self.is_uploaded = bool(uploaded)
+
+    def _on_upload_state_error(self, _exc):
+        # A failed probe must not block editing; "Upload" stays as the safe
+        # default and the next save can retry the community sync.
+        pass
+
+    def _cancel_upload(self):
+        """Remove this level's public community row (the Upload button inverts)."""
+        account = self.manager.account
+        level_id = self._own_level_id()
+        if account is None or not account.is_authenticated() or level_id is None or self.busy:
+            return
+        self.busy = True
+        self.message = "Removing from community..."
+
+        def on_ok(_resp=None):
+            self.busy = False
+            self.is_uploaded = False
+            self.message = "Removed from the community."
+
+        def on_err(exc):
+            self.busy = False
+            self.message = f"Could not remove upload: {exc}"
+
+        try:
+            community.delete_community_level_by_local_id(
+                account, level_id, on_success=on_ok, on_error=on_err,
+            )
+        except Exception as exc:  # noqa: BLE001 - report synchronously, never crash the editor
+            on_err(exc)
 
     def _state_from_section(self, section):
         def _get(attr, key, default):
@@ -433,8 +500,10 @@ class LevelEditorScene(Scene):
 
     def _open_context_menu(self, pos, ref):
         width, row_height = px(110), px(30)
-        x = min(pos[0], config.WINDOW_W - width)
-        y = min(pos[1], config.WINDOW_H - row_height * 2)
+        # Keep the whole menu on screen and clear of the bottom button row.
+        x = max(0, min(pos[0], config.WINDOW_W - width - px(10)))
+        max_y = config.WINDOW_H - px(60) - row_height * 2 - px(8)
+        y = max(0, min(pos[1], max_y))
         self.context_menu = (ref, pygame.Rect(x, y, width, row_height * 2))
 
     def _handle_context_menu(self, event):
@@ -482,30 +551,89 @@ class LevelEditorScene(Scene):
             self.message = "Objects cannot overlap"
 
     def handle_event(self, event):
+        if self.save_choice is not None:
+            # A modal choice owns all input while it is open: the editor behind
+            # it must not react to clicks, keys or the wheel.
+            upload = bool(self.save_choice.get("upload"))
+            action = None
+            for button, choice in ((self.save_as_button, "save_as"),
+                                   (self.save_direct_button, "save"),
+                                   (self.save_choice_cancel_button, "cancel")):
+                if button.handle_event(event) == "click":
+                    action = choice
+                    break
+            if action is not None:
+                self.audio.play("click")
+                self.save_choice = None
+                if action == "cancel":
+                    self.message = ""
+                elif action == "save_as":
+                    self.naming = True
+                    self._naming_upload = upload
+                    self._naming_save_as = True
+                    self.name_buffer = ""
+                    self.message = "Enter a new name for the copy."
+                else:
+                    name = getattr(self.level, "name", "Custom") or "Custom"
+                    if upload:
+                        self._try_upload(name)
+                    elif self._save(name):
+                        from .level_editor_menu import LevelEditorMenuScene
+                        self.manager.switch(LevelEditorMenuScene(self.manager))
+                return
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                if not self.choice_rect.collidepoint(event.pos):
+                    self.save_choice = None
+                    self.message = ""
+                    return
+            if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+                self.save_choice = None
+                self.message = ""
+                return
+            return
         if self.naming:
             if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 # Cancel naming if clicked outside the name box
-                box = pygame.Rect(config.WINDOW_W // 2 - px(220), config.WINDOW_H - px(120), px(440), px(44))
-                if not box.collidepoint(event.pos):
+                if not self._naming_box().collidepoint(event.pos):
                     self.naming = False
+                    self._naming_upload = False
+                    self._naming_save_as = False
                     self.name_buffer = ""
                     self.message = ""
                     return
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_RETURN:
-                    name = self.name_buffer or "Custom"
-                    if self._naming_upload:
+                    name = " ".join(self.name_buffer.split())
+                    save_as = self._naming_save_as
+                    if save_as and not name:
+                        self.message = "Enter a new name for the copy."
+                        self.audio.play("error")
+                        return
+                    name = name or "Custom"
+                    upload = self._naming_upload
+                    if upload:
                         self._naming_upload = False
+                        self._naming_save_as = False
                         self.naming = False
-                        self._try_upload(name)
-                    elif self._save(name):
-                        self.naming = False
-                        from .level_editor_menu import LevelEditorMenuScene
-                        self.manager.switch(LevelEditorMenuScene(self.manager))
+                        self._try_upload(name, save_as=save_as)
+                    else:
+                        saved = self._save(name, save_as=save_as)
+                        if saved:
+                            self._naming_save_as = False
+                            self.naming = False
+                            if save_as:
+                                # The copy has never been published, even when
+                                # the level it came from was.
+                                self.level = saved
+                                self.is_uploaded = False
+                                self._upload_state_checked = True
+                            from .level_editor_menu import LevelEditorMenuScene
+                            self.manager.switch(LevelEditorMenuScene(self.manager))
                 elif event.key == pygame.K_BACKSPACE:
                     self.name_buffer = self.name_buffer[:-1]
                 elif event.unicode and event.unicode.isprintable():
-                    self.name_buffer += event.unicode
+                    if len(self.name_buffer) < self.MAX_NAME_LEN:
+                        self.name_buffer += event.unicode
             return
         if self._handle_context_menu(event):
             return
@@ -516,15 +644,30 @@ class LevelEditorScene(Scene):
             return
         if self.save_button.handle_event(event) == "click":
             self.audio.play("click")
+            if self.level is not None:
+                # Already saved: let the player overwrite it or save a new copy.
+                self.save_choice = {"upload": False}
+                self.message = ""
+                return
             self.naming = True
             self._naming_upload = False
+            self._naming_save_as = False
             if not self.name_buffer:
                 self.name_buffer = "Custom"
             return
         if self.upload_button.handle_event(event) == "click":
             self.audio.play("click")
+            if self.is_uploaded:
+                # Published level: the button is "Cancel Upload" instead.
+                self._cancel_upload()
+                return
+            if self.level is not None:
+                self.save_choice = {"upload": True}
+                self.message = ""
+                return
             self.naming = True
             self._naming_upload = True
+            self._naming_save_as = False
             self.message = ""
             if not self.name_buffer:
                 self.name_buffer = "Custom"
@@ -547,7 +690,7 @@ class LevelEditorScene(Scene):
             return
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             for i, kind in enumerate(self.palette):
-                r = pygame.Rect(px(10), px(60 + i * 46), px(150), px(40))
+                r = pygame.Rect(px(10), px(60 + i * 46), px(160), px(40))
                 if r.collidepoint(event.pos):
                     self.dragging = kind
                     self.selected = None
@@ -569,17 +712,26 @@ class LevelEditorScene(Scene):
         if event.type == pygame.MOUSEMOTION and self.moving is not None:
             self._move_selected(event.pos)
             return
-        if event.type == pygame.MOUSEBUTTONUP and event.button == 1 and self.dragging:
-            if self._in_playfield(event.pos):
-                if self.dragging == "start" and self._placed_start:
-                    self.message = "Start is already placed"
-                elif self.dragging == "target" and self._placed_target:
-                    self.message = "Target is already placed"
-                else:
-                    self._place(self.dragging, self._screen_to_world(event.pos))
-            self.dragging = None
-        elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
-            self.moving = None
+        if event.type == pygame.MOUSEBUTTONUP and event.button == 1:
+            if self.dragging:
+                if self._in_playfield(event.pos):
+                    if self.dragging == "start" and self._placed_start:
+                        self.message = "Start is already placed"
+                    elif self.dragging == "target" and self._placed_target:
+                        self.message = "Target is already placed"
+                    else:
+                        self._place(self.dragging, self._screen_to_world(event.pos))
+                self.dragging = None
+                return
+            if self.moving is not None:
+                ref = self.moving
+                self.moving = None
+                if not self._in_playfield(event.pos):
+                    # Drag-to-trash: releasing an existing object over the
+                    # palette (or anywhere outside the playfield) deletes it.
+                    self._delete_object(ref)
+                    self.message = "Deleted."
+                return
         if event.type == pygame.MOUSEWHEEL:
             self._resize_selected(event.y * 0.1)
         if event.type == pygame.KEYDOWN:
@@ -593,6 +745,7 @@ class LevelEditorScene(Scene):
     def update(self, dt):
         if self.uploaded:
             self.uploaded = False
+            self.is_uploaded = True
             from ..achievements import unlock
             unlock(self.manager, "signal_sent")
         account = self.manager.account
@@ -603,16 +756,37 @@ class LevelEditorScene(Scene):
             and account.current_user is not None
         )
         self.upload_button.enabled = authenticated
-        self.upload_button.label = "Upload" if authenticated else "Upload (login)"
+        if not authenticated:
+            self.upload_button.label = "Upload (login)"
+            self.upload_button.style = "primary"
+        else:
+            level_id = self._own_level_id()
+            if level_id is not None and not self._upload_state_checked and not self.busy:
+                # Probe once, off the main thread, whether this level is public.
+                self._upload_state_checked = True
+                try:
+                    community.is_own_level_uploaded(
+                        account, level_id,
+                        on_success=self._on_upload_state,
+                        on_error=self._on_upload_state_error,
+                    )
+                except Exception:  # noqa: BLE001 - offline: keep the Upload label
+                    self._upload_state_checked = False
+            self.upload_button.label = "Cancel Upload" if self.is_uploaded else "Upload"
+            self.upload_button.style = "danger" if self.is_uploaded else "primary"
 
-    def _name_conflict(self, name):
+    def _name_conflict(self, name, *, include_current=False):
         """The player's other custom level carrying ``name``, or None.
 
-        Names are compared ignoring case and repeated whitespace.  The
-        level currently being edited is never a conflict with itself.
+        Names are compared ignoring case and repeated whitespace.  The level
+        currently being edited is normally excluded (it is the one being
+        renamed), but ``include_current=True`` is used by Save As, where the
+        original name must count as taken by the new copy.
         """
         key = " ".join(str(name or "").split()).casefold()
-        exclude = self.level.id if self.level is not None else None
+        exclude = None if include_current else (
+            self.level.id if self.level is not None else None
+        )
         for lv in getattr(self.session, "custom_levels", ()) or ():
             if exclude is not None and getattr(lv, "id", None) == exclude:
                 continue
@@ -621,14 +795,18 @@ class LevelEditorScene(Scene):
                 return lv
         return None
 
-    def _build_spec(self, name="Custom"):
-        """Validate the current layout and build a ``LevelSpec`` (or None)."""
+    def _build_spec(self, name="Custom", *, save_as=False):
+        """Validate the current layout and build a ``LevelSpec`` (or None).
+
+        ``save_as`` deliberately ignores the id of the level being edited so
+        the copy gets its own id instead of overwriting the original.
+        """
         if any(self._overlaps(self._object_center(ref), self._object_radius(ref), ignore=ref)
                for ref in self._object_refs()):
             self.message = "Objects cannot overlap"
             return None
         self._save_current_section()
-        level_id = self.level.id if self.level is not None else None
+        level_id = None if save_as else (self.level.id if self.level is not None else None)
         if level_id is None:
             # Never re-issue an id: the high-water mark (saved in the profile)
             # plus every id the profile still references.  A recycled id would
@@ -698,13 +876,18 @@ class LevelEditorScene(Scene):
             lives=5,
         )
 
-    def _save(self, name="Custom"):
-        conflict = self._name_conflict(name)
+    def _save(self, name="Custom", *, save_as=False):
+        """Persist the layout; return the saved spec on success, False on failure.
+
+        With ``save_as`` the original level stays untouched: a fresh id is
+        allocated and its old name counts as taken by the copy.
+        """
+        conflict = self._name_conflict(name, include_current=save_as)
         if conflict is not None:
             self.message = f'A level named "{" ".join(str(name).split())}" already exists in your library.'
             self.audio.play("error")
             return False
-        spec = self._build_spec(name)
+        spec = self._build_spec(name, save_as=save_as)
         if spec is None:
             return False
         data.register_custom_level(spec)
@@ -723,10 +906,14 @@ class LevelEditorScene(Scene):
                 )
             except Exception:  # noqa: BLE001 - 本機儲存已完成，社區同步失敗不應回滾
                 pass
-        return True
+        return spec
 
-    def _try_upload(self, name):
-        """Upload the current editor layout to the public community table."""
+    def _try_upload(self, name, *, save_as=False):
+        """Upload the current editor layout to the public community table.
+
+        ``save_as`` uploads a separate copy with a new id/name instead of
+        updating the level currently being edited.
+        """
         account = self.manager.account
         if account is None or not account.is_configured():
             self.message = "Supabase is not configured."
@@ -736,17 +923,21 @@ class LevelEditorScene(Scene):
             return
         if self.busy:
             return
-        conflict = self._name_conflict(name)
+        conflict = self._name_conflict(name, include_current=save_as)
         if conflict is not None:
             self.message = f'A level named "{" ".join(str(name).split())}" already exists in your library.'
             return
-        spec = self._build_spec(name)
+        spec = self._build_spec(name, save_as=save_as)
         if spec is None:
             return  # _build_spec already showed the overlap message
         # 先把本機關卡儲存（登入狀態下會同步到雲端），這樣社區上傳才有
         # 正確的 id 與最新內容；若該關卡已上傳過，save 也會同步更新社區。
-        if not self._save(spec.name):
+        if not self._save(spec.name, save_as=save_as):
             return  # the name is taken: nothing is uploaded
+        # The upload is now tied to this level; the button becomes Cancel Upload.
+        self.level = spec
+        self.is_uploaded = False
+        self._upload_state_checked = True
         self.busy = True
         self.message = "Uploading to community..."
 
@@ -754,6 +945,7 @@ class LevelEditorScene(Scene):
             self.busy = False
             self.message = "Uploaded to the community."
             self.uploaded = True        # worker thread: update() unlocks Signal Sent
+            self.is_uploaded = True
 
         def on_err(exc):
             self.busy = False
@@ -768,8 +960,20 @@ class LevelEditorScene(Scene):
 
     def draw(self, surface):
         surface.fill(config.BG)
+        # The left panel is where objects are picked up (and where they can be
+        # dropped to delete); the right side is the placeable playfield. Draw
+        # an unmistakable divider so the two areas can never be confused.
+        panel = pygame.Rect(0, 0, config.PANEL_W, config.WINDOW_H)
+        pygame.draw.rect(surface, config.PANEL_BG, panel)
+        divider = max(1, px(2))
+        pygame.draw.line(surface, config.PANEL_EDGE,
+                         (config.PANEL_W - divider, 0),
+                         (config.PANEL_W - divider, config.WINDOW_H), divider)
+        pygame.draw.line(surface, config.ACCENT,
+                         (config.PANEL_W, 0), (config.PANEL_W, config.WINDOW_H), divider)
+        draw_text(surface, "Palette", (px(16), px(16)), 16, config.TEXT_DIM, kind="bold")
         for i, kind in enumerate(self.palette):
-            r = pygame.Rect(px(10), px(60 + i * 46), px(150), px(40))
+            r = pygame.Rect(px(10), px(60 + i * 46), px(160), px(40))
             pygame.draw.rect(surface, config.PANEL_BG, r, border_radius=px(6))
             label = kind
             center = (r.centerx - px(40), r.centery)
@@ -808,7 +1012,8 @@ class LevelEditorScene(Scene):
                     surface.blit(img, img.get_rect(center=center))
                 else:
                     sprites.draw_pickup(surface, center, px(12), 0.0, kind=kind)
-            draw_text(surface, label, (r.x + px(90), r.centery), 12, config.TEXT, anchor="midleft")
+            draw_text(surface, fit_text(label, px(72), 12), (r.x + px(80), r.centery),
+                      12, config.TEXT, anchor="midleft")
         self.back_button.draw(surface)
         self.save_button.draw(surface)
         self.upload_button.draw(surface)
@@ -816,8 +1021,6 @@ class LevelEditorScene(Scene):
         self.delete_checkpoint_button.draw(surface)
         self.prev_section_button.draw(surface)
         self.next_section_button.draw(surface)
-        draw_text(surface, f"Section {self.section_index + 1} / {self.section_count}", (config.WINDOW_W // 2, px(58)), 16, config.TEXT, kind="bold", anchor="center")
-        draw_text(surface, "Level Editor", (config.WINDOW_W // 2, px(30)), 24, config.TEXT, kind="bold", anchor="center")
         # Use viewport for world-to-screen conversion (same as gameplay)
         sx, sy = self.viewport.to_screen(*self.start)
         sprites.draw_start_marker(surface, (sx, sy), self.START_RADIUS * self.viewport.scale, 0.0)
@@ -853,22 +1056,68 @@ class LevelEditorScene(Scene):
             pygame.draw.circle(surface, config.ACCENT, (int(sx), int(sy)), int(self.START_RADIUS * self.viewport.scale) + px(3), 1)
         elif self.selected == ("target", None):
             pygame.draw.circle(surface, config.ACCENT, (int(tx), int(ty)), int(self.target_radius * self.viewport.scale) + px(3), 1)
+        # Draw the headings after world objects so a prop placed near the top
+        # cannot cover them.
+        draw_text(surface, f"Section {self.section_index + 1} / {self.section_count}",
+                  (config.WINDOW_W // 2, px(58)), 16, config.TEXT, kind="bold", anchor="center")
+        draw_text(surface, "Level Editor", (config.WINDOW_W // 2, px(30)), 24,
+                  config.TEXT, kind="bold", anchor="center")
         if self.dragging:
             mx, my = pygame.mouse.get_pos()
-            draw_text(surface, self.dragging, (mx + 10, my + 10), 14, config.ACCENT)
+            draw_text(surface, fit_text(self.dragging, px(120), 14),
+                      (min(mx + px(10), config.WINDOW_W - px(125)),
+                       min(my + px(10), config.WINDOW_H - px(76))), 14, config.ACCENT)
         if self.naming:
-            box = pygame.Rect(config.WINDOW_W // 2 - px(220), config.WINDOW_H - px(120), px(440), px(44))
+            box = self._naming_box()
             pygame.draw.rect(surface, config.PANEL_BG, box, border_radius=px(6))
             pygame.draw.rect(surface, config.ACCENT, box, width=2, border_radius=px(6))
-            draw_text(surface, "Name: " + self.name_buffer + "_", (box.x + px(12), box.centery), 20, config.ACCENT, anchor="midleft")
-        else:
-            draw_text(surface, "Right-click an object: Delete / Modify | Drag to move | Wheel or +/- to resize",
-                      (config.WINDOW_W // 2, config.WINDOW_H - px(28)), 13, config.TEXT_DIM, anchor="center")
+            label = t("Name: {name}", name=self.name_buffer + "_")
+            draw_text(surface, fit_text(label, box.w - px(24), 20),
+                      (box.x + px(12), box.centery), 20, config.ACCENT, anchor="midleft")
+        elif self.save_choice is None and self.dragging is None and self.moving is None:
+            draw_text(surface, fit_text(
+                "Right-click an object: Delete / Modify | Drag to move | Wheel or +/- to resize",
+                config.WINDOW_W - px(40), 13),
+                (config.WINDOW_W // 2, config.WINDOW_H - px(76)), 13,
+                config.TEXT_DIM, anchor="center")
+        # The bottom row is occupied by buttons (WINDOW_H - px(60) .. -px(20));
+        # keep the status line above it so translated messages cannot overlap.
         if self.message:
-            draw_text(surface, self.message, (config.WINDOW_W // 2, config.WINDOW_H - px(48)), 14, config.ACCENT, anchor="center")
+            plot_center_x = (config.WINDOW_W + config.PANEL_W) // 2
+            draw_text(surface, fit_text(self.message, config.WINDOW_W - config.PANEL_W - px(40), 14),
+                      (plot_center_x, px(88)), 14, config.ACCENT, anchor="center")
         if self.context_menu is not None:
             _, rect = self.context_menu
             pygame.draw.rect(surface, config.PANEL_BG, rect, border_radius=px(4))
             pygame.draw.rect(surface, config.ACCENT, rect, width=1, border_radius=px(4))
             draw_text(surface, "Delete", (rect.centerx, rect.y + rect.height // 4), 13, config.TEXT, anchor="center")
             draw_text(surface, "Modify", (rect.centerx, rect.y + rect.height * 3 // 4), 13, config.TEXT, anchor="center")
+        if self.dragging or self.moving is not None:
+            # Outline the placeable area and mark the trash zone while a drag
+            # is in progress.
+            pygame.draw.rect(surface, config.SUCCESS, pygame.Rect(self.viewport.rect),
+                             width=max(1, px(2)))
+            mx, my = pygame.mouse.get_pos()
+            if 0 <= mx < config.PANEL_W and 0 <= my < config.WINDOW_H:
+                trash = pygame.Rect(px(10), config.WINDOW_H - px(96),
+                                    config.PANEL_W - px(20), px(34))
+                pygame.draw.rect(surface, config.DANGER, trash,
+                                 width=max(1, px(2)), border_radius=px(4))
+                draw_text(surface, fit_text("Release here to delete", trash.w - px(12), 13),
+                          trash.center, 13, config.DANGER, anchor="center")
+        if self.save_choice is not None:
+            # Modal Save / Save As choice for an already saved level.
+            shade = pygame.Surface((config.WINDOW_W, config.WINDOW_H), pygame.SRCALPHA)
+            shade.fill((5, 8, 18, 180))
+            surface.blit(shade, (0, 0))
+            draw_panel_box(surface, self.choice_rect, config.PANEL_BG, config.ACCENT, 6)
+            upload = bool(self.save_choice.get("upload"))
+            draw_text(surface, "Upload level" if upload else "Save level",
+                      (self.choice_rect.centerx, self.choice_rect.y + px(22)), 22,
+                      config.ACCENT, kind="bold", anchor="midtop")
+            draw_text(surface, "Choose how to save this level:",
+                      (self.choice_rect.centerx, self.choice_rect.y + px(64)), 14,
+                      config.TEXT_DIM, anchor="midtop")
+            self.save_as_button.draw(surface)
+            self.save_direct_button.draw(surface)
+            self.save_choice_cancel_button.draw(surface)
