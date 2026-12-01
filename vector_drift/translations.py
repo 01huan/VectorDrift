@@ -623,4 +623,15 @@ ZH_TW: dict[str, str] = {
     "Invalid function name": "函數名稱無效",
     "Function name conflicts with a variable or constant": "函數名稱與變數或常數衝突",
     "function must be callable": "函數必須可呼叫",
+
+    # scenes — buttons and labels that had no catalog entry
+    "Done": "完成",
+    "Lab": "實驗室",
+    "Reveal": "顯示答案",
+    "Save function": "儲存函數",
+    "Next level": "下一關",
+    "SAVE TO FUNCTION LAB": "儲存至函數實驗室",
+    "Give the formulas you just used a name:": "為剛才使用的公式取個名字：",
+    "YOUR FUNCTIONS": "你的函數",
+    "Save the current formulas as:": "將目前的公式儲存為：",
 }

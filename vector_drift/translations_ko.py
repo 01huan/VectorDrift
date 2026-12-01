@@ -790,4 +790,15 @@ KO: dict[str, str] = {
     "Owned ×{count}": "보유 ×{count}",
     "+{coins} coins": "+{coins} 동전",
     "plays {plays} · clears {clears} · players {players}": "플레이 {plays}회 · 클리어 {clears}회 · 플레이어 {players}명",
+
+    # scenes — buttons and labels that had no catalog entry
+    "Done": "완료",
+    "Lab": "실험실",
+    "Reveal": "정답 보기",
+    "Save function": "함수 저장",
+    "Next level": "다음 단계",
+    "SAVE TO FUNCTION LAB": "함수 실험실에 저장",
+    "Give the formulas you just used a name:": "방금 사용한 공식에 이름을 지어 주세요:",
+    "YOUR FUNCTIONS": "내 함수",
+    "Save the current formulas as:": "현재 공식을 다음 이름으로 저장:",
 }

@@ -820,4 +820,15 @@ JA: dict[str, str] = {
     "Invalid function name": "関数名が無効です",
     "Function name conflicts with a variable or constant": "関数名が変数または定数と衝突しています",
     "function must be callable": "関数は呼び出し可能でなければなりません",
+
+    # scenes — buttons and labels that had no catalog entry
+    "Done": "完了",
+    "Lab": "ラボ",
+    "Reveal": "解答を表示",
+    "Save function": "関数を保存",
+    "Next level": "次のステージ",
+    "SAVE TO FUNCTION LAB": "関数ラボに保存",
+    "Give the formulas you just used a name:": "たった今使った式に名前を付けてください：",
+    "YOUR FUNCTIONS": "自分の関数",
+    "Save the current formulas as:": "現在の式を次の名前で保存：",
 }
