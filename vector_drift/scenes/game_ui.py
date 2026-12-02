@@ -402,10 +402,18 @@ class GameUIMixin:
 
     # ------------------------------------------------------------------ AI assistant
     def _ai_text_width(self, text, size, kind):
-        """Width of ``text`` as ``draw_text`` renders it (i18n and font aware)."""
-        from ..i18n import translate
+        """Width of ``text`` as ``draw_text`` renders it (i18n and font aware).
+
+        Player formulas arrive as Verbatim and must be measured verbatim too,
+        otherwise the scroll/clip decision disagrees with what is drawn.
+        Fixed UI values keep being translated.
+        """
+        from ..i18n import Verbatim, translate
         from ..ui_fonts import _cjk_script
-        text = translate("" if text is None else str(text))
+        is_raw = isinstance(text, Verbatim)
+        text = "" if text is None else str(text)
+        if not is_raw:
+            text = translate(text)
         script = _cjk_script(text)
         return get_font(size, kind, cjk=script is not None, script=script).size(text)[0]
 
@@ -420,7 +428,8 @@ class GameUIMixin:
                  else "No feasible solution found"),
                 ("Template", best.template)]
         if self._ai_revealed():                 # Fx / Fy stay hidden until this map is paid
-            rows += [("Fx", best.fx_text), ("Fy", best.fy_text)]
+            from ..i18n import verbatim
+            rows += [("Fx", verbatim(best.fx_text)), ("Fy", verbatim(best.fy_text))]
         rows.append(("Coins", f"{max(0, int(round(self.ai_result.best_score - 1.5)))}"))
         return rows
 
