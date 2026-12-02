@@ -13,6 +13,7 @@ from ..abilities import charge_count, get_ability
 from ..ability_icons import draw_ability_icon
 from ..config import px
 from ..image_assets import COIN_BALANCE, COIN_TRADE
+from ..preferences import game_binding, key_label
 from ..ui import Button, draw_coins, draw_icon_row, draw_text, get_font, wrap_text
 from .base import Scene
 from .. import shop as shop_module
@@ -160,12 +161,13 @@ class ShopScene(Scene):
         draw_text(surface, item.name, (text_x, box.y + px(1)), NAME_SIZE, config.TEXT, kind="bold")
         ability = get_ability(item.id)
         if ability is not None and ability.key:
-            key_w = get_font(KEY_SIZE, "bold").size(ability.key)[0]
+            key = key_label(game_binding(self.manager, ability.id, ability.key_code))
+            key_w = get_font(KEY_SIZE, "bold").size(key)[0]
             frame = pygame.Rect(text_x, box.bottom - px(19), max(px(19), key_w + px(12)), px(19))
             pygame.draw.rect(surface, config.BG, frame, border_radius=px(3))
             pygame.draw.rect(surface, config.TEXT_DIM, frame, width=max(1, px(1)),
                              border_radius=px(3))
-            draw_text(surface, ability.key, frame.center, KEY_SIZE, config.TEXT, kind="bold",
+            draw_text(surface, key, frame.center, KEY_SIZE, config.TEXT, kind="bold",
                       anchor="center")
         # Description, wrapped: never cut.
         y = box.bottom + px(12)

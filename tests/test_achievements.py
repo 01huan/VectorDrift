@@ -315,7 +315,7 @@ def test_tier_status_on_the_page():
 
 
 def test_page_draws_and_back_goes_to_the_menu():
-    from vector_drift.scenes.achievements_page import AchievementsScene
+    from vector_drift.scenes.achievements_page import AchievementsScene, PER_PAGE
     from vector_drift.scenes.menu import MenuScene
     manager = _manager()
     ach.unlock(manager, "houston")
@@ -325,10 +325,29 @@ def test_page_draws_and_back_goes_to_the_menu():
     manager.switch(scene)
     surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
     scene.draw(surface)
-    last = scene.card_rect(len(ach.ACHIEVEMENTS) - 1)
-    assert last.bottom <= config.WINDOW_H and last.right <= config.WINDOW_W
+    last = scene.card_rect(PER_PAGE - 1)
+    assert last.bottom < scene.next_button.rect.top and last.right <= config.WINDOW_W
     scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE, mod=0, unicode="", scancode=0))
     assert isinstance(manager.scene, MenuScene)
+
+
+def test_achievement_category_changes_reset_the_page():
+    from vector_drift.scenes.achievements_page import AchievementsScene
+
+    scene = AchievementsScene(_manager())
+    scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RIGHT))
+    assert scene.page == 1 and scene.prev_button.enabled
+
+    skill_button = dict(scene.category_buttons)[ach.SKILL]
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=skill_button.rect.center, button=1))
+    assert scene.entries == tuple(a for a in ach.ACHIEVEMENTS if a.category == ach.SKILL)
+    assert scene.page == 0 and scene.page_count == 1
+    assert not scene.prev_button.enabled and not scene.next_button.enabled
+
+    all_button = dict(scene.category_buttons)[None]
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=all_button.rect.center, button=1))
+    assert scene.entries == ach.ACHIEVEMENTS
+    assert scene.page == 0 and scene.next_button.enabled
 
 
 def test_menu_opens_the_page():

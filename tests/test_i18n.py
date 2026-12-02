@@ -346,6 +346,9 @@ def test_settings_scene_applies_and_saves_language(monkeypatch, pygame_display, 
 
     language, button = scene.language_buttons[1]
     assert language == "zh-TW"
+    language_tab = next(tab for tab in scene.tabs if tab.label == "Language")
+    scene.handle_event(pygame.event.Event(
+        pygame.MOUSEBUTTONDOWN, button=1, pos=language_tab.rect.center))
     scene.handle_event(pygame.event.Event(
         pygame.MOUSEBUTTONDOWN, button=1, pos=button.rect.center))
     assert prefs.language == "zh-TW"

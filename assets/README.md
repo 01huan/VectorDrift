@@ -1,7 +1,7 @@
 # Vector Drift assets
 
-The game runs fine with these folders empty: every missing file is just silent.
-Drop in CC0 (public domain) files and rename them to the slot names below.
+Audio assets are optional. To supply your own, drop in CC0 (public domain)
+files and rename them to the slot names below.
 Each slot tries `.ogg`, then `.wav`, then `.mp3`.
 
 ## Sound effects: `assets/sounds/`
@@ -24,7 +24,15 @@ Each slot tries `.ogg`, then `.wav`, then `.mp3`.
 
 | File name | When it plays |
 |---|---|
-| `bgm` | Loops in the background (optional). Search OpenGameArt.org filtered by license "CC0". |
+| `menu` | Loops on the main menu and browsing screens. |
+| `opening` | Plays once during the opening story. |
+| `level` | Loops during tutorials, single-section campaign levels and player-created levels. |
+| `level_advanced` | Loops during multi-section campaign levels. |
+| `challenge` | Loops during Daily Challenge and Random Drift. |
+
+Regenerate the bundled tracks with `python tools/make_music.py`. Pass slot names
+to regenerate only those tracks. If an advanced or challenge track is absent,
+the game plays `level` for that mode.
 
 ## Fonts: `assets/fonts/` (optional)
 

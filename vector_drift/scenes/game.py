@@ -11,6 +11,7 @@ from ..config import px
 from ..desktop import set_cursor
 from ..background import BackgroundBuilder
 from ..coords import Viewport, fit_zoom
+from ..daily_level import is_daily_level
 from ..data import (SHIPS, custom_level_to_snapshot, default_ship_id, get_level,
                     is_custom_map, level_holes, section_count, section_level, section_shift,
                     ship_unlocked)
@@ -61,4 +62,11 @@ from .game_render import GameRenderMixin
 
 class GameScene(GameCoreMixin, GameFlightMixin, GamePickupMixin,
                GameUpdateMixin, GameUIMixin, GameRenderMixin, Scene):
-    music = "level"
+    @property
+    def music(self):
+        level_id = self.full_level.id
+        if is_daily_level(level_id) or is_dynamic_level(level_id):
+            return "challenge"
+        if not is_custom_map(level_id, self.session) and section_count(self.full_level) > 1:
+            return "level_advanced"
+        return "level"

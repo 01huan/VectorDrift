@@ -105,3 +105,24 @@ def test_margin_rects_are_the_empty_strips_around_the_canvas(monkeypatch):
 
     assert rects == [(0, 0, 2560, 180), (0, 900, 2560, 180),
                      (0, 180, 640, 720), (1920, 180, 640, 720)]
+
+
+def test_game_size_scales_the_frame_and_keeps_mouse_input_aligned(monkeypatch):
+    monkeypatch.setattr(config, "SCREEN_SIZE", (1920, 1080))
+    monkeypatch.setattr(config, "WINDOW_W", 1280)
+    monkeypatch.setattr(config, "WINDOW_H", 720)
+
+    output = main.GameDisplay("windowed", 75)
+    assert output.display.get_size() == (960, 540)
+    assert output.canvas.get_size() == (1280, 720)
+    output.canvas.fill((10, 20, 30))
+    output.present()
+    assert output.display.get_at((100, 100))[:3] == pytest.approx((10, 20, 30), abs=2)
+
+    output.apply("fullscreen", 75)
+    assert output.display.get_size() == (1920, 1080)
+    assert output.target.get_size() == (960, 540)
+    pos = output.offset[0] + 480, output.offset[1] + 270
+    click = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=pos)
+    assert output.event(click).pos == (640, 360)
+    assert output.point(pos) == (640, 360)

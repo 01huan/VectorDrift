@@ -11,6 +11,7 @@ from ..daily_level import is_daily_level
 from ..data import (is_custom_map, section_level)
 from ..level_presets import is_dynamic_level
 from ..image_assets import COIN_BALANCE
+from ..preferences import PAUSE
 from ..ui import coin_price_parts, get_font
 from .base import back_label
 from .daily_answer_popup import DailyAnswerPopup
@@ -39,6 +40,9 @@ from .game_layout import ARRIVED, FLIGHT, SETUP
 class GameUIMixin:
 
     def draw(self, surface):
+        if self.pause_settings is not None:
+            self.pause_settings.draw(surface)
+            return
         surface.fill(config.BG)
         self._draw_plot(surface)
         self._draw_panel(surface)
@@ -86,7 +90,13 @@ class GameUIMixin:
         self._update_cursor()
 
     def _handle_pause_event(self, event):
-        action = self.pause_menu.handle_event(event)
+        if self.pause_settings is not None:
+            self.pause_settings.handle_event(event)
+            return
+        if self._game_key(event, PAUSE, pygame.K_ESCAPE) and not self.pause_menu.confirming_quit:
+            action = "resume"
+        else:
+            action = self.pause_menu.handle_event(event)
         if action is None:
             return
         if action in ("toggle_music", "toggle_sfx"):
@@ -94,6 +104,11 @@ class GameUIMixin:
             toggle = getattr(self.audio, action, None)     # SoundBank.toggle_music / toggle_sfx
             if toggle is not None:
                 toggle()
+                preferences = getattr(self.manager, "preferences", None)
+                if preferences is not None:
+                    preferences.music_on = self.audio.music_on
+                    preferences.sfx_on = self.audio.sfx_on
+                    preferences.save()
             self.pause_menu.set_audio(getattr(self.audio, "music_on", True),
                                       getattr(self.audio, "sfx_on", True))
             self.audio.play("click")
@@ -101,6 +116,9 @@ class GameUIMixin:
         self.audio.play("click")
         if action == "resume":
             self._close_pause()
+        elif action == "settings":
+            from .settings import SettingsScene
+            self.pause_settings = SettingsScene(self.manager, on_back=self._close_pause_settings)
         elif action == "abort":
             self.pause_menu = None
             self._abort()
@@ -119,6 +137,11 @@ class GameUIMixin:
             self.manager.switch(MenuScene(self.manager))
         elif action == "quit":
             self.manager.quit()
+
+    def _close_pause_settings(self):
+        self.pause_settings = None
+        self.pause_menu.set_audio(getattr(self.audio, "music_on", True),
+                                  getattr(self.audio, "sfx_on", True))
 
     # ------------------------------------------------------------------ daily Answer
     def _open_daily_answer(self):
@@ -542,6 +565,8 @@ class GameUIMixin:
 
     def on_exit(self):
         """Leaving the level: stop the thruster sound and the background solve."""
+        if self.pause_settings is not None:
+            self.pause_settings.on_exit()
         self.audio.stop_loop("thruster_loop")
         self.pickup_fx.clear()
         if self._layer_builder is not None:

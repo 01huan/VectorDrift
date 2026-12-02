@@ -176,7 +176,7 @@ def test_abort_flight_is_only_offered_during_a_flight():
     lives = scene.lives
     flight = scene.flight
     _key(scene, pygame.K_ESCAPE)
-    assert _actions(scene) == ["resume", "abort", "restart", "levels", "menu", "quit"]
+    assert _actions(scene) == ["resume", "abort", "restart", "levels", "settings", "menu", "quit"]
     _press(scene, "abort")
     assert scene.pause_menu is None
     assert flight.outcome is Outcome.ABORTED
@@ -193,7 +193,7 @@ def test_restart_replays_the_level_with_full_lives_and_the_same_formulas(level_i
     scene._on_text_change(scene.editor)
 
     _key(scene, pygame.K_ESCAPE)
-    assert _actions(scene) == ["resume", "restart", "levels", "menu", "quit"]
+    assert _actions(scene) == ["resume", "restart", "levels", "settings", "menu", "quit"]
     _press(scene, "restart")
     fresh = manager.scene
     assert isinstance(fresh, GameScene) and fresh is not scene

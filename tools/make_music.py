@@ -1,11 +1,13 @@
-"""Synthesize the game's three music tracks into assets/music/*.wav.
+"""Synthesize the game's music tracks into assets/music/*.wav.
 
-    python tools/make_music.py              # all three
+    python tools/make_music.py              # all tracks
     python tools/make_music.py menu         # just one
 
 menu     synthwave: four-on-the-floor, pumping bass, arpeggio, the main theme (loops)
 opening  sovietwave: slow, warm and wistful, the theme on a brassy synth (plays once)
 level    spacewave: drifting pads, sparse plucks, almost no drums (loops)
+level_advanced  warm pulses and an arpeggio for multi-section campaign levels (loops)
+challenge       a syncopated bass and light drums for daily and random maps (loops)
 
 Everything is numpy: band-limited oscillators, FFT filters, envelopes and an
 FFT reverb. A looping track is rendered with extra room at the end and that
@@ -443,7 +445,76 @@ def make_level():
     return master(fold_loop(dry + 0.6 * wet, tr.length), peak_db=-5.0, drive=1.2), True
 
 
-TRACKS = {"menu": make_menu, "opening": make_opening, "level": make_level}
+def make_level_advanced():
+    """A 64-second loop with soft arpeggios over a rising D-minor progression."""
+    tr = Track(bpm=90, bars=24)
+    chords = [
+        ((53, 57, 60, 62), 38),  # Dm7
+        ((53, 57, 60, 62), 46),  # Bbmaj9
+        ((55, 57, 60, 64), 41),  # Fmaj9
+        ((55, 57, 60, 62), 48),  # C6/9
+    ]
+    for bar in range(tr.bars):
+        chord, root = chords[bar % len(chords)]
+        tr.add("pad", tr.time(bar), pad(chord, 4 * tr.beat, bright=1450, attack=0.9,
+                                        release=1.8, wobble=0.002, seed=bar % 4), 0.7)
+        tr.add("sub", tr.time(bar), sub(root, 3.7 * tr.beat), 0.42)
+        for beat, index in ((0.5, 0), (1.5, 2), (2.25, 1), (3, 3), (3.5, 2)):
+            tone = chord[index] + 12
+            tr.add("arp", tr.time(bar, beat), pluck(tone, 0.3, bright=2000, tau=0.09), 0.24)
+        if 4 <= bar < 20:
+            for beat in (0, 2.5):
+                tr.add("kick", tr.time(bar, beat), kick(punch=0.25), 0.27)
+        if bar % 4 == 3:
+            tr.add("bell", tr.time(bar, 2), bell(chord[-1] + 24, 0.6), 0.16)
+
+    echoes = delay(tr.bus("arp") + tr.bus("bell"), 0.75 * tr.beat, feedback=0.42, tone=3000)
+    pads = tr.bus("pad")
+    dry = pads + tr.bus("sub") + echoes + tr.bus("kick")
+    wet = reverb(pads + echoes, 3.2, damp=3300)
+    return master(fold_loop(dry + 0.45 * wet, tr.length), peak_db=-5.0, drive=1.25), True
+
+
+def make_challenge():
+    """A 53-second loop with syncopated low notes and sparse electronic drums."""
+    tr = Track(bpm=108, bars=24)
+    chords = [
+        ((55, 59, 62, 64), 40),  # Em7
+        ((55, 60, 64, 66), 48),  # C add sharp 11
+        ((54, 57, 62, 64), 50),  # Dadd9
+        ((54, 57, 59, 62), 47),  # Bm7
+    ]
+    for bar in range(tr.bars):
+        chord, root = chords[bar % len(chords)]
+        tr.add("pad", tr.time(bar), pad(chord, 4 * tr.beat, bright=1250, attack=0.55,
+                                        release=1.45, seed=bar % 4), 0.56)
+        for beat, note in ((0, root), (0.75, root), (2, root), (3.25, root + 12)):
+            tr.add("bass", tr.time(bar, beat), bass(note, 0.42 * tr.beat, bright=1000), 0.46)
+        for beat in (0, 2, 2.75):
+            tr.add("kick", tr.time(bar, beat), kick(punch=0.4), 0.37)
+        for beat in (1, 3):
+            tr.add("snare", tr.time(bar, beat), snare(seed=bar % 4), 0.15)
+        for beat in (0.5, 1.5, 2.5, 3.5):
+            tr.add("hat", tr.time(bar, beat), hat(seed=bar % 4), 0.12)
+        motif = ((0.5, 2), (1.25, 3), (2.5, 1), (3, 0)) if bar % 2 == 0 else ((1.5, 3), (2.75, 2))
+        for beat, index in motif:
+            tr.add("arp", tr.time(bar, beat), pluck(chord[index] + 12, 0.28, bright=2800), 0.20)
+
+    echoes = delay(tr.bus("arp"), 0.75 * tr.beat, feedback=0.36, tone=3500)
+    pads = tr.bus("pad")
+    drums = tr.bus("kick") + tr.bus("snare") + tr.bus("hat")
+    dry = pads + tr.bus("bass") + drums + echoes
+    wet = reverb(pads + echoes + 0.4 * tr.bus("snare"), 2.1, damp=3600)
+    return master(fold_loop(dry + 0.3 * wet, tr.length), peak_db=-5.0, drive=1.3), True
+
+
+TRACKS = {
+    "menu": make_menu,
+    "opening": make_opening,
+    "level": make_level,
+    "level_advanced": make_level_advanced,
+    "challenge": make_challenge,
+}
 
 
 # --- output --------------------------------------------------------------------------

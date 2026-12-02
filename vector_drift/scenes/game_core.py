@@ -19,6 +19,7 @@ from ..solver.interface import SolveResult
 from . import ability_effects as afx
 from . import pickup_effects as pfx
 from .function_save_popup import FunctionNamer
+from .radio import FlightRadio
 log = logging.getLogger(__name__)
 
 # Physics-expected failures (bad user expression, overflow, huge-finite clamp).
@@ -50,6 +51,8 @@ class GameCoreMixin:
             self.level_source = _src
             self.session.level_source = _src
         self.pause_menu = None          # Esc menu; while open the level is paused
+        self.pause_settings = None
+        self.radio = FlightRadio(self.audio) if hasattr(self.audio, "radio_position") else None
         self.full_level = self._load_level()
         # Multi-section levels: self.level is always the CURRENT section as an
         # ordinary one-screen LevelSpec (section_level), so physics, hints,

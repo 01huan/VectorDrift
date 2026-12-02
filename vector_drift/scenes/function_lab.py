@@ -19,6 +19,8 @@ import math
 
 import pygame
 
+from ..desktop import canvas_mouse_position
+
 from .. import config, render
 from ..config import px
 from ..coords import Viewport
@@ -715,7 +717,7 @@ class FunctionLabScene(Scene):
             return
         imported = self._imported_id()
         for function, rect, buttons in self.rows:
-            hovered = rect.collidepoint(pygame.mouse.get_pos())
+            hovered = rect.collidepoint(canvas_mouse_position(self.manager))
             pygame.draw.rect(surface, config.EDITOR_LINE_HL if hovered else config.PANEL_BG,
                              rect, border_radius=px(4))
             name_color = config.ACCENT if function.id == imported else config.TEXT

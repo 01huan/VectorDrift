@@ -223,9 +223,13 @@ ACHIEVEMENT_CHECK_S = 1.0       # how often SceneManager re-checks saved progres
 
 
 class SceneManager:
-    def __init__(self, audio, account_manager=None):
+    def __init__(self, audio, account_manager=None, preferences=None):
+        from ..preferences import GamePreferences
+
         self.audio = audio
         self.account = account_manager
+        self.preferences = preferences if preferences is not None else GamePreferences()
+        self.apply_display = None
         self.session = Session()
         from .. import i18n
         self.session.language = i18n.preferences().language
