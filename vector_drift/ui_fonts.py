@@ -88,9 +88,17 @@ def get_font(size, kind="ui", *, cjk=False, script=None):
     return font
 
 
-def draw_text(surface, text, pos, size=16, color=config.TEXT, kind="ui", anchor="topleft"):
-    from .i18n import translate
-    text = translate(text)
+def draw_text(surface, text, pos, size=16, color=config.TEXT, kind="ui", anchor="topleft",
+              translate=True):
+    """Draw ``text``; UI strings are translated, verbatim text is not.
+
+    ``translate=False`` is for player-authored text (input fields, custom
+    names): such a string may happen to equal a catalog key, and must be shown
+    exactly as the player typed it.  Fixed UI labels keep the default.
+    """
+    if translate:
+        from .i18n import translate as _translate
+        text = _translate(text)
     script = _cjk_script(text)
     img = get_font(size, kind, cjk=script is not None, script=script).render(text, True, color)
     rect = img.get_rect(**{anchor: pos})
@@ -98,42 +106,59 @@ def draw_text(surface, text, pos, size=16, color=config.TEXT, kind="ui", anchor=
     return rect
 
 
-def fit_text(text, max_width, size=16, kind="ui"):
+def fit_text(text, max_width, size=16, kind="ui", translate=True):
     """`text` shortened with an ellipsis so it fits into `max_width` pixels.
 
     Used for labels that come from the outside (level names, uploader names)
     and must not spill out of their panel.  The cut is estimated first, so a
     long name does not need one font measurement per character.
+
+    Pass ``translate=False`` for player-authored names so they are fitted, but
+    never looked up in the translation catalog.  A value wrapped in
+    :class:`~vector_drift.i18n.Verbatim` is also fitted verbatim, and the mark
+    survives the ellipsis so an outer ``draw_text`` cannot translate it.
     """
-    from .i18n import translate
-    text = translate("" if text is None else str(text))
+    from .i18n import Verbatim, translate as _translate, verbatim
+
+    is_raw = isinstance(text, Verbatim) or not translate
+    if not isinstance(text, str):
+        text = "" if text is None else str(text)
+    if translate and not is_raw:
+        text = _translate(text)
     if max_width <= 0:
-        return ""
+        return verbatim("") if is_raw else ""
     script = _cjk_script(text)
     font = get_font(size, kind, cjk=script is not None, script=script)
     width = font.size(text)[0]
     if width <= max_width:
-        return text
+        return verbatim(text) if is_raw else text
     ellipsis = "…"
     ellipsis_width = font.size(ellipsis)[0]
     if ellipsis_width > max_width:
-        return ""
+        return verbatim("") if is_raw else ""
     keep = max(1, int(len(text) * max_width / width))
     trimmed = text[:keep]
     while trimmed and font.size(trimmed)[0] + ellipsis_width > max_width:
         trimmed = trimmed[:-1]
     while len(trimmed) < len(text) and font.size(text[:len(trimmed) + 1])[0] + ellipsis_width <= max_width:
         trimmed = text[:len(trimmed) + 1]
-    return trimmed + ellipsis
+    result = trimmed + ellipsis
+    return verbatim(result) if is_raw else result
 
 
-def wrap_text(text, size, max_width, kind="ui"):
+def wrap_text(text, size, max_width, kind="ui", translate=True):
     """Split `text` into lines no wider than `max_width` real pixels (word wrap).
 
-    A single word wider than `max_width` keeps a line of its own.
+    A single word wider than `max_width` keeps a line of its own.  Pass
+    ``translate=False`` when wrapping player-authored text verbatim.  A value
+    wrapped in :class:`~vector_drift.i18n.Verbatim` is wrapped verbatim and its
+    mark survives to each returned line, so drawing those lines stays verbatim.
     """
-    from .i18n import translate
-    text = translate(text)
+    from .i18n import Verbatim, translate as _translate, verbatim
+
+    is_raw = isinstance(text, Verbatim) or not translate
+    if translate and not is_raw:
+        text = _translate(text)
     script = _cjk_script(text)
     cjk = script is not None
     font = get_font(size, kind, cjk=cjk, script=script)
@@ -150,7 +175,7 @@ def wrap_text(text, size, max_width, kind="ui"):
             line = trial
     if line:
         lines.append(line)
-    return lines
+    return [verbatim(line) for line in lines] if is_raw else lines
 
 
 COIN_GOLD = (240, 190, 60)         # stand-in disc when a coin picture is missing
@@ -166,22 +191,28 @@ def _icon(key, side):
     return img
 
 
-def draw_icon_row(surface, parts, pos, size=16, kind="bold", anchor="topleft", gap=5):
+def draw_icon_row(surface, parts, pos, size=16, kind="bold", anchor="topleft", gap=5,
+                  translate=True):
     """Draw text pieces and icons side by side, placed together by ``anchor``.
 
     ``parts`` holds ``(text, color)`` pairs and image keys (str) for icons,
     which are drawn at the font's height.  Returns the rect of the whole row.
+    ``translate=False`` renders every text piece verbatim; use it when the row
+    contains player-authored text instead of fixed UI labels.
     """
-    from .i18n import translate
+    if translate:
+        from .i18n import translate as _translate
+    else:
+        _translate = lambda value: value
     script = None
     for part in parts:
         if not isinstance(part, str):
-            script = _cjk_script(translate(part[0]))
+            script = _cjk_script(_translate(part[0]))
             if script:
                 break
     font = get_font(size, kind, cjk=script is not None, script=script)
     side = font.get_height()
-    pieces = [_icon(p, side) if isinstance(p, str) else font.render(str(translate(p[0])), True, p[1])
+    pieces = [_icon(p, side) if isinstance(p, str) else font.render(str(_translate(p[0])), True, p[1])
               for p in parts]
     space = px(gap)
     rect = pygame.Rect(0, 0, sum(s.get_width() for s in pieces) + space * (len(pieces) - 1),

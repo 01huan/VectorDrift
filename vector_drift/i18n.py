@@ -17,6 +17,34 @@ from .translations_ko import KO
 
 DEFAULT_LANGUAGE = "en"
 
+
+class Verbatim(str):
+    """Text that display code must show exactly as supplied.
+
+    Player-authored strings (names, search terms, saved formulas) may happen
+    to equal a catalog key.  Wrapping them in :class:`Verbatim` makes
+    :func:`translate` a no-op, so the draw helpers render the player's text
+    unchanged while fixed UI labels keep being translated.  It is a ``str``
+    subclass, so every existing string operation still works.
+    """
+
+
+def verbatim(value: object) -> Verbatim:
+    """Mark ``value`` as player text that must never be translated."""
+    if isinstance(value, Verbatim):
+        return value
+    return Verbatim(value if isinstance(value, str) else "" if value is None else str(value))
+
+
+def verbatim_or(value: object, fallback: str) -> object:
+    """A player value verbatim, or a translated UI fallback when it is empty.
+
+    Lets call sites write ``verbatim_or(info.name, "Community")`` so a custom
+    name is shown as typed while the built-in fallback still follows the
+    selected language.
+    """
+    return verbatim(value) if value else translate(fallback)
+
 # Every supported language: code -> name in that language.
 # Add a new language here and give it a catalog in _CATALOGS below; missing
 # entries deliberately fall back to the original English string, so a partial
@@ -479,6 +507,9 @@ def translate(text: object) -> object:
     not a string is returned unchanged, so calling translate twice is safe.
     """
     if not isinstance(text, str):
+        return text
+    if isinstance(text, Verbatim):
+        # Player-authored text: show it exactly as supplied.
         return text
     language = preferences().language
     translated = _CATALOGS.get(language, {}).get(text)
