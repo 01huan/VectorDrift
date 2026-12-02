@@ -728,7 +728,9 @@ JA: dict[str, str] = {
     "Space: play/pause   Left/Right: step   Play resumes from current position": "Space：再生／一時停止   左右キー：コマ送り   再生は現在位置から再開されます",
 
     # win.py / fail.py
-    "Replay": "リプレイ",
+    # "Play again" restarts the level; "Replays"/"REPLAY"/"REPLAYS" above are
+    # the saved-launch recording viewer — keep the two distinct.
+    "Play again": "もう一度遊ぶ",
     "MISSION FAILED": "ミッション失敗",
     "Retry Level": "ステージに再挑戦",
     "Last result": "前回の結果",

@@ -1,4 +1,4 @@
-"""Level-complete screen: stats + Replay / Levels / Main Menu / Save function."""
+"""Level-complete screen: stats + Play again / Levels / Main Menu / Save function."""
 
 import pygame
 
@@ -24,7 +24,7 @@ class WinScene(Scene):
     def __init__(self, manager, background=None):
         super().__init__(manager)
         self.background = background
-        self.replay_button, self.levels_button, self.menu_button = result_buttons("Replay", back_label(self.session))
+        self.play_again_button, self.levels_button, self.menu_button = result_buttons("Play again", back_label(self.session))
         # A fourth, secondary action: save the formulas of this clear straight
         # into the Function Lab.  The original three keep their labels/order.
         self.save_function_button = Button((0, 0, px(116), px(46)), "Save function",
@@ -46,7 +46,7 @@ class WinScene(Scene):
         y = config.WINDOW_H // 2 + px(CARD_H // 2 - BUTTONS_UP)
         w, h, gap = px(116), px(46), px(10)
         left = config.WINDOW_W // 2 - (4 * w + 3 * gap) // 2
-        for i, button in enumerate((self.replay_button, self.levels_button,
+        for i, button in enumerate((self.play_again_button, self.levels_button,
                                     self.menu_button, self.save_function_button)):
             button.rect = pygame.Rect(left + i * (w + gap), y, w, h)
 
@@ -91,11 +91,11 @@ class WinScene(Scene):
             from .levels import start_level
             start_level(self.manager, self.next_level_id)
             return
-        if self.replay_button.handle_event(event) == "click" or (
+        if self.play_again_button.handle_event(event) == "click" or (
                 event.type == pygame.KEYDOWN and event.key == pygame.K_RETURN):
             self.audio.play("click")
             from .game import GameScene
-            self.session.fx_text = self.session.fy_text = ""     # replay starts clean
+            self.session.fx_text = self.session.fy_text = ""     # a fresh run starts clean
             self.session.editor_history = None
             self.manager.switch(GameScene(self.manager))
         elif self.levels_button.handle_event(event) == "click":
@@ -181,7 +181,7 @@ class WinScene(Scene):
         bar_y = coins_y + px(30) + px(36) + 2 * px(26) + px(8)
         level, fraction = xp_bar_state(*self._xp_span(s), self.xp_t)
         self.xp_bar_rect = draw_xp_bar_row(surface, card, bar_y, level, fraction)
-        for b in (self.replay_button, self.levels_button, self.menu_button, self.save_function_button):
+        for b in (self.play_again_button, self.levels_button, self.menu_button, self.save_function_button):
             b.draw(surface)
         if self.next_level_id is not None:
             self.next_button.draw(surface)

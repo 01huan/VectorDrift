@@ -261,7 +261,7 @@ def get_level(level_id, seed=None):
 
     Dynamic ids (see level_presets.dynamic_ids()) generate a fresh solvable
     layout on every call unless ``seed`` is given (same seed -> same layout,
-    used to keep retry/replay on one layout while level-select entries get a
+    used to keep retry/play again on one layout while level-select entries get a
     new ones).
     """
     if is_dynamic_level(level_id):

@@ -38,7 +38,7 @@ class Session(ReplaysPropertiesMixin):
     fx_text: str = ""
     fy_text: str = ""
     editor_history: tuple | None = None             # (level_id, (fx, fy), editor history) kept for Retry
-    random_seed: int | None = None  # fixed layout for one dynamic-level run (retry/replay)
+    random_seed: int | None = None  # fixed layout for one dynamic-level run (retry/play again)
     stats: dict = field(default_factory=dict)       # last win/fail details
     records: dict = field(default_factory=dict)     # level_id -> best total flight time (s)
     replays: list = field(default_factory=list)     # stored launch records (fixed capacity)

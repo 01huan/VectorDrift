@@ -143,7 +143,7 @@ class GameCoreMixin:
         self.max_force = 0.0
         self.valid = True
         # Undo history follows the formulas: a Retry keeps both, while entering
-        # from level select or Replay clears the text and with it the history.
+        # from level select or Play again clears the text and with it the history.
         saved = self.session.editor_history
         self.editor.set_lines([self.session.fx_text, self.session.fy_text], record=False)
         if saved is not None and saved[:2] == (self.level.id, tuple(self.editor.lines)):
@@ -212,7 +212,7 @@ class GameCoreMixin:
         if is_dynamic_level(self.session.level_id) or is_custom_map(self.session.level_id, self.session):
             # Same seed for the whole run: random layout (random maps) and the
             # offline AI solver both key off it, so it stays stable across
-            # retry/replay even for custom maps.
+            # retry/play again even for custom maps.
             if self.session.random_seed is None:
                 import random as _random
                 self.session.random_seed = _random.SystemRandom().randint(0, 2 ** 31 - 1)

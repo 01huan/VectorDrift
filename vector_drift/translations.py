@@ -530,7 +530,9 @@ ZH_TW: dict[str, str] = {
     "Space: play/pause   Left/Right: step   Play resumes from current position": "空白鍵：播放／暫停   左右鍵：逐格   播放會從目前位置繼續",
 
     # win.py / fail.py
-    "Replay": "重播",
+    # "Play again" restarts the level; "Replays"/"REPLAY"/"REPLAYS" in i18n.py
+    # are the saved-launch recording viewer — keep the two distinct.
+    "Play again": "再玩一次",
     "MISSION FAILED": "任務失敗",
     "Retry Level": "重試關卡",
     "Last result": "上次結果",

@@ -2,7 +2,7 @@
 
 Reached from the level select's Daily button. Play decides the day
 (daily_level.daily_today(), UTC+8) and starts its map; Restart / Retry /
-Replay inside the game keep that day (session.daily_day).
+Play again inside the game keep that day (session.daily_day).
 
 The calendar shows one month, Sunday first. Each day is marked from its
 record (daily_records.py): cleared (a check), cleared after paying for the

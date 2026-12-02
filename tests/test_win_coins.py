@@ -70,4 +70,4 @@ def test_coins_row_and_notes_stay_above_the_buttons(monkeypatch):
     scene, _texts, coins = _shown(monkeypatch, coins_earned=0, clear_reward=0,
                                   solution_used=True)
     rect = coins[0][1]
-    assert rect.bottom < scene.replay_button.rect.top
+    assert rect.bottom < scene.play_again_button.rect.top

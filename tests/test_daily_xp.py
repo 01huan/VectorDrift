@@ -187,5 +187,5 @@ def test_the_bonus_line_sits_in_the_notes_above_the_buttons(monkeypatch):
     assert rect.top > xp_rect.bottom
     assert abs(rect.centerx - config.WINDOW_W // 2) <= 1
     assert rect.bottom < scene.xp_bar_rect.top
-    for button in (scene.replay_button, scene.levels_button, scene.menu_button):
+    for button in (scene.play_again_button, scene.levels_button, scene.menu_button):
         assert rect.bottom < button.rect.top

@@ -167,7 +167,7 @@ def test_the_xp_line_and_two_notes_stay_above_the_buttons(monkeypatch):
     scene, drawn = _win_screen(monkeypatch, 1000, _custom, xp_gained=0)
     lowest = max(rect.bottom for text, rect in drawn
                  if text in ("+0", "No XP for clearing custom maps", "No clear reward on custom maps"))
-    for button in (scene.replay_button, scene.levels_button, scene.menu_button):
+    for button in (scene.play_again_button, scene.levels_button, scene.menu_button):
         assert lowest < button.rect.top
         assert button.rect.bottom <= config.WINDOW_H
 
@@ -236,9 +236,9 @@ def test_the_win_screen_bar_sits_between_the_notes_and_the_buttons(monkeypatch):
     notes_bottom = max(rect.bottom for text, rect in drawn if text.startswith("No "))
     bar = scene.xp_bar_rect
     assert bar.top > notes_bottom
-    assert bar.bottom < scene.replay_button.rect.top
+    assert bar.bottom < scene.play_again_button.rect.top
     numbers = next(rect for text, rect in drawn if text.endswith(" XP"))
-    assert numbers.bottom < scene.replay_button.rect.top
+    assert numbers.bottom < scene.play_again_button.rect.top
 
 
 def test_a_clear_records_the_xp_before_it():

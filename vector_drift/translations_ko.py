@@ -530,7 +530,9 @@ KO: dict[str, str] = {
     "Outcome": "결과",
     "Space: play/pause   Left/Right: step   Play resumes from current position": "스페이스: 재생/일시정지   좌/우: 한 단계   재생은 현재 위치에서 이어집니다",
     # win.py / fail.py
-    "Replay": "다시 보기",
+    # "Play again" restarts the level; "Replays"/"REPLAY"/"REPLAYS" below are
+    # the saved-launch recording viewer — keep the two distinct.
+    "Play again": "다시 플레이",
     "MISSION FAILED": "임무 실패",
     "Retry Level": "단계 다시 시도",
     "Last result": "최근 결과",

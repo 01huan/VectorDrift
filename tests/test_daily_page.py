@@ -266,7 +266,7 @@ def test_restart_retry_and_replay_keep_the_day(today):
     assert mgr.session.daily_day == DAY
     for result in ("win", "fail"):
         screen = _result_screen(mgr, result)
-        _click(screen, (screen.replay_button if result == "win" else screen.retry_button).rect)
+        _click(screen, (screen.play_again_button if result == "win" else screen.retry_button).rect)
         assert isinstance(mgr.scene, GameScene) and mgr.session.daily_day == DAY
 
 

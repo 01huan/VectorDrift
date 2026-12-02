@@ -154,7 +154,7 @@ def test_retry_after_midnight_keeps_the_day(today, result):
     mgr.session.stats = {}
     screen = WinScene(mgr) if result == "win" else FailScene(mgr)
     mgr.switch(screen)
-    button = screen.replay_button if result == "win" else screen.retry_button
+    button = screen.play_again_button if result == "win" else screen.retry_button
 
     _click(screen, button.rect)
 
