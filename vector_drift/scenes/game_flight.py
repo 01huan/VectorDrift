@@ -127,7 +127,7 @@ class GameFlightMixin:
             return
 
     def _game_key(self, event, action, default):
-        if event.type != pygame.KEYDOWN or getattr(event, "mod", 0) & SHORTCUT_MODIFIERS:
+        if event is None or event.type != pygame.KEYDOWN or getattr(event, "mod", 0) & SHORTCUT_MODIFIERS:
             return False
         key = game_binding(self.manager, action, default) if self.custom_controls else default
         return event.key == key or (key == pygame.K_RETURN and event.key == pygame.K_KP_ENTER)

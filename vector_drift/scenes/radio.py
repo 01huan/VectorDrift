@@ -28,7 +28,9 @@ class FlightRadio:
         return False
 
     def draw(self, surface):
-        title, elapsed, duration = self.audio.radio_position()
+        info = self.audio.radio_position()
+        # A lightweight audio stub may report no track at all.
+        title, elapsed, duration = info if info else (None, 0.0, 0.0)
         rect = self.rect
         left = rect.left + px(10)
         right = self.next_button.rect.left - px(10)
