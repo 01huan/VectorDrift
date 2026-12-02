@@ -1073,7 +1073,10 @@ class LevelEditorScene(Scene):
             box = self._naming_box()
             pygame.draw.rect(surface, config.PANEL_BG, box, border_radius=px(6))
             pygame.draw.rect(surface, config.ACCENT, box, width=2, border_radius=px(6))
-            label = t("Name: {name}", name=self.name_buffer + "_")
+            # The template's fixed prefix is translated by t(); the name being
+            # typed is player text and must stay verbatim (e.g. "obstacle").
+            from ..i18n import verbatim
+            label = verbatim(t("Name: {name}", name=self.name_buffer + "_"))
             draw_text(surface, fit_text(label, box.w - px(24), 20),
                       (box.x + px(12), box.centery), 20, config.ACCENT, anchor="midleft")
         elif self.save_choice is None and self.dragging is None and self.moving is None:
