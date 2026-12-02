@@ -10,6 +10,8 @@ from ..ability_icons import draw_ability_icon
 from ..config import px
 from ..daily_level import is_daily_level
 from ..data import level_number
+from ..i18n import translate
+from ..preferences import game_binding, key_label
 from ..ui import draw_panel_box, get_font, wrap_text
 from . import pickup_effects as pfx
 from .game_layout import (
@@ -45,14 +47,14 @@ _SLOT_SURFACES: dict = {}
 _SLOT_SURFACES_MAX = 64
 
 
-def _ability_slot_surface(ability, rect, count):
-    """The ability slot sprite: cached by (ability, size, charge count).
+def _ability_slot_surface(ability, rect, count, label):
+    """The cached ability slot sprite.
 
     A slot is drawn once per frame; its content only changes when the charge
     count changes, so the icon + key + count draws become a dict lookup in
     steady state.
     """
-    key = (ability.id, rect.size, count)
+    key = (ability.id, rect.size, count, label)
     slot = _SLOT_SURFACES.get(key)
     if slot is not None:
         return slot
@@ -62,7 +64,7 @@ def _ability_slot_surface(ability, rect, count):
     local = slot.get_rect()
     draw_panel_box(slot, local, fill=config.BG)
     draw_ability_icon(slot, ability.id, local.center, px(ABILITY_ICON))
-    _outlined(slot, ability.key, (px(3), px(1)), 9, config.TEXT, "topleft")
+    _outlined(slot, label, (px(3), px(1)), 9, config.TEXT, "topleft")
     _outlined(slot, str(count), (local.right - px(3), local.bottom), 11,
               config.TEXT if count else config.TEXT_DIM, "bottomright")
     if count <= 0:
@@ -155,6 +157,8 @@ class GameHudRenderMixin:
                                     else "AI Solver (Failed)")
         self.ai_button.draw(surface)
         self.lab_button.draw(surface)
+        if self.radio is not None:
+            self.radio.draw(surface)
 
     # ------------------------------------------------------------------ abilities
     def _ability_slots(self):
@@ -167,7 +171,8 @@ class GameHudRenderMixin:
                   kind="bold", anchor="midleft")
         for ability, rect in self._ability_slots():
             count = charge_count(self.session, ability.id)
-            slot = _ability_slot_surface(ability, rect, count)
+            key = game_binding(self.manager, ability.id, ability.key_code)
+            slot = _ability_slot_surface(ability, rect, count, key_label(key))
             surface.blit(slot, rect)
 
     def _hovered_ability(self):
@@ -200,7 +205,9 @@ class GameHudRenderMixin:
         pygame.draw.rect(surface, config.PANEL_BG, box, border_radius=px(5))
         pygame.draw.rect(surface, config.ACCENT, box, width=max(1, px(1)), border_radius=px(5))
         x, y = box.x + px(TOOLTIP_PAD), box.y + px(TOOLTIP_PAD)
-        draw_text(surface, f"{ability.name} ({ability.key})", (x, y), 14, config.TEXT, kind="bold")
+        key = game_binding(self.manager, ability.id, ability.key_code)
+        draw_text(surface, f"{translate(ability.name)} ({key_label(key)})",
+                  (x, y), 14, config.TEXT, kind="bold")
         y += name_h + px(4)
         for line in lines:
             draw_text(surface, line, (x, y), 13, config.TEXT_DIM)

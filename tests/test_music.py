@@ -1,4 +1,4 @@
-"""Music: the three tracks, their loop points, and which scene plays which."""
+"""Music: the tracks, their loop points, and which scene plays which."""
 
 import importlib.util
 import wave
@@ -86,6 +86,24 @@ def test_asking_for_the_same_track_keeps_it_playing(bank):
     assert bank.music == "menu" and bank._fade == 1.0
 
 
+def test_missing_variant_keeps_the_standard_level_track(bank):
+    _settle(bank, "level")
+    bank.music_paths.pop("challenge")
+    bank.set_music("challenge")
+    bank.update(0.1)
+    assert bank.music == "level" and bank._fade == 1.0
+
+
+def test_radio_reads_the_current_loop_and_skips_to_the_next_track(bank, monkeypatch):
+    _settle(bank, "level")
+    monkeypatch.setattr(pygame.mixer.music, "get_pos", lambda: 101_000)
+    assert bank.radio_position() == ("Quiet Orbit", 5.0, 96.0)
+    bank.next_radio_track()
+    bank.update(1.0)
+    monkeypatch.setattr(pygame.mixer.music, "get_pos", lambda: 2000)
+    assert bank.radio_position() == ("Rising Orbit", 2.0, 64.0)
+
+
 class RecordingAudio:
     def __init__(self):
         self.music = []
@@ -116,3 +134,15 @@ def test_each_scene_asks_for_its_track():
         manager.switch(scene_class(manager))
     manager.switch(FailScene(manager))              # keeps the level music
     assert audio.music == ["menu", "menu", "level"]
+
+
+@pytest.mark.usefixtures("pygame_display")
+def test_campaign_and_challenge_tracks_follow_the_level():
+    from vector_drift.level_presets import RANDOM_LEVEL_ID
+    from vector_drift.scenes.levels import start_level
+
+    audio = RecordingAudio()
+    manager = SceneManager(audio)
+    for level_id in (1, 8, 14, config.DAILY_LEVEL_ID, RANDOM_LEVEL_ID):
+        start_level(manager, level_id)
+    assert audio.music == ["level", "level_advanced", "level_advanced", "challenge", "challenge"]

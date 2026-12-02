@@ -7,6 +7,13 @@ import pygame
 _current_cursor = None
 
 
+def canvas_mouse_position(manager):
+    """Read the mouse in game coordinates, including when the window is scaled."""
+    pos = pygame.mouse.get_pos()
+    transform = getattr(manager, "map_display_point", None)
+    return transform(pos) if transform is not None else pos
+
+
 def disable_ime():
     """Detach the system input method (e.g. Bopomofo) from the game window.
 

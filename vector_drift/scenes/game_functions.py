@@ -11,6 +11,8 @@ does not touch the flight, the level or the physics.
 
 import pygame
 
+from ..desktop import canvas_mouse_position
+
 from .. import config
 from ..config import px
 from ..ui import (draw_text, fit_text)
@@ -199,7 +201,7 @@ def draw(surface, scene):
         draw_text(surface, "No saved functions yet.", (card.centerx, card.y + px(200)), 16,
                   config.TEXT_DIM, anchor="center")
     else:
-        mouse = pygame.mouse.get_pos()
+        mouse = canvas_mouse_position(scene.manager)
         for function, rect in scene.lab_rows:
             hovered = rect.collidepoint(mouse)
             pygame.draw.rect(surface, config.EDITOR_LINE_HL if hovered else config.EDITOR_BG,

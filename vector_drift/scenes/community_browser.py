@@ -31,6 +31,8 @@ from dataclasses import replace
 
 import pygame
 
+from ..desktop import canvas_mouse_position
+
 from .. import config
 from ..config import px
 from ..level_pages import can_next, can_prev, clamp_page, levels_on_page, page_count, wheel_step
@@ -771,12 +773,11 @@ class CommunityBrowserScene(Scene):
         pygame.draw.rect(surface, config.PANEL_BG, rect, border_radius=px(6))
         pygame.draw.rect(surface, config.PANEL_EDGE, rect, width=max(1, px(1)), border_radius=px(6))
 
-    @staticmethod
-    def _draw_favorite_button(surface, fav_rect, active) -> None:
+    def _draw_favorite_button(self, surface, fav_rect, active) -> None:
         """The heart toggle: filled and bright when this player favorited the row."""
         if fav_rect is None:
             return
-        hover = fav_rect.collidepoint(pygame.mouse.get_pos())
+        hover = fav_rect.collidepoint(canvas_mouse_position(self.manager))
         if active:
             bg = (224, 90, 126) if hover else (206, 72, 110)
             heart_color = (255, 255, 255)
@@ -788,12 +789,11 @@ class CommunityBrowserScene(Scene):
         heart = icon_surface("heart", min(fav_rect.w, fav_rect.h) - px(3), heart_color)
         surface.blit(heart, heart.get_rect(center=fav_rect.center))
 
-    @staticmethod
-    def _draw_import_button(surface, rect) -> None:
+    def _draw_import_button(self, surface, rect) -> None:
         """The ↓ (import) button, shared by every content type that offers one."""
         if rect is None:
             return
-        hover = rect.collidepoint(pygame.mouse.get_pos())
+        hover = rect.collidepoint(canvas_mouse_position(self.manager))
         bg = (44, 134, 156) if hover else (34, 110, 130)
         pygame.draw.rect(surface, bg, rect, border_radius=px(3))
         draw_text(surface, "↓", rect.center, 15, (255, 255, 255),
@@ -802,14 +802,14 @@ class CommunityBrowserScene(Scene):
     def _draw_owner_buttons(self, surface, row, del_rect, manage_rect):
         """The delete / edit buttons shared by both kinds."""
         if manage_rect is not None and self._is_owner(row):
-            hover = manage_rect.collidepoint(pygame.mouse.get_pos())
+            hover = manage_rect.collidepoint(canvas_mouse_position(self.manager))
             bg = config.BUTTON_PRIMARY_HOVER if hover else config.BUTTON_PRIMARY
             pygame.draw.rect(surface, bg, manage_rect, border_radius=px(3))
             from ..ui_icons import icon_surface
             icon = icon_surface("pencil", min(manage_rect.w, manage_rect.h) - px(2), (255, 255, 255))
             surface.blit(icon, icon.get_rect(center=manage_rect.center))
         if del_rect is not None and self._is_owner(row):
-            hover = del_rect.collidepoint(pygame.mouse.get_pos())
+            hover = del_rect.collidepoint(canvas_mouse_position(self.manager))
             bg = config.DANGER if hover else (140, 60, 70)
             pygame.draw.rect(surface, bg, del_rect, border_radius=px(3))
             draw_text(surface, "×", del_rect.center, 16, (255, 255, 255),

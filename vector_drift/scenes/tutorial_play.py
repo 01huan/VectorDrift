@@ -37,6 +37,8 @@ def give_back_session(session, saved):
 
 
 class TutorialGameScene(GameScene):
+    music = "level"
+    custom_controls = False
     show_lives = False
     show_assists = False
     show_level_row = False

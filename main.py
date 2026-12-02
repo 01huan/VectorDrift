@@ -3,6 +3,7 @@
 import logging
 import os
 import sys
+from pathlib import Path
 
 log = logging.getLogger(__name__)
 
@@ -63,11 +64,85 @@ def to_canvas(event, offset):
     return pygame.event.Event(event.type, data)
 
 
+class GameDisplay:
+    """Keep the game canvas and mouse coordinates stable across display changes."""
+
+    def __init__(self, mode, size):
+        self.apply(mode, size)
+
+    def apply(self, mode, size):
+        import pygame
+        from vector_drift import config
+
+        canvas_size = config.WINDOW_W, config.WINDOW_H
+        if mode == "auto" and size == 100:
+            display, canvas, offset = open_display()
+            if canvas.get_size() == canvas_size:
+                self._attach(display, canvas, canvas, offset)
+                return
+
+        dw, dh = config.SCREEN_SIZE
+        fullscreen = mode == "fullscreen" or (mode == "auto" and config.FULLSCREEN)
+        fullscreen = fullscreen and bool(dw and dh)
+        if fullscreen:
+            os.environ.setdefault("SDL_VIDEO_WINDOW_POS", "0,0")
+            bounds = dw, dh
+        elif dw and dh:
+            bounds = int(dw * 0.95), int(dh * 0.90)
+        else:
+            bounds = canvas_size
+        factor = min(1.0, bounds[0] / canvas_size[0], bounds[1] / canvas_size[1]) * size / 100
+        target_size = tuple(max(1, round(axis * factor)) for axis in canvas_size)
+        display = set_mode(pygame, bounds if fullscreen else target_size, pygame.NOFRAME if fullscreen else 0)
+        rect = pygame.Rect((0, 0), target_size)
+        rect.center = display.get_rect().center
+        target = display.subsurface(rect)
+        canvas = target if target_size == canvas_size else pygame.Surface(canvas_size).convert(display)
+        self._attach(display, canvas, target, rect.topleft)
+
+    def _attach(self, display, canvas, target, offset):
+        self.display, self.canvas, self.target, self.offset = display, canvas, target, offset
+        self.margins = margin_rects(display, target, offset)
+        self.input_scale = canvas.get_width() / target.get_width(), canvas.get_height() / target.get_height()
+
+    def point(self, pos):
+        x, y = pos
+        ox, oy = self.offset
+        sx, sy = self.input_scale
+        return int((x - ox) * sx), int((y - oy) * sy)
+
+    def event(self, event):
+        import pygame
+
+        if self.canvas is self.target:
+            return to_canvas(event, self.offset)
+        if event.type not in (pygame.MOUSEMOTION, pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP):
+            return event
+        sx, sy = self.input_scale
+        data = dict(event.dict)
+        data["pos"] = self.point(event.pos)
+        if "rel" in data:
+            dx, dy = data["rel"]
+            data["rel"] = (round(dx * sx), round(dy * sy))
+        return pygame.event.Event(event.type, data)
+
+    def present(self):
+        import pygame
+        from vector_drift import config
+
+        for rect in self.margins:
+            self.display.fill(config.BG, rect)
+        if self.canvas is not self.target:
+            pygame.transform.smoothscale(self.canvas, self.target.get_size(), self.target)
+        pygame.display.flip()
+
+
 def main():
     import pygame
     from vector_drift import config
     from vector_drift.audio import SoundBank
     from vector_drift.desktop import disable_ime
+    from vector_drift.preferences import GamePreferences
     from vector_drift.scenes.base import SceneManager
     from vector_drift.scenes.menu import MenuScene
     pygame.mixer.pre_init(44100, -16, 2, 512)
@@ -78,8 +153,9 @@ def main():
         except pygame.error:
             pass
 
+    preferences = GamePreferences(Path.home() / ".vector_drift" / "game_settings.json")
     try:
-        display, screen, offset = open_display()
+        game_display = GameDisplay(preferences.display_mode, preferences.display_size)
     except RuntimeError as exc:
         # A window that cannot be opened is a setup problem, not a crash:
         # explain it instead of dumping a traceback on the player.
@@ -87,18 +163,31 @@ def main():
         print("[ERROR] Try VECTOR_DRIFT_WINDOWED=1, or a smaller "
               "VECTOR_DRIFT_SCALE, and start the game again.", file=sys.stderr)
         return 1
-    margins = margin_rects(display, screen, offset)
     pygame.display.set_caption(config.TITLE)
     pygame.key.set_repeat(400, 35)
     disable_ime()
     clock = pygame.time.Clock()
 
     audio = SoundBank()
+    audio.apply_preferences(preferences)
 
     from vector_drift.account import AccountManager
     account_manager = AccountManager()
-    manager = SceneManager(audio, account_manager=account_manager)
-    manager.screen = screen
+    manager = SceneManager(audio, account_manager=account_manager, preferences=preferences)
+    manager.screen = game_display.canvas
+    manager.map_display_point = game_display.point
+
+    def apply_display(mode, size):
+        try:
+            game_display.apply(mode, size)
+        except RuntimeError:
+            log.warning("could not change the display mode", exc_info=True)
+            return False
+        manager.screen = game_display.canvas
+        disable_ime()
+        return True
+
+    manager.apply_display = apply_display
 
     try:
         from vector_drift.account.integration import load_guest_profile_into_session
@@ -146,11 +235,12 @@ def main():
             for event in pygame.event.get():
                 if event.type == pygame.WINDOWFOCUSGAINED:
                     disable_ime()          # keep the IME detached after alt-tab
-                manager.handle_event(to_canvas(event, offset))
+                manager.handle_event(game_display.event(event))
                 if not manager.running:
                     break
             manager.update(dt)
-            manager.draw(screen)
+            manager.draw(game_display.canvas)
+            game_display.present()
         except Exception:
             # A scene bug must not kill the game: log it and quit cleanly
             # (save_progress runs as part of the quit path).
@@ -160,10 +250,6 @@ def main():
             except Exception:
                 pass
             break
-        for rect in margins:
-            display.fill(config.BG, rect)
-        pygame.display.flip()
-
     pygame.quit()
     return 0
 

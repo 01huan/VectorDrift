@@ -1,6 +1,8 @@
 """Level editor: place and modify objects in the playfield."""
 import pygame
 
+from ..desktop import canvas_mouse_position
+
 from .. import config, data, sprites
 from ..config import px
 from ..data import LevelSpec, ObstacleSpec, PickupSpec
@@ -1063,7 +1065,7 @@ class LevelEditorScene(Scene):
         draw_text(surface, "Level Editor", (config.WINDOW_W // 2, px(30)), 24,
                   config.TEXT, kind="bold", anchor="center")
         if self.dragging:
-            mx, my = pygame.mouse.get_pos()
+            mx, my = canvas_mouse_position(self.manager)
             draw_text(surface, fit_text(self.dragging, px(120), 14),
                       (min(mx + px(10), config.WINDOW_W - px(125)),
                        min(my + px(10), config.WINDOW_H - px(76))), 14, config.ACCENT)
@@ -1097,7 +1099,7 @@ class LevelEditorScene(Scene):
             # is in progress.
             pygame.draw.rect(surface, config.SUCCESS, pygame.Rect(self.viewport.rect),
                              width=max(1, px(2)))
-            mx, my = pygame.mouse.get_pos()
+            mx, my = canvas_mouse_position(self.manager)
             if 0 <= mx < config.PANEL_W and 0 <= my < config.WINDOW_H:
                 trash = pygame.Rect(px(10), config.WINDOW_H - px(96),
                                     config.PANEL_W - px(20), px(34))

@@ -1,0 +1,102 @@
+"""Local audio, display and gameplay control preferences."""
+
+import json
+from pathlib import Path
+
+import pygame
+
+from .abilities import all_abilities
+
+DISPLAY_MODES = ("auto", "windowed", "fullscreen")
+DISPLAY_SIZES = (75, 90, 100)
+LAUNCH, PAUSE = "launch", "pause"
+FUNCTION_KEYS = frozenset(getattr(pygame, f"K_F{i}") for i in range(1, 13))
+ABILITY_KEYS = FUNCTION_KEYS | set(range(pygame.K_a, pygame.K_z + 1)) | set(range(pygame.K_0, pygame.K_9 + 1))
+SHORTCUT_MODIFIERS = pygame.KMOD_CTRL | pygame.KMOD_ALT | pygame.KMOD_GUI | pygame.KMOD_SHIFT
+
+
+def default_bindings():
+    return {LAUNCH: pygame.K_RETURN, PAUSE: pygame.K_ESCAPE,
+            **{ability.id: ability.key_code for ability in all_abilities()}}
+
+
+def key_label(key):
+    if key == pygame.K_RETURN:
+        return "Enter"
+    if key == pygame.K_ESCAPE:
+        return "Esc"
+    name = pygame.key.name(key)
+    return name.upper() if len(name) <= 3 else name.title()
+
+
+def _allowed_key(action, key, defaults):
+    if type(key) is not int:
+        return False
+    if action in (LAUNCH, PAUSE):
+        return key == defaults[action] or key in FUNCTION_KEYS
+    return key == defaults[action] or key in ABILITY_KEYS
+
+
+class GamePreferences:
+    def __init__(self, path=None):
+        self.path = Path(path) if path is not None else None
+        data = {}
+        if self.path is not None:
+            try:
+                data = json.loads(self.path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                pass
+        if not isinstance(data, dict):
+            data = {}
+        self.music_volume = self._volume(data.get("music_volume"))
+        self.sfx_volume = self._volume(data.get("sfx_volume"))
+        self.music_on = data.get("music_on") is not False
+        self.sfx_on = data.get("sfx_on") is not False
+        mode, size = data.get("display_mode"), data.get("display_size")
+        self.display_mode = mode if mode in DISPLAY_MODES else "auto"
+        self.display_size = size if type(size) is int and size in DISPLAY_SIZES else 100
+        defaults = default_bindings()
+        bindings = data.get("bindings")
+        self.bindings = {action: key for action, key in bindings.items()
+                         if action in defaults and _allowed_key(action, key, defaults)} if isinstance(bindings, dict) else {}
+        configured = defaults | self.bindings
+        if len(set(configured.values())) != len(configured):
+            self.bindings.clear()
+
+    @staticmethod
+    def _volume(value):
+        return max(0, min(100, value)) if type(value) is int else 100
+
+    def binding(self, action, default):
+        return self.bindings.get(action, default)
+
+    def bind(self, action, key):
+        """Assign a free shortcut and return a UI message if it is unavailable."""
+        defaults = default_bindings()
+        if not _allowed_key(action, key, defaults):
+            return "Choose F1–F12." if action in (LAUNCH, PAUSE) else "Choose a letter, number, or F1–F12."
+        if any(other != action and self.binding(other, default) == key for other, default in defaults.items()):
+            return "That key is already in use."
+        if key == defaults[action]:
+            self.bindings.pop(action, None)
+        else:
+            self.bindings[action] = key
+        return None
+
+    def save(self):
+        if self.path is None:
+            return True
+        from .account.persistence import atomic_write_text
+
+        data = {key: value for key, value in vars(self).items() if key != "path"}
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            atomic_write_text(self.path, json.dumps(data, indent=2))
+        except OSError:
+            return False
+        return True
+
+
+def game_binding(manager, action, default):
+    preferences = getattr(manager, "preferences", None)
+    return preferences.binding(action, default) if preferences is not None else default

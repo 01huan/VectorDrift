@@ -1,6 +1,8 @@
 """Level editor menu: list of player-created levels + a New card."""
 import pygame
 
+from ..desktop import canvas_mouse_position
+
 from .. import config, data
 from ..config import px
 from ..image_assets import load_image
@@ -275,7 +277,7 @@ class LevelEditorMenuScene(Scene):
             # Leave room for the delete button at the card's top-right corner.
             draw_text(surface, fit_text(name, px(120), 16, "bold"),
                       (rect.x + px(90), rect.y + px(10)), 16, config.TEXT, kind="bold")
-            hover = del_rect.collidepoint(pygame.mouse.get_pos())
+            hover = del_rect.collidepoint(canvas_mouse_position(self.manager))
             bg = config.DANGER if hover else (140, 60, 70)
             pygame.draw.rect(surface, bg, del_rect, border_radius=px(3))
             draw_text(surface, "×", del_rect.center, 16, (255, 255, 255),

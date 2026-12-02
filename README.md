@@ -445,7 +445,7 @@ Nothing done in the tutorial pays coins, changes level progress or best times, s
 
 Every level's target uses the same planet artwork, `assets/images/targets/planet.png`; if that image cannot be read, the game draws its built-in planet instead.
 
-Music tracks are assigned to the menu and gameplay scenes. The opening track in `assets/music/` plays once during the opening story; without it, the menu music keeps playing. The pause menu has independent Music and Sound switches; `Ctrl+M` toggles the global mute state. Music and sound files are loaded from `assets/music/` and `assets/sounds/`. Missing audio files or an unavailable audio device leave the relevant slot silent rather than preventing the game from running.
+The opening track in `assets/music/` plays once during the opening story. The menu music keeps playing if the opening file is missing. Multi-section campaign levels have a dedicated loop, and Daily Challenge and Random Drift share a separate loop. Both use the standard level track if their file is missing. The pause menu has independent Music and Sound switches. Press `Ctrl+M` to toggle global mute. The [asset guide](assets/README.md#music-assetsmusic) lists the music slots and explains how to regenerate the tracks.
 
 Image assets are loaded from `assets/images/`. If an image is missing or unreadable, the game falls back to its Pygame-drawn artwork. The asset slots, file names, sizing, and recommended sources are documented in `assets/README.md` and `assets/images/README.md`.
 
@@ -557,7 +557,8 @@ The formula editor detaches from the operating-system input method while the gam
 | `Esc` or Back on the Daily Challenge page | Return to the level selector. |
 | `<` / `>` arrows or `←` / `→` on the Daily Challenge page | Previous / next month of the calendar. |
 | Replays button | Open saved launch replays. |
-| Settings button (top-right) | Open language settings. |
+| Achievements button | Browse all achievements or a category. Use the page buttons, arrow keys, or mouse wheel to page through the list. |
+| Settings button (top-right) | Open audio, display, controls, and language settings. |
 
 ### In a level
 
@@ -565,13 +566,14 @@ The formula editor detaches from the operating-system input method while the gam
 |---|---|
 | `Enter` or the Play button | Launch when both force expressions are valid and the selected ship is owned. |
 | Stop button during flight | Abort the flight and lose one life. |
-| `Esc` | Open the pause menu. Resume, Abort flight, Restart, Levels (**Daily** on the daily map), Main Menu, and Quit are available there; Music and Sound can be toggled separately. |
+| `Esc` | Open the pause menu. It includes Settings, Resume, Abort flight, Restart, Levels (**Daily** on the daily map), Main Menu, and Quit. |
 | `Esc` with a popup open | Close the topmost Hint, AI Solver or Answer popup first. |
 | `Tab`, `Up`, or `Down` | Switch between the `Fx` and `Fy` editor lines. |
 | Lab button | List the functions saved in the Function Lab; picking one writes it into the editor. |
 | `B`, `V`, `M`, `T`, `G`, `X`, `Q` | Trigger an owned active ability during a flight (see **Ships and Shop**). |
 | Mouse drag / double-click | Select text in the active formula line. |
 | Hover over a map object | Show a short note explaining what that rock, pickup, hole, checkpoint, planet or launch pad does. |
+| Radio (bottom of the flight controls) | See the current track and playback progress. Press `»` to tune to the next gameplay track. |
 | `Shift` + Arrow / `Home` / `End` | Extend the text selection. |
 | `Ctrl+A`, `Ctrl+C`, `Ctrl+X`, `Ctrl+V` | Select all, copy, cut, and paste in the active line. |
 | `Ctrl+Z` | Undo in the active formula line. |
@@ -614,9 +616,23 @@ The formula editor also supports paired-parenthesis editing: typing `(` around a
 | `+` / `-` | Increase / decrease the selected object's radius. |
 | `Delete` / `Backspace` | Delete the selected object. |
 
-## Language
+## Settings
 
-Vector Drift supports English, 繁體中文, 日本語 and 한국어. It starts in the language of your operating system when it has no saved choice, then remembers your selection. Click **Settings** in the main menu (top-right) and pick a language to switch immediately — the whole interface, including menus, hints, tutorials and story text, changes without restarting.
+The main menu and in-flight pause menu share the settings screen. **Audio** has
+separate music and sound-effect volumes and switches. **Display** changes the
+window mode and game size immediately. **Controls** can remap launch, pause,
+and the seven ability keys. Launch and pause can use F1–F12 so they do not
+interfere with typing formulas. The bindings listed above are the defaults.
+Audio, display, and key settings are stored locally in
+`~/.vector_drift/game_settings.json`.
+
+The flight radio cycles through Quiet Orbit, Rising Orbit, and Drift Signal
+when you press its next-track button. Its timer and progress bar reset at
+the start of each loop.
+
+### Language
+
+Vector Drift supports English, 繁體中文, 日本語 and 한국어. It starts in the language of your operating system when it has no saved choice, then remembers your selection. Open the **Language** tab in **Settings** to switch immediately. Menus, hints, tutorials, and story text change without restarting.
 
 The choice is stored in `~/.vector_drift/settings.json` and, when you sign in, travels with your cloud profile so the same language follows you to another device. Language is an app preference, not game progress: a language-only difference never triggers the "local and cloud data differ" choice at login. If a save comes from an older version without a language, your current choice is kept and written back on the next save.
 

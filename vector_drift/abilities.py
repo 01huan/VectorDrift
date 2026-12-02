@@ -41,9 +41,10 @@ def all_abilities() -> list[Ability]:
     return list(ABILITIES.values())
 
 
-def ability_for_key_code(code) -> Ability | None:
+def ability_for_key_code(code, preferences=None) -> Ability | None:
     for ability in ABILITIES.values():
-        if ability.key_code == code:
+        key = preferences.binding(ability.id, ability.key_code) if preferences is not None else ability.key_code
+        if key == code:
             return ability
     return None
 

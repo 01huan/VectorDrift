@@ -9,6 +9,7 @@ from .. import achievements, progression, xp
 from ..daily_level import is_daily_level
 from ..level_presets import is_dynamic_level
 from ..physics import (Flight, Outcome)
+from ..preferences import LAUNCH, PAUSE, SHORTCUT_MODIFIERS, game_binding
 from . import game_functions as gfunc
 from .game_section_pan import SectionPan
 log = logging.getLogger(__name__)
@@ -33,6 +34,7 @@ from .game_layout import (
 
 
 class GameFlightMixin:
+    custom_controls = True
 
     def handle_event(self, event):
         if event.type == pygame.MOUSEMOTION:
@@ -74,10 +76,13 @@ class GameFlightMixin:
         if self.pause_menu is not None:
             self._handle_pause_event(event)
             return                      # modal: nothing behind it takes input
-        if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+        if self._game_key(event, PAUSE, pygame.K_ESCAPE):
             if self.state in (SETUP, FLIGHT):
                 self._open_pause()
-            return                      # ARRIVED: Esc does nothing
+            return
+        radio = getattr(self, "radio", None)
+        if radio is not None and self.show_assists and radio.handle_event(event):
+            return
         # The run button sits inside the editor's header, so it gets the event first.
         result = self.run_button.handle_event(event)
         if result == "click":
@@ -89,11 +94,12 @@ class GameFlightMixin:
         if result == "disabled":
             self.audio.play("error")
             return
-        if self.state == FLIGHT and event.type == pygame.KEYDOWN:
+        if (self.state == FLIGHT and event.type == pygame.KEYDOWN
+                and not getattr(event, "mod", 0) & SHORTCUT_MODIFIERS):
             if self._use_ability_key(event.key):
                 return
         if self.state == SETUP:
-            if event.type == pygame.KEYDOWN and event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+            if self._game_key(event, LAUNCH, pygame.K_RETURN):
                 self._try_launch()
                 return
             if self.editor.handle_event(event):
@@ -120,11 +126,18 @@ class GameFlightMixin:
                 self._on_ai_click()
             return
 
+    def _game_key(self, event, action, default):
+        if event.type != pygame.KEYDOWN or getattr(event, "mod", 0) & SHORTCUT_MODIFIERS:
+            return False
+        key = game_binding(self.manager, action, default) if self.custom_controls else default
+        return event.key == key or (key == pygame.K_RETURN and event.key == pygame.K_KP_ENTER)
+
     # ------------------------------------------------------------------ abilities
     def _use_ability_key(self, key):
         from ..abilities import ability_for_key_code, use_ability
 
-        ability = ability_for_key_code(key)
+        preferences = getattr(getattr(self, "manager", None), "preferences", None)
+        ability = ability_for_key_code(key, preferences)
         if ability is None or self.flight is None:
             return False
         flight = self.flight
