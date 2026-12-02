@@ -272,8 +272,10 @@ class LevelEditorMenuScene(Scene):
                 draw_text(surface, "New", rect.center, 40, config.TEXT, kind="bold", anchor="center")
                 continue
             self._draw_level_preview(surface, lv, preview)
-            from ..i18n import t
-            name = getattr(lv, "name", None) or t("Campaign level {level}", level=lv.id)
+            from ..i18n import t, verbatim
+            custom_name = getattr(lv, "name", None)
+            name = (verbatim(custom_name) if custom_name
+                    else t("Campaign level {level}", level=lv.id))
             # Leave room for the delete button at the card's top-right corner.
             draw_text(surface, fit_text(name, px(120), 16, "bold"),
                       (rect.x + px(90), rect.y + px(10)), 16, config.TEXT, kind="bold")

@@ -720,17 +720,20 @@ class FunctionLabScene(Scene):
             hovered = rect.collidepoint(canvas_mouse_position(self.manager))
             pygame.draw.rect(surface, config.EDITOR_LINE_HL if hovered else config.PANEL_BG,
                              rect, border_radius=px(4))
+            from ..i18n import verbatim, verbatim_or
             name_color = config.ACCENT if function.id == imported else config.TEXT
-            draw_text(surface, fit_text(function.name, px(NAME_COL_W - 8), 15, "bold"),
+            # Library names and formulas are player-authored: show them as typed.
+            draw_text(surface, fit_text(verbatim(function.name),
+                                        px(NAME_COL_W - 8), 15, "bold"),
                       (px(NAME_COL_X) + px(6), rect.centery), 15, name_color,
                       kind="bold", anchor="midleft")
             if function.id == imported:
                 draw_text(surface, "in use", (px(NAME_COL_X + NAME_COL_W - 4), rect.centery),
                           11, config.ACCENT, anchor="midright")
-            draw_text(surface, fit_text(function.fx or "-", px(FX_COL_W - 8), 13, "mono"),
+            draw_text(surface, fit_text(verbatim_or(function.fx, "-"), px(FX_COL_W - 8), 13, "mono"),
                       (px(FX_COL_X), rect.centery), 13, config.TEXT_DIM, kind="mono",
                       anchor="midleft")
-            draw_text(surface, fit_text(function.fy or "-", px(FY_COL_W - 8), 13, "mono"),
+            draw_text(surface, fit_text(verbatim_or(function.fy, "-"), px(FY_COL_W - 8), 13, "mono"),
                       (px(FY_COL_X), rect.centery), 13, config.TEXT_DIM, kind="mono",
                       anchor="midleft")
             for button in buttons.values():

@@ -225,11 +225,12 @@ class CommunityFunctionsScene(CommunityBrowserScene):
         """One function card: name, uploader, preview, stats, engagement."""
         self._draw_card_frame(surface, rect)
         row_id = str(fn.get("id") or "") if isinstance(fn, dict) else ""
+        from ..i18n import verbatim_or
         owner = self._is_owner(fn)
         name_w = rect.w - px(150) if owner else rect.w - px(60)
-        name = fit_text(info.name or "Untitled", max(60, name_w), 14, kind="bold")
+        name = fit_text(verbatim_or(info.name, "Untitled"), max(60, name_w), 14, kind="bold")
         draw_text(surface, name, (rect.x + px(10), rect.y + px(7)), 14, config.TEXT, kind="bold")
-        uploader = fit_text(info.uploader or "—", rect.w - px(100), 11)
+        uploader = fit_text(verbatim_or(info.uploader, "—"), rect.w - px(100), 11)
         draw_text(surface, uploader, (rect.x + px(10), rect.y + px(26)), 11, config.TEXT_DIM)
         date = info.detail_date()
         draw_text(surface, date, (rect.right - px(10), rect.y + px(27)), 11,
@@ -252,7 +253,7 @@ class CommunityFunctionsScene(CommunityBrowserScene):
         draw_text(surface, rating_text, (rect.right - px(10), rect.y + px(138)), 11,
                   (255, 205, 80) if info.rating_count else config.TEXT_FAINT, anchor="topright")
         tags = ", ".join(info.tags) if info.tags else ""
-        left = fit_text(tags or "no tags", rect.w - px(20) - px(52), 10)
+        left = fit_text(verbatim_or(tags, "no tags"), rect.w - px(20) - px(52), 10)
         draw_text(surface, left, (rect.x + px(10), rect.y + px(153)), 10,
                   config.TEXT_FAINT if tags else config.TEXT_DIM)
         right = f"♥ {info.favorite_count}"
@@ -589,7 +590,8 @@ class CommunityFunctionsScene(CommunityBrowserScene):
         pygame.draw.rect(surface, config.PANEL_BG, panel, border_radius=px(8))
         pygame.draw.rect(surface, config.PANEL_EDGE, panel, width=max(1, px(1)), border_radius=px(8))
 
-        name = fit_text(info.name or "Untitled", panel.w - px(150), 20, kind="bold")
+        from ..i18n import verbatim_or
+        name = fit_text(verbatim_or(info.name, "Untitled"), panel.w - px(150), 20, kind="bold")
         draw_text(surface, name, (panel.x + px(24), panel.y + px(18)), 20, config.TEXT,
                   kind="bold")
         who = info.uploader or "—"
@@ -626,7 +628,7 @@ class CommunityFunctionsScene(CommunityBrowserScene):
                 draw_text(surface, fit_text(self._overlay_message, panel.w - px(48), 12),
                           (panel.x + px(24), panel.y + px(426)), 12, self._overlay_message_color)
         else:
-            desc = info.description or "No description."
+            desc = verbatim_or(info.description, "No description.")
             desc_lines = wrap_text(desc, 12, col_w)[:3]
             y = panel.y + px(76)
             draw_text(surface, "DESCRIPTION", (col_x, y), 10, config.TEXT_FAINT, kind="bold")
@@ -637,11 +639,11 @@ class CommunityFunctionsScene(CommunityBrowserScene):
             self._draw_tag_chips(surface, info.tags, col_x, y + px(16), col_w)
             y += px(64)
             draw_text(surface, "Fx", (col_x, y), 11, config.TEXT_FAINT, kind="bold", anchor="midleft")
-            draw_text(surface, fit_text(info.fx or "-", col_w - px(30), 12, "mono"),
+            draw_text(surface, fit_text(verbatim_or(info.fx, "-"), col_w - px(30), 12, "mono"),
                       (col_x + px(26), y), 12, config.TEXT, kind="mono", anchor="midleft")
             y += px(22)
             draw_text(surface, "Fy", (col_x, y), 11, config.TEXT_FAINT, kind="bold", anchor="midleft")
-            draw_text(surface, fit_text(info.fy or "-", col_w - px(30), 12, "mono"),
+            draw_text(surface, fit_text(verbatim_or(info.fy, "-"), col_w - px(30), 12, "mono"),
                       (col_x + px(26), y), 12, config.TEXT, kind="mono", anchor="midleft")
             y += px(30)
             uses = (f"Uses {info.usage_count} · successful {info.successful_usage_count} "
@@ -688,6 +690,7 @@ class CommunityFunctionsScene(CommunityBrowserScene):
             buttons["close"].draw(surface)
 
     def _draw_tag_chips(self, surface, tags, x, y, max_width):
+        from ..i18n import verbatim
         tags = normalize_tags(tags)
         if not tags:
             draw_text(surface, "no tags", (x, y), 11, config.TEXT_FAINT)
@@ -702,7 +705,7 @@ class CommunityFunctionsScene(CommunityBrowserScene):
             rect = pygame.Rect(cursor_x, y, width_px, px(22))
             pygame.draw.rect(surface, (36, 46, 76), rect, border_radius=px(11))
             pygame.draw.rect(surface, config.PANEL_EDGE, rect, width=1, border_radius=px(11))
-            draw_text(surface, fit_text(tag, width_px - px(12), 11), rect.center, 11,
+            draw_text(surface, fit_text(verbatim(tag), width_px - px(12), 11), rect.center, 11,
                       config.TEXT_DIM, anchor="center")
             cursor_x += width_px + px(8)
 

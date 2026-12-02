@@ -310,7 +310,10 @@ class ReplayRenderMixin:
         fx_text = rec.get("fx_text", "")
         fy_text = rec.get("fy_text", "")
         if fx_text or fy_text:
-            draw_text(surface, f"({fx_text}, {fy_text})", (px(220), ty + px(72)), 16, config.TEXT, anchor="midleft")
+            from ..i18n import verbatim
+            # The formulas were typed by the player; show them exactly as saved.
+            draw_text(surface, verbatim(f"({fx_text}, {fy_text})"), (px(220), ty + px(72)), 16,
+                      config.TEXT, anchor="midleft")
         draw_text(surface, "Force", (px(40), ty + px(96)), 16, config.TEXT_DIM, anchor="midleft")
         draw_text(surface, f"({cur.get('fx', 0):.2f}, {cur.get('fy', 0):.2f}) N", (px(220), ty + px(96)), 16, config.TEXT, anchor="midleft")
 

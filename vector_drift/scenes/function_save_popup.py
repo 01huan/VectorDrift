@@ -96,8 +96,9 @@ class FunctionNamer:
     # ------------------------------------------------------------------ draw
     def draw(self, surface):
         """Draw the formula preview, the field/buttons and the status line."""
+        from ..i18n import verbatim
         preview = f"Fx {self.fx or '-'}    Fy {self.fy or '-'}"
-        draw_text(surface, fit_text(preview, self.w, 12, "mono"),
+        draw_text(surface, fit_text(verbatim(preview), self.w, 12, "mono"),
                   (self.x, self.y - px(14)), 12, config.TEXT_DIM, kind="mono",
                   anchor="midleft")
         self.name_input.draw(surface)

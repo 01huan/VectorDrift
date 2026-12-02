@@ -329,7 +329,11 @@ def draw_overlay_card(surface, background, title, title_color, lines, card_h=320
     y = card.y + px(104)
     for label, value in lines:
         draw_text(surface, label, (card.x + px(48), y), 17, config.TEXT_DIM, anchor="midleft")
-        draw_text(surface, value, (card.right - px(48), y), 17, config.TEXT, kind="mono", anchor="midright")
+        # Values may be fixed UI outcome text (e.g. "TIME UP", translated) or
+        # player-authored formulas (marked Verbatim by the caller).  The
+        # default handles both: translate() leaves Verbatim strings untouched.
+        draw_text(surface, value, (card.right - px(48), y), 17, config.TEXT, kind="mono",
+                  anchor="midright")
         y += px(30)
     return card
 

@@ -206,12 +206,13 @@ def draw(surface, scene):
             hovered = rect.collidepoint(mouse)
             pygame.draw.rect(surface, config.EDITOR_LINE_HL if hovered else config.EDITOR_BG,
                              rect, border_radius=px(4))
+            from ..i18n import verbatim
             color = config.ACCENT if function.id == imported else config.TEXT
-            draw_text(surface, fit_text(function.name, rect.w // 2 - px(20), 16, "bold"),
+            draw_text(surface, fit_text(verbatim(function.name), rect.w // 2 - px(20), 16, "bold"),
                       (rect.x + px(10), rect.centery), 16, color, kind="bold",
                       anchor="midleft")
             label = f"Fx {function.fx}    Fy {function.fy}"
-            draw_text(surface, fit_text(label, rect.w // 2 - px(20), 12, "mono"),
+            draw_text(surface, fit_text(verbatim(label), rect.w // 2 - px(20), 12, "mono"),
                       (rect.right - px(10), rect.centery), 12, config.TEXT_DIM,
                       kind="mono", anchor="midright")
         if scene.lab_pages > 1:

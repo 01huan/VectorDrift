@@ -238,11 +238,12 @@ class AccountScene(Scene):
 
         # 一般帳號頁面
         self.back_button.draw(surface)
+        from ..i18n import verbatim_or
         s = self.session
         lines = [
-            ("User", s.display_name or "—"),
+            ("User", verbatim_or(s.display_name, "—")),
             ("Status", s.auth_status),
-            ("Display name", s.display_name or "-"),
+            ("Display name", verbatim_or(s.display_name, "-")),
             (COIN_BALANCE, str(int(s.money))),
             ("Records", str(len(s.records))),
             ("Sync", s.sync_status),

@@ -493,11 +493,12 @@ class CommunityLevelsScene(CommunityBrowserScene):
         row_id = str(lvl.get("id") or "") if isinstance(lvl, dict) else ""
         self._draw_preview(surface, lvl, rect)
 
+        from ..i18n import verbatim_or
         owner = self._is_owner(lvl)
         name_w = rect.w - px(160) if owner else rect.w - px(100)
-        name = fit_text(info.name or "Community", max(60, name_w), 14, kind="bold")
+        name = fit_text(verbatim_or(info.name, "Community"), max(60, name_w), 14, kind="bold")
         draw_text(surface, name, (rect.x + px(10), rect.y + px(7)), 14, config.TEXT, kind="bold")
-        uploader = fit_text(info.uploader or "—", rect.w - px(100), 11)
+        uploader = fit_text(verbatim_or(info.uploader, "—"), rect.w - px(100), 11)
         draw_text(surface, uploader, (rect.x + px(10), rect.y + px(26)), 11, config.TEXT_DIM)
         created = (info.created_at or "")[:10]
         draw_text(surface, created, (rect.right - px(10), rect.y + px(27)), 11,

@@ -155,14 +155,15 @@ class WinScene(Scene):
         self.namer.draw(surface)
 
     def draw(self, surface):
+        from ..i18n import verbatim
         s = self.session.stats
         lines = [
             ("Last flight", f"{s.get('time', 0):.2f} s"),
             ("Total flight time", f"{s.get('total_time', 0):.2f} s"),
             ("Attempts", str(s.get("attempts", 1))),
             ("Lives left", f"{s.get('lives_left', 0)} / {s.get('max_lives', 5)}"),
-            ("Fx", s.get("fx", "0")),
-            ("Fy", s.get("fy", "0")),
+            ("Fx", verbatim(s.get("fx", "0"))),
+            ("Fy", verbatim(s.get("fy", "0"))),
             ("Coins earned", ""),                       # amount drawn below, with coin_2
             ("XP earned", f"+{int(s.get('xp_gained', 0) or 0)}"),   # with this clear's achievements
         ]
