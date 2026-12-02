@@ -266,15 +266,18 @@ class TextInput:
         pygame.draw.rect(surface, config.ACCENT if self.active else config.EDITOR_BORDER,
                          self.rect, width=max(1, px(1)), border_radius=px(4))
         if self._text:
-            shown, color = self._text, config.TEXT
+            shown, color, do_translate = self._text, config.TEXT, False
         else:
-            shown, color = self.placeholder, config.TEXT_FAINT
+            shown, color, do_translate = self.placeholder, config.TEXT_FAINT, True
 
         previous_clip = surface.get_clip()
         surface.set_clip(self.rect)
         try:
+            # What the player typed is shown verbatim: a name such as
+            # "obstacle" must never be turned into a catalog translation.
+            # The empty-field placeholder is a fixed UI hint and is translated.
             draw_text(surface, shown, (self.rect.x + px(8) - self._scroll, self.rect.centery),
-                      self.font_size, color, anchor="midleft")
+                      self.font_size, color, anchor="midleft", translate=do_translate)
             if self.active:
                 font = get_font(self.font_size, "ui")
                 cursor_x = (self.rect.x + px(8) - self._scroll

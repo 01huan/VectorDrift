@@ -170,8 +170,9 @@ class _TextInput:
             draw_text(surface, self.placeholder, (self.rect.x + px(8), self.rect.centery),
                       16, config.TEXT_FAINT, anchor="midleft")
         else:
+            # Typed credentials and names are player text: never translate them.
             draw_text(surface, display, (self.rect.x + px(8), self.rect.centery),
-                      16, config.TEXT, anchor="midleft")
+                      16, config.TEXT, anchor="midleft", translate=False)
         if self.active:
             font = self._font()
             prefix = "*" * self.cursor if self.password else self.text[:self.cursor]
