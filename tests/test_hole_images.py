@@ -37,8 +37,8 @@ def test_hole_picture_is_drawn_instead_of_the_plain_circle(kind):
 @pytest.mark.parametrize("pair_index", [2, 5, 10, 11])
 def test_later_pairs_reuse_the_first_picture(kind, pair_index):
     image_assets.clear_cache()
-    first = pygame.image.tostring(_drawn(kind, 1), "RGBA")
-    assert pygame.image.tostring(_drawn(kind, pair_index), "RGBA") == first
+    first = pygame.image.tobytes(_drawn(kind, 1), "RGBA")
+    assert pygame.image.tobytes(_drawn(kind, pair_index), "RGBA") == first
 
 
 @pytest.mark.parametrize("kind", ["black", "white"])
@@ -98,10 +98,10 @@ def test_holes_turn_slowly():
 @pytest.mark.parametrize("kind", ["black", "white"])
 def test_hole_picture_turns_with_time_and_stays_centred(kind):
     image_assets.clear_cache()
-    still = pygame.image.tostring(_drawn(kind, 1, t=1.5), "RGBA")
-    assert pygame.image.tostring(_drawn(kind, 1, t=1.5), "RGBA") == still
+    still = pygame.image.tobytes(_drawn(kind, 1, t=1.5), "RGBA")
+    assert pygame.image.tobytes(_drawn(kind, 1, t=1.5), "RGBA") == still
     turned = _drawn(kind, 1, t=2.5)
-    assert pygame.image.tostring(turned, "RGBA") != still
+    assert pygame.image.tobytes(turned, "RGBA") != still
     box = turned.get_bounding_rect(min_alpha=16)
     assert abs(box.centerx - 100) <= 2 and abs(box.centery - 100) <= 2
     assert box.width <= 124 and box.height <= 124
@@ -112,7 +112,7 @@ def test_code_drawn_hole_does_not_need_to_turn(kind, tmp_path, monkeypatch):
     monkeypatch.setattr(image_assets, "IMAGES_DIR", tmp_path)
     image_assets.clear_cache()
     try:
-        first = pygame.image.tostring(_drawn(kind, 1, t=0.0), "RGBA")
-        assert pygame.image.tostring(_drawn(kind, 1, t=2.5), "RGBA") == first
+        first = pygame.image.tobytes(_drawn(kind, 1, t=0.0), "RGBA")
+        assert pygame.image.tobytes(_drawn(kind, 1, t=2.5), "RGBA") == first
     finally:
         image_assets.clear_cache()
