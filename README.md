@@ -8,7 +8,7 @@
 >
 > In **Vector Drift**, you play the *Cosmic Architect*. You type two short mathematical formulas, `Fx` and `Fy`, which assign a push to every point in space. The arrows on the screen are the laws of physics you just wrote. Launch the ship and watch it ride your field: it accelerates, curves, bounces off asteroids, slips through wormholes and — if your formulas are good — arrives at its home planet.
 
-This is not a demo of a programming exercise. It is a complete, playable game built from scratch in Python with pygame: a custom expression language (lexer, parser, evaluator), a deterministic fixed-step physics engine, procedurally generated levels checked by an automated validator, an offline AI that *solves* levels with particle-swarm optimization, plus a shop, coins, experience, achievements, a daily challenge, replays, a level editor, a function library and a cloud community. It is fully translated into four languages and backed by more than 2,200 automated tests.
+This is not a demo of a programming exercise. It is a complete, playable game built from scratch in Python with pygame: a custom expression language (lexer, parser, evaluator), a deterministic fixed-step physics engine, procedurally generated levels checked by an automated validator, an offline AI that *solves* levels with particle-swarm optimization, plus a shop, coins, experience, achievements, a daily challenge, replays, a level editor, a function library and a cloud community. It is fully translated into four languages and backed by more than 3,000 automated tests.
 
 **One minute to understand, one minute to run, dozens of hours to master.**
 
@@ -453,7 +453,7 @@ VectorDrift/
 │   ├── make_music.py           Synthesizes the music tracks
 │   ├── make_sounds.py          Synthesizes the sound effects
 │   └── check_daily.py          Checks the daily generator
-├── tests/                      197 test modules + conftest, 2,240 test cases
+├── tests/                      197 test modules + conftest, 3,248 collected tests
 └── vector_drift/
     ├── config.py               Layout, physics, economy and daily constants
     ├── expr_lexer/parser/grammar/evaluator/registry.py   The formula language
@@ -482,7 +482,7 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The suite contains 197 test modules plus a shared conftest and 2,240 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs.
+The suite contains 197 test modules plus a shared conftest; `pytest` collects 3,248 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs.
 
 To extend the game: add fixed levels to `data_levels.py`; add a random difficulty in `level_presets.py`; add a pickup with one effect function, one renderer and one placement rule; add a solver template to `solver/templates.py`; add a translation in `translations.py` (and the Japanese/Korean catalogues); add art or audio to `assets/` using the slot names documented in the asset READMEs. Each of these is designed as a registry or a data table, so new content does not require rewriting the game loop.
 
