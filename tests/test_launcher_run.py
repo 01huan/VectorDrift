@@ -70,6 +70,21 @@ def project(tmp_path):
     return tmp_path
 
 
+def _run_bat(project, *args, timeout):
+    """Run the project's run.bat in a console of its own (hidden).
+
+    run.bat switches its console to UTF-8 and switches it back on exit.  The
+    tests run in parallel (pytest-xdist) and would otherwise share one
+    console: one launcher could then see another's UTF-8 as the code page to
+    restore, and leave the shared console - the developer's terminal - in it.
+    """
+    return subprocess.run(
+        ["cmd", "/c", "run.bat", *args],
+        cwd=project, capture_output=True, text=True, timeout=timeout,
+        stdin=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW,
+    )
+
+
 def _argv(folder):
     """The arguments the stub main.py was started with."""
     return json.loads((folder / "argv.json").read_text(encoding="utf-8"))
@@ -111,11 +126,7 @@ def test_run_sh_reports_a_folder_that_is_not_the_project(project):
 def test_run_bat_starts_the_game_with_its_arguments(project):
     shutil.copy(ROOT / "run.bat", project / "run.bat")
 
-    result = subprocess.run(
-        ["cmd", "/c", "run.bat", "--demo", "arg"],
-        cwd=project, capture_output=True, text=True, timeout=300,
-        stdin=subprocess.DEVNULL,
-    )
+    result = _run_bat(project, "--demo", "arg", timeout=300)
 
     assert result.returncode == 0, result.stdout + result.stderr
     assert _argv(project) == ["--demo", "arg"]
@@ -127,11 +138,7 @@ def test_run_bat_reports_a_folder_that_is_not_the_project(project):
     (project / "main.py").unlink()
     shutil.copy(ROOT / "run.bat", project / "run.bat")
 
-    result = subprocess.run(
-        ["cmd", "/c", "run.bat"],
-        cwd=project, capture_output=True, text=True, timeout=120,
-        stdin=subprocess.DEVNULL,
-    )
+    result = _run_bat(project, timeout=120)
 
     assert result.returncode == 1
     assert "main.py or requirements.txt is missing" in result.stdout
@@ -140,20 +147,25 @@ def test_run_bat_reports_a_folder_that_is_not_the_project(project):
 @pytest.mark.skipif(os.name != "nt", reason="run.bat is the Windows launcher")
 def test_run_bat_restores_the_console_code_page(project):
     # The launcher switches the console to UTF-8 for the output of the game;
-    # a shared console has to be left as it was found.
+    # a shared console has to be left as it was found.  The check runs in a
+    # console of its own (see _run_bat), set to 437 first so the code page
+    # to restore is known and is not UTF-8 already.
     shutil.copy(ROOT / "run.bat", project / "run.bat")
-    before = subprocess.run(["cmd", "/c", "chcp"], capture_output=True, text=True,
-                            stdin=subprocess.DEVNULL)
-
-    subprocess.run(
-        ["cmd", "/c", "run.bat"],
-        cwd=project, capture_output=True, text=True, timeout=300,
-        stdin=subprocess.DEVNULL,
+    (project / "check.bat").write_text(
+        "@echo off\r\n"
+        "chcp 437 >nul\r\n"
+        "call run.bat >nul 2>&1\r\n"
+        "chcp\r\n",
+        encoding="ascii",
     )
 
-    after = subprocess.run(["cmd", "/c", "chcp"], capture_output=True, text=True,
-                           stdin=subprocess.DEVNULL)
-    assert after.stdout.strip() == before.stdout.strip()
+    result = subprocess.run(
+        ["cmd", "/c", "check.bat"],
+        cwd=project, capture_output=True, text=True, timeout=300,
+        stdin=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW,
+    )
+
+    assert result.stdout.strip().rstrip(".").endswith("437"), result.stdout
 
 
 def _code_page_cleanup(tmp_path):
