@@ -604,7 +604,7 @@ class LevelEditorScene(Scene):
                     self.message = ""
                     return
             if event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_RETURN:
+                if event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
                     name = " ".join(self.name_buffer.split())
                     save_as = self._naming_save_as
                     if save_as and not name:

@@ -250,7 +250,7 @@ class LoginScene(Scene):
             if self.delete_local_button.handle_event(event) == "click":
                 self._delete_local()
                 return
-        elif event.type == pygame.KEYDOWN and event.key == pygame.K_RETURN:
+        elif event.type == pygame.KEYDOWN and event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
             self._try_login()
 
     def _resolve_conflict(self, prefer_local: bool):
@@ -421,7 +421,7 @@ class RegisterScene(Scene):
                 from .auth import LoginScene
                 self.manager.switch(LoginScene(self.manager))
                 return
-        elif event.type == pygame.KEYDOWN and event.key == pygame.K_RETURN:
+        elif event.type == pygame.KEYDOWN and event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
             self._try_register()
 
     def _try_register(self):

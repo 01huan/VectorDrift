@@ -47,7 +47,7 @@ class AccountScene(Scene):
                     self.name_input.text = ""
                     self.name_status = ""
                     return
-            if event.type == pygame.KEYDOWN and event.key == pygame.K_RETURN:
+            if event.type == pygame.KEYDOWN and event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
                 self._save_name()
                 return
             if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
