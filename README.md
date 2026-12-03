@@ -1,826 +1,490 @@
-﻿# Vector Drift
+# Vector Drift
 
 ![Vector Drift](assets/images/ui/logo.png)
+**Final project — Computer Programming I, Department of Computer Science, National Tsing Hua University**
 
-**Shape the field. Guide the ship.**
+> **A ship is stranded in deep space. Its engine is dead and its fuel is gone. You cannot steer it — but you can rewrite the space around it.**
+>
+> In **Vector Drift**, you play the *Cosmic Architect*. You type two short mathematical formulas, `Fx` and `Fy`, which assign a push to every point in space. The arrows on the screen are the laws of physics you just wrote. Launch the ship and watch it ride your field: it accelerates, curves, bounces off asteroids, slips through wormholes and — if your formulas are good — arrives at its home planet.
 
-Vector Drift is a 2D physics puzzle game built with Python and Pygame. Instead of steering a spaceship directly, you write two mathematical expressions that define the force acting on it at every position:
+This is not a demo of a programming exercise. It is a complete, playable game built from scratch in Python with pygame: a custom expression language (lexer, parser, evaluator), a deterministic fixed-step physics engine, procedurally generated levels checked by an automated validator, an offline AI that *solves* levels with particle-swarm optimization, plus a shop, coins, experience, achievements, a daily challenge, replays, a level editor, a function library and a cloud community. It is fully translated into four languages and backed by more than 2,200 automated tests.
 
-\[
-\mathbf{F}(x,y) = (F_x(x,y), F_y(x,y)) \quad [\mathrm{N}]
-\]
+**One minute to understand, one minute to run, dozens of hours to master.**
 
-Design a vector field, launch the ship, and see where the physics takes it. Reach the target, work around obstacles, use pickups, and refine your equations when a flight does not go as planned.
-
-## Features
-
-- **Mathematical force-field editor** — write general expressions in `x` and `y`, with syntax highlighting, validation, error locations, and independent undo/redo histories for `Fx` and `Fy`.
-- **Function Lab** — write a force function of your own, watch the field it produces, choose where the probe starts, give it a name, save it in your library and import it into the normal levels. You can also name and save the function you are currently flying directly from the game screen or the Mission Complete screen.
-- **Physics-based flight** — acceleration, velocity, momentum, bumper collisions, force-field visualization, trajectory trails, and live telemetry.
-- **Campaign levels** — handcrafted challenges introduce bouncing, shockwaves, wormholes, extra time, Unbound, and checkpoints.
-- **Procedural level generation** — the random level (Level 15, right after the last campaign level) builds a new course by merging one to three seeded generation modules (two corridor flavours, wormhole network, maze, extreme time) into a single multi-screen map whose screens are chained by checkpoints.
-- **Daily Challenge** — one new map a day, the same for every player, built answer first so it always has a solution; coins and the clear reward pay once per day, the reference answer can be bought once per day, and a calendar page tracks your days and streaks, which add bonus XP.
-- **Procedural Level Validator** — every generated map is checked before play: fast path analysis (A*, route and seal checks) plus an AI Solver probe that confirms a solution exists under the formal physics; invalid maps are regenerated automatically.
-- **Pickups** — shockwave, extra time, shield, life, money, and Unbound each have a distinct effect.
-- **Hints and offline AI Solver** — fixed campaign levels use authored step-by-step hints; random and custom levels use a Particle Swarm Optimization (PSO) solver.
-- **Custom level editor** — create, edit, save, and play your own layouts.
-- **Community levels and functions** — browse, search and sort public content (fuzzy search by name and uploader; click the dropdown to pick a sort), favorite and rate it (five stars on the card), and publish or delete your own uploads through an optional Supabase backend.
-- **Replays** — review the latest ten launches, including the formulas, trajectory, force and velocity data, and the state of the level.
-- **Progression and persistence** — earn coins and experience points that raise your player level, buy abilities, keep best times, and save progress locally or to an optional online account.
-- **Music and art** — music, sound effects, and replaceable image/audio assets.
-
-## Current game content
-
-The level selector displays 24 planned level slots. A displayed slot is not necessarily playable yet.
-
-| Level | Name | Current content |
-|---:|---|---|
-| 1 | First Drift | Introductory force-field level. |
-| 2 | First Bounce | A bumper obstacle and a coin pickup. |
-| 3 | First Blast | A ring of bumpers and shockwave pickups. |
-| 4 | First Wormhole | A wall of bumpers, a black/white wormhole pair, and a coin pickup. |
-| 5 | First Extratime | A shorter time limit, bumper obstacles, and an extra-time pickup. |
-| 6 | First Unbound | An arc of bumpers runs from the top edge to the bottom edge between the ship and the planet; an Unbound pickup (top or bottom) lets the ship arch over or under it outside the map. |
-| 7 | First Shield | A column of bumpers seals the middle, leaving narrow slits at the top and bottom edges; two Shield pickups let the ship pass through the wall or bounce off the edge round it. The ship flies right to left. |
-| 8 | New Horizon | A two-section level connected by a checkpoint. |
-| 9 | Ascent | Two sections, the first upward pan; section 1 reviews bouncing round rocks, section 2 reviews the shockwave. |
-| 10 | Shortcut | Two sections, the first diagonal pan; section 1 reviews the wormhole, section 2 reviews the shield. |
-| 11 | Off the Map | Three sections, two checkpoints, both pans to the left; every section reviews Unbound and changes one thing in the previous section's formula. |
-| 12 | Turning Point | Two sections, the first pan down and to the right; teaches abs(x) as a switch: section 1 switches at x = 0, section 2 moves the switch to x = 3. |
-| 13 | Change of Course | Three sections, the first level to change pan direction (up, then right); moves the switch to the y axis with abs(y): section 1 crosses a wall by wormhole, section 2 switches at y = -1 and needs the Shockwave, section 3 reviews level 10's swirl with the Shield. |
-| 14 | Boomerang | Chapter two's finale, three sections (pans up, then up and to the right): section 1 loops outside the map with Unbound and a switch that only pushes up past the right edge, section 2 needs both the Shockwave and the Shield, section 3 combines a wormhole, a Shield and a switch at x = -2. |
-| 15 | Random Drift | Procedurally generated layouts from five generation modules, merged into one to three screens (see below). |
-| 16–24 | Coming soon | Placeholder level slots. |
-
-The current fixed campaign consists of Levels **1–14**. Level **15** is the only registered procedural level in this snapshot. The random level is always shown right after the last campaign level, not in the last planned slot, so adding a campaign level moves its card one slot along. The level selector reserves the other numbered slots for future content.
-
-Clearing a fixed campaign level adds a **Next level** button to the Mission Complete screen whenever a later campaign level is registered. It starts that level the same way the level selector would (including the imported function as the editor's starting formulas). The last campaign level has no next level, and neither the random level, the Daily Challenge nor custom/community levels show the button.
-
-### Level ids and level numbers
-
-Every level has an **id** and a **number**, and they are not the same thing:
-
-- The **id** is the level's identity in saved data: best times, clear rewards, achievements, collected coins and replays are all stored by id. Once a level is released its id never changes and is never reused.
-- The **number** is only the level's place on the level select (the big number on its card, `Level N`, the `LV` label in the game panel and the replay label). Level number N flies `shipNN`.
-
-A campaign level's number is its id. The random level's id is fixed at **999** (`RANDOM_LEVEL_ID` in `vector_drift/level_presets.py`), and it is numbered right after the last campaign level (`level_number` in `vector_drift/data.py`), so today it shows as Level 15. Adding a campaign level moves the random level's number, not its id, so the new level starts with no saved data of its own. Editor levels use ids from 1000 up and community levels negative ids. The [Daily Challenge](#daily-challenge) uses id **900** (`DAILY_LEVEL_ID`) and has no number: the game shows **Daily** (and **DAILY** in the game panel) instead.
-
-### Random level generation
-
-The random level (Level 15) is generated when it is entered from the level selector. The generator picks one to three complete module presets, builds one layout per preset with the usual single-layout flow, validates every layout (see [Procedural Level Validator](#procedural-level-validator)) and retries with a fresh seed if the validation finds a hard error. The layouts are then merged into one multi-screen level: every screen but the last ends on a checkpoint, so the ship flies on to the next screen instead of winning, and only the last screen's target is the planet. The lives are shared by the whole run. Every map is identified by a seed. Retrying the same run or replaying it uses the same layout; entering the random level as a new run generates a new seed and layout. Because every visit is a new map, the random level's card on the level selector shows how many maps have been cleared (**Maps cleared N**, saved with progress) instead of a best time.
-
-The modules:
-
-- **Corridor (Random Drift I / II)** — the original hidden-waypoint route. Obstacles are placed outside a clearance corridor around a hidden route and block the direct start-to-target line, so a straight-line solution is not enough. Template I uses a 10-second limit, 5 lives, 5–20 obstacles with money, extra-time, life and Unbound pickups and two black/white wormhole pairs; template II uses a 12-second limit, 3 lives, 10–18 obstacles and groups of shockwave, extra-time, shield, life, money and Unbound pickups.
-- **Wormhole network (Random Drift III)** — full-height walls of bumper rocks seal the map behind gates. Each gate is a black/white wormhole pair and the hidden route chains through them, so the only way through a sealed sector is by teleporting. 12 seconds, 4 lives, money, life and Unbound pickups.
-- **Maze (Random Drift IV)** — a braided perfect maze (randomized depth-first search with extra loops knocked out) whose walls are bumper rocks; the start and target sit in opposite corner cells. 15 seconds, 5 lives, money, extra-time, life and Unbound pickups.
-- **Extreme time (Random Drift V)** — a winding slalom route against a very tight 0.5 s limit, with extra-time pickups along the route. 2 lives, extra-time, money and Unbound pickups.
-
-Each template lists the pickup groups it places; the groups are drawn at random inside their range, so the number of pickups on a screen scales with the screen's difficulty instead of being fixed. A screen never ends up empty-handed and never turns into a treasure hunt.
-
-### Procedural Level Validator
-
-Generating a map is not enough: the random level also verifies the map before play. Every generated level is checked by `vector_drift/level_validator.py`:
-
-**Fast path analysis** (always runs):
-
-- Grid A* reachability from start to target — no map ships with every path blocked.
-- The intended route's legs must be clear of obstacles.
-- Wormhole walls must be sealed end to end (the route goes through the gates, not through a gap).
-- Required pickups must be present and reachable from the start.
-- Start and target must be inside the world bounds, far enough apart, and clear of the rocks.
-
-**AI Solver probe** (small, configurable budget): a short PSO run searches for a real force field that reaches the target under the formal game physics, and the best candidate is independently re-simulated before being accepted. A passed probe confirms a non-trivial solution exists. A failed probe never rejects a map by itself, because the construction guarantees a path — set `require_solver_confirmed` in a preset's `ValidationProfile` to make the generator keep retrying until the probe succeeds.
-
-**Difficulty heuristics** (warnings, never hard errors): an A* estimate of the minimum flight distance vs the time limit, and obstacle density.
-
-**Formula dependence** (warning): trivial target-attraction fields are tested; a map solvable by one is flagged as too easy rather than silently shipped.
-
-This all runs offline at map-entry time, typically well under a second (up to roughly a second for the densest maze maps). The report is available from `generate_random_level(..., return_report=True)` and is logged at debug level; it includes every check's result, the route, and the solver outcome. `get_level()` keeps the same signature and validates automatically.
-
-## How a flight works
-
-The player edits the two components of the force field, checks the field preview, and launches the ship. The ship starts with zero velocity at the current section's launch point. Its acceleration follows the force at its current position and its mass:
-
-\[
-\mathbf{a}(x,y) = \frac{\mathbf{F}(x,y)}{m}
-\]
-
-All sixteen ship skins (the fifteen level ships and the daily challenge's Daybreak) use the same physical values: **1 kg mass** and **0.2 m hull radius**. A skin changes appearance, not handling.
-
-The simulation uses a fixed **1/120-second** physics step and semi-implicit Euler integration. The application renders at up to 60 frames per second. The default visible world spans approximately `x = -10..10 m` and `y = -7.5..7.5 m`.
-
-### What the game displays
-
-- A grid and coordinate axes for the two-dimensional world.
-- Arrows showing the force field at sampled positions.
-- The ship's trajectory and velocity/force vectors.
-- Live position, velocity, and force telemetry.
-- A time limit and remaining-life indicators.
-- A camera that zooms out while an Unbound ship travels beyond the normal map.
-- A hover note beside the cursor naming any map object under it — a rock, a pickup, a black/white hole, a checkpoint, the planet or the launch pad — and saying what it does, so its function is clear while playing. Notes follow the selected language; tutorial scenes keep their own Element guide instead.
-
-### Obstacles and wormholes
-
-Bumper rocks are circular obstacles. The ship bounces from them according to the obstacle's restitution value; the built-in campaign bumpers use an elastic restitution of `1.0`. Collision checks use the ship's movement segment rather than only its final position, reducing the chance that a fast ship tunnels through a small obstacle.
-
-A black hole is paired with a white hole. Touching the black hole transports the ship to its paired white hole while preserving its velocity. The trail is split at the teleport instead of drawing a misleading line between the two locations.
-
-### Flight outcomes and lives
-
-A level supplies its own time limit and number of lives. Many levels use 10 seconds and 5 lives, but this is not universal: for example, Level 5 has 9 seconds, and the five random-level module presets have different limits and life counts. Every failed launch costs one life.
-
-* ​**Time up**​: the next launch starts at rest where the ship stopped, provided it stopped inside the normal map.
-* ​**Abort / Out of bounds / Diverged**​: the next launch starts at the beginning of the current section. The stop button and the pause-menu Abort action both abort an active flight.
-* ​**Invalid mathematical result**​: a valid expression can still be undefined at a position. For example, `log(-1)` has no real result. If a force expression cannot produce a valid finite value during flight, the launch fails and costs a life.
-* ​**Infinite force**​: a force can have a pole even when the expression parses successfully. Examples include `tan(x)` at `x = ±π/2`, `1/x^2` at `x = 0`, and `log(abs(x))` at `x = 0`. Passing through a detected pole normally sends the ship out of bounds (an active shield bounces it back off the edge once). A finite removable singularity such as `sin(x)/x` at `x = 0` is treated as finite and can be crossed.
-
-When the last life is lost, the fail screen ends the attempt. Restarting the level begins again from its first section with the level's full life count. A level's best time is based on the total flight time across its sections.
-
-### Unbound
-
-The **Unbound** pickup opens the map edge for the rest of the current life:
-
-- For the rest of that life the ship **never goes out of bounds**: it may fly as far from the map as it likes, and the camera zooms out to keep both the map and the ship in view. The map edge itself cannot end the flight. Normal flight outcomes still apply (reaching the target, time running out, or divergence), and the player can always abort manually.
-- If the ship crosses a point of infinite force while Unbound is active, the result is **Diverged** rather than being flung out of bounds.
-- Unbound comes back at the start of **every life**, and so does Shield. Other pickups that have already been collected stay taken until the section or level is reset.
-- If time runs out while the ship is **outside the map**, the next launch starts at the **level start** (or current section start), not at the off-map stopping point.
-- Unbound takes precedence over a shield at the map edge: with Unbound active, crossing the edge does not consume the shield; the shield remains available for a bumper collision.
-
-## Pickups
-
-| Pickup | Effect |
+| | |
 |---|---|
-| **Shockwave** | Emits a blast with a 3 m radius. It destroys each obstacle whose edge touches or overlaps the blast area. |
-| **Extratime** | Adds 3 seconds to the current flight's time limit. |
-| **Shield** | Lasts 3 seconds and stops the next collision during that period, whichever comes first: on a bumper the ship passes through it; on the map edge the ship bounces back (elastic, the speed is kept). Bumpers and the edge share the one shield, which is consumed by that collision. It respawns at the start of each new life. |
-| **Life** | Restores one life, up to the level's maximum. |
-| **Money** | Collects one coin, subject to the payout rules in [Coins](#coins). |
-| **Unbound** | Prevents the ship from going out of bounds for the remainder of the current life. It respawns at the start of each new life. |
-
-Pickup collision is checked along the ship's movement segment, so a fast ship can collect a pickup between simulation positions. Each pickup triggers once per placement/lifecycle.
-
-## Checkpoints
-
-The current multi-section campaign levels are Level 8, **New Horizon**, Level 9, **Ascent**, Level 10, **Shortcut**, Level 11, **Off the Map**, Level 12, **Turning Point**, Level 13, **Change of Course**, and Level 14, **Boomerang**. Levels 8–10 and 12 have two sections each (one checkpoint); Off the Map, Change of Course and Boomerang have three sections (two checkpoints). New Horizon pans to the right; Ascent pans up; Shortcut pans diagonally, up and to the right; Off the Map pans to the left twice; Turning Point pans diagonally, down and to the right; Change of Course pans up, then to the right, the first level to change pan direction within the level; Boomerang pans up, then diagonally, up and to the right. The same multi-section data model can represent levels with additional sections.
-
-- The target of every section except the last is a checkpoint, shown as a white square/portal rather than the final planet.
-- Reaching a checkpoint advances to the next section, pans the camera, and restores one life, capped at the level's maximum.
-- The checkpoint becomes the next section's launch point. If a life is lost after reaching it, the next launch starts from that checkpoint rather than the beginning of the level.
-- A time-out inside the map still resumes at the point where the ship stopped.
-- Losing all lives or choosing Restart resets the entire level to its first section with full lives.
-- Each section has its own time limit for each launch. The recorded best time adds the flight times from all sections.
-
-## Hints and AI Solver
-
-The game chooses between an authored Hint and the AI Solver based on the level type.
-
-### Hints for fixed campaign levels
-
-Fixed levels use hand-written, step-by-step hints loaded from `vector_drift/hints.toml`. Hint steps are free and are shown one at a time. The final answer page contains one or more complete `Fx`/`Fy` formula pairs.
-
-Current hint coverage is:
-
-- Levels 1–7: one hint per level.
-- Levels 8–10: one hint for each of their two sections.
-- Level 11: one hint for each of its three sections.
-- Level 12: one hint for each of its two sections.
-- Level 13: one hint for each of its three sections.
-- Level 14: one hint for each of its three sections.
-
-The answer page is free on **levels 1 and 2**, and on **level 8**. On Levels 3–7 and 9–14, opening the answer page costs 10 coins after confirmation. A paid answer is charged once per level per game launch; later views during that launch do not charge again. Applying a displayed answer fills both formula fields and resets the current section to its start/checkpoint. Paying for the answer is the only cost: coins collected during the run, the clear reward, and the best time all count as usual.
-
-### Offline AI Solver for random and custom levels
-
-The random level (Level 15) and player-created/custom levels use the AI Solver instead of authored hints. The solver also works on community levels.
-
-The current implementation uses **Particle Swarm Optimization (PSO)**. It searches a parameterized family of force fields, evaluates candidates with the same `Flight` physics used by gameplay, and regards a candidate as a solution only if the simulated flight actually reaches the target (`Outcome.REACHED`). Search runs in the background and does not require a network connection.
-
-The default `all_in_one` template combines target attraction, rotational/swirl terms, quadratic terms, trigonometric-polynomial terms, and richer trigonometric/logarithmic/polynomial terms. Other available templates include:
-
-- `target_attract`
-- `attract_damp`
-- `general_poly`
-- `swirl_attract`
-- `trig_poly`
-- `rich_combo`
-- `all_in_one`
-
-The in-game PSO solver uses a 150-particle swarm and keeps searching in the background until it is cancelled (for example, when leaving the level). When it finds a verified solution, it publishes the candidate and continues searching for further candidates. The solver configuration also defines a 100,000-simulation limit for runs supplied with a time budget; the current in-game call does not supply that budget, so this value is not a hard cap on an ordinary in-game search. A high fitness score alone is not considered a completed solution.
-
-Opening the solver and running the search are free. The candidate formulas remain hidden until **Reveal** is purchased for 10 coins. One reveal payment covers that level/map for the current game launch. After revealing, **Apply** places the formulas in the editor.
-
-Paying to reveal a complete answer costs 10 coins; that is the only cost. Coins collected during the run still pay out, the clear reward is still granted, and the clear still sets a best time. Applying the answer resets the current section to its start/checkpoint (lives stay).
-
-## Daily Challenge
-
-The **Daily** button on the level selector opens the **Daily Challenge page** (below); its **Play** button starts the day's map. There is one map per day and it is the **same for every player**: it is generated from the date alone (seed `YYYYMMDD * 100 + DAILY_GENERATOR_VERSION`), so every computer builds the identical map. The day changes at midnight **Taiwan time** (UTC+8, `DAILY_UTC_OFFSET_HOURS`), whatever the computer's own time zone.
-
-- **Play picks the day:** the day is fixed when **Play** is pressed on the Daily Challenge page. Restart, Retry Level and Play again keep playing that day's map, even after midnight, and a clear or a failed run counts for that day. Leaving the map (the **Daily** button on the result screens and in the pause menu, or the game panel's back button) returns to the Daily Challenge page, and pressing Play there again picks the new day. Today's map can be played again after it is cleared. The level selector's Daily button shows a check mark once today's map is cleared.
-- **Coins and clear reward once per day:** each coin on the day's map pays once per day, and the first clear of the day pays the clear reward; later clears that day say "Clear reward already collected today". Both are saved, so restarting the game does not pay them again.
-- **Reference answer:** the **Answer** button in the game panel (where fixed levels have Hint; there is no AI Solver) shows the force field the day's map was built from. The first time on a day it asks "Show today's answer for 10 coins? (You have N)" (`DAILY_ANSWER_COST`); with fewer coins it only says how many are needed. The answer is paid **once per day**: that day's answer stays free afterwards, also after restarting the game. Paying is the only cost: coins, the clear reward, the day's record and XP all count as usual, and the day's record notes that the answer was used. Like Hint, Answer also works during a flight (the flight stops without costing a life), showing the answer resets the map to its start (lives stay), and **Apply** fills both formulas. Abilities work as usual.
-- **XP and streaks:** a clear gives XP; the day's first clear gets a streak bonus for the days cleared in a row, and the Mission Complete screen shows it (for example "Streak bonus +60 (3 days)"). See [Experience and Levels](#experience-and-levels).
-- **Ship:** the daily challenge always flies its own ship, **Daybreak** (`assets/images/ships/daybreak.png`, id `daybreak`). Replays keep the ship they were flown with, so older daily replays still show `ship01`.
-- **Records:** each day keeps its own record (cleared, lives lost in the first clearing run, coins from the map, best total flight time, whether the answer was used, and how many clears gave XP). The daily map does not set a level best time.
-
-### The Daily Challenge page
-
-The page shows today's date, the coin balance and player level, the streaks, a calendar, **Play** and **Back** (to the level selector).
-
-- **Streaks:** **Current streak** counts the days cleared in a row up to today. Today not cleared yet does not break it: the count then starts from yesterday. **Longest streak** is the longest run in all the records. A day cleared after paying for the answer still counts as cleared.
-- **Calendar:** one month, Sunday first, with a legend beside it. Each day shows its state: cleared (a green check), cleared with the answer used (the check plus an "A" badge), played but not cleared (a red cross), not played (a plain cell), and days still to come (dimmed). Today has an outline. "Today" follows midnight (UTC+8) even while the page stays open.
-- **Months:** the `<` / `>` arrows (or `←` / `→`) switch months, from the earliest month with a record up to the current month; an arrow is dimmed at the end of that range, and both are dimmed when there are no records yet. The page always opens on the current month.
-- **A day's record:** hovering a day with a record shows whether it was cleared, the best time, the lives lost in the first clearing run, the coins collected and whether the answer was used. Days without a record show nothing. Only today's map can be played, through Play; calendar days cannot be clicked.
-
-The map is built **answer first**: the generator picks a simple linear force field (swing, side swing, parabola, rotation or two axis, with coefficients such as 0.5, 1 or 2), flies it from rest from `(-8, y0)` with the game's own physics, and takes the ship's position 4–8 seconds in as the target. Fields whose path leaves the map, ends too close to the start, runs almost straight or passes through the target earlier are redrawn. Then 3–6 rocks are placed outside a safety tube around that path, at least one across the straight start-to-target line, coins are placed on the path, and a map that a constant push straight at the target can solve is rejected. Finally the reference answer is flown on the finished map; only a map it clears is used. Should every attempt fail, a fixed fallback map is played instead. So every daily map has a solution: the field it was built from.
-
-The constants are in `vector_drift/config.py`: `DAILY_LEVEL_ID`, `DAILY_GENERATOR_VERSION`, `DAILY_UTC_OFFSET_HOURS`, `DAILY_TIME_LIMIT`, `DAILY_LIVES`, `DAILY_MAX_ATTEMPTS` and `DAILY_ANSWER_COST` (the XP constants are listed under [Experience and Levels](#experience-and-levels)). Changing the generation rules means raising `DAILY_GENERATOR_VERSION`. `python tools/check_daily.py` checks a year of daily maps (fallback count, attempts, slowest day).
-
-## Coins
-
-Coins are the game's progression currency. They are shown in the level selector, game screen, and shop. Prices the player cannot afford are shown in red.
-
-- **Coin pickups:** a coin pickup on a fixed level pays once, ever. A coin pickup on a random level pays once per generated map; entering a new map can make a new set of coins available.
-- **Clearing a level:** reaching the final target pays 5 coins. On a fixed level this happens once, ever, on the first eligible clear, and is saved with progress. On a random level it pays 5 coins once per map/seed; retrying the same map does not pay again, while a newly generated map can.
-- **Daily Challenge:** a coin pickup on the daily map pays once per day, and the first clear of the day pays 5 coins once per day; both are saved with progress. The day's reference answer costs 10 coins, paid once per day (see [Daily Challenge](#daily-challenge)).
-- **Hint answers:** the answer page is free on **levels 1 and 2** and Level 8. On Levels 3–7 and 9–14 it costs 10 coins after confirmation, once per level per game launch.
-- **AI Solver:** background solving is free. **Reveal** (10 coins) unlocks the formulas for the current level/map during that game launch; a new random map needs a new reveal.
-- **Solution-assisted runs:** the price of a full answer (10 coins for a paid Hint answer page, an AI Solver **Reveal** or the daily answer; nothing on the free answer levels) is the only cost. Coins already collected in the run are kept, coin pickups collected after seeing the answer pay as usual, the clear reward is still paid, and the clear still sets a best time.
-- **Custom levels:** custom/community levels can contain money pickups, but playing them does not add those pickups to the player's coin balance and does not pay the campaign/random clear reward.
-- **Level ups:** every player level reached pays 5 coins, and every fifth level pays 10 more (see [Experience and Levels](#experience-and-levels)).
-
-The relevant constants are in `vector_drift/config.py`: `HINT_ANSWER_COST`, `AI_SOLVER_COST`, `DAILY_ANSWER_COST`, `FREE_ANSWER_LEVELS`, and `CLEAR_REWARD`. The daily map uses the same `CLEAR_REWARD`.
-
-## Experience and Levels
-
-Clears and achievements give **experience points (XP)**. XP raises the player's **level**, and every level reached pays coins. The level and the progress toward the next one are shown under the coin balance on the level selector and the Daily Challenge page. The Mission Complete screen shows **XP earned** (the clear's own XP plus the XP of any achievement it unlocked) and fills the level bar; reaching a new level pops up **LEVEL UP** with the coins it paid.
-
-Where XP comes from:
-
-- **Fixed levels:** the first clear of a campaign level gives its own amount, from 100 XP for Level 1 rising by 20 per level (Level 14: 360 XP). The clear count of each level is saved.
-- **Random level:** the first clear of each generated map gives 150 XP. These counts last for the current game launch, like a map's clear reward.
-- **Daily Challenge:** the first clear of a day gives 300 XP plus a streak bonus of 30 XP for every further day in the streak, counted up to 5 days: 300, 330, 360, 390, then 420 for a streak of 5 days or more. The streak counts the days cleared in a row, that day included (see [Daily Challenge](#daily-challenge)). Later clears of the same day decay like any replay (150, 100, 75, …) with no bonus. The count is saved in the day's record, so restarting the game does not make the next clear a first clear again.
-- **Achievements:** each unlock pays once: 10, 20, 30 and 40 XP for tiers I–IV of a tiered achievement, 40 XP for a single achievement (hidden ones too).
-
-**Replays decay:** the k-th clear of the same source gives `max(1, base // k)` XP, for example 260, 130, 86, 65, … for a 260 XP level; it never drops below 1. Seeing an answer (Hint, AI Solver or the daily answer) never reduces the XP of a clear. Clearing a custom or community map gives no XP (an achievement it unlocks still gives its own), and the tutorial gives none.
-
-**Levels:** going from level L to L + 1 needs `100 + 50 × (L − 1)` XP: 100 to reach Level 2, 150 more for Level 3, 200 more for Level 4, and so on. Every level reached pays 5 coins, and every fifth level (5, 10, 15, …) pays 10 coins more. The highest level paid is saved, so no level pays twice.
-
-**Older saves:** when a save is loaded, and in a regular check while the game runs, progress from before XP existed gets its XP once. Each fixed level with a best time but no counted clear gets its first-clear XP, each cleared Daily Challenge day that never gave XP gets 300 XP (no streak bonus), and each unlocked achievement not paid yet gets its XP; then the coins of every level reached are paid. Random maps are not backfilled (nobody knows how many there were). This pops nothing up and does not touch the Mission Complete screen, and running it again gives nothing more.
-
-The constants are in `vector_drift/config.py`: `XP_FIXED_LEVEL_BASE`, `XP_RANDOM_MAP`, `XP_DAILY`, `XP_DAILY_STREAK_STEP`, `XP_DAILY_STREAK_CAP`, `XP_ACHIEVEMENT_TIERS`, `XP_ACHIEVEMENT_SINGLE`, `XP_LEVEL_FIRST`, `XP_LEVEL_STEP`, `LEVEL_UP_COINS`, `LEVEL_MILESTONE_EVERY` and `LEVEL_MILESTONE_COINS`. The formulas are in `vector_drift/xp.py`; `vector_drift/progression.py` applies them to the player's progress.
-
-## Ships and Shop
-
-There are sixteen visual ship skins: `ship01` through `ship15` for the levels, and **Daybreak** (id `daybreak`, `ships/daybreak.png`) for the daily challenge. All sixteen use the same 1 kg mass and 0.2 m hull radius, so the look does not change the physics. The level ships' shown name is their id; Daybreak's is `Daybreak`.
-
-Each level flies its own ship and the player does not pick it: level number N flies `shipNN` (level 1 `ship01`, level 2 `ship02`, … level 14 `ship14`). A level whose ship is not made yet (no `shipNN` in `SHIPS` in `vector_drift/data_models.py`) flies `ship01`; today campaign levels 1 to 14 have their own ships, and the random level, id 999, is numbered 15 and flies `ship15`. Community and custom levels always fly `ship01`. The daily challenge always flies Daybreak (`DAILY_SHIP` in `vector_drift/daily_level.py`); its id is not `shipNN`, so no level number picks it. To add a ship, add `assets/images/ships/shipNN.png` and its entry in `SHIPS`: level N switches to it with no change to the level data. Ships are no longer sold; the owned-ship list in older saves is kept but no longer used.
-
-The Shop sells the seven active abilities only (ships are no longer sold), all on one page: a 4-column grid, four cards on the first row and three centred below. Each card shows the ability's icon (its picture, or a letter avatar until it has one; see `assets/images/README.md`) beside its name and key, the description, the price with **Owned ×N** (the charges the player holds), and a **Buy** button. The coin balance stays top left and **Back** bottom left.
-
-Active abilities are purchased in the Shop and used during a flight with a key. Every purchase grants **one use**; remaining uses are saved with the player's profile and shown only in the **ABILITIES** row of the game screen's left panel (there is no inventory button or window any more). The row holds all seven abilities as 34 px slots in shop order, each with its icon or letter avatar, its key in the top-left corner and the charges left in the bottom-right corner; a slot with no charge left is faded but keeps its place. Hovering a slot shows the ability's name and description. The tutorial does not show the row, since abilities do nothing there.
-
-The left panel, top to bottom: the logo and the level row; the level's ship in a small frame with its name and mass beside it; the lives and the clock; the **ABILITIES** row; the `Vector_field` editor with PROBLEMS and TELEMETRY; the longest-arrow legend; and the **Lab** and **Hint** / **AI Solver** buttons.
-
-| Ability | Key | Effect |
-|---|---|---|
-| **Boost** | `B` | Instant speed burst along the ship's heading. |
-| **Shield Pulse** | `V` | Instant 3-second shield: the next bumper is passed instead of reflected. |
-| **Magnet** | `M` | Pulls the ship toward the target for 3 seconds. |
-| **Time Freeze** | `T` | Pauses the flight clock for 3 seconds (the ship keeps flying). |
-| **Phase Shift** | `G` | Passes through obstacles for 2.5 seconds. |
-| **Retro Burn** | `X` | Instantly cuts the ship's speed to 40%. |
-| **Blink** | `Q` | Teleports 2.5 m along the heading (or toward the target at rest). |
-
-Using an ability flashes at the ship's position: rings expand from the spot where the ability fired and the ability's name floats up and fades out. The use is recorded with the launch, so the [replay](#replays) shows the same flash at the same moment.
-
-## Custom Level Editor
-
-Open **Level Editor** from the level selector, then choose **New** or select one of your saved custom levels.
-
-The editor supports:
-
-- A start point and a target (with an adjustable target radius).
-- Circular bumper obstacles.
-- All six pickup types: shockwave, extratime, shield, life, money, and Unbound.
-- Dragging objects to reposition them.
-- Resizing the selected target, obstacle, or pickup from 0.1 m to 5.0 m.
-- Saving a named custom level locally and editing or deleting saved custom levels later.
-
-Objects are not allowed to overlap. Use the mouse wheel or `+`/`-` to resize the selected object. Right-click an object to open its context menu; `Delete` or `Backspace` removes the selected object.
-
-The current editor does **not** expose controls for custom time/life settings, wormhole pairs, or multi-section/checkpoint layouts. Newly created editor levels use the default level settings (10 seconds and 5 lives).
-
-Custom levels can be played locally and are included in local/cloud player progress. Custom levels do not earn coin payouts or campaign clear rewards.
-
-## Function Lab
-
-Open **Function Lab** from the level selector to write a force function of your own and keep it in your library.
-
-The lab is a place of its own:
-
-- **Write** the two components of the field (`Fx` and `Fy`) in the code editor. The editor works like the one in a level: syntax highlighting, error marks under the offending line, and separate undo histories per line.
-- **Watch** the function: the preview shows the force field it produces on the usual map, with the longest arrow's force in newtons. A probe particle (1 kg, released at `(-6, 0) m` by default) traces the path the ship would take, so a swirling field is easy to recognise.
-- **Choose** where the probe starts: write the point in the two `PROBE START` coordinate fields (metres) or click the preview. The probe is then released there and the preview shows the path it would take from that point. The point must be a number inside the preview; an entry that is not one keeps the last good start point and marks the field. The **Reset** button puts the default `(-6, 0) m` back.
-- **Name** the function and **Save** it. Saving stores the name and both formulas in your library; saving again after a **Load** updates the same entry. The library holds up to 60 functions.
-- **Import** a function when it is ready. The imported function is marked *in use* and is what the normal levels start with: open any level and the editor already holds its formulas. They stay editable like any other formulas.
-
-Every library row has three actions: **Load** (put the function into the editor so it can be changed), **Import** (make it the function the levels use) and **×** (delete it).
-
-The game screen has a **Lab** button that lists the same library, so a saved function can be loaded into the editor at any time before a launch. The library and the imported function are part of the player profile: they are saved locally and, when signed in, synchronized with the cloud profile like the rest of the progress. Deleting the local data removes them too.
-
-### Saving the function you are using
-
-The formulas in the editor can be kept without going back to the lab:
-
-- **While playing**, open the game screen's **Lab** button. At the top of the picker the current `Fx`/`Fy` are shown; type a name and press **Save** to add them to the library, then keep playing. The same one-name-per-player rule applies: a name already in your library is refused with a message (case- and whitespace-insensitive), and a full library (60 functions) is refused too. Formulas that do not parse are not saved. The picker stays open after a save (or a refused save), so a function can be loaded or another one named without leaving it; **Cancel**, **Close** or `Esc` returns to the level.
-- **On clearing a level**, the **Save function** button on the Mission Complete screen opens the same naming panel with the formulas of that clear. Naming and saving them adds a new library entry; this does not change the imported function, best times, coins or XP. `Enter` confirms and `Esc` cancels while the panel is open.
-
-From the Function Lab, **Load** a saved entry to resume editing it and press **Save** to update that same entry instead of creating another one.
-
-## Community
-
-The Community is one place with two content categories: **Levels** and **Functions**. Open the **Levels** tab from the Level Editor menu (**Public Levels**) or the **Functions** tab from the Function Lab (**Public Functions**); the tab bar at the top of the page switches between the two without leaving the community page. Both tabs share the same search, sort, pagination, upload, ownership and statistics machinery.
-
-- Public content is fetched from Supabase (`community_levels` for levels, `community_functions` for functions) and shown newest first.
-- Browsing and downloading public content require a configured Supabase backend but do not require the player to sign in, provided the public-read policies are enabled.
-- Publishing requires a configured backend and an authenticated account.
-- Publishing never destroys or overwrites your local content: it links your library copy to the community row, and later local saves or deletes update or remove the published copy too.
-- Owners can edit and delete their own uploads from the cards (an edit button for functions in the detail panel; an editor copy for levels). Row Level Security restricts these operations to the owning user.
-- Downloading into your own content is always an explicit action — nothing is silently overwritten.
-
-### Searching and sorting
-
-The page has a search bar above the cards:
-
-| Control | What it does |
-|---|---|
-| **Name** | Fuzzy search over the item names. It does not need an exact match: a typo or a part of the name is enough. The closer an item matches, the earlier it is listed. |
-| **By** | Fuzzy search over the uploader names, with the same "closest match first" rule. |
-| **Sort** | A dropdown menu: pick the order from the list. Levels: newest, oldest, time limit, number of obstacles, number of pickups, number of one pickup kind, plays, clears, players who cleared, favorites, highest rated. Functions: newest, oldest, most used, most successful uses, favorites, highest rated. |
-| **↑ / ↓** | Flips the direction of the chosen sort order. |
-| **Pickup** *(levels)* | Chooses which pickup kind the "pickup count" order uses (shockwave, extra time, shield, life, money, Unbound). |
-| **Tag** *(functions)* | Only lists functions carrying a tag that contains the query. |
-| **At least** | Levels: only items with at least that many plays, clears, or players who cleared. Functions: only items used at least that many times. |
-| **Reset** | Clears every search box and filter and goes back to the default order. |
-| **Prev / Next**, mouse wheel | Turn the page when the search result has more items than fit on the screen. |
-
-Both text searches have to match: an item is listed when its name is close to the **Name** query *and* its uploader is close to the **By** query. When a search is used, the closeness decides the order and the chosen sort order breaks the ties.
-
-Every card shows the name, the uploader, the date, the statistics that matter, and the actions it supports. Levels show a layout preview (4:3, the same shape as the map) with play/clear statistics and five stars you can tap to rate; functions show a vector-field preview of the same shape with usage/unique-player counts, the average rating and the favorite count.
-
-### Community content statistics
-
-Every community item counts how often it was used and how many **different** players used it:
-
-- Levels: a **play** is counted when a community level is launched; a **clear** when the ship reaches the target; the **players** counter counts the different players who cleared it.
-- Functions: a **use** is counted when a flight launches with a community function in effect — either the one you imported in the Function Lab or the one you picked from the game screen's function list (picking one counts as using it); a **successful use** when that flight is cleared; the **unique players** counter counts the different players who used it. Browsing and previewing never count.
-- A signed-in player is identified by the account id, a guest by a random id kept in the local profile. The database only stores a per-item hash of that id, so the public rows cannot be used to identify or track a player elsewhere.
-
-The counters live on the row in the database and are raised by the `community_level_record_play` / `community_level_record_clear` / `community_function_record_usage` database functions, so two players never overwrite each other's count. Favorites and ratings live in their own per-user tables; the aggregate `favorite_count` / `rating_count` / `rating_total` columns are maintained by database triggers. Run the updated [`docs/supabase_schema.sql`](docs/supabase_schema.sql) to add them; re-running it is safe and also replaces raw ids stored by an older version with per-item hashes. On an older database the items are still listed and searched, only without their counters.
-
-### Favorites and ratings
-
-Signed-in users can favorite a level or a function (one per player, toggled with the ♥ button in the top-right corner of the card; it turns bright when favorited) and rate it from 1 to 5 stars (one rating per player per item, changeable at any time). Level cards carry five stars you can tap directly on the card; functions rate in the detail view. The stars always show the **average rating** (rounded half up), so the picture and the `{avg:.1f}` text never disagree — your own rating is shown next to them. The average and the count are shown on the card and in the detail view; the favorite count is shown next to the heart. Sorting by favorites and by highest rated is available from the **Sort** dropdown.
-
-### One name per player
-
-A player may not have two of their own items with the same name — not in the local library, not in the community: there is exactly one "Maze" and one "Vortex" per player, compared case- and whitespace-insensitively. This applies to custom levels, saved functions, and community uploads of both. Uploads whose name another of your uploads already uses are rejected; saving a local item under a taken name is rejected too (the name field stays open so you can pick another). Community items you imported keep their identity (they are linked by id), and importing a community item into a library that already has that name suggests a free name like "Vortex (2)" instead of colliding. Different players may use the same name freely — the check only ever looks at your own items.
-
-### Publishing and staying in sync
-
-Publishing saves a linked copy, exactly like the custom levels do: the local item and the community upload share one identity, so **saving a published function or level locally also refreshes the published copy**, and **deleting it locally removes the published copy too**. A published function keeps its community row across re-uploads and renames, and its community statistics survive updates. Uploads with the same name and the same formulas as one of your published items update that entry in place instead of duplicating it.
-
-### Inspecting, importing and uploading functions
-
-Click any function card to inspect it without downloading: the detail panel shows the vector field with a probe trajectory, the `Fx`/`Fy` formulas, the description, the tags and all statistics, and validates nothing on your behalf — nothing is added to your library until you press **Import to Function Lab**. Importing creates a **new** local function in your library (it never overwrites an existing entry, it suggests an unused name, and it keeps a `community` source tag and the community row id so usage is attributed to the published function).
-
-Use the Function Lab (**Public Functions**, or **Upload** in the lab) to publish your own functions: the lab validates both formulas and the community page shows your uploads with edit/delete controls. Uploads with the same formulas update your existing entry instead of duplicating it; uploading a name another of your published items already uses is rejected — one name per player.
-
-Community features use the built-in Supabase backend by default. Players do not need to provide their own credentials to browse public content or use online account features.
-
-Players can optionally configure their own Supabase project through a .env file. When custom credentials are provided, they override the built-in configuration.
-
-If neither a built-in configuration nor a valid custom configuration is available, local gameplay and locally saved content remain available, but online account and community operations cannot connect.
-
-## Replays
-
-The Replays screen is available from the main menu. The game keeps the **10 most recent launches** in the player profile.
-
-A replay record includes the level and section, selected ship, `Fx`/`Fy` expressions, outcome, and (for procedural maps) the random seed. Its recorded frames contain time, position, velocity, and force data. The record also preserves relevant pickup/obstacle state so the replay can reconstruct a run after pickups were consumed or a shockwave destroyed rocks. A daily launch records its day and `DAILY_GENERATOR_VERSION`, shows as **Daily** with that day (for example `Daily 2026-11-19`) and is rebuilt from the day; a daily record made with another generator version is not listed, because the same day would now build another map. Wormhole transitions break the trail rather than drawing a line across the map. The active abilities used during the launch are recorded too, so the playback shows the same flashes the live game showed.
-
-Replay controls:
-
-| Input | Action |
-|---|---|
-| Play / Pause buttons | Start or pause playback. |
-| `Space` | Toggle playback and pause. |
-| `Left` / `Right` | Pause and step one recorded frame backward/forward. |
-| Previous / Next buttons | Switch between saved launch records. |
-| Speed `-` / `+` buttons | Change playback speed from 0.1× to 2.0× in 0.1× increments. |
-| `Esc` / Back | Return to the main menu. |
-
-## Story, Music, and Art
-
-The first time you press **Start**, the game plays a short opening story: six panels in which a stranded rocket calls for help and meets the Cosmic Architect. Right after it (played through or skipped) comes the tutorial screen: **Basics**, a four-step walkthrough of flying a level, beside a list of the map's elements (see Tutorial below). After that, **Start** goes straight to the level selector. The story counts as seen as soon as it starts, so quitting halfway does not replay it next time; deleting local data resets it. Its panels and lines are in `vector_drift/intro_story.toml`. Each panel's picture is in `assets/images/story/` (`panel1.png` … `panel6.png`) and slowly zooms in while the panel is shown, and the ship's lines are typed out letter by letter; if a picture is missing, that panel shows its scene description as placeholder text instead. Levels themselves still have no dialogue. Older saves may still contain a `story_seen` entry in their stats; it is ignored on load and no longer written.
-
-### Tutorial
-
-The **Tutorial** button on the level selector opens a small menu with three choices, **Story**, **Basics** and **What is a vector field?**; **Back** or `Esc` returns to the level selector.
-
-**Story** plays the opening story again. However it ends (played through, **Skip** or `Esc`), it returns to the Tutorial menu.
-
-**Basics** opens the tutorial screen directly, without the story; it is the same screen that follows the story on the first **Start**. It has two parts:
-
-* **Basics**, the real game screen shown slightly smaller, with the step (Tutorial 1 / 4) and Exit above it: fly home with Fx = 5 and Fy = 0, what happens when time runs out or the ship leaves the map, and where to find help. `Esc`, Exit, or **Start playing** on the last step leaves to the level selector.
-* A list on the right of every rock, portal and pickup, grouped as Obstacles, Portals and Pickups, usable on every step. Clicking one opens a small window beside the list with a short looping clip of it, its name and what it does (items with several parts, like Shield, show which part is playing). Clicking another item switches the clip; clicking the same item again, the close button, the dimmed game screen, or pressing `Esc` closes it. While it is open, Basics is paused (dimmed, marked Paused) and carries on where it stopped once the window closes; `Esc` closes the window first, and only leaves the tutorial when no window is open.
-
-**What is a vector field?** is a three-page lesson:
-
-1. **A force at every point**: Fx and Fy are a rule, like a function, that gives the force at each point; moving the mouse over the map reads it.
-2. **Different rules, different fields**: three example fields (a constant force, a pull toward x = 0, a sideways push), each with a ship flying it over and over.
-3. **Try it yourself**: everything a formula can use, and a map without a planet to fly your own on.
-
-Nothing done in the tutorial pays coins, changes level progress or best times, saves replays, or counts toward achievements; only watching the opening story through unlocks its achievement as usual. All tutorial text and maps are in `vector_drift/tutorial.toml`.
-
-Every level's target uses the same planet artwork, `assets/images/targets/planet.png`; if that image cannot be read, the game draws its built-in planet instead.
-
-The opening track in `assets/music/` plays once during the opening story. The menu music keeps playing if the opening file is missing. Multi-section campaign levels have a dedicated loop, and Daily Challenge and Random Drift share a separate loop. Both use the standard level track if their file is missing. The pause menu has independent Music and Sound switches. Press `Ctrl+M` to toggle global mute. The [asset guide](assets/README.md#music-assetsmusic) lists the music slots and explains how to regenerate the tracks.
-
-Image assets are loaded from `assets/images/`. If an image is missing or unreadable, the game falls back to its Pygame-drawn artwork. The asset slots, file names, sizing, and recommended sources are documented in `assets/README.md` and `assets/images/README.md`.
-
-## Run
-
-### Requirements
-
-- Python **3.11 or newer** (`tomllib` is used to read the TOML hint file).
-- The packages listed in `requirements.txt`.
-
-### Quick start (Windows)
-
-Double-click [`run.bat`](run.bat). It finds an installed Python 3.11+ (`py -3`, `python`, or `python3`) and starts the game. When the dependencies are already installed it uses that Python right away; otherwise it creates a private `.venv` next to the project and installs only the packages that are missing. On Python versions without a prebuilt `pygame` wheel the launcher installs `pygame-ce` instead, which provides the same `pygame` module.
-
-The launcher reuses the existing `.venv` on later runs and keeps the console window open with the reason when something fails, so the first start may take a moment while the dependencies are downloaded.
-
-### Quick start (macOS / Linux)
-
-Run [`run.sh`](run.sh) from a terminal (`sh run.sh`), or double-click [`run.command`](run.command) on macOS. It finds an installed Python 3.11+ (`python3`, `python`, `python3.13`, ...) and starts the game. When the dependencies are already installed it uses that Python right away; otherwise it creates a private `.venv` next to the project and installs only the packages that are missing. On Python versions without a prebuilt `pygame` wheel the launcher installs `pygame-ce` instead, which provides the same `pygame` module.
-
-The launcher reuses the existing `.venv` on later runs and keeps the terminal open with the reason when something fails, so the first start may take a moment while the dependencies are downloaded.
-
-If the scripts are not executable (for example after copying them out of a Windows checkout), run `chmod +x run.sh run.command` once, or start the game with `python main.py` (see **Install and launch** below).
-
-On macOS, a downloaded `run.command` is blocked by Gatekeeper ("cannot be opened because it is from an unidentified developer"). Right-click it and choose **Open** once, or remove the quarantine flag:
+| **Genre** | Physics puzzle / "program the level" sandbox |
+| **You do** | Write force-field formulas; the ship obeys them exactly |
+| **Goal** | Guide the ship from its launch pad to the target planet before time runs out |
+| **Built with** | Python 3.11+, pygame, NumPy; optional Supabase cloud backend |
+| **Platforms** | Windows, macOS, Linux — one-click launchers included |
+| **Languages** | English, 繁體中文, 日本語, 한국어 |
+| **Scale** | 14 campaign levels + endless generated maps + a new daily map every day |
+
+### Start playing right now
 
 ```bash
-xattr -dr com.apple.quarantine run.command run.sh
-```
-
-### Install and launch
-
-Clone the repository:
-
-```bash
-git clone https://github.com/01huan/VectorDrift.git
-cd VectorDrift
-```
-
-Create and activate a virtual environment (recommended):
-
-**Windows PowerShell**
-
-```powershell
-py -3.11 -m venv .venv
-.venv\Scripts\Activate.ps1
-```
-
-**macOS / Linux**
-
-```bash
-python3.11 -m venv .venv
-source .venv/bin/activate
-```
-
-Install dependencies and start the game:
-
-```bash
-python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 python main.py
 ```
 
-### Display options
+Windows: double-click **`run.bat`**. macOS: double-click **`run.command`**. Linux: run **`sh run.sh`**. The launchers find Python, install dependencies into a private environment if needed, and keep the terminal open if anything goes wrong. No account, no internet and no cloud service are required to play.
 
-By default, the game opens a borderless desktop-sized window and draws on a 1280×720 logical canvas. The layout scales to fit the available display; unused strips on non-16:9 displays are filled with the background color.
+Your first formula can be two lines:
 
-The screen is measured **once**, when `vector_drift.config` is imported, and the window and the canvas are built from that single measurement, so the canvas can never end up larger than the window.
+```
+Fx = -x
+Fy = -y
+```
 
-- On **Windows** the size comes from the Win32 API in real pixels, after the process has been marked DPI-aware. The UI is therefore drawn at the native resolution and stays sharp on high-DPI displays.
-- On **Linux and macOS** the size comes from SDL. SDL reports the desktop size in *points* on macOS, so on a Retina display the game runs at the "looks like" resolution and the system scales it up, which is softer than on Windows. Use `VECTOR_DRIFT_SCALE` to pick a different layout size.
+Plain English: "wherever the ship is, push it back toward the centre." That is a complete force field. Launch it, change the numbers, launch again, and watch the universe change.
 
-- `VECTOR_DRIFT_WINDOWED=1` runs the game in a regular window.
-- `VECTOR_DRIFT_SCALE` forces a UI scale, for example `1`, `1.5`, or `2`. A value that is not a number is ignored: the game warns and detects the scale itself.
+---
 
-On Linux and macOS the windowed mode stays at 1x, because those platforms do not report a display scale; `VECTOR_DRIFT_SCALE` overrides it.
+## Contents
 
-Examples:
+- [The Premise](#the-premise)
+- [Vector Drift in One Minute](#vector-drift-in-one-minute)
+- [How a Flight Works](#how-a-flight-works)
+- [Obstacles, Portals and Pickups](#obstacles-portals-and-pickups)
+- [Checkpoints and Multi-Screen Levels](#checkpoints-and-multi-screen-levels)
+- [The Formula Language](#the-formula-language)
+- [Hints and the AI Solver](#hints-and-the-ai-solver)
+- [Levels and Procedural Generation](#levels-and-procedural-generation)
+- [Daily Challenge](#daily-challenge)
+- [Coins](#coins)
+- [Experience and Levels](#experience-and-levels)
+- [Ships, Abilities and the Shop](#ships-abilities-and-the-shop)
+- [Achievements](#achievements)
+- [Custom Level Editor](#custom-level-editor)
+- [Function Lab](#function-lab)
+- [Community](#community)
+- [Replays](#replays)
+- [Story, Music and Art](#story-music-and-art)
+- [Run the Game](#run-the-game)
+- [Controls](#controls)
+- [Settings and Languages](#settings-and-languages)
+- [Optional Supabase Setup](#optional-supabase-setup)
+- [Project Structure](#project-structure)
+- [Development and Testing](#development-and-testing)
+- [License and Asset Notes](#license-and-asset-notes)
 
-```powershell
-$env:VECTOR_DRIFT_WINDOWED = "1"
+---
+
+## The Premise
+
+The opening story is a six-panel comic. A small coral-red rocket loses its main engine. Drifting, it broadcasts a distress call. Something answers — not a ship, not a station, but a presence made of light that can bend the glowing grid of space itself. It calls itself the Cosmic Architect. That is you. The rocket's last message is the game's instruction manual:
+
+> "I can't move on my own. Write the field, Architect. Guide me home."
+
+Every screen after that is the same bargain. You are given a start, a destination, some hazards and a blank pair of formula boxes. You decide what space feels like. The ship has no will of its own — it simply follows the force you describe, and its whole journey is simulated with the same physics every time.
+
+## Vector Drift in One Minute
+
+If you have never heard of a "vector field", think of a **weather map of wind arrows**. Each arrow tells you which way the wind blows at that spot. A ship in Vector Drift behaves like a leaf in that wind: at every instant the local arrow pushes it, so its path curves and speeds up or slows down depending on where it flies.
+
+Unlike weather, though, you *draw the wind map yourself* with two formulas:
+
+- `Fx = ...` describes the horizontal push at position `(x, y)`.
+- `Fy = ...` describes the vertical push at the same point.
+
+Here `x` and `y` are simply the ship's coordinates in metres, measured from the centre of the map. Positive `x` is to the right, positive `y` is upward. A formula such as `Fx = -2*x` means "the farther right the ship is, the harder space pushes it left".
+
+**The play loop:**
+
+1. Choose a level from the level selector (or generate a random one, or play today's Daily Challenge).
+2. Type `Fx` and `Fy` into the editor. The arrows on the map update immediately, so you can *see* your formula before launching — no guessing.
+3. Press **Enter** to launch. The ship flies under your field for up to the level's time limit.
+4. If it reaches the target planet, you clear the level and earn coins, XP and a replay. If not, you lose a life, keep your formula and try again with a better one.
+
+A level is therefore a programming problem whose "output" is a trajectory. There is no single right answer: any field that gets the ship home counts, and the game shows several reference answers in its hint pages for when you want to learn rather than struggle.
+
+**What you see on screen:** a control panel on the left with the two formula boxes, the launch button, lives, time and abilities; and the world on the right, a 20 × 15 metre playfield with a metre grid, the faint arrows of your force field, the ship with its glowing trail, its velocity vector, the rocks and wormholes, pickups, and the target planet. The arrow lengths are scaled to the strongest force currently on screen, so the picture stays readable even when the numbers get large.
+
+## How a Flight Works
+
+Under the friendly presentation sits a real simulation. The world advances in fixed steps of **1/120 second** while the display runs at **60 fps**, so the result is identical on a fast computer and a slow one. Motion uses semi-implicit Euler integration; collisions are tested against the *segments* the ship travelled during a step, not just its final position, so the ship cannot tunnel through a small rock or the planet in a single fast step. Bounces are elastic, and black-hole/white-hole pairs teleport the ship while preserving its direction.
+
+Outcomes of a launch:
+
+* ​**Time up**​: the ship was still flying when the level's clock ran out. The level's remaining lives decide whether you get another launch.
+* ​**Abort / Out of bounds / Diverged**​: you stopped the flight yourself, the ship left the map, or the numbers became too violent to simulate. These cost a life in the same way as running out of time.
+* ​**Invalid mathematical result**​: the formula asked for something undefined, such as `sqrt(-1)`, `log(0)` or a division by zero. The game reports the exact expression and position instead of crashing.
+* ​**Infinite force**​: a formula with a pole, such as `1/x`, can grow without bound near `x = 0`; `tan(x)` does the same at `x = ±π/2`. The simulator detects the blow-up *before* the step is taken and ends the flight as diverged, so one bad formula can never break the game.
+
+The safety net is deliberately layered: the expression parser refuses results beyond 10¹², the physics engine treats forces beyond 10⁶ as diverged, the renderer culls absurd coordinates, and the scene manager swallows any remaining drawing error. A typo, a pasted formula or a broken save file cannot take the game down.
+
+Each level starts with **five lives** by default. Running out of time resumes the next launch from rest at the point where the ship stopped; going out of bounds, diverging or aborting restarts from the level start (or from the last checkpoint on a multi-screen level, where reaching a checkpoint also restores one life up to the cap). The last life lost ends the run and opens the fail screen. A successful launch freezes the ship on the planet for a moment, then opens the win screen with your time, coins, XP and unlocked achievements.
+
+### Unbound
+
+Some maps hide a special pickup marked with an infinity symbol. **Unbound** is the game's most unusual rule: after collecting it the ship **never goes out of bounds**. There is no invisible wall — the ship may keep flying far outside the map, and the camera follows it. A flight that began at the level start can therefore continue well beyond it. The shield no longer protects the map edge, because there is no edge to protect; it is saved for the rocks instead. Encountering a mathematical singularity while unbound ends the flight as **Diverged**, since there is no boundary left to fling the ship back from. The pickup is restored on **every life**, so one lucky grab can change the whole rest of the level. On a multi-screen level, reaching a checkpoint while unbound carries the effect into the next section.
+
+## Obstacles, Portals and Pickups
+
+| Object | What it does |
+|---|---|
+| **Rock** | A round bumper. Hitting it reflects the ship; a temporary shield lets the ship pass straight through the first rock it touches. |
+| **Black / white hole** | A paired portal. Entering a black hole teleports the ship out of its white hole with the same velocity. Some levels seal the pair behind rock walls, so reaching the white hole requires a shockwave. |
+| **Shockwave** | Detonates on contact, destroying every rock whose edge lies within a **3 m** blast radius. The explosion and its blast ring are drawn in both the live game and the replay. |
+| **Extratime** | Adds **3 seconds** to that launch's clock (and extends the solver's time budget in the same way). The timer never runs backwards. |
+| **Shield** | Protects the ship for **3 seconds** against the first rock or map edge it meets, then disappears. |
+| **Unbound** | Removes the map boundary for the rest of the flight; refreshed each life. The camera zooms out and the map edge is drawn as a dashed line. |
+| **Life** | Restores one life, up to the level's cap. |
+| **Coin** | Collectible money on the map; worth spending on hints, abilities and the daily answer. |
+
+Pickups are consumed once, and collision with them uses the same segment test as rocks and the planet. Objects never overlap on generated maps: one shared geometry rule keeps pickups, rocks and portals apart.
+
+## Checkpoints and Multi-Screen Levels
+
+The campaign grows in scope. Early levels fit on one screen; later ones chain two or three screens with **checkpoints** between them. Each screen has its own force-field answer, so reaching a checkpoint is not the end — it is a new programming problem. The camera glides to the next section, your formulas reset, and the clock continues. On failure you resume from the checkpoint you reached, keeping the remaining lives; on success the replay records which section each frame belongs to and plays the whole journey back without a jump.
+
+## The Formula Language
+
+The formulas are not `eval()` strings. Vector Drift implements a small, real language with a hand-written lexer, a recursive-descent parser and an AST evaluator. That means errors are reported in plain language with a character position, expressions can be analysed for singularities before the ship flies, and nothing a player types can execute code.
+
+**Syntax you can use:**
+
+- Variables `x` and `y`; constants `pi` and `e`.
+- Operators `+ - * / ^` with the usual precedence; `**` is accepted as another spelling of `^`. Exponents are right-associative and unary minus binds correctly (`-x^2` means `-(x^2)`, while `x^-2` is also valid).
+- Implicit multiplication (`2x`, `2(x + 1)`, `2pi`, `2sin(x)`), parentheses and function calls. A Unicode minus sign works too.
+- An `=` sign is not part of a formula: the editor's `Fx` and `Fy` boxes already supply it.
+
+**Built-in functions (19):**
+
+| Category | Functions |
+|---|---|
+| Trigonometry | `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `sinh`, `cosh`, `tanh` |
+| Exponentials and logs | `exp`, `log`, `ln`, `log10` |
+| Roots and rounding | `sqrt`, `abs`, `floor`, `ceil` |
+| Selection | `min`, `max` |
+
+Function names receive the correct number of arguments (`log` also accepts a base); an unknown name is a readable parse error, not a crash. Custom functions can also be registered in code, which is how the solver's field templates hook into the same evaluator the player uses.
+
+**Example answers** (each pair goes into the two editor boxes):
+
+```
+# A spring pulling the ship toward the centre
+Fx = -x
+Fy = -y
+
+# A vortex: the ship circles around the origin
+Fx = -y
+Fy = x
+
+# Drift right while levelling out vertically
+Fx = 2
+Fy = -0.5*y
+
+# Pull toward home, gently weakening with distance
+Fx = -3*x/(x*x+y*y+1)
+Fy = -3*y/(x*x+y*y+1)
+```
+
+These are real, tested answers from the campaign, included to show how much variety two lines can express:
+
+| Level | `Fx` | `Fy` | Idea |
+|---|---|---|---|
+| 1 — First Drift | `5` | `0` | A constant push to the right. |
+| 2 — First Bounce | `-y` | `x + 6` | A swirl around a rock. |
+| 3 — First Blast | `3` | `-x - 2y` | A spring toward a slanted line, with a shockwave. |
+| 12 — Turning Point | `-x + abs(x)` | `-10(x + abs(x))` | `abs(x)` acts as a switch at `x = 0`. |
+| 14 — Boomerang | `4 - x` | `0.25((x - 10) + abs(x - 10))` | Push upward only beyond the right edge. |
+
+The editor shows syntax colours, underlines the first error, and limits typed input to 1,000 characters. A preview can run a flight without spending a life, and the "Save" action in the Function Lab stores a named `Fx`/`Fy` pair for reuse in any level.
+
+## Hints and the AI Solver
+
+Learning is part of the design. On fixed campaign levels, **Hint** opens a step-by-step walkthrough: one idea per page, then a final page that explains the answer and offers one or more complete formulas. The walkthrough teaches *why* a field works, not just what to copy. Applying a revealed answer resets the current section to its start or checkpoint while keeping your lives, best time, coins and clear reward — **Reveal** (10 coins) is the only cost. The answer pages for levels 1 and 2 (and level 8) are free, so a complete beginner is never stuck behind a price tag.
+
+Random and custom levels have no hand-written hint. Instead they get **Reveal (10 coins)**, an *offline AI Solver* that searches for a working field using **particle-swarm optimization**. It tries a family of parameterized force-field templates (seven of them, from simple attraction to a 37-parameter combined field), moves 150 candidate particles through the search space, simulates each candidate with the **same physics engine the game uses**, and keeps improving the best candidate until the target is reached or a budget of up to 100,000 simulations is spent. It uses all available CPU cores, is deterministic for a given seed, and never contacts a server — the "AI" runs entirely on your machine. The answer it finds is guaranteed to work because success is decided by the real flight simulation, not by a guess.
+
+The same solver has a second job behind the scenes: the procedural level validator calls it with a small budget to confirm that a generated map is actually flyable.
+
+## Levels and Procedural Generation
+
+| Kind | Id | How it appears |
+|---|---|---|
+| Campaign | `1`–`14` | Hand-designed levels, from "First Drift" to the three-screen finale; seven of them span multiple screens, for 24 playable screens in total. |
+| Random Drift | `999` | A fresh map generated on demand from difficulty presets. |
+| Daily Challenge | `900` | One generated map per day, identical for every player. |
+| Custom | `1000` and above | Levels you build in the editor and save to your profile. |
+| Community | negative ids | Levels downloaded from other players; kept in a separate registry so they can never overwrite your own work. |
+
+Campaign levels introduce one idea at a time — bouncing, shockwaves, wormholes, extratime, Unbound, shields, then multi-screen courses. The level selector shows "Coming soon" cards up to level 24, and a level's **id** is its permanent identity in saves while its **number** is just its position on the selector.
+
+Random levels are not hand-placed. `level_presets.py` holds all the difficulty knobs (targets, rocks, portals, pickups, time limits and five themes — corridor, dense, portal-network, maze and extreme-time), `random_level.py` lays out one or more screens from them, `level_merge.py` combines up to three screens, and `level_validator.py` checks the result **before you ever see it**. Validation has two layers: a fast geometric pass (occupancy grid plus A* reachability, required pickups, sealed wormholes, intended route clear) and a short deterministic solver probe. Difficulty warnings flag maps that may be too easy or too hard, but never reject one outright. Adding a new random difficulty is a data change, not a code change.
+
+For generated maps the selector tracks **Maps cleared N** instead of a best time, because the map is different every run.
+
+## Daily Challenge
+
+One map per day, **the same for every player**: the seed is the date plus a generator version, so everyone on the planet faces the identical field, rocks and clock. The map is built **answer first** — the generator picks a simple force field, flies it on an empty map, chooses a point of its path as the target, and only then places rocks *outside* that path. Every daily map is therefore solvable by construction.
+
+The rules are deliberately strict but fair:
+
+| Constant | Meaning |
+|---|---|
+| `DAILY_LEVEL_ID` | `900`, a reserved id that never collides with other level kinds. |
+| `DAILY_GENERATOR_VERSION` | `1`; bumped whenever the generation rules change so old maps stay reproducible. |
+| `DAILY_UTC_OFFSET_HOURS` | `8`: "today" is decided in **Taiwan time (UTC+8)**, with no daylight-saving shifts. |
+| `DAILY_TIME_LIMIT` | `10.0` seconds of simulated flight per launch. |
+| `DAILY_LIVES` | `5` launches. |
+| `DAILY_MAX_ATTEMPTS` | `200` generation attempts before a safe fallback map is used. |
+| `DAILY_ANSWER_COST` | `10` coins to see the day's reference answer, **once per day**. |
+
+**Play picks the day.** The date is decided when you press Play, and Retry / Restart inside the level keep that same day. The daily map uses its own ship, the Daybreak. You can reveal the answer for **10 coins**; **Paying is the only cost** — coins you collect and the clear reward still count exactly as usual, and the page notes that the answer was used. Clearing the same day again pays no second clear reward; the win screen says **Clear reward already collected today**, but the run still counts for your record and your time. Each day's first clear earns a streak bonus; see [Experience and Levels](#experience-and-levels).
+
+### The Daily Challenge page
+
+The Daily button opens a calendar of your own history, not just a single Play button. Days are marked as **cleared (a green check)**, cleared with an "A" badge after buying the answer, **played but not cleared**, **not played**, or in the future (**dimmed**). **Today has an outline**. The "<" / ">" arrows or the left/right arrow keys move between months, from the **earliest month with a record** up to today's; the page always opens on today's month. Hovering a past day shows its time and lives used. No past calendar day can be replayed — only today, through Play.
+
+**Today not cleared yet does not break it**: the streak shown is the run of consecutive days you *did* clear, ending yesterday, until today is cleared. A day cleared **after paying for the answer still counts** toward that streak. The **Streak bonus** is explained on the page and linked to the XP rules above.
+
+## Coins
+
+Coins are the soft currency of the meta-game. You find them on the map, and each fixed level or random map pays **5 coins** the first time you clear it. **Level ups:** every new player level pays 5 coins, and every fifth level pays an additional 10.
+
+Coins buy:
+- **Reveal** (10 coins) — the full answer on a hint page, or the solver's field on a random/custom level;
+- the daily answer — `DAILY_ANSWER_COST` is 10 coins, charged once per calendar day for that daily answer;
+- answer pages on fixed **levels 1 and 2** (and level 8) are free, as noted in the hint walkthroughs;
+- ability charges in the shop, from 3 to 9 coins each.
+
+Prices you cannot afford are shown in **red**. Buying a hint is never a punishment: the coins you collected during the run **are kept**, the **clear reward is still paid**, and your best time is recorded — the price is the only cost. There is no "hint penalty" that takes back progress. Coins also appear in the Daily Challenge, where the same rules apply.
+
+## Experience and Levels
+
+Clears and achievements grant experience; nothing else does. The k-th clear of the same source gives `max(1, base // k)`, so replaying content still pays a little but the big reward is for first discoveries.
+
+| Source | XP |
+|---|---|
+| `XP_FIXED_LEVEL_BASE` | 100 XP for level 1, growing by 20 each level up to 360 XP for level 14. |
+| `XP_RANDOM_MAP` | 150 XP for the first clear of each random map. |
+| `XP_DAILY` | 300 XP for a daily clear, plus a streak bonus. |
+| `XP_ACHIEVEMENT_TIERS` | 10, 20, 30 and 40 XP for tiers I–IV. |
+| `XP_ACHIEVEMENT_SINGLE` | 40 XP for a one-off achievement, hidden ones included. |
+
+`XP_DAILY_STREAK_STEP` adds 30 XP per consecutive day, counted for at most `XP_DAILY_STREAK_CAP` = 5 days: a first daily clear is worth 300, 330, 360, 390, then 420 XP and no more. A **custom or community map gives no XP** — otherwise players could farm their own maps.
+
+The cost of a player level is `XP_LEVEL_FIRST` = 100 for level 2, then `XP_LEVEL_STEP` = 50 more for each level after that (100, 150, 200, 250 …). `LEVEL_UP_COINS` = 5 coins are paid for each level reached, and `LEVEL_MILESTONE_EVERY` = 5 adds `LEVEL_MILESTONE_COINS` = 10 coins at every fifth level. A **LEVEL UP** banner and chime celebrate the moment.
+
+Older saves are credited automatically for clears recorded before the XP system existed: a one-time backfill on load, so **running it again gives nothing more**.
+
+## Ships, Abilities and the Shop
+
+Each campaign level flies its own ship skin — fifteen distinct ships plus the Daybreak used only in the Daily Challenge. Skins are cosmetic: every ship has the same mass and hull radius, so unlocking one never changes the difficulty. The shop therefore sells **abilities**, not ships.
+
+| Ability | Key | Price | Effect |
+|---|---|---|---|
+| Boost | B | 3 | An instant burst of speed along your heading. |
+| Retro Burn | X | 4 | Instantly cut speed to 40%. |
+| Shield Pulse | V | 5 | A 3-second shield that passes the next rock. |
+| Time Freeze | T | 6 | Pause the flight clock for 3 seconds. |
+| Phase Shift | G | 7 | Pass through obstacles for 2.5 seconds. |
+| Magnet | M | 8 | Pull toward the target for 3 seconds. |
+| Blink | Q | 9 | Teleport 2.5 metres along your heading. |
+
+Abilities are consumable charges bought with coins, shown on the in-flight HUD, and their use is recorded in the replay with the exact time and position. Keys can be rebound in Settings. The shop is data-driven: adding an ability means registering one object, and it automatically appears in the shop, on the HUD and in the replay.
+
+## Achievements
+
+There are 26 achievements with 68 unlock keys, spanning progression, skill, mechanics, creation and deliberate failure — from "Frequent Flyer" and "Home Sweet Home" (with four tiers each) to one-off jokes such as "One-Liner" (clear level 3 or later with both formulas at six characters or fewer), "Chain Reaction" (destroy three rocks with one shockwave), "Thinking Outside the Box" (fly beyond the edge and still make it) and "Divide by Zero" (get flung by an infinite force). Tiered achievements unlock each tier separately with its own popup; hidden ones reveal themselves only after you earn them. Each unlock grants XP, and older save files are automatically mapped to the new tier system.
+
+## Custom Level Editor
+
+The editor lets you build a level by pointing and clicking: place the launch pad and target, drop rocks, black/white hole pairs and pickups, select and drag any object, resize it with the wheel, delete it, and add checkpoints to split your map into up to three sections. A validation pass runs before saving, so a level with an unreachable target or overlapping objects is rejected with an explanation rather than failing in play. **Save** overwrites your level; **Save As** creates a uniquely named copy with a fresh id; **Play** launches your level immediately; **Upload** publishes it to the community. Undo and redo cover editing operations, and uploaded levels stay in sync with their public row.
+
+## Function Lab
+
+The Function Lab is a full-screen code editor for `Fx`/`Fy` pairs. Write a formula, watch a live preview fly it on an empty field, give it a name and description, tag it, and save it to your profile (up to 60 functions). Saved functions appear in the in-game function picker, so you can fly any campaign or random level with a field you wrote earlier. Functions downloaded from the community keep their origin, and usage is attributed back to the published row. Player-written names, descriptions and formulas are always displayed verbatim — translations never rewrite your code.
+
+## Community
+
+With a Supabase account, the Community pages turn the game into a shared laboratory. The Levels and Functions tabs let you publish levels and functions, browse what others have made, search by name or uploader with forgiving fuzzy matching, sort by date, popularity, rating or usage, favourite items, give five-star ratings, and update or delete your own rows. You can inspect a function's formulas before importing it, and imported functions keep their origin so usage statistics are credited to the publisher. Community levels get local ids in a negative namespace derived from the remote row, so an uploader can never collide with a built-in level or one of your own. Statistics such as play counts, clear counts, ratings and ability usage are shown on the cards; player identity in those statistics is hashed per item, while one display name per player keeps attribution consistent. Everything downloaded is validated before it becomes playable. With no account the game simply hides these pages and uses a local guest profile.
+
+## Replays
+
+Every successful launch can be saved as a replay (up to ten per profile). A replay stores **every frame** — position, velocity, force and time — plus the pickup and ability events, the consumed objects, the level snapshot and, for daily maps, the exact day and generator version needed to rebuild the map. The replay player has a scrub bar, play/pause, frame stepping with the arrow keys, and a camera that follows the ship. Section changes, wormhole jumps, shockwave explosions and ability flashes all look the same as they did live.
+
+## Story, Music and Art
+
+The six-panel opening is drawn from original artwork, with placeholder text shown if a panel image is missing. Five synthesized music tracks score the menu, story, tutorials, campaign, advanced multi-screen levels and challenge modes; twenty sound effects cover launches, bounces, pickups, shields, achievements and failures. Music and effects are generated by the scripts in `tools/`, can be muted with **Ctrl+M** or the Sound button, and have independent volume sliders. Ship, planet, rock, pickup and story images are loaded from `assets/images/` when present; if you delete them, the game silently falls back to its original code-drawn art and remains fully playable. Images are cached at each display size, so scaling never happens per frame, and collision radii come from the game data rather than from pixels.
+
+### Tutorial
+
+The **Tutorial** button on the level selector opens a small menu. It offers three choices, **Story**, **Basics** and **What is a vector field?** Each path teaches the same physics used in the real game.
+
+**Story** plays the opening story again. Use it whenever you want to revisit the six comic panels; it returns to the Tutorial menu when the last panel ends.
+
+**Basics** opens the tutorial screen directly, without the story. It walks you through flying home, running out of time, leaving the map and finding help, then demonstrates rocks, portals, shockwaves, extratime, Unbound and shields with short animated flights.
+
+The lesson is a three-page guide:
+
+1. **A force at every point** — the wind-map idea: a vector attached to every position.
+2. **Different rules, different fields** — watch the same ship fly through constant, pulling and swirling fields.
+3. **Try it yourself** — edit the formulas on a small map and see the result immediately.
+
+There is also a field guide popup with live demos of every object, so you never have to guess what a pickup or a wormhole does.
+
+## Run the Game
+
+### Requirements
+
+- Python **3.11 or newer** (3.11, 3.12, 3.13 all work).
+- Dependencies: `pygame>=2.5`, `numpy>=1.24`, `pytest>=7`, `supabase>=2.0`, `python-dotenv>=1.0`. The cloud packages are optional in practice — the game runs as a guest without them.
+
+### Quick start
+
+```bash
+# 1. Install dependencies
+python -m pip install -r requirements.txt
+
+# 2. Launch
 python main.py
 ```
 
+On Windows, double-click **`run.bat`**; on macOS, double-click **`run.command`** (it calls `run.sh` through Terminal); on Linux, run **`sh run.sh`**. These scripts locate a suitable Python interpreter, create a private `.venv` and install missing packages automatically if needed, then start the game. If a window cannot be opened, the game prints a readable explanation and a suggested fix instead of a traceback.
+
+### Install and launch from source
+
 ```bash
-VECTOR_DRIFT_WINDOWED=1 python main.py
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+python -m pip install -r requirements.txt
+python main.py
 ```
 
-The formula editor detaches from the operating-system input method while the game is active so keyboard input is handled by the editor. Use `Quit` in the main menu or `Alt+F4` (`Cmd+Q` on macOS) to close the game.
+The game is designed around a 1280 × 720 logical canvas. By default it opens a borderless full-screen window sized to your display; Windows DPI awareness keeps text sharp, and any leftover strip on a 16:10 screen is filled with the background colour. Use the launcher scripts for the simplest setup on any platform.
+
+### Display and runtime options
+
+| Variable | Effect |
+|---|---|
+| `VECTOR_DRIFT_WINDOWED=1` | Run in a normal window instead of fullscreen. |
+| `VECTOR_DRIFT_SCALE=1.5` | Force a UI scale (otherwise detected from the display). |
+| `SDL_VIDEODRIVER=dummy` | Headless mode for automated tests; no window is opened. |
+
+Display mode, display size (75%, 90%, 100%), music, sound and key bindings are also editable in the in-game Settings screen and saved under `~/.vector_drift/`.
 
 ## Controls
 
 ### Main menu and navigation
 
-| Input | Action |
+| Action | Control |
 |---|---|
-| `Enter` or Start | Open the level selector (the first time, play the opening story and Basics first). |
-| Click, `Space` or `→` / `←` in the story | Next panel / previous panel. |
-| `Esc` or Skip in the story | End the story (the first time it goes on to Basics). |
-| `L` | Open Login or Account. |
-| `Ctrl+M` | Toggle global mute. |
-| `Esc` in the level selector | Return to the main menu. |
-| `<` / `>` arrows, `←` / `→` or the mouse wheel in the level selector | Previous / next page of nine levels (wheel down is the next page; the dots below the grid show the current page). |
-| Shop / Level Editor buttons | Open the ship shop or custom-level tools. |
-| Function Lab button | Open the Function Lab. |
-| Tutorial button | Open the Tutorial menu: Story, Basics, or the lesson What is a vector field? |
-| Daily button | Open the [Daily Challenge](#daily-challenge) page (a check mark shows today's map is cleared). |
-| `Enter` or Play on the Daily Challenge page | Play today's map. |
-| `Esc` or Back on the Daily Challenge page | Return to the level selector. |
-| `<` / `>` arrows or `←` / `→` on the Daily Challenge page | Previous / next month of the calendar. |
-| Replays button | Open saved launch replays. |
-| Achievements button | Browse all achievements or a category. Use the page buttons, arrow keys, or mouse wheel to page through the list. |
-| Settings button (top-right) | Open audio, display, controls, and language settings. |
+| Confirm / continue | Enter or click |
+| Back / pause | Esc |
+| Browse pages | Left / Right arrows, mouse wheel, or the on-screen arrows |
+| Open the level selector | Levels button on the main menu |
+| Tutorial button | Open the Tutorial menu: Story, Basics, or the lesson |
 
 ### In a level
 
-| Input | Action |
+| Action | Control |
 |---|---|
-| `Enter` or the Play button | Launch when both force expressions are valid and the selected ship is owned. |
-| Stop button during flight | Abort the flight and lose one life. |
-| `Esc` | Open the pause menu. It includes Settings, Resume, Abort flight, Restart, Levels (**Daily** on the daily map), Main Menu, and Quit. |
-| `Esc` with a popup open | Close the topmost Hint, AI Solver or Answer popup first. |
-| `Tab`, `Up`, or `Down` | Switch between the `Fx` and `Fy` editor lines. |
-| Lab button | List the functions saved in the Function Lab; picking one writes it into the editor. |
-| `B`, `V`, `M`, `T`, `G`, `X`, `Q` | Trigger an owned active ability during a flight (see **Ships and Shop**). |
-| Mouse drag / double-click | Select text in the active formula line. |
-| Hover over a map object | Show a short note explaining what that rock, pickup, hole, checkpoint, planet or launch pad does. |
-| Radio (bottom of the flight controls) | See the current track and playback progress. Press `»` to tune to the next gameplay track. |
-| `Shift` + Arrow / `Home` / `End` | Extend the text selection. |
-| `Ctrl+A`, `Ctrl+C`, `Ctrl+X`, `Ctrl+V` | Select all, copy, cut, and paste in the active line. |
-| `Ctrl+Z` | Undo in the active formula line. |
-| `Ctrl+Shift+Z` or `Ctrl+Y` | Redo in the active formula line. |
-
-The formula editor also supports paired-parenthesis editing: typing `(` around a selection wraps it; typing `(` at the end of an expression (or before a space) inserts a matching `)` and places the cursor inside; typing `)` before an existing matching close parenthesis moves past it; Backspace inside an empty `()` removes the pair. `Fx` and `Fy` maintain separate edit histories.
+| Launch the ship | Enter (rebindable to F1–F12) |
+| Pause | Esc (rebindable to F1–F12) |
+| Edit formulas | Click a formula box, then type; arrow keys move the caret |
+| See the force field | Arrows are drawn live as you edit, before launching |
+| Use an ability | B, X, V, T, G, M or Q (rebindable) |
+| Hint / Answer | Hint button; use Left/Right to page through steps |
+| Mute sound | Ctrl+M or the Sound button |
 
 ### In the Function Lab
 
-| Input | Action |
+| Action | Control |
 |---|---|
-| Click a text field and type | Write in the function's name, or in the probe's start coordinates (`x` and `y`, in metres). |
-| Click the preview | Release the probe at that place instead. |
-| **Reset** button | Put the probe's start point back to the default `(-6, 0) m`. |
-| **New** button | Start a new function: an empty editor and an empty name. |
-| **Save** / **Update** button | Store the formulas in the library (or update the loaded entry). |
-| **Load** / **Import** / **×** on a library row | Put a saved function into the editor, make it the one the levels use, or delete it. |
-| `Esc` | Back to the level selector. |
+| Edit / preview | Click in the editor; the preview flies the current field |
+| Save a function | Save button, then choose a name and optional tags |
+| Cancel a dialog | Esc |
 
-### Public Levels page
+### Browsing community content
 
-| Input | Action |
+| Action | Control |
 |---|---|
-| Click a search box and type | Fuzzy search by level name or by uploader name; the closest match is listed first. |
-| Click **Sort** | Next sort order (newest, oldest, time limit, obstacles, pickups, one pickup kind, plays, clears, players). |
-| Click **↑ / ↓** | Flip the direction of the sort order. |
-| Click **Pickup** | Choose the pickup kind the "pickup count" order uses. |
-| Click **Reset** | Clear all searches and filters. |
-| Click **Prev / Next**, or use the mouse wheel | Turn the page of the search result. |
-| Click a card | Download the level and play it. |
+| Browse / select | Click a card; mouse wheel scrolls the list |
+| Search and sort | Type in the search box; click a sort option or column |
+| Favourite / rate | Click the heart or stars on a card |
+| Import a level or function | Click Import / Use on the detail panel |
+| Publish your own | Upload from the editor or the Function Lab |
 
-### Level editor
+### Replays and editor
 
-| Input | Action |
+| Action | Control |
 |---|---|
-| Left-click a palette item, then release in the playfield | Place a start, target, obstacle, or pickup. |
-| Left-click and drag an object | Move it. |
-| Right-click an object | Open its Delete / Modify context menu. |
-| Mouse wheel | Resize the selected resizable object. |
-| `+` / `-` | Increase / decrease the selected object's radius. |
-| `Delete` / `Backspace` | Delete the selected object. |
+| Play / pause replay | Space |
+| Step frames | Left / Right arrows |
+| Scrub | Drag the timeline with the mouse |
+| Place / select object | Left click in the playfield |
+| Move / resize object | Drag; mouse wheel changes radius |
+| Delete selection | Delete or Backspace |
+| Undo / redo | Editor buttons |
 
-## Settings
+## Settings and Languages
 
-The main menu and in-flight pause menu share the settings screen. **Audio** has
-separate music and sound-effect volumes and switches. **Display** changes the
-window mode and game size immediately. **Controls** can remap launch, pause,
-and the seven ability keys. Launch and pause can use F1–F12 so they do not
-interfere with typing formulas. The bindings listed above are the defaults.
-Audio, display, and key settings are stored locally in
-`~/.vector_drift/game_settings.json`.
-
-The flight radio cycles through Quiet Orbit, Rising Orbit, and Drift Signal
-when you press its next-track button. Its timer and progress bar reset at
-the start of each loop.
-
-### Language
-
-Vector Drift supports English, 繁體中文, 日本語 and 한국어. It starts in the language of your operating system when it has no saved choice, then remembers your selection. Open the **Language** tab in **Settings** to switch immediately. Menus, hints, tutorials, and story text change without restarting.
-
-The choice is stored in `~/.vector_drift/settings.json` and, when you sign in, travels with your cloud profile so the same language follows you to another device. Language is an app preference, not game progress: a language-only difference never triggers the "local and cloud data differ" choice at login. If a save comes from an older version without a language, your current choice is kept and written back on the next save.
-
-Adding a language means: add its code and native name to `LANGUAGES` in `vector_drift/i18n.py`; add a catalog module (see `translations.py`, `translations_ja.py`, `translations_ko.py`) and wire it into `_CATALOGS`; add its parameterized patterns to `_PATTERNS`; and, for scripts the bundled Latin font cannot draw, add the locale to `CJK_LANGUAGES` and a font list to `CJK_FONTS`. Any string missing from a catalog deliberately stays in English rather than breaking the interface.
-
-## Formula Language
-
-Each editor line is one real-valued mathematical expression. The only position variables are `x` and `y`; constants are `pi` and `e`. An empty expression is interpreted as zero.
-
-### Operators and syntax
-
-- Arithmetic: `+`, `-`, `*`, `/`.
-- Powers: `^` and `**`.
-- Parentheses and unary `+` / `-`.
-- Implicit multiplication: `2x`, `2(x + 1)`, `(x + 1)y`, `2pi`, and `2sin(x)`.
-- Function arguments are separated by commas.
-
-### Built-in functions
-
-`sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `sinh`, `cosh`, `tanh`, `exp`, `log`, `ln`, `log10`, `sqrt`, `abs`, `floor`, `ceil`, `min`, and `max`.
-
-`log` accepts one argument (natural logarithm) or two arguments (value and base). `ln` is the one-argument natural-logarithm alias. `min` and `max` take two arguments. Trigonometric functions use radians.
-
-Examples:
-
-```text
-Fx = 2x + y
-Fy = sin(y) - x^2
-
-Fx = -(x + y) / 2
-Fy = sin(x) * cos(y)
-
-Fx = 3 * (7 - x)
-Fy = log(abs(y) + 1)
-```
-
-The editor validates syntax and shows parse errors with a location. A formula may parse successfully but still be undefined or too large at a particular position. The parser and physics layer reject non-finite or excessive values rather than passing arbitrary coordinates to the renderer. The expression parser is a dedicated parser; it does not execute arbitrary Python code.
-
-Implementation guardrails include a 1,000-character editor input limit, a longer parser-side text limit for restored/direct inputs, finite-result checks, a per-component force limit for `Fx` and `Fy`, and a per-step displacement limit. The canonical values are in `vector_drift/config.py`.
+The Settings screen offers separate music and sound sliders, toggles, display mode and size, and rebinding for launch, pause and every ability (letters, digits or F1–F12, with duplicate keys rejected). Language can be switched between **English**, **繁體中文**, **日本語** and **한국어**. The translation layer handles game text while deliberately leaving player-authored formulas, level names and descriptions untouched. Fonts for Chinese, Japanese and Korean are selected from system font stacks, so the interface renders correctly on Windows, macOS and Linux.
 
 ## Optional Supabase Setup
 
-Supabase powers email/password accounts, cloud profile synchronization, and the Public Levels service.
+Everything works offline as a guest, and the game ships with a default public Supabase project already configured for the Community features. To use your own project instead, copy `.env.example` to `.env` and fill in your credentials:
 
-The game comes with a default Supabase configuration, so players can use online features without setting up their own Supabase project or creating a .env file.
+```bash
+SUPABASE_URL=https://<your-project>.supabase.co
+SUPABASE_KEY=<your-anon-key>
+```
 
-Players who prefer to use their own Supabase backend can override the default configuration by creating a .env file in the project root.
-
-### Use the default Supabase backend
-
-No additional configuration is required. Simply launch the game, and the built-in Supabase configuration will be used automatically.
-
-### Use your own Supabase project
-
-1. Create a Supabase project.
-2. In the project's Authentication settings, enable the Email provider and configure email confirmation/password recovery to match your project.
-3. Open the Supabase SQL Editor and run [`docs/supabase_schema.sql`](docs/supabase_schema.sql). It creates the `profiles`, `community_levels` and `community_functions` tables, the `community_level_favorites` / `community_level_ratings` and `community_function_favorites` / `community_function_ratings` tables, their Row Level Security policies, the profile-creation trigger, and the database functions and triggers that count the [community content statistics](#community-content-statistics).
-4. Copy `.env.example` to `.env` and replace the placeholder values with your own project URL and public anon key:
-
-   ```dotenv
-   SUPABASE_URL=https://YOUR_PROJECT.supabase.co
-   SUPABASE_KEY=YOUR_SUPABASE_ANON_KEY
-   ```
-
-   `SUPABASE_ANON_KEY` is also accepted as an alternative environment variable name.
-
-5. Restart the game. The Login screen supports account registration, email/password sign-in, and requesting a password-reset email. Existing sessions can be restored on startup.
-
-Use only the project's public anon/publishable client key in this desktop client. **Never put a Supabase service-role key in `.env` or commit credentials to the repository.** The database policies are part of the security boundary; review them before deploying a modified schema.
-
-### What is saved
-
-Guest progress is saved locally under `~/.vector_drift/guest_profile.json`. The local account session (refresh token, not the password) is stored separately under `~/.vector_drift/account_session.json` when signed in.
-
-The player profile can include coin balance, experience points and the player level reached, owned ships, purchased items, best-time records, the latest ten replays, collected fixed-level money pickups, clear-reward progress, custom levels, the [Function Lab](#function-lab) library, the [Daily Challenge](#daily-challenge) records, whether the opening story has been seen, and other stats. The local player id used by the [community level statistics](#community-level-statistics) is saved with them. With Supabase configured and a user signed in, the profile is synchronized through the `profiles` table. Local guest progress and cloud progress are reconciled using their update timestamps.
-
-The SQL schema enables Row Level Security. A player can read/insert/update their own profile; community content is publicly readable, authenticated users can publish, and only the uploader can update or delete their own content. Usage, favorite and rating counters are maintained by security-definer database functions and triggers, and the client-submitted columns are restricted with column-level privileges, so ownership and statistics can never be written by the client. The game code also checks ownership before showing edit and delete actions.
+Apply `docs/supabase_schema.sql` in your Supabase project first; it defines the tables and database functions for profiles, levels, functions, ratings, favourites and usage counters. On login, the game compares local and cloud profiles, keeps the newer progress, and writes the result back so the two converge. Saved data includes best times, clears, coins, XP, achievements, daily records, custom levels, saved functions, replays, abilities, settings and the display name. Without configuration the game simply skips the account screens and uses a local profile.
 
 ## Project Structure
 
 ```text
 VectorDrift/
-├── main.py                         # Application entry point and Pygame loop
-├── run.bat                         # One-click Windows launcher (detects Python, sets up .venv)
-├── run.sh                          # One-click Linux/macOS launcher (same steps as run.bat)
-├── run.command                     # macOS double-click wrapper that runs run.sh
-├── requirements.txt                # Runtime and test dependencies
-├── requirements-dev.txt            # Development extras (pytest-xdist for parallel tests)
-├── .env.example                    # Optional Supabase configuration template
-├── docs/
-│   └── supabase_schema.sql         # Supabase tables, triggers, and RLS policies
+├── main.py                     Entry point: display, audio, scene manager, game loop
+├── run.bat / run.sh / run.command   One-click launchers for each platform
+├── requirements.txt            Runtime dependencies
+├── docs/supabase_schema.sql    Optional cloud database schema
 ├── assets/
-│   ├── images/                     # Ships, planets, obstacles, pickups, UI
-│   ├── music/                      # Menu, opening, and level music
-│   └── sounds/                     # Sound-effect slots
+│   ├── images/                 Ship, planet, rock, pickup, ability and story art
+│   ├── music/                  Five background tracks
+│   └── sounds/                 Twenty sound effects
 ├── tools/
-│   ├── check_daily.py              # Checks a year of daily maps (run by hand)
-│   ├── make_music.py               # Music-generation utility
-│   └── make_sounds.py              # Sound-generation utility
-├── tests/                          # Pytest suite
+│   ├── make_music.py           Synthesizes the music tracks
+│   ├── make_sounds.py          Synthesizes the sound effects
+│   └── check_daily.py          Checks the daily generator
+├── tests/                      197 test modules + conftest, 2,240 test cases
 └── vector_drift/
-    ├── config.py                   # Display, gameplay, physics, and economy constants
-    ├── data.py                     # Ship and level specifications
-    ├── community_core.py           # Shared community machinery: fuzzy search, filters, sorting
-    ├── community_browse.py         # Community level browser rules: fuzzy search, filters, sorting
-    ├── community_function_browse.py # Community function browser rules: tags, sorting, filtering
-    ├── level_presets.py            # Procedural-level presets (templates + ValidationProfile)
-    ├── random_level.py             # Seeded level generator (module dispatch + validated retry)
-    ├── level_modules.py            # Generation modules: corridor, wormhole network, maze, extreme time
-    ├── level_merge.py              # Merges 1-3 generated layouts into one multi-screen level
-    ├── level_validator.py          # Procedural Level Validator (path analysis + AI Solver probe)
-    ├── daily_level.py              # Daily Challenge map generator (date seed, answer first)
-    ├── daily_records.py            # Daily Challenge records (one per day, saved in the profile)
-    ├── expr_parser.py              # Mathematical expression parser/evaluator
-    ├── function_library.py         # The Function Lab's saved functions (data model)
-    ├── function_preview.py         # Shared vector-field preview and probe tracing (lab + community)
-    ├── physics.py                  # Force fields and flight simulation
-    ├── pickups.py                  # Pickup lifecycle and effect registry
-    ├── object_guide.py             # Hover notes: object names, descriptions, hit rules
-    ├── hints.py / hints.toml       # Fixed-level hints and answer formulas
-    ├── intro_story.py / .toml      # Opening story panels (played by scenes/story.py)
-    ├── tutorial.py / .toml         # Tutorial text and maps (Basics, element demos)
-    ├── replay.py                   # Replay records and playback data
-    ├── render.py                   # World, grid, and force-field rendering
-    ├── sprites.py                  # Ships, planets, obstacles, pickups, effects
-    ├── image_assets.py             # Image lookup, fallback, and size cache
-    ├── audio.py                    # Music and sound-effect loading/playback
-    ├── background.py               # Background/field layer work
-    ├── coords.py                   # World-to-screen coordinate transforms
-    ├── ui.py                       # Buttons, code editor, text and UI helpers
-    ├── ui_input.py                 # Single-line text field (search boxes, filters)
-    ├── shop.py / money.py          # Shop catalog and currency
-    ├── account/                    # Auth, local profiles, Supabase, community
-    ├── solver/                     # Solver API, PSO, templates, evaluation, data
-    └── scenes/                     # Menu, gameplay, editor, account, replay, etc.
-        ├── community_browser.py    # Shared Community browser: tabs, search, sort, filter, cards, pagination
-        ├── community_levels.py     # The Levels tab (cards, previews, stats, import/edit)
-        ├── community_functions.py  # The Functions tab (inspect, favorite, rate, edit, import)
-        ├── community.py            # The unified Community entry points
-        ├── function_lab.py         # The Function Lab screen
-        ├── tutorial_screen.py      # Tutorial screen: shrunk Basics, element list, demo popup
-        ├── tutorial_basics.py      # Basics walkthrough (on tutorial_play.py's game screen)
-        ├── field_guide.py          # Element demo clips (shown in the tutorial popup)
-        ├── game_render_tooltip.py  # Hover note for map objects during play
-        └── game_functions.py       # In-game picker for the saved functions
+    ├── config.py               Layout, physics, economy and daily constants
+    ├── expr_lexer/parser/grammar/evaluator/registry.py   The formula language
+    ├── physics.py / physics_core.py                      Deterministic flight simulation
+    ├── data*.py                Levels, models, serialization, validation of public data
+    ├── level_presets.py / random_level.py / level_merge.py / level_validator.py
+    │                           Procedural generation and validation
+    ├── solver/                 Particle-swarm solver, templates, benchmark
+    ├── hints.py / hints.toml   Hand-written campaign walkthroughs
+    ├── tutorial.py / tutorial.toml / intro_story.toml    All teaching and story content
+    ├── achievements.py / xp.py / money.py                Progression systems
+    ├── replay.py               Frame-by-frame flight recording
+    ├── i18n.py / translations*.py                        Four-language interface
+    ├── account/                Profiles, Supabase client, cloud integration
+    ├── community*.py           Sharing, search, ratings and statistics
+    └── scenes/                 Every screen: menu, game, editor, shop, lab, daily,
+                                community, replay, settings, story and tutorials
 ```
 
-## Development
+The architecture keeps **data, rules and presentation separate**: levels and tutorials are declarative TOML/Python data, the physics and expression engines have no dependency on the screen, scenes delegate to small helper modules, and the same simulation drives the live game, the hint preview, the AI solver, the level validator and the replay player.
 
-### Run the tests
-
-Install the dependencies first, then run:
+## Development and Testing
 
 ```bash
-python -m pytest tests
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
 ```
 
-To run the tests in parallel, install the development dependencies with `python -m pip install -r requirements-dev.txt` and run `python -m pytest tests -n 8`.
+The suite contains 197 test modules plus a shared conftest and 2,240 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs.
 
-The test suite covers expression parsing/evaluation, physics and edge cases, level definitions and generation, pickups, hints, checkpoints, replay reconstruction, custom/community levels, account/profile integration, solver behavior, UI interactions, and README rules.
-
-### Add or change a fixed level
-
-1. Add a `LevelSpec` to the end of `LEVELS` in `vector_drift/data_levels.py`, with the next id after the last campaign level. Never renumber or reuse a released id (see [Level ids and level numbers](#level-ids-and-level-numbers)).
-2. Add the level's hint to `vector_drift/hints.toml` as `[level.N]`, including `steps`, `answer_note`, and at least one valid `Fx`/`Fy` answer. A multi-section level uses one `[level.N.section.K]` entry for every section.
-3. Run the tests. Hint-answer tests simulate the supplied formulas with the actual flight physics and expect them to reach the appropriate target.
-
-### Add a random level
-
-Register a `RandomPreset` in `vector_drift/level_presets.py`. Generation itself lives in `vector_drift/level_modules.py` (corridor, wormhole network, maze, extreme time); it builds a `GeneratedLayout` (the `LevelSpec` plus the intended route, required pickups and any teleports) and `vector_drift/level_validator.py` verifies it — fast path analysis (grid A*, route clearance, wall/ring seals, required-pickup reachability, difficulty heuristics, trivial-field detection) plus an AI Solver probe — before the level is accepted. Invalid layouts are regenerated with a fresh deterministic seed (see `ValidationProfile` on the preset). `vector_drift/level_merge.py` then merges one to three of those layouts (one per template of the preset) into a single multi-screen level whose screens are chained by checkpoints; `max_sections` on the preset caps how many screens a level may have. `data.all_levels()` adds a level-selector card for each registered dynamic preset.
-
-### Add a pickup type
-
-`vector_drift/pickups.py` uses an effect registry. The module documentation describes the extension points: register an effect with `@register_effect`, add a renderer in `sprites.PICKUP_RENDERERS`, and add the new kind to fixed-level data or a random preset's `pickup_groups`. Add it to the level-editor palette separately if the new pickup should be placeable in custom levels.
-
-### Add a solver template
-
-Register a `FieldTemplate` in `vector_drift/solver/templates.py`. A template renders parameter values into formula strings accepted by `expr_parser`. Candidate evaluation is centralized in `vector_drift/solver/engine.py` and runs through the formal `Flight` implementation, so candidate success uses the same reach/collision/time rules as the game.
-
-### Change assets
-
-- Image resource keys, file names, sizing, and fallback behavior: `vector_drift/image_assets.py` and `assets/images/README.md`.
-- Music and sound slots: `vector_drift/audio.py` and `assets/README.md`.
-- Hints and reference formulas: `vector_drift/hints.toml`.
-- Display, physics, and economy constants: `vector_drift/config.py`.
+To extend the game: add fixed levels to `data_levels.py`; add a random difficulty in `level_presets.py`; add a pickup with one effect function, one renderer and one placement rule; add a solver template to `solver/templates.py`; add a translation in `translations.py` (and the Japanese/Korean catalogues); add art or audio to `assets/` using the slot names documented in the asset READMEs. Each of these is designed as a registry or a data table, so new content does not require rewriting the game loop.
 
 ## License and Asset Notes
 
-No `LICENSE` file is included in this repository snapshot. Do not assume that the source code is licensed for unrestricted reuse; obtain permission or add an explicit license before redistributing or reusing it.
-
-The asset documentation recommends CC0 sources for replacement assets, but that recommendation is not a substitute for verifying the license of each file already included in the repository. Check the applicable asset licenses before redistributing the bundled images, music, or sound effects.
+All code was written for this university course project. The bundled art is either drawn in code by the game or stored in `assets/images/`; the six story panels were generated from the author's own drawings. Music and sounds are synthesized by the scripts in `tools/` and can be replaced with your own CC0 files using the slot names listed in `assets/README.md`. Missing assets always fall back to code-drawn art or silence, so the game remains complete without them. Kenney and OpenGameArt are recommended CC0 sources if you want to customize the look.
