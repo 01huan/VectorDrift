@@ -222,3 +222,78 @@ def draw_pickup_burst(surface, center, radius, t, kind, progress, grow=2.0):
         surface.blit(img, img.get_rect(center=(cx, cy)))
     except (pygame.error, TypeError, ValueError, OverflowError, MemoryError):
         return
+
+
+def draw_shockwave_blast(surface, center, blast_radius, t, progress):
+    """Draw the shockwave's explosion expanding out to its blast radius.
+
+    ``blast_radius`` is the radius in screen pixels the blast covers (the
+    radius the rules use to destroy obstacles, converted by the camera) and
+    ``progress`` runs 0 -> 1 over the effect's life. The bright front grows
+    out to that radius while a faint outline marks the full range, so the
+    blast is both obvious and readable. Presentation only: this never
+    mutates game state and never raises.
+    """
+    try:
+        cx, cy = float(center[0]), float(center[1])
+        radius, progress = float(blast_radius), float(progress)
+        t = 0.0 if t is None else float(t)
+    except (TypeError, ValueError, OverflowError):
+        return
+    if not (math.isfinite(cx) and math.isfinite(cy) and math.isfinite(radius)
+            and math.isfinite(progress) and math.isfinite(t)):
+        return
+    if radius <= 1 or progress >= 1.0:
+        return
+    progress = max(0.0, progress)
+    try:
+        clip = pygame.Rect(surface.get_clip())
+    except (pygame.error, TypeError, ValueError):
+        return
+    if clip.w <= 0 or clip.h <= 0:
+        return
+    # The plot is clipped, so anything beyond its diagonal covers it all.
+    radius = min(radius, math.hypot(clip.w, clip.h))
+    ox, oy = round(cx - clip.x), round(cy - clip.y)
+    if (ox + radius < 0 or ox - radius > clip.w
+            or oy + radius < 0 or oy - radius > clip.h):
+        return
+    try:
+        layer = pygame.Surface((clip.w, clip.h), pygame.SRCALPHA)
+        fade = 1.0 - progress
+        # Fast expansion that lingers near the full radius (the range).
+        front = max(2.0, radius * (1.0 - (1.0 - progress) ** 2))
+        ring_w = max(2, round(radius * 0.045))
+
+        # Soft warm glow behind the leading edge.
+        for step in (2, 1, 0):
+            glow_r = front * (1.0 - 0.16 * step)
+            if glow_r > 2:
+                pygame.draw.circle(layer, (255, 130, 40, round(22 * fade)),
+                                   (ox, oy), round(glow_r))
+        # Radial rays read as an explosion rather than a plain circle.
+        for i in range(12):
+            angle = 2.0 * math.pi * i / 12 + 0.13 * t
+            ca, sa = math.cos(angle), math.sin(angle)
+            pygame.draw.line(layer, (255, 210, 130, round(150 * fade)),
+                             (ox + ca * 0.32 * front, oy + sa * 0.32 * front),
+                             (ox + ca * 0.86 * front, oy + sa * 0.86 * front),
+                             max(1, ring_w // 2))
+        # Leading edge: warm ring with a bright core just inside it.
+        pygame.draw.circle(layer, (255, 150, 50, round(235 * fade)),
+                           (ox, oy), round(front), ring_w)
+        pygame.draw.circle(layer, (255, 245, 210, round(210 * fade)),
+                           (ox, oy), max(1, round(front - ring_w)), max(1, ring_w // 3))
+        # Full-range outline stays visible for the whole effect (2 px wide so
+        # it lands on the radius even with pygame's integer circle rounding).
+        pygame.draw.circle(layer, (255, 170, 80, round(90 * fade)),
+                           (ox, oy), round(radius) + 1, max(2, ring_w // 3))
+        # Central flash dies faster than the ring.
+        flash = max(2.0, radius * (0.22 + 0.18 * (1.0 - progress)))
+        pygame.draw.circle(layer, (255, 200, 90, round(220 * fade * fade)),
+                           (ox, oy), round(flash))
+        pygame.draw.circle(layer, (255, 252, 235, round(255 * fade ** 3)),
+                           (ox, oy), round(flash * 0.55))
+        surface.blit(layer, clip.topleft)
+    except (pygame.error, TypeError, ValueError, OverflowError, MemoryError):
+        return

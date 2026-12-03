@@ -6,6 +6,8 @@ flight, the score or the coins. GameScene adds one effect per pickup event
 (_drain_pickup_events), ages them every unpaused frame and draws them:
 
 * burst (shockwave, shield): the pickup grows to BURST_SCALE and fades out.
+  A shockwave also carries its blast radius in metres and draws an expanding
+  explosion ring out to that range (see sprites.draw_shockwave_blast).
 * fly (extratime, money): a "+N" text flies to the timer or the coin count;
   that number shows the new value only once the text arrives, then jumps.
 * life: the glowing ship of a checkpoint's life floats up and fades out; the
@@ -55,6 +57,7 @@ class PickupEffect:
     text: str = ""                  # fly: "+3", "+1", ...
     color: tuple = (255, 255, 255)  # fly: text colour
     amount: float = 0.0             # fly: what the target is short of until the text arrives
+    blast_radius: float = 0.0       # burst/shockwave: blast range in world metres (0 = none)
     age: float = 0.0
 
     @property
@@ -75,9 +78,11 @@ class PickupEffects:
         self.pops.clear()
 
     # --- adding ------------------------------------------------------------
-    def burst(self, kind, center, radius):
+    def burst(self, kind, center, radius, blast_radius=0.0):
+        """Start a pickup pop; ``blast_radius`` (world m) adds a shockwave blast."""
         self.effects.append(PickupEffect("burst", kind, BURST_S, center=tuple(center),
-                                         radius=float(radius)))
+                                         radius=float(radius),
+                                         blast_radius=float(blast_radius)))
 
     def fly(self, kind, target, text, color, amount, start):
         self.effects.append(PickupEffect("fly", kind, FLY_S, center=tuple(start), target=target,

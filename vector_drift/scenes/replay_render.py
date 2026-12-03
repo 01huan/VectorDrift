@@ -9,6 +9,7 @@ from .. import config, sprites
 from ..config import px
 from ..daily_level import is_daily_level
 from ..data import SHIPS, level_number
+from ..pickups import SHOCKWAVE_BLAST_RADIUS
 from . import ability_effects as afx
 from . import pickup_effects as pfx
 from .replay_data import START_MARKER_RADIUS_M, trail_strokes
@@ -149,6 +150,47 @@ class ReplayRenderMixin:
             draw_text(surface, f"+{amount}", (cx, cy - px(30) * p), pfx.FLY_TEXT_SIZE,
                       color, kind="bold", anchor="center")
 
+    def _draw_shockwave_fx(self, surface, frame):
+        """Rebuild the shockwave's explosion at the current playback position.
+
+        The re-simulated events are stamped with the time of the segment that
+        triggered them, so the blast appears for BURST_S seconds after it
+        happened (the same effect as the live game). Seeking back and forth
+        draws it again at the same place and over the same range.
+        """
+        events = getattr(self, "_pickup_sync_events", ())
+        if not events:
+            return
+        try:
+            now = float(frame.get("t", 0.0))
+        except (TypeError, ValueError, AttributeError):
+            return
+        if not math.isfinite(now):
+            return
+        for event in events:
+            if not isinstance(event, dict) or event.get("kind") != "shockwave":
+                continue
+            try:
+                age = now - float(event.get("t", 0.0))
+            except (TypeError, ValueError, OverflowError):
+                continue
+            if age < 0.0 or age >= pfx.BURST_S:
+                continue
+            try:
+                blast = float(event.get("blast_radius", SHOCKWAVE_BLAST_RADIUS))
+                if not math.isfinite(blast) or blast <= 0.0:
+                    blast = SHOCKWAVE_BLAST_RADIUS
+                cx, cy = self._viewport.to_screen(*event.get("center", (0.0, 0.0)))
+            except (TypeError, ValueError, OverflowError):
+                continue
+            if not (math.isfinite(cx) and math.isfinite(cy)):
+                continue
+            try:
+                sprites.draw_shockwave_blast(
+                    surface, (cx, cy), self._viewport.length(blast), self._t, age / pfx.BURST_S)
+            except (pygame.error, TypeError, ValueError, OverflowError, MemoryError):
+                pass
+
     def _draw_ability_fx(self, surface, frame):
         """The flashes of the abilities that were used, at the playback spot.
 
@@ -274,6 +316,7 @@ class ReplayRenderMixin:
                 sprites.draw_vector(surface, ship_pos, (fx, fy), config.FORCE_VEC)
             except pygame.error:
                 pass
+            self._draw_shockwave_fx(surface, cur)
             sprites.draw_ship(surface, ship_pos, heading, self._viewport.length(self._ship.length), self._ship)
             self._draw_ability_fx(surface, cur)
             self._draw_money_fx(surface, cur)

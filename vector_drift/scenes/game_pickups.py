@@ -1,5 +1,6 @@
 """Split from scenes/game.py to keep files manageable."""
 import logging
+import math
 
 import pygame
 
@@ -7,7 +8,7 @@ from .. import (config, daily_records, sprites)
 from ..config import px
 from ..daily_level import is_daily_level
 from ..data import is_custom_map
-from ..pickups import EXTRATIME_DURATION, extratime_bonus_steps
+from ..pickups import EXTRATIME_DURATION, SHOCKWAVE_BLAST_RADIUS, extratime_bonus_steps
 from . import pickup_effects as pfx
 log = logging.getLogger(__name__)
 
@@ -198,7 +199,18 @@ class GamePickupMixin:
 
     def _burst_fx(self, event):
         center = tuple(event["center"])
-        self.pickup_fx.burst(event["kind"], center, self._pickup_radius(center))
+        kind = event["kind"]
+        blast = 0.0
+        if kind == "shockwave":
+            # The rules report the real blast radius with the event; fall back
+            # to the rule constant for hand-built/legacy events so the blast is
+            # still shown. Bad numbers never turn into a drawn effect.
+            try:
+                value = float(event.get("blast_radius", SHOCKWAVE_BLAST_RADIUS))
+                blast = value if math.isfinite(value) and value > 0 else SHOCKWAVE_BLAST_RADIUS
+            except (TypeError, ValueError, OverflowError):
+                blast = SHOCKWAVE_BLAST_RADIUS
+        self.pickup_fx.burst(kind, center, self._pickup_radius(center), blast)
 
     def _extratime_fx(self, event):
         # The seconds the Flight really added (whole steps of its dt).
@@ -244,6 +256,12 @@ class GamePickupMixin:
         for effect in self.pickup_fx.effects:
             try:
                 if effect.style == "burst":
+                    if effect.kind == "shockwave" and effect.blast_radius > 0:
+                        # The expanding explosion shows what the blast just
+                        # destroyed and makes its range visible on the map.
+                        sprites.draw_shockwave_blast(
+                            surface, vp.to_screen(*effect.center),
+                            vp.length(effect.blast_radius), self.t, effect.progress)
                     sprites.draw_pickup_burst(surface, vp.to_screen(*effect.center),
                                               vp.length(effect.radius), self.t, effect.kind,
                                               effect.progress, grow=pfx.BURST_SCALE)

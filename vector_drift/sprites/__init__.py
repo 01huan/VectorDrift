@@ -25,7 +25,7 @@ from .pickups import (
     _render_shockwave, _paint_shockwave, _render_extratime, _paint_extratime,
     _render_shield_pickup, _paint_shield, _render_life, _paint_life,
     _render_money, _paint_money, _render_unbound, _paint_unbound,
-    PICKUP_RENDERERS, draw_pickup, draw_pickup_burst,
+    PICKUP_RENDERERS, draw_pickup, draw_pickup_burst, draw_shockwave_blast,
 )
 from .pad import (_render_pad, draw_start_marker)
 from .trail import (TrailLayer, vector_length_px, draw_vector)
