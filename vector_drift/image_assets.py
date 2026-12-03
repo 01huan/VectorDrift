@@ -1,6 +1,6 @@
 """Image asset management for Vector Drift.
 
-Centralised PNG loading under ``assets/images/``.  Every slot has an
+Centralised image loading under ``assets/images/`` (PNG; the logo is an SVG).  Every slot has an
 :class:`AssetSpec` describing the logical display size (in base logical pixels,
 the same coordinate system used by ``config.px``), anchor and scale mode.
 
@@ -44,6 +44,7 @@ class AssetSpec:
     display_h: float | None = None
     anchor: str = "center"
     scale_mode: str = "fit"          # "fit" | "stretch" | "tile"
+    trim: bool = False               # crop see-through margins on load
 
 
 # ---------------------------------------------------------------------------
@@ -111,9 +112,11 @@ for _n in range(1, 11):
 # UI
 register(AssetSpec("ui.start_marker", Path("ui/start_marker.png"), display_w=36, display_h=36))
 # Game logo (main menu title, level panel header). Drawn at the width each
-# screen asks for; the height follows the picture (sprites.draw_logo).
+# screen asks for; the height follows the picture (sprites.draw_logo). An SVG,
+# read by pygame (SDL_image) at its own 1980 x 800 size; the empty canvas
+# around the drawing is trimmed so the logo keeps the size it had as a PNG.
 LOGO = "ui.logo"
-register(AssetSpec(LOGO, Path("ui/logo.png"), display_w=620))
+register(AssetSpec(LOGO, Path("ui/logo.svg"), display_w=620, trim=True))
 # Coins: coin_1 marks the player's balance; coin_2 (the map coin's picture)
 # marks prices and coins earned.
 COIN_BALANCE = "ui.coin_1"
@@ -151,6 +154,14 @@ def clear_cache() -> None:
     _cache.clear()
 
 
+def _trimmed(surf: pygame.Surface) -> pygame.Surface:
+    """``surf`` cropped to its visible pixels (unchanged when it is all see-through)."""
+    box = surf.get_bounding_rect()
+    if box.width == 0 or box.height == 0 or box.size == surf.get_size():
+        return surf
+    return surf.subsurface(box).copy()
+
+
 def _load_source(key: str) -> pygame.Surface | None:
     """The image for ``key`` as read from disk, or ``None``; read at most once."""
     if key in _sources:
@@ -166,6 +177,8 @@ def _load_source(key: str) -> pygame.Surface | None:
         else:
             try:
                 surf = pygame.image.load(str(path)).convert_alpha()
+                if spec.trim:
+                    surf = _trimmed(surf)
             except (pygame.error, FileNotFoundError, OSError, ValueError) as exc:
                 log.warning("failed to load image %s: %r", path, exc)
     _sources[key] = surf
