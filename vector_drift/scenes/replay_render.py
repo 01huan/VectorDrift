@@ -334,7 +334,7 @@ class ReplayRenderMixin:
             ("Level", self._level_label(rec)),
             ("Ship", _ship_label(rec.get("ship_id"))),
             ("Outcome", str(rec.get("outcome"))),
-            ("Speed", f"{self.player.speed:.1f}x"),
+            ("Playback speed", f"{self.player.speed:.1f}x"),
         ]
         y = px(70)
         for label, value in info:

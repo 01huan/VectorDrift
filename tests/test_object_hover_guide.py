@@ -41,7 +41,7 @@ def test_notes_are_translated_like_the_rest_of_the_ui(monkeypatch):
     assert i18n.translate(PLANET_GUIDE.name) == "星球"
     assert i18n.translate(PICKUP_GUIDES["shockwave"].name) == "震波"
     # The Rock text is the very one the tutorial's element guide uses.
-    assert i18n.translate(ROCK_GUIDE.text) == "岩石會彈開飛船，反彈後會保持速度。"
+    assert i18n.translate(ROCK_GUIDE.text) == "岩石會彈開飛船，反彈後會保持速率。"
 
 
 # --- hit rules ----------------------------------------------------------------

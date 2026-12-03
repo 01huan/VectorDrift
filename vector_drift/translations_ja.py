@@ -111,7 +111,7 @@ JA: dict[str, str] = {
     "Obstacles": "障害物",
     "Rock": "岩",
     "Portals": "ワームホール",
-    "Black / white hole": "ブラック／白ホール",
+    "Black / white hole": "ブラック／ホワイトホール",
     "Pickups": "アイテム",
     "Shockwave": "衝撃波",
     "Extratime": "時間延長",
@@ -140,8 +140,8 @@ JA: dict[str, str] = {
     "Previous": "前へ",
     "Coming soon": "近日公開",
     "Loading...": "読み込み中…",
-    "Rocks bounce the ship off. The bounce keeps its speed.": "岩は宇宙船を弾き返します。反発後も速度は保たれます。",
-    "Enter the black hole, come out of the white hole, at the same speed.": "ブラックホールに入ると、同じ速度でホワイトホールから出てきます。",
+    "Rocks bounce the ship off. The bounce keeps its speed.": "岩は宇宙船を弾き返します。反発後も速さは保たれます。",
+    "Enter the black hole, come out of the white hole, at the same speed.": "ブラックホールに入ると、同じ速さでホワイトホールから出てきます。",
     "Blasts every rock within 3 m.": "3 m 以内の岩をすべて破壊します。",
     "Adds 3 seconds to this flight.": "この飛行に 3 秒を追加します。",
     "For the rest of this life the ship can leave the map.": "この機が残っている間、宇宙船はマップ外へ飛べます。",
@@ -268,7 +268,7 @@ JA: dict[str, str] = {
     # hints.toml — level 12, section 1
     "The checkpoint is far down on the right, but a row of rocks runs under you from the left edge. Fly flat to the right along y = 5.5 first, past the end of the row, and only then turn down.": "チェックポイントは右下の遠くにありますが、左端から続く岩の列が真下にあります。まず y = 5.5 に沿って水平に右へ飛び、列の端を過ぎてから下へ曲がりましょう。",
     "That is two different fields: left of x = 0 a push to the right with no up or down force, right of x = 0 a push down. abs(x) can switch between them: x + abs(x) is 0 when x < 0 and 2x when x > 0, so it only turns on right of x = 0. -x + abs(x) is the other way round: -2x on the left, 0 on the right.": "これは 2 種類の力場です。x = 0 より左では上下の力なしで右へ押し、右では下へ押します。abs(x) で切り替えられます。x + abs(x) は x < 0 のとき 0、x > 0 のとき 2x なので、x = 0 の右でのみ有効になります。-x + abs(x) は逆で、左が -2x、右が 0 です。",
-    "Fx = -x + abs(x) is a spring toward x = 0 that only works on the left. It flings the ship right along y = 5.5, and it crosses x = 0 at about 9.9 m/s. Past x = 0 there is no sideways force, so the ship keeps that speed.": "Fx = -x + abs(x) は左側だけで働く、x = 0 へ向かうバネです。宇宙船を y = 5.5 に沿って右へ飛ばし、約 9.9 m/s で x = 0 を通過します。x = 0 を過ぎると横方向の力はないので、その速度を保ちます。",
+    "Fx = -x + abs(x) is a spring toward x = 0 that only works on the left. It flings the ship right along y = 5.5, and it crosses x = 0 at about 9.9 m/s. Past x = 0 there is no sideways force, so the ship keeps that speed.": "Fx = -x + abs(x) は左側だけで働く、x = 0 へ向かうバネです。宇宙船を y = 5.5 に沿って右へ飛ばし、約 9.9 m/s で x = 0 を通過します。x = 0 を過ぎると横方向の力はないので、その速さを保ちます。",
     "Fy = -c(x + abs(x)) pushes down only right of x = 0, harder the further right, so the path bends down. c = 10 brings the ship down onto the checkpoint; anything from about 8 to 14 works.": "Fy = -c(x + abs(x)) は x = 0 の右だけで下へ押し、右へ行くほど強くなるため進路が下へ曲がります。c = 10 で宇宙船はチェックポイントに降り着きます。およそ 8 から 14 の範囲なら機能します。",
     "A switch at x = 0: a spring on the left, a push down on the right:": "x = 0 にスイッチ：左はバネ、右は下への推力：",
     # hints.toml — level 12, section 2
@@ -278,7 +278,7 @@ JA: dict[str, str] = {
     # hints.toml — level 13, section 1
     "A wall of rocks runs right across the map at y = 0. The only way up is the wormhole: fly straight up into the black hole, then curve left from the white hole up to the checkpoint.": "y = 0 に岩の壁がマップを横切っています。上へ行くにはワームホールだけです。真っ直ぐ上へ飛んでブラックホールへ入り、ホワイトホールから左へ曲がってチェックポイントへ上がりましょう。",
     "abs works on y too: y + abs(y) is 0 below y = 0 and 2y above it, so it only turns on above the wall. -y + abs(y) is the other way round: -2y below the wall, 0 above it.": "abs は y にも使えます。y + abs(y) は y = 0 より下で 0、上で 2y なので、壁の上だけで有効です。-y + abs(y) は逆で、壁の下が -2y、上が 0 です。",
-    "Fy = -y + abs(y) is a spring toward y = 0 that only works below the wall. It throws the ship straight up into the black hole at about 7.2 m/s. Above the wall there is no up or down force, so the ship keeps rising at that speed out of the white hole.": "Fy = -y + abs(y) は壁の下だけで働く、y = 0 へ向かうバネです。宇宙船を約 7.2 m/s で真上へブラックホールに投げ込みます。壁より上には上下の力がないので、宇宙船はその速度でホワイトホールから上へ出続けます。",
+    "Fy = -y + abs(y) is a spring toward y = 0 that only works below the wall. It throws the ship straight up into the black hole at about 7.2 m/s. Above the wall there is no up or down force, so the ship keeps rising at that speed out of the white hole.": "Fy = -y + abs(y) は壁の下だけで働く、y = 0 へ向かうバネです。宇宙船を約 7.2 m/s で真上へブラックホールに投げ込みます。壁より上には上下の力がないので、宇宙船はその速さでホワイトホールから上へ出続けます。",
     "Fx = -c(y + abs(y)) pushes left only above the wall, harder the higher the ship is, so the path bends left. c = 4 brings the ship to the checkpoint; anything from about 3 to 7 works.": "Fx = -c(y + abs(y)) は壁の上だけで左へ押し、宇宙船が高いほど強くなるため進路が左へ曲がります。c = 4 でチェックポイントに到達します。およそ 3 から 7 の範囲なら機能します。",
     "A switch at y = 0: a spring below the wall, a push to the left above it:": "y = 0 にスイッチ：壁の下はバネ、上は左への推力：",
     # hints.toml — level 13, section 2
@@ -348,7 +348,7 @@ JA: dict[str, str] = {
     "Phase Shift": "フェイズシフト",
     "Pass through obstacles for 2.5 s.": "2.5 秒間、障害物をすり抜けます。",
     "Retro Burn": "レトロバーン",
-    "Instantly cut speed to 40%.": "速度を瞬時に 40% まで落とします。",
+    "Instantly cut speed to 40%.": "速さを瞬時に 40% まで落とします。",
     "Blink": "ブリンク",
     "Teleport 2.5 m along your heading.": "進行方向へ 2.5 m テレポートします。",
 
@@ -654,7 +654,7 @@ JA: dict[str, str] = {
     "VECTOR DRIFT": "VECTOR DRIFT",
     "Longest arrow": "最長の矢印",
     "ABILITIES": "能力",
-    "Speed": "速度",
+    "Speed": "速さ",
     "AI Solver": "AI ソルバー",
     "AI Solver (Failed)": "AI ソルバー（失敗）",
     "Mass: {mass} kg": "質量：{mass} kg",
@@ -758,6 +758,8 @@ JA: dict[str, str] = {
 
     # replay_render.py
     "Outcome": "結果",
+    # Playback rate is a UI setting, not the ship's physical speed (速さ above).
+    "Playback speed": "再生速度",
     "Space: play/pause   Left/Right: step   Play resumes from current position": "Space：再生／一時停止   左右キー：コマ送り   再生は現在位置から再開されます",
 
     # win.py / fail.py

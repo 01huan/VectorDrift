@@ -92,7 +92,7 @@ KO: dict[str, str] = {
     # hints.toml — level 12, section 1
     "The checkpoint is far down on the right, but a row of rocks runs under you from the left edge. Fly flat to the right along y = 5.5 first, past the end of the row, and only then turn down.": "체크포인트는 오른쪽 아래 멀리 있지만 아래에는 왼쪽 가장자리부터 바위 줄이 이어집니다. 먼저 y = 5.5를 따라 수평으로 오른쪽으로 날아 바위 줄 끝을 지나고 나서 아래로 꺾으세요.",
     "That is two different fields: left of x = 0 a push to the right with no up or down force, right of x = 0 a push down. abs(x) can switch between them: x + abs(x) is 0 when x < 0 and 2x when x > 0, so it only turns on right of x = 0. -x + abs(x) is the other way round: -2x on the left, 0 on the right.": "서로 다른 두 힘의 장이 필요합니다: x = 0 왼쪽은 위아래로 미는 힘 없이 오른쪽으로만 밀고 x = 0 오른쪽은 아래로 밉니다. abs(x)로 둘 사이를 전환할 수 있습니다. x + abs(x)는 x < 0일 때 0, x > 0일 때 2x이므로 x = 0 오른쪽에서만 켜집니다. -x + abs(x)는 그 반대입니다: 왼쪽은 -2x, 오른쪽은 0.",
-    "Fx = -x + abs(x) is a spring toward x = 0 that only works on the left. It flings the ship right along y = 5.5, and it crosses x = 0 at about 9.9 m/s. Past x = 0 there is no sideways force, so the ship keeps that speed.": "Fx = -x + abs(x)는 왼쪽에서만 작동해 x = 0을 향하는 스프링입니다. 우주선을 y = 5.5를 따라 오른쪽으로 내던지며 약 9.9 m/s로 x = 0을 지납니다. x = 0을 넘으면 옆으로 미는 힘이 없으므로 그 속도를 유지합니다.",
+    "Fx = -x + abs(x) is a spring toward x = 0 that only works on the left. It flings the ship right along y = 5.5, and it crosses x = 0 at about 9.9 m/s. Past x = 0 there is no sideways force, so the ship keeps that speed.": "Fx = -x + abs(x)는 왼쪽에서만 작동해 x = 0을 향하는 스프링입니다. 우주선을 y = 5.5를 따라 오른쪽으로 내던지며 약 9.9 m/s로 x = 0을 지납니다. x = 0을 넘으면 옆으로 미는 힘이 없으므로 그 속력을 유지합니다.",
     "Fy = -c(x + abs(x)) pushes down only right of x = 0, harder the further right, so the path bends down. c = 10 brings the ship down onto the checkpoint; anything from about 8 to 14 works.": "Fy = -c(x + abs(x))는 x = 0 오른쪽에서만 아래로 밀며 오른쪽으로 갈수록 강해져 경로가 아래로 휩니다. c = 10이면 우주선이 체크포인트에 내려앉고 대략 8에서 14 사이면 됩니다.",
     "A switch at x = 0: a spring on the left, a push down on the right:": "x = 0에 스위치: 왼쪽은 스프링, 오른쪽은 아래로 미는 힘:",
     # hints.toml — level 12, section 2
@@ -102,7 +102,7 @@ KO: dict[str, str] = {
     # hints.toml — level 13, section 1
     "A wall of rocks runs right across the map at y = 0. The only way up is the wormhole: fly straight up into the black hole, then curve left from the white hole up to the checkpoint.": "y = 0에 바위 벽이 지도를 가로지르며 놓여 있습니다. 올라가는 유일한 길은 웜홀입니다. 곧바로 위로 날아 블랙홀에 들어간 뒤 화이트홀에서 왼쪽으로 휘어 체크포인트까지 올라가세요.",
     "abs works on y too: y + abs(y) is 0 below y = 0 and 2y above it, so it only turns on above the wall. -y + abs(y) is the other way round: -2y below the wall, 0 above it.": "abs는 y에도 적용됩니다: y + abs(y)는 y = 0 아래에서 0, 위에서 2y이므로 벽 위에서만 켜집니다. -y + abs(y)는 반대입니다: 벽 아래는 -2y, 위는 0.",
-    "Fy = -y + abs(y) is a spring toward y = 0 that only works below the wall. It throws the ship straight up into the black hole at about 7.2 m/s. Above the wall there is no up or down force, so the ship keeps rising at that speed out of the white hole.": "Fy = -y + abs(y)는 벽 아래에서만 작동해 y = 0을 향하는 스프링입니다. 우주선을 약 7.2 m/s로 곧바로 위의 블랙홀에 던집니다. 벽 위에는 위아래로 미는 힘이 없으므로 우주선은 그 속도로 화이트홀에서 계속 상승합니다.",
+    "Fy = -y + abs(y) is a spring toward y = 0 that only works below the wall. It throws the ship straight up into the black hole at about 7.2 m/s. Above the wall there is no up or down force, so the ship keeps rising at that speed out of the white hole.": "Fy = -y + abs(y)는 벽 아래에서만 작동해 y = 0을 향하는 스프링입니다. 우주선을 약 7.2 m/s로 곧바로 위의 블랙홀에 던집니다. 벽 위에는 위아래로 미는 힘이 없으므로 우주선은 그 속력으로 화이트홀에서 계속 상승합니다.",
     "Fx = -c(y + abs(y)) pushes left only above the wall, harder the higher the ship is, so the path bends left. c = 4 brings the ship to the checkpoint; anything from about 3 to 7 works.": "Fx = -c(y + abs(y))는 벽 위에서만 왼쪽으로 밀며 높이가 높을수록 강해져 경로가 왼쪽으로 휩니다. c = 4면 우주선이 체크포인트에 닿고 대략 3에서 7 사이면 됩니다.",
     "A switch at y = 0: a spring below the wall, a push to the left above it:": "y = 0에 스위치: 벽 아래는 스프링, 위는 왼쪽으로 미는 힘:",
     # hints.toml — level 13, section 2
@@ -160,7 +160,7 @@ KO: dict[str, str] = {
     "[The rocket faces the distant planet. The arrows now point toward it.]": "[로켓이 먼 행성을 바라봅니다. 이제 화살표가 그 행성을 가리킵니다.]",
     # abilities.py
     "Boost": "부스트",
-    "Instant speed burst along your heading.": "진행 방향으로 즉시 속도를 높입니다.",
+    "Instant speed burst along your heading.": "진행 방향으로 즉시 속력을 높입니다.",
     "Shield Pulse": "보호막 펄스",
     "Instant 3 s shield: the next bumper is passed.": "3초 보호막을 즉시 생성합니다. 다음 바위를 통과합니다.",
     "Magnet": "자석",
@@ -170,7 +170,7 @@ KO: dict[str, str] = {
     "Phase Shift": "위상 이동",
     "Pass through obstacles for 2.5 s.": "2.5초 동안 장애물을 통과합니다.",
     "Retro Burn": "역추진",
-    "Instantly cut speed to 40%.": "즉시 속도를 40%로 줄입니다.",
+    "Instantly cut speed to 40%.": "즉시 속력을 40%로 줄입니다.",
     "Blink": "순간이동",
     "Teleport 2.5 m along your heading.": "진행 방향으로 2.5 m 순간이동합니다.",
     # achievements.py
@@ -461,7 +461,7 @@ KO: dict[str, str] = {
     "VECTOR DRIFT": "VECTOR DRIFT",
     "Longest arrow": "가장 긴 화살표",
     "ABILITIES": "능력",
-    "Speed": "속도",
+    "Speed": "속력",
     "AI Solver": "AI 솔버",
     "AI Solver (Failed)": "AI 솔버 (실패)",
     "Mass: {mass} kg": "질량: {mass} kg",
@@ -561,6 +561,8 @@ KO: dict[str, str] = {
     "unbound": "경계 해제",
     # replay_render.py
     "Outcome": "결과",
+    # Playback rate is a UI setting, not the ship's physical speed (속력 above).
+    "Playback speed": "재생 속도",
     "Space: play/pause   Left/Right: step   Play resumes from current position": "스페이스: 재생/일시정지   좌/우: 한 단계   재생은 현재 위치에서 이어집니다",
     # win.py / fail.py
     # "Play again" restarts the level; "Replays"/"REPLAY"/"REPLAYS" below are
@@ -820,8 +822,8 @@ KO: dict[str, str] = {
     "Previous": "이전",
     "Loading...": "불러오는 중...",
     "Coming soon": "곧 공개",
-    "Rocks bounce the ship off. The bounce keeps its speed.": "바위가 우주선을 튕겨냅니다. 튕겨도 속도는 유지됩니다.",
-    "Enter the black hole, come out of the white hole, at the same speed.": "블랙홀로 들어가 화이트홀에서 같은 속도로 나옵니다.",
+    "Rocks bounce the ship off. The bounce keeps its speed.": "바위가 우주선을 튕겨냅니다. 튕겨도 속력은 유지됩니다.",
+    "Enter the black hole, come out of the white hole, at the same speed.": "블랙홀로 들어가 화이트홀에서 같은 속력으로 나옵니다.",
     "Blasts every rock within 3 m.": "3 m 안의 모든 바위를 폭파합니다.",
     "Adds 3 seconds to this flight.": "이번 비행에 3초를 더합니다.",
     "For the rest of this life the ship can leave the map.": "이 목숨이 남아 있는 동안 우주선은 지도 밖으로 날아갈 수 있습니다.",

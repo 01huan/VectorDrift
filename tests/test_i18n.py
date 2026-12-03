@@ -57,7 +57,7 @@ def test_catalog_translates_toml_backed_tutorial_and_story_text(monkeypatch, tmp
     prefs = i18n.LanguagePreferences(tmp_path / "settings.json", system_locale=lambda: "zh_TW")
     monkeypatch.setattr(i18n, "_preferences", prefs)
 
-    assert i18n.translate("Rocks bounce the ship off. The bounce keeps its speed.") == "岩石會彈開飛船，反彈後會保持速度。"
+    assert i18n.translate("Rocks bounce the ship off. The bounce keeps its speed.") == "岩石會彈開飛船，反彈後會保持速率。"
     assert i18n.translate("Main engine offline. Fuel: zero.") == "主引擎離線。燃料：零。"
 
 
@@ -212,6 +212,27 @@ def test_japanese_and_korean_dynamic_patterns(monkeypatch, tmp_path, language, l
     assert i18n.translate("Lv 5") == level
     assert i18n.translate("Hint 2 / 4") == hint
     assert i18n.translate("Page 2 / 4") == page
+
+
+@pytest.mark.parametrize("locale, speed, velocity, playback", [
+    ("zh_TW", "速率", "速度", "播放速度"),
+    ("ja_JP", "速さ", "速度", "再生速度"),
+    ("ko_KR", "속력", "속도", "재생 속도"),
+])
+def test_scalar_speed_vector_velocity_and_playback_rate_are_distinct(
+        monkeypatch, tmp_path, locale, speed, velocity, playback):
+    # "speed" is a scalar magnitude; "velocity" is a vector; the replay's
+    # playback rate is a separate UI setting and must not borrow either term.
+    prefs = i18n.LanguagePreferences(tmp_path / "settings.json", system_locale=lambda: locale)
+    monkeypatch.setattr(i18n, "_preferences", prefs)
+
+    assert i18n.translate("Speed") == speed
+    assert i18n.translate("Velocity") == velocity
+    assert i18n.translate("→ velocity") == f"→ {velocity}"
+    assert i18n.translate("Playback speed") == playback
+    assert speed in i18n.translate("Rocks bounce the ship off. The bounce keeps its speed.")
+    assert speed in i18n.translate(
+        "Enter the black hole, come out of the white hole, at the same speed.")
 
 
 def test_settings_scene_offers_every_language(monkeypatch, pygame_display):

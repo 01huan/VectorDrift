@@ -96,7 +96,7 @@ ZH_TW: dict[str, str] = {
     # hints.toml — level 12, section 1
     "The checkpoint is far down on the right, but a row of rocks runs under you from the left edge. Fly flat to the right along y = 5.5 first, past the end of the row, and only then turn down.": "檢查點在右下方很遠處，但你下方從左邊緣延伸出一排岩石。先沿 y = 5.5 水平往右飛，越過岩石末端後再轉向下。",
     "That is two different fields: left of x = 0 a push to the right with no up or down force, right of x = 0 a push down. abs(x) can switch between them: x + abs(x) is 0 when x < 0 and 2x when x > 0, so it only turns on right of x = 0. -x + abs(x) is the other way round: -2x on the left, 0 on the right.": "這需要兩個不同的力場：x = 0 左邊只往右推、沒有上下力；x = 0 右邊則往下推。abs(x) 可以當開關：當 x < 0 時 x + abs(x) 為 0，x > 0 時為 2x，所以只在 x = 0 右側生效。-x + abs(x) 則相反：左邊是 -2x，右邊是 0。",
-    "Fx = -x + abs(x) is a spring toward x = 0 that only works on the left. It flings the ship right along y = 5.5, and it crosses x = 0 at about 9.9 m/s. Past x = 0 there is no sideways force, so the ship keeps that speed.": "Fx = -x + abs(x) 是一條只在左側生效、朝 x = 0 的彈簧。它會讓飛船沿 y = 5.5 向右飛馳，並以約 9.9 m/s 通過 x = 0。過了 x = 0 就沒有側向力，因此飛船會保持這個速度。",
+    "Fx = -x + abs(x) is a spring toward x = 0 that only works on the left. It flings the ship right along y = 5.5, and it crosses x = 0 at about 9.9 m/s. Past x = 0 there is no sideways force, so the ship keeps that speed.": "Fx = -x + abs(x) 是一條只在左側生效、朝 x = 0 的彈簧。它會讓飛船沿 y = 5.5 向右飛馳，並以約 9.9 m/s 通過 x = 0。過了 x = 0 就沒有側向力，因此飛船會保持這個速率。",
     "Fy = -c(x + abs(x)) pushes down only right of x = 0, harder the further right, so the path bends down. c = 10 brings the ship down onto the checkpoint; anything from about 8 to 14 works.": "Fy = -c(x + abs(x)) 只在 x = 0 右側往下推，越往右越強，路徑因此向下彎。c = 10 能讓飛船剛好降落在檢查點；大約 8 到 14 之間都可行。",
     "A switch at x = 0: a spring on the left, a push down on the right:": "在 x = 0 設開關：左邊是彈簧，右邊是向下推力：",
     # hints.toml — level 12, section 2
@@ -106,7 +106,7 @@ ZH_TW: dict[str, str] = {
     # hints.toml — level 13, section 1
     "A wall of rocks runs right across the map at y = 0. The only way up is the wormhole: fly straight up into the black hole, then curve left from the white hole up to the checkpoint.": "在 y = 0 有一整排岩石橫跨地圖。唯一的向上通道是蟲洞：筆直往上飛進黑洞，再從白洞向左轉彎，向上抵達檢查點。",
     "abs works on y too: y + abs(y) is 0 below y = 0 and 2y above it, so it only turns on above the wall. -y + abs(y) is the other way round: -2y below the wall, 0 above it.": "abs 對 y 也一樣有用：y + abs(y) 在 y = 0 下方為 0，上方為 2y，所以只在牆的上方生效。-y + abs(y) 則相反：牆下方是 -2y，上方是 0。",
-    "Fy = -y + abs(y) is a spring toward y = 0 that only works below the wall. It throws the ship straight up into the black hole at about 7.2 m/s. Above the wall there is no up or down force, so the ship keeps rising at that speed out of the white hole.": "Fy = -y + abs(y) 是一條只在牆下方生效、朝 y = 0 的彈簧。它會把飛船以約 7.2 m/s 筆直拋進黑洞。牆上方沒有上下方向的力，因此飛船會以同樣的速度從白洞繼續上升。",
+    "Fy = -y + abs(y) is a spring toward y = 0 that only works below the wall. It throws the ship straight up into the black hole at about 7.2 m/s. Above the wall there is no up or down force, so the ship keeps rising at that speed out of the white hole.": "Fy = -y + abs(y) 是一條只在牆下方生效、朝 y = 0 的彈簧。它會把飛船以約 7.2 m/s 筆直拋進黑洞。牆上方沒有上下方向的力，因此飛船會以同樣的速率從白洞繼續上升。",
     "Fx = -c(y + abs(y)) pushes left only above the wall, harder the higher the ship is, so the path bends left. c = 4 brings the ship to the checkpoint; anything from about 3 to 7 works.": "Fx = -c(y + abs(y)) 只在牆上方往左推，飛船越高推力越強，路徑因此向左彎。c = 4 能讓飛船抵達檢查點；大約 3 到 7 之間都可行。",
     "A switch at y = 0: a spring below the wall, a push to the left above it:": "在 y = 0 設開關：牆下方是彈簧，上方是向左推力：",
     # hints.toml — level 13, section 2
@@ -127,12 +127,12 @@ ZH_TW: dict[str, str] = {
     # hints.toml — level 14, section 2
     "Two walls this time. The Shockwave above you blasts a hole in the wall across the map; the Shield on the way lets you crash through the upright wall into the checkpoint's corner.": "這次有兩面牆。上方的震波會在橫跨地圖的牆上炸出洞口；途中的護盾則讓你直接撞穿直立的那面牆，進入檢查點所在的角落。",
     "No switch needed. Fx = y + 7 is 0 where you start (y = -7) and grows the higher you climb, while Fy = 2 pushes straight up. So the ship goes straight up through the Shockwave first, then bends right through the Shield and the wall.": "不需要開關。Fx = y + 7 在你出發的位置（y = -7）為 0，爬得越高就越大；Fy = 2 則筆直往上推。所以飛船會先筆直穿過震波，再向右彎，穿過護盾與牆壁。",
-    "Only the ratio matters: y + 7 against 2 bends the path just right. Doubling both, 2y + 14 and 4, flies the same path faster.": "只有比例重要：y + 7 與 2 搭配，路徑的彎曲程度剛好。兩者都加倍成 2y + 14 與 4，會以更快的速度飛出相同路徑。",
+    "Only the ratio matters: y + 7 against 2 bends the path just right. Doubling both, 2y + 14 and 4, flies the same path faster.": "只有比例重要：y + 7 與 2 搭配，路徑的彎曲程度剛好。兩者都加倍成 2y + 14 與 4，會沿相同路徑以更快的速率飛行。",
     "Straight up first, then bending right:": "先筆直向上，再向右彎：",
     # hints.toml — level 14, section 3
     "The finale: a wall from top to bottom, a wormhole through it, and the planet sealed in by rocks in the top-right corner. Fly straight up into the black hole; from the white hole, grab the Shield and crash into the corner.": "最終關：一面從上到下的牆、穿越其中的蟲洞，以及被岩石封在右上角的星球。筆直往上飛進黑洞；從白洞出來後拿取護盾，直接撞進角落。",
     "Left of the wall you need no sideways force; right of it, a push to the right. That is a switch at x = -2: (x + 2) + abs(x + 2) is 0 left of x = -2 and 2(x + 2) right of it.": "牆左側不需要側向力，右側則要往右推。這正是 x = -2 處的開關：(x + 2) + abs(x + 2) 在 x = -2 左側為 0，右側為 2(x + 2)。",
-    "Fy = 3 pushes up everywhere, so the ship rises straight into the black hole and leaves the white hole still moving up at about 6.9 m/s. Fx = (x + 2) + abs(x + 2) then bends it right through the Shield and the corner wall into the planet.": "Fy = 3 在所有地方都往上推，因此飛船會筆直升進黑洞，並以約 6.9 m/s 的速度從白洞繼續向上。接著 Fx = (x + 2) + abs(x + 2) 會讓它向右彎，穿過護盾與角落的牆壁，抵達星球。",
+    "Fy = 3 pushes up everywhere, so the ship rises straight into the black hole and leaves the white hole still moving up at about 6.9 m/s. Fx = (x + 2) + abs(x + 2) then bends it right through the Shield and the corner wall into the planet.": "Fy = 3 在所有地方都往上推，因此飛船會筆直升進黑洞，並以約 6.9 m/s 的速率從白洞繼續向上。接著 Fx = (x + 2) + abs(x + 2) 會讓它向右彎，穿過護盾與角落的牆壁，抵達星球。",
     "A switch at x = -2 with a steady push up:": "在 x = -2 設開關，搭配穩定的向上推力：",
 
     # tutorial.toml — basics (multi-line strings keep their newlines)
@@ -166,7 +166,7 @@ ZH_TW: dict[str, str] = {
 
     # abilities.py
     "Boost": "加速衝刺",
-    "Instant speed burst along your heading.": "沿目前方向瞬間加速。",
+    "Instant speed burst along your heading.": "沿目前方向瞬間提升速率。",
     "Shield Pulse": "護盾脈衝",
     "Instant 3 s shield: the next bumper is passed.": "立即獲得 3 秒護盾：可通過下一個障礙物。",
     "Magnet": "磁鐵",
@@ -176,7 +176,7 @@ ZH_TW: dict[str, str] = {
     "Phase Shift": "相位轉移",
     "Pass through obstacles for 2.5 s.": "2.5 秒內可穿過障礙物。",
     "Retro Burn": "反向推進",
-    "Instantly cut speed to 40%.": "瞬間把速度降到 40%。",
+    "Instantly cut speed to 40%.": "瞬間把速率降到 40%。",
     "Blink": "瞬移",
     "Teleport 2.5 m along your heading.": "沿目前方向瞬移 2.5 m。",
 
@@ -456,7 +456,7 @@ ZH_TW: dict[str, str] = {
     "VECTOR DRIFT": "VECTOR DRIFT",
     "Longest arrow": "最長箭頭",
     "ABILITIES": "能力",
-    "Speed": "速度",
+    "Speed": "速率",
     "AI Solver": "AI 解題器",
     "AI Solver (Failed)": "AI 解題器（失敗）",
     "Mass: {mass} kg": "質量：{mass} kg",
@@ -560,6 +560,8 @@ ZH_TW: dict[str, str] = {
 
     # replay_render.py
     "Outcome": "結果",
+    # Playback rate is a UI setting, not the ship's physical speed (速率 above).
+    "Playback speed": "播放速度",
     "Space: play/pause   Left/Right: step   Play resumes from current position": "空白鍵：播放／暫停   左右鍵：逐格   播放會從目前位置繼續",
 
     # win.py / fail.py
