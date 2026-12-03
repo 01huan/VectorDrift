@@ -163,3 +163,29 @@ def test_coin_icons_are_small_256px_images(key):
 def test_map_coin_and_price_coin_are_the_same_picture():
     assert (image_assets.get_spec(image_assets.COIN_TRADE).path
             == image_assets.get_spec("pickup.money").path)
+
+
+def test_trim_crops_see_through_margins(tmp_path, monkeypatch):
+    surf = pygame.Surface((40, 30), pygame.SRCALPHA)
+    surf.fill((255, 255, 255, 255), pygame.Rect(5, 10, 20, 8))
+    pygame.image.save(surf, str(tmp_path / "pic.png"))
+    monkeypatch.setattr(image_assets, "IMAGES_DIR", tmp_path)
+    monkeypatch.setitem(image_assets._SPECS, "test.trim", AssetSpec("test.trim", Path("pic.png"), trim=True))
+    monkeypatch.setitem(image_assets._SPECS, "test.whole", AssetSpec("test.whole", Path("pic.png")))
+    image_assets.clear_cache()
+    try:
+        assert image_assets.source_size("test.trim") == (20, 8)
+        assert image_assets.source_size("test.whole") == (40, 30)
+    finally:
+        image_assets.clear_cache()
+
+
+def test_trim_keeps_an_all_clear_picture(tmp_path, monkeypatch):
+    pygame.image.save(pygame.Surface((12, 9), pygame.SRCALPHA), str(tmp_path / "clear.png"))
+    monkeypatch.setattr(image_assets, "IMAGES_DIR", tmp_path)
+    monkeypatch.setitem(image_assets._SPECS, "test.clear", AssetSpec("test.clear", Path("clear.png"), trim=True))
+    image_assets.clear_cache()
+    try:
+        assert image_assets.source_size("test.clear") == (12, 9)
+    finally:
+        image_assets.clear_cache()

@@ -22,7 +22,7 @@ existing pygame code-drawn art, so the game is fully playable without any PNG.
 | `ui.coin_1` | `ui/coin_1.png` | Coin icon next to the player's balance, 256 x 256 |
 | `ui.coin_2` | `pickups/money.png` | Coin icon next to prices and coins earned (same picture as the map coin) |
 | `ui.start_marker` | `ui/start_marker.png` | Launch pad / start marker ring |
-| `ui.logo` | `ui/logo.png` | Game logo on the main menu and the level panel, 1200 x 378, 256-colour palette (about 100 KB); the height follows the picture's aspect |
+| `ui.logo` | `ui/logo.svg` | Game logo on the main menu and the level panel, an SVG (1980 x 800 canvas, about 50 KB) read by pygame itself; the empty canvas around the drawing is trimmed on load and the height follows the drawing's aspect. pygame's SVG reader (SDL_image's nanosvg) skips the blur filters, gradients and clip path, so in game the glow and shading are flatter than in a browser |
 | `background.space` | `background/space.png` | Tiled full-screen backdrop (optional) |
 | `story.panel1` … `story.panel6` | `story/panel1.png` … `story/panel6.png` | Intro story panels (`vector_drift/intro_story.toml`), fitted to the window keeping their shape. Done: about 1670 x 941 (16:9), made with ChatGPT's image generation using the author's own drawings `ships/ship01.png` and `targets/planet.png` as reference. Without one, the panel's scene description is shown as placeholder text |
 

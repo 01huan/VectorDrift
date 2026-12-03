@@ -52,12 +52,20 @@ def _logo_calls(monkeypatch):
     return calls
 
 
-def test_logo_picture_is_small_and_transparent():
+def test_logo_is_a_small_svg():
+    assert LOGO_PATH.suffix == ".svg"
     assert LOGO_PATH.exists()
     assert LOGO_PATH.stat().st_size <= 200 * 1024
     img = pygame.image.load(str(LOGO_PATH)).convert_alpha()
-    assert img.get_width() == 1200
+    assert img.get_size() == (1980, 800)
     assert img.get_at((0, 0)).a == 0                       # see-through corners
+    assert not (image_assets.IMAGES_DIR / "ui" / "logo.png").exists()
+
+
+def test_logo_margins_are_trimmed_to_the_old_shape():
+    w, h = image_assets.source_size(image_assets.LOGO)
+    assert w < 1980 and h < 800                             # empty canvas cut off
+    assert 3.0 <= w / h <= 3.4                              # about the old 1200 x 378 PNG
 
 
 def test_draw_logo_keeps_the_picture_aspect():

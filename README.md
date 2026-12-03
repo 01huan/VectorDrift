@@ -1,6 +1,6 @@
 ﻿# Vector Drift
 
-![Vector Drift](assets/images/ui/logo.png)
+![Vector Drift](assets/images/ui/logo.svg)
 
 **Shape the field. Guide the ship.**
 
