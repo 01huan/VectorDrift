@@ -11,9 +11,9 @@ KO: dict[str, str] = {
     "Push only to the right: make Fx positive and keep Fy = 0. A constant force gives constant acceleration (F = ma).": "오른쪽으로만 밀어 주세요: Fx를 양수로 두고 Fy = 0을 유지하세요. 일정한 힘은 일정한 가속도를 만듭니다(F = ma).",
     "Any positive Fx works, as long as it is not too small to arrive in time.": "양수인 Fx면 아무 값이나 가능합니다. 단, 제시간에 도착할 만큼 충분히 커야 합니다.",
     # hints.toml — level 2
-    "A rock blocks the middle. Pushing straight right, like in Level 1, crashes into it. You need a curved path.": "가운데에 바위가 막고 있습니다. 1단계처럼 곧바로 오른쪽으로 밀면 부딪힙니다. 휘어진 경로가 필요합니다.",
+    "A rock blocks the middle. Pushing straight right, like in Level 1, crashes into it. You need a curved path.": "가운데를 바위가 막고 있습니다. 1단계처럼 곧바로 오른쪽으로 밀면 부딪힙니다. 휘어진 경로가 필요합니다.",
     "Try a swirl: F = (-y, x) always pushes sideways, turning the ship around the point (0, 0).": "소용돌이를 써 보세요: F = (-y, x)는 항상 옆으로 밀어 우주선이 (0, 0)을 중심으로 회전하게 합니다.",
-    "The swirl only pushes sideways and never pulls inward, so inertia carries the ship outward: it spirals, getting wider. Centered at (0, 0), the ship starts 7 m away and the force is too strong, so it gets flung out.": "소용돌이는 옆으로만 밀고 안으로 당기지 않기 때문에 관성이 우주선을 바깥으로 데려갑니다. 즉 나선이 점점 커집니다. (0, 0)을 중심으로 하면 우주선은 7 m 떨어진 곳에서 시작하는데 힘이 너무 강해 바깥으로 튕겨 나갑니다.",
+    "The swirl only pushes sideways and never pulls inward, so inertia carries the ship outward: it spirals, getting wider. Centered at (0, 0), the ship starts 7 m away and the force is too strong, so it gets flung out.": "소용돌이는 옆으로만 밀고 안으로 당기지 않기 때문에 관성이 우주선을 바깥으로 밀어냅니다. 즉 나선이 점점 커집니다. (0, 0)을 중심으로 하면 우주선은 7 m 떨어진 곳에서 시작하는데 힘이 너무 강해 바깥으로 튕겨 나갑니다.",
     "Move the swirl center: replace x with (x - h) to center it at (h, 0). Put the center just to the right of the ship, so the spiral starts small and opens up around the rock.": "소용돌이 중심을 옮기세요: x를 (x - h)로 바꾸면 중심이 (h, 0)에 놓입니다. 중심을 우주선 바로 오른쪽에 두면 나선이 작게 시작해 바위 주변으로 점점 벌어집니다.",
     "A swirl centered at (-6, 0).": "(-6, 0)을 중심으로 하는 소용돌이입니다.",
     # hints.toml — level 3
@@ -32,7 +32,7 @@ KO: dict[str, str] = {
     "A spring toward the line y = 0.5 - x/4, with a steady push to the right. Pushing harder needs a stiffer spring:": "y = 0.5 - x/4 선을 향한 스프링에 꾸준한 오른쪽 추력을 더한 것입니다. 더 세게 밀수록 더 단단한 스프링이 필요합니다:",
     # hints.toml — level 5
     "Pushing straight right hits the first rock. Use the swirl from Level 2: F = (-y, x - h) turns the ship around the point (h, 0). Put the center just right of the ship and the spiral swings down, passes under both rocks, and curls back up into the planet.": "곧바로 오른쪽으로 밀면 첫 번째 바위에 부딪힙니다. 2단계의 소용돌이를 쓰세요: F = (-y, x - h)는 우주선이 (h, 0)을 중심으로 회전하게 합니다. 중심을 우주선 바로 오른쪽에 두면 나선이 아래로 휘어 두 바위 아래를 지나 다시 위로 말려 행성에 들어갑니다.",
-    "The center decides where the spiral comes back to y = 0 on the right. Here it has to sit about 1.3 m right of the ship, near (-6.7, 0). But a round swirl centered there loops about 4.8 m high and crashes into the rows of rocks above and below.": "중심은 나선이 오른쪽에서 y = 0으로 돌아오는 지점을 정합니다. 여기서는 우주선 오른쪽 약 1.3 m, 즉 (-6.7, 0) 근처에 있어야 합니다. 하지만 그곳을 중심으로 한 원형 소용돌이는 약 4.8 m 높이로 돌아 위아래 바위 줄에 부딪힙니다.",
+    "The center decides where the spiral comes back to y = 0 on the right. Here it has to sit about 1.3 m right of the ship, near (-6.7, 0). But a round swirl centered there loops about 4.8 m high and crashes into the rows of rocks above and below.": "중심은 나선이 오른쪽에서 y = 0으로 돌아오는 지점을 정합니다. 여기서는 우주선 오른쪽 약 1.3 m, 즉 (-6.7, 0) 근처에 있어야 합니다. 하지만 그곳을 중심으로 한 원형 소용돌이는 약 4.8 m 높이까지 돌아 위아래 바위 줄에 부딪힙니다.",
     "The two coefficients do not have to match. In F = (-a y, b (x - h)), the left-right motion stays exactly the same, but every height is multiplied by the square root of b/a. A bigger a squashes the round spiral into a flat ellipse.": "두 계수가 같을 필요는 없습니다. F = (-a y, b (x - h))에서 좌우 운동은 정확히 같지만 모든 높이가 b/a의 제곱근만큼 곱해집니다. a가 클수록 원형 나선이 납작한 타원으로 눌립니다.",
     "Keep Fy = x + 6.7 and double the y term: Fx = -2y. Now a/b = 2, so the loop is 1/sqrt(2), about 0.7 times as tall: it peaks near 3.4 m, slips between the rock rows, and still lands on the planet.": "Fy = x + 6.7을 유지하고 y 항을 두 배로 만드세요: Fx = -2y. 이제 a/b = 2이므로 고리의 높이가 1/sqrt(2), 즉 약 0.7배가 됩니다. 최고점이 3.4 m 근처여서 바위 줄 사이를 빠져나가고도 행성에 착지합니다.",
     "A swirl centered at (-6.7, 0), flattened by a bigger y term. Flip both signs to go over the top instead:": "(-6.7, 0)을 중심으로 하고 더 큰 y 항으로 납작해진 소용돌이입니다. 두 부호를 모두 뒤집으면 위쪽으로 지나갈 수 있습니다:",
@@ -58,7 +58,7 @@ KO: dict[str, str] = {
     # hints.toml — level 9, section 1
     "A row of rocks blocks the straight way up to the checkpoint. Use the swirl from Level 2, turned on its side.": "바위 줄이 체크포인트까지 곧바로 올라가는 길을 막고 있습니다. 2단계의 소용돌이를 옆으로 눕혀 사용하세요.",
     "F = (-(y - k), x) turns the ship around the point (0, k). Put the center 1 m above the ship, at (0, -4.5): the ship swings out to the right, around the rocks, and curls back into the checkpoint.": "F = (-(y - k), x)는 우주선이 (0, k)를 중심으로 회전하게 합니다. 중심을 우주선 위 1 m인 (0, -4.5)에 두세요. 우주선이 오른쪽으로 크게 휘어 바위를 돌아 체크포인트로 말려 들어갑니다.",
-    "The swirl around (0, -4.5). Its mirror goes round the left side:": "(0, -4.5)을 중심으로 하는 소용돌이입니다. 거울 버전은 왼쪽으로 돌아갑니다:",
+    "The swirl around (0, -4.5). Its mirror goes round the left side:": "(0, -4.5)를 중심으로 하는 소용돌이입니다. 거울 버전은 왼쪽으로 돌아갑니다:",
     "Right side": "오른쪽",
     "Left side": "왼쪽",
     # hints.toml — level 9, section 2
@@ -69,13 +69,13 @@ KO: dict[str, str] = {
     # hints.toml — level 10, section 1
     "A wall of rocks seals x = 2 from top to bottom. The only way across is the wormhole: its black hole sits straight above the ship, at (-7, 1.5).": "바위 벽이 위에서 아래까지 x = 2를 막고 있습니다. 유일한 통로는 웜홀입니다. 블랙홀은 우주선 바로 위 (-7, 1.5)에 있습니다.",
     "Use the spring from Level 4: Fy = -k(y - line) pulls the ship toward a line, and a steady Fx = 2 pushes it right. Take the line y = -x/2: at the start it is far above the ship, so the ship swings up into the black hole.": "4단계의 스프링을 사용하세요: Fy = -k(y - line)가 우주선을 선 쪽으로 당기고 일정한 Fx = 2가 오른쪽으로 밉니다. y = -x/2 선을 택하면 처음에 선이 우주선보다 훨씬 위에 있어 우주선이 위로 휘어 블랙홀로 들어갑니다.",
-    "The same field keeps working after the teleport. The ship leaves the white hole (4, -1) still moving up, and a stiff spring, k = 3, makes the swing peak right at the checkpoint.": "순간이동 후에도 같은 힘의 장이 계속 작용합니다. 우주선은 화이트홀 (4, -1)을 위로 움직이며 나오고, 단단한 스프링 k = 3이 왕복의 최고점을 정확히 체크포인트에 맞춥니다.",
+    "The same field keeps working after the teleport. The ship leaves the white hole (4, -1) still moving up, and a stiff spring, k = 3, makes the swing peak right at the checkpoint.": "순간이동 후에도 같은 힘의 장이 계속 작용합니다. 우주선은 화이트홀 (4, -1)에서 위쪽으로 움직이는 채로 나오고, 단단한 스프링 k = 3이 왕복의 최고점을 정확히 체크포인트에 맞춥니다.",
     "A spring toward the line y = -x/2 with k = 3, and a steady push to the right:": "k = 3으로 y = -x/2 선을 향한 스프링에 꾸준한 오른쪽 추력을 더한 것입니다:",
     # hints.toml — level 10, section 2
     "The planet sits in the top-right corner, sealed by an L-shaped wall of rocks. Grab the Shield below first: for 3 seconds it lets you pass through one rock.": "행성은 오른쪽 위 모서리에 있고 L자 모양 바위 벽에 둘러싸여 있습니다. 먼저 아래쪽 보호막을 획득하세요. 3초 동안 바위 한 개를 통과할 수 있습니다.",
     "Use the swirl from Level 7: F = (-(y - k), x - h) turns the ship around the point (h, k). Put the center 1 m right of the ship and 2 m above it, at (-6, -2.5).": "7단계의 소용돌이를 사용하세요: F = (-(y - k), x - h)는 우주선이 (h, k)를 중심으로 회전하게 합니다. 중심을 우주선 오른쪽 1 m, 위쪽 2 m인 (-6, -2.5)에 두세요.",
     "The ship swings out to the right along the bottom, through the Shield, then curls up through the bottom of the wall into the planet while the Shield is still on.": "우주선은 아래를 따라 오른쪽으로 휘어 나가 보호막을 지나, 보호막이 아직 활성화되어 있을 때 벽 아래를 뚫고 위로 말려 행성에 들어갑니다.",
-    "The swirl around (-6, -2.5):": "(-6, -2.5)을 중심으로 하는 소용돌이:",
+    "The swirl around (-6, -2.5):": "(-6, -2.5)를 중심으로 하는 소용돌이:",
     # hints.toml — level 11, section 1
     "A wall of rocks runs from the top edge to the bottom edge. Grab the Unbound above you first: for the rest of that life you can fly past the map edge and over the end of the wall.": "바위 벽이 지도 위쪽 가장자리에서 아래쪽까지 이어집니다. 먼저 위쪽의 경계 해제를 획득하세요. 해당 목숨이 남아 있는 동안 지도 밖으로 날아가 벽 끝을 넘을 수 있습니다.",
     "This is Level 6 flown the other way. A spring toward x = 0, Fx = -0.25x, swings the ship from x = 8 across to x = -8. A spring toward y = 6, Fy = 6 - y, lifts it to y = 12, off the top of the map, and brings it back down to y = 0 just as x arrives.": "6단계를 반대 방향으로 비행하는 것입니다. x = 0을 향한 스프링 Fx = -0.25x가 우주선을 x = 8에서 x = -8까지 왕복시킵니다. y = 6을 향한 스프링 Fy = 6 - y가 지도 위쪽 밖의 y = 12까지 끌어올렸다가, x가 도착할 때 정확히 y = 0으로 내려놓습니다.",
@@ -96,23 +96,23 @@ KO: dict[str, str] = {
     "Fy = -c(x + abs(x)) pushes down only right of x = 0, harder the further right, so the path bends down. c = 10 brings the ship down onto the checkpoint; anything from about 8 to 14 works.": "Fy = -c(x + abs(x))는 x = 0 오른쪽에서만 아래로 밀며 오른쪽으로 갈수록 강해져 경로가 아래로 휩니다. c = 10이면 우주선이 체크포인트에 내려앉고 대략 8에서 14 사이면 됩니다.",
     "A switch at x = 0: a spring on the left, a push down on the right:": "x = 0에 스위치: 왼쪽은 스프링, 오른쪽은 아래로 미는 힘:",
     # hints.toml — level 12, section 2
-    "Same start, but the row of rocks now runs on to x = 6.4 and the planet sits just past its end. Your switch at x = 0 turns down too early and hits the row.": "시작점은 같지만 바위 줄이 이제 x = 6.4까지 이어지고 행성이 그 끝 바로 뒤에 있습니다. x = 0의 스위치는 너무 일찍 아래로 꺾어 바위에 부딪힙니다.",
+    "Same start, but the row of rocks now runs on to x = 6.4 and the planet sits just past its end. Your switch at x = 0 turns down too early and hits the row.": "시작점은 같지만 바위 줄이 이제 x = 6.4까지 이어지고 행성이 그 끝 바로 뒤에 있습니다. x = 0의 스위치 때문에 우주선이 너무 일찍 아래로 꺾여 바위 줄에 부딪힙니다.",
     "Move the switch: (x - 3) + abs(x - 3) is 0 left of x = 3 and 2(x - 3) right of it. Write x - 3 for every x in your formula and the whole field slides 3 m to the right, so the ship flies flat until x = 3 before it turns down.": "스위치를 옮기세요: (x - 3) + abs(x - 3)는 x = 3 왼쪽에서 0, 오른쪽에서 2(x - 3)입니다. 공식의 모든 x를 x - 3으로 바꾸면 전체 힘의 장이 오른쪽으로 3 m 이동해 우주선이 x = 3까지 수평으로 날아간 뒤 아래로 꺾입니다.",
     "The section 1 formula with the switch moved to x = 3:": "1구역 공식에서 스위치를 x = 3으로 옮긴 버전:",
     # hints.toml — level 13, section 1
     "A wall of rocks runs right across the map at y = 0. The only way up is the wormhole: fly straight up into the black hole, then curve left from the white hole up to the checkpoint.": "y = 0에 바위 벽이 지도를 가로지르며 놓여 있습니다. 올라가는 유일한 길은 웜홀입니다. 곧바로 위로 날아 블랙홀에 들어간 뒤 화이트홀에서 왼쪽으로 휘어 체크포인트까지 올라가세요.",
     "abs works on y too: y + abs(y) is 0 below y = 0 and 2y above it, so it only turns on above the wall. -y + abs(y) is the other way round: -2y below the wall, 0 above it.": "abs는 y에도 적용됩니다: y + abs(y)는 y = 0 아래에서 0, 위에서 2y이므로 벽 위에서만 켜집니다. -y + abs(y)는 반대입니다: 벽 아래는 -2y, 위는 0.",
-    "Fy = -y + abs(y) is a spring toward y = 0 that only works below the wall. It throws the ship straight up into the black hole at about 7.2 m/s. Above the wall there is no up or down force, so the ship keeps rising at that speed out of the white hole.": "Fy = -y + abs(y)는 벽 아래에서만 작동해 y = 0을 향하는 스프링입니다. 우주선을 약 7.2 m/s로 곧바로 위의 블랙홀에 던집니다. 벽 위에는 위아래로 미는 힘이 없으므로 우주선은 그 속력으로 화이트홀에서 계속 상승합니다.",
+    "Fy = -y + abs(y) is a spring toward y = 0 that only works below the wall. It throws the ship straight up into the black hole at about 7.2 m/s. Above the wall there is no up or down force, so the ship keeps rising at that speed out of the white hole.": "Fy = -y + abs(y)는 벽 아래에서만 작동해 y = 0을 향하는 스프링입니다. 우주선을 약 7.2 m/s로 바로 위에 있는 블랙홀에 던집니다. 벽 위에는 위아래로 미는 힘이 없으므로 우주선은 그 속력으로 화이트홀에서 계속 상승합니다.",
     "Fx = -c(y + abs(y)) pushes left only above the wall, harder the higher the ship is, so the path bends left. c = 4 brings the ship to the checkpoint; anything from about 3 to 7 works.": "Fx = -c(y + abs(y))는 벽 위에서만 왼쪽으로 밀며 높이가 높을수록 강해져 경로가 왼쪽으로 휩니다. c = 4면 우주선이 체크포인트에 닿고 대략 3에서 7 사이면 됩니다.",
     "A switch at y = 0: a spring below the wall, a push to the left above it:": "y = 0에 스위치: 벽 아래는 스프링, 위는 왼쪽으로 미는 힘:",
     # hints.toml — level 13, section 2
-    "Fly straight up through the gap in the floor. The column of rocks on your right stops you from turning too early. Grab the Shockwave on the way to blast a hole in the tall wall, then turn right to the checkpoint.": "바닥의 틈을 통해 곧바로 위로 날아가세요. 오른쪽의 바위 기둥이 너무 일찍 꺾는 것을 막아 줍니다. 가는 길에 충격파를 획득해 높은 벽에 구멍을 내고 오른쪽으로 꺾어 체크포인트로 향하세요.",
+    "Fly straight up through the gap in the floor. The column of rocks on your right stops you from turning too early. Grab the Shockwave on the way to blast a hole in the tall wall, then turn right to the checkpoint.": "바닥의 틈을 통해 곧바로 위로 날아가세요. 오른쪽의 바위 기둥이 너무 일찍 방향을 꺾지 못하게 막아 줍니다. 가는 길에 충격파를 획득해 높은 벽에 구멍을 내고 오른쪽으로 꺾어 체크포인트로 향하세요.",
     "Use the switch on y again, moved down to y = -1: (y + 1) + abs(y + 1) is 0 below y = -1 and 2(y + 1) above it.": "y 스위치를 다시 사용해 y = -1로 아래로 옮기세요: (y + 1) + abs(y + 1)는 y = -1 아래에서 0, 위에서 2(y + 1)입니다.",
     "Fy = -(y + 1) + abs(y + 1) is a spring toward y = -1 that only works below it: the ship shoots straight up and crosses y = -1 at about 7.8 m/s. Fx = c((y + 1) + abs(y + 1)) pushes right only above y = -1. c = 10 bends the path through the Shockwave and the gap to the checkpoint; anything from about 8 to 20 works.": "Fy = -(y + 1) + abs(y + 1)는 y = -1 아래에서만 작동해 그 선을 향하는 스프링입니다. 우주선이 곧바로 솟구쳐 약 7.8 m/s로 y = -1을 지납니다. Fx = c((y + 1) + abs(y + 1))는 y = -1 위에서만 오른쪽으로 밉니다. c = 10이면 경로가 충격파와 틈을 지나 체크포인트에 닿고 대략 8에서 20 사이면 됩니다.",
     "A switch at y = -1: a spring below it, a push to the right above it:": "y = -1에 스위치: 아래는 스프링, 위는 오른쪽으로 미는 힘:",
     # hints.toml — level 13, section 3
     "No switch needed here. The planet sits in the bottom-right corner, sealed in by an L-shaped wall. Grab the Shield on your right first, then break through the wall within 3 seconds.": "여기서는 스위치가 필요 없습니다. 행성은 오른쪽 아래 모서리에 있고 L자 벽에 둘러싸여 있습니다. 먼저 오른쪽 보호막을 획득한 뒤 3초 안에 벽을 뚫고 나가세요.",
-    "This is the swirl from Level 10, flipped upside down. F = (y - 2.5, -x - 7) circles clockwise around (-7, 2.5): it swings the ship right through the Shield, then down through the wall into the planet.": "10단계의 소용돌이를 상하 뒤집은 것입니다. F = (y - 2.5, -x - 7)는 (-7, 2.5) 주위를 시계 방향으로 도는데 우주선을 오른쪽으로 휘어 보호막을 지나게 한 뒤 아래로 꺾어 벽을 뚫고 행성에 들어갑니다.",
+    "This is the swirl from Level 10, flipped upside down. F = (y - 2.5, -x - 7) circles clockwise around (-7, 2.5): it swings the ship right through the Shield, then down through the wall into the planet.": "10단계의 소용돌이를 상하 뒤집은 것입니다. F = (y - 2.5, -x - 7)는 (-7, 2.5) 주위를 시계 방향으로 돌면서 우주선이 오른쪽으로 휘어 보호막을 지나고, 이어서 아래로 꺾여 벽을 뚫고 행성에 들어갑니다.",
     "Level 10's swirl, flipped upside down:": "10단계의 소용돌이를 상하 뒤집은 버전:",
     # hints.toml — level 14, section 1
     "A row of rocks cuts the map in two at y = -4.8, from edge to edge. You start under it and the checkpoint is above it, so the only way round is outside the map: grab the Unbound in the tunnel and fly out past the right edge.": "y = -4.8에서 바위 줄이 지도를 가로지르며 위아래로 나눕니다. 시작점은 그 아래, 체크포인트는 위에 있으므로 우회로는 지도 밖뿐입니다. 터널에서 경계 해제를 획득하고 오른쪽 가장자리 밖으로 날아가세요.",
@@ -123,12 +123,12 @@ KO: dict[str, str] = {
     # hints.toml — level 14, section 2
     "Two walls this time. The Shockwave above you blasts a hole in the wall across the map; the Shield on the way lets you crash through the upright wall into the checkpoint's corner.": "이번에는 벽이 두 개입니다. 위쪽의 충격파가 지도를 가로지르는 벽에 구멍을 내고, 가는 길의 보호막으로 수직 벽을 뚫고 체크포인트가 있는 모서리로 들어갑니다.",
     "No switch needed. Fx = y + 7 is 0 where you start (y = -7) and grows the higher you climb, while Fy = 2 pushes straight up. So the ship goes straight up through the Shockwave first, then bends right through the Shield and the wall.": "스위치는 필요 없습니다. Fx = y + 7은 시작 위치(y = -7)에서 0이고 높이 올라갈수록 커지며 Fy = 2는 곧바로 위로 밉니다. 그래서 우주선은 먼저 충격파를 곧게 통과한 뒤 오른쪽으로 휘어 보호막과 벽을 지납니다.",
-    "Only the ratio matters: y + 7 against 2 bends the path just right. Doubling both, 2y + 14 and 4, flies the same path faster.": "중요한 것은 비율뿐입니다. y + 7과 2의 조합이 경로를 정확히 휘게 합니다. 둘 다 두 배로 만든 2y + 14와 4는 같은 경로를 더 빠르게 비행합니다.",
+    "Only the ratio matters: y + 7 against 2 bends the path just right. Doubling both, 2y + 14 and 4, flies the same path faster.": "중요한 것은 비율뿐입니다. y + 7과 2의 비율이 경로를 알맞게 휘게 합니다. 둘 다 두 배로 만든 2y + 14와 4는 같은 경로를 더 빠르게 비행합니다.",
     "Straight up first, then bending right:": "먼저 곧게 위로, 그다음 오른쪽으로 휘어:",
     # hints.toml — level 14, section 3
     "The finale: a wall from top to bottom, a wormhole through it, and the planet sealed in by rocks in the top-right corner. Fly straight up into the black hole; from the white hole, grab the Shield and crash into the corner.": "마지막 관문: 위에서 아래까지 이어진 벽, 그 벽을 가로지르는 웜홀, 그리고 오른쪽 위 모서리에 바위로 봉인된 행성. 곧바로 위로 날아 블랙홀에 들어가고, 화이트홀에서 보호막을 획득해 모서리로 돌진하세요.",
     "Left of the wall you need no sideways force; right of it, a push to the right. That is a switch at x = -2: (x + 2) + abs(x + 2) is 0 left of x = -2 and 2(x + 2) right of it.": "벽 왼쪽에는 옆으로 미는 힘이 필요 없고 오른쪽에는 오른쪽으로 미는 힘이 필요합니다. 그것이 바로 x = -2의 스위치입니다. (x + 2) + abs(x + 2)는 x = -2 왼쪽에서 0, 오른쪽에서 2(x + 2)입니다.",
-    "Fy = 3 pushes up everywhere, so the ship rises straight into the black hole and leaves the white hole still moving up at about 6.9 m/s. Fx = (x + 2) + abs(x + 2) then bends it right through the Shield and the corner wall into the planet.": "Fy = 3은 어디서나 위로 밀기 때문에 우주선이 곧바로 블랙홀로 상승하고 약 6.9 m/s로 위로 움직이며 화이트홀을 나옵니다. 그다음 Fx = (x + 2) + abs(x + 2)가 우주선을 오른쪽으로 휘어 보호막과 모서리 벽을 지나 행성에 들어가게 합니다.",
+    "Fy = 3 pushes up everywhere, so the ship rises straight into the black hole and leaves the white hole still moving up at about 6.9 m/s. Fx = (x + 2) + abs(x + 2) then bends it right through the Shield and the corner wall into the planet.": "Fy = 3은 어디서나 위로 밀기 때문에 우주선이 곧바로 블랙홀로 상승하고 약 6.9 m/s로 위로 움직이며 화이트홀을 나옵니다. 그다음 Fx = (x + 2) + abs(x + 2)가 우주선을 오른쪽으로 휘게 해 보호막과 모서리 벽을 지나 행성에 들어가게 합니다.",
     "A switch at x = -2 with a steady push up:": "x = -2의 스위치에 꾸준한 위쪽 추력을 더한 것입니다:",
     # tutorial.toml
     "Your ship has no engine. You can't push it - but you can shape the space around it.\nFx and Fy are the two parts of the force at every point of the map. The arrows show that force. The ship starts at rest and follows the arrows. Your ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.\nType **Fx = 5** and **Fy = 0**, then press the green **Play** button at the top right of the Fx/Fy box.": "우주선에는 엔진이 없습니다. 스스로 밀 수는 없지만 주변 공간을 빚을 수 있습니다.\nFx와 Fy는 지도 모든 지점에서 힘의 두 성분입니다. 화살표가 그 힘을 보여 줍니다. 우주선은 정지 상태에서 시작해 화살표를 따라 움직입니다. 우주선의 질량은 1 kg이므로 1 N의 힘은 1 m/s²의 가속도를 만듭니다.\n**Fx = 5**와 **Fy = 0**을 입력한 다음 Fx/Fy 상자 오른쪽 위의 초록색 **시작** 버튼을 누르세요.",
@@ -140,7 +140,7 @@ KO: dict[str, str] = {
     "Story": "스토리", "Basics": "기초",
     "What is a vector field?": "벡터장이란 무엇일까요?",
     "A force at every point": "모든 지점에 작용하는 힘",
-    "Fx and Fy are not one force. They are a rule, like a function: give it a point (x, y), and it gives back the force at that point.\nMove the mouse over the map to see the force at any point. Here the rule is Fx = -x, Fy = 0.\nYour ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.": "Fx와 Fy는 하나의 힘이 아니라 함수와 같은 규칙입니다. 점 (x, y)을 넣으면 그 점에서의 힘이 돌아옵니다.\n지도 위로 마우스를 움직이면 원하는 지점의 힘을 볼 수 있습니다. 여기서 규칙은 Fx = -x, Fy = 0입니다.\n우주선의 질량은 1 kg이므로 1 N의 힘은 1 m/s²의 가속도를 만듭니다.",
+    "Fx and Fy are not one force. They are a rule, like a function: give it a point (x, y), and it gives back the force at that point.\nMove the mouse over the map to see the force at any point. Here the rule is Fx = -x, Fy = 0.\nYour ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.": "Fx와 Fy는 하나의 힘이 아니라 함수와 같은 규칙입니다. 점 (x, y)를 넣으면 그 점에서의 힘을 돌려줍니다.\n지도 위로 마우스를 움직이면 원하는 지점의 힘을 볼 수 있습니다. 여기서 규칙은 Fx = -x, Fy = 0입니다.\n우주선의 질량은 1 kg이므로 1 N의 힘은 1 m/s²의 가속도를 만듭니다.",
     "Different rules, different fields": "규칙이 다르면 힘의 장도 달라집니다",
     "Each rule puts different arrows in different places. The ship always follows the arrows.": "규칙마다 화살표가 나타나는 위치가 달라집니다. 우주선은 항상 화살표를 따라갑니다.",
     "The same arrow everywhere: a constant force. This is the field from Basics.": "어디에서나 같은 화살표입니다. 일정한 힘이며, 기초 단계의 힘의 장과 같습니다.",
@@ -152,7 +152,7 @@ KO: dict[str, str] = {
     "Point at the map to read the force.": "지도 위에 마우스를 올리면 그 지점의 힘을 읽을 수 있습니다.",
 
     # intro_story.toml — scene descriptions
-    "[Deep space, stars all around. A small coral-red rocket's engine flame sputters and goes out; the rocket slows down and comes to a stop. Red warning lights blink on the hull.]": "[심우주, 사방이 별로 가득합니다. 산호빛 작은 로켓의 엔진 불꽃이 툭툭 꺼지고, 로켓은 속도를 줄이며 멈춰 섭니다. 선체에 붉은 경고등이 깜빡입니다.]",
+    "[Deep space, stars all around. A small coral-red rocket's engine flame sputters and goes out; the rocket slows down and comes to a stop. Red warning lights blink on the hull.]": "[심우주, 사방이 별로 가득합니다. 산호빛 작은 로켓의 엔진 불꽃이 지지직거리다 꺼지고, 로켓은 속도를 줄이며 멈춰 섭니다. 선체에 붉은 경고등이 깜빡입니다.]",
     "[Wide shot. The rocket is a tiny dot, motionless. Far away, a planet glows. A dotted line from rocket to planet fades out.]": "[와이드 샷. 로켓은 움직이지 않는 작은 점입니다. 멀리 행성이 빛납니다. 로켓에서 행성으로 이어진 점선이 흐려집니다.]",
     "[The rocket sends a distress signal: rings of light spreading out across the starfield.]": "[로켓이 조난 신호를 보냅니다. 빛의 고리가 별바다 전체로 퍼져 나갑니다.]",
     "[The signal reaches the edge of space, where a vast glowing grid appears, the fabric of space itself. A presence made of light reaches out and touches the grid.]": "[신호가 우주의 끝에 닿자 거대한 발광 격자가 나타납니다. 바로 공간 자체의 구조입니다. 빛으로 된 존재가 손을 내밀어 격자를 만집니다.]",
@@ -197,7 +197,7 @@ KO: dict[str, str] = {
     "Bounce off rocks {n} times": "바위에서 {n}회 튕기기",
     "Hole in One": "한 번에 성공",
     "Fly through black holes {n} times": "블랙홀 {n}회 통과",
-    "Kaboom!": "쿠바움!",
+    "Kaboom!": "쾅!",
     "Blow up {n} rocks with shockwaves": "충격파로 바위 {n}개 폭파",
     "Pocket Change": "주머니 속 동전",
     "Collect {n} coins": "동전 {n}개 수집",
@@ -267,6 +267,8 @@ KO: dict[str, str] = {
     "Money": "동전",
     "Newest": "최신순",
     "Oldest": "오래된순",
+    "Most used": "사용 횟수순",
+    "Most successful": "성공 횟수순",
     "Time limit": "제한 시간",
     "Pickup kind": "아이템 종류",
     "Plays": "플레이 수",
@@ -426,9 +428,9 @@ KO: dict[str, str] = {
     "Longest": "최장",
     "Cleared, answer used": "클리어(정답 사용)",
     "Played, not cleared": "플레이했으나 미클리어",
-    "Not played": "미플레이",
+    "Not played": "플레이 안 함",
     "Today": "오늘",
-    "Not yet": "아직",
+    "Not yet": "아직 아님",
     # daily_answer_popup.py
     "Paying is the only cost: coins you collect and the clear reward still count. You pay once per day; today's answer stays free after that.": "지불하는 것이 유일한 비용입니다. 수집한 동전과 클리어 보상은 그대로 인정됩니다. 하루에 한 번만 지불하면 그 뒤로 오늘의 정답은 무료입니다.",
     "Today's reference answer. Other force fields can reach the target too.": "오늘의 참고 정답입니다. 다른 힘의 장으로도 목표에 도달할 수 있습니다.",
@@ -516,13 +518,13 @@ KO: dict[str, str] = {
     "Load": "불러오기",
     "No functions yet — write one and press Save.": "아직 함수가 없습니다. 함수를 작성한 뒤 저장을 누르세요.",
     "in use": "사용 중",
-    "PROBE START": "탐측 시작점",
+    "PROBE START": "탐사체 시작점",
     "FUNCTION LAB": "함수 실험실",
     "Write a force function, watch it act, name it and save it.": "힘 함수를 작성하고 작동을 지켜본 뒤 이름을 붙여 저장하세요.",
     "Update": "업데이트",
-    "Probe: a 1 kg particle released at ({x}, {y}) m.": "탐측: ({x}, {y}) m에서 놓인 질량 1 kg의 입자입니다.",
+    "Probe: a 1 kg particle released at ({x}, {y}) m.": "탐사체: ({x}, {y}) m에서 출발하는 질량 1 kg의 입자입니다.",
     "  It ended at ({x}, {y}) m.": "  최종 위치는 ({x}, {y}) m입니다.",
-    "The probe's start point is yours to choose: write it in the two coordinate fields or click the preview. Import a function to use it in the normal levels: the editor starts with it, and the game screen's Lab button loads any saved function.": "탐측 시작점은 직접 정할 수 있습니다. 두 좌표 칸에 입력하거나 미리보기를 클릭하세요. 함수를 가져오면 일반 단계에서도 사용할 수 있습니다. 편집기가 그 함수로 시작하고, 게임 화면의 실험실 버튼으로 저장된 함수를 불러올 수 있습니다.",
+    "The probe's start point is yours to choose: write it in the two coordinate fields or click the preview. Import a function to use it in the normal levels: the editor starts with it, and the game screen's Lab button loads any saved function.": "탐사체 시작점은 직접 정할 수 있습니다. 두 좌표 칸에 입력하거나 미리보기를 클릭하세요. 함수를 가져오면 일반 단계에서도 사용할 수 있습니다. 편집기가 그 함수로 시작하고, 게임 화면의 실험실 버튼으로 저장된 함수를 불러올 수 있습니다.",
     # level_editor.py / level_editor_menu.py
     "Leave": "나가기",
     "Add Checkpoint": "체크포인트 추가",
@@ -563,7 +565,7 @@ KO: dict[str, str] = {
     "Outcome": "결과",
     # Playback rate is a UI setting, not the ship's physical speed (속력 above).
     "Playback speed": "재생 속도",
-    "Space: play/pause   Left/Right: step   Play resumes from current position": "스페이스: 재생/일시정지   좌/우: 한 단계   재생은 현재 위치에서 이어집니다",
+    "Space: play/pause   Left/Right: step   Play resumes from current position": "스페이스: 재생/일시정지   좌/우: 한 프레임씩 이동   재생은 현재 위치에서 이어집니다",
     # win.py / fail.py
     # "Play again" restarts the level; "Replays"/"REPLAY"/"REPLAYS" below are
     # the saved-launch recording viewer — keep the two distinct.
@@ -601,7 +603,7 @@ KO: dict[str, str] = {
     "Loading community {label}...": "커뮤니티 {label} 불러오는 중...",
     "Found {count} community {item}(s).": "커뮤니티 {item} {count}개를 찾았습니다.",
     "No community {label} yet — be the first to share one!": "아직 커뮤니티 {label} 목록이 비어 있습니다. 첫 번째로 공유해 보세요!",
-    "Failed to load community {label}: {error}": "커뮤니티 {label} 불러오지 못했습니다: {error}",
+    "Failed to load community {label}: {error}": "커뮤니티 {label} 불러오기 실패: {error}",
     "You can only delete your own uploads.": "자신이 업로드한 항목만 삭제할 수 있습니다.",
     "You can only edit your own uploads.": "자신이 업로드한 항목만 편집할 수 있습니다.",
     "Deleting...": "삭제 중...",
@@ -609,7 +611,7 @@ KO: dict[str, str] = {
     "Editing is not available here.": "여기서는 편집할 수 없습니다.",
     "Please log in to favorite {label}.": "{label} 즐겨찾기 기능을 사용하려면 로그인해 주세요.",
     "Could not update your favorite: {error}": "즐겨찾기를 업데이트하지 못했습니다: {error}",
-    "Please log in to rate {label}.": "{label}에 평가하려면 로그인해 주세요.",
+    "Please log in to rate {label}.": "{label} 평가를 남기려면 로그인해 주세요.",
     "Could not save your rating: {error}": "평가를 저장하지 못했습니다: {error}",
     "{shown} of {total} {label} · page {page}/{pages}": "{shown} / {total} {label} · 페이지 {page}/{pages}",
     "no {label}": "{label} 없음",
@@ -620,7 +622,7 @@ KO: dict[str, str] = {
     "Invalid level data: cannot import.": "단계 데이터가 잘못되었습니다. 가져올 수 없습니다.",
     "Invalid level data: {error}": "단계 데이터가 잘못되었습니다: {error}",
     "Cannot import: {error}": "가져올 수 없습니다: {error}",
-    "Imported “{name}” into your custom levels.": "“{name}” 사용자 지정 단계로 가져오기를 완료했습니다.",
+    "Imported “{name}” into your custom levels.": "“{name}” 가져오기 완료: 사용자 지정 단계에 추가했습니다.",
     "Invalid level data: cannot open the editor.": "단계 데이터가 잘못되었습니다. 편집기를 열 수 없습니다.",
     "Cannot edit: {error}": "편집할 수 없습니다: {error}",
     "Editing “{name}” — a local copy. Save re-publishes your upload.": "“{name}” 편집 중입니다. 로컬 사본이며, 저장하면 다시 게시됩니다.",
@@ -641,10 +643,10 @@ KO: dict[str, str] = {
     "function name": "함수 이름",
     "Cannot import: {message}": "가져올 수 없습니다: {message}",
     "Cannot import: the formulas are not valid.": "가져올 수 없습니다. 공식이 올바르지 않습니다.",
-    "Imported “{name}” into your Function Lab.": "“{name}” 함수 실험실로 가져오기를 완료했습니다.",
+    "Imported “{name}” into your Function Lab.": "“{name}” 가져오기 완료: 함수 실험실에 추가했습니다.",
     "uploaded by {who}": "{who} 업로드",
     " · yours": " · 내 것",
-    "vector field · probe trajectory (Fx, Fy)": "힘의 장 · 탐측 경로 (Fx, Fy)",
+    "vector field · probe trajectory (Fx, Fy)": "힘의 장 · 탐사체 경로 (Fx, Fy)",
     "TAGS (comma separated)": "태그(쉼표로 구분)",
     "No description.": "설명이 없습니다.",
     "Unique players {n}": "서로 다른 플레이어 {n}명",
@@ -673,8 +675,8 @@ KO: dict[str, str] = {
     # expr_evaluator.py / expr_registry.py
     "Cannot evaluate expression: {error}": "수식을 계산할 수 없습니다: {error}",
     "Expression produced a non-finite value": "수식이 유한하지 않은 값을 만들었습니다",
-    "0.0 cannot be raised to a negative power": "0.0은 음의 거듭제곱을 할 수 없습니다",
-    "Negative base with non-integer exponent": "음수 밑에 정수가 아닌 지수를 사용할 수 없습니다",
+    "0.0 cannot be raised to a negative power": "0.0을 음의 거듭제곱으로 올릴 수 없습니다",
+    "Negative base with non-integer exponent": "밑이 음수일 때는 정수가 아닌 지수를 사용할 수 없습니다",
     "Result is not finite": "결과가 유한하지 않습니다",
     "Result too large": "결과가 너무 큽니다",
     "division by zero": "0으로 나누기",
@@ -729,7 +731,7 @@ KO: dict[str, str] = {
     "REPLAY": "다시 보기",
     "REPLAYS": "리플레이",
     "MISSION COMPLETE": "임무 완료",
-    "ACHIEVEMENT UNLOCKED": "업적 잠금 해제",
+    "ACHIEVEMENT UNLOCKED": "업적 달성!",
     "LEVEL UP": "레벨 업",
     "Level": "단계",
     "Time": "시간",

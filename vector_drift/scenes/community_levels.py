@@ -406,7 +406,7 @@ class CommunityLevelsScene(CommunityBrowserScene):
 
         to_screen = map_world_to_screen(preview, minx, miny, scale, off_x)
 
-        # 缩略图内对象半径上限：按最短边的 1/3 计算，避免障碍物/道具超出预览
+        # 縮圖內物件半徑上限：取最短邊的 1/4，避免障礙物／道具超出預覽
         max_r = max(8, min(preview.w, preview.h) // 4)
 
         # Obstacles: use real rock pictures (fall back to light-grey circle if missing)

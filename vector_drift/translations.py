@@ -12,12 +12,12 @@ key bindings (B, V, M, T, G, X, Q), numbers, or units like m/s, kg, N.
 ZH_TW: dict[str, str] = {
     # hints.toml — level 1
     "The planet is straight to your right, on the same line as the ship (y = 0). The ship starts at rest, so it moves the way the force pushes it.": "你的正右方就是星球，與飛船在同一條線上（y = 0）。飛船一開始是靜止的，會順著力的方向移動。",
-    "Push only to the right: make Fx positive and keep Fy = 0. A constant force gives constant acceleration (F = ma).": "只往右推：讓 Fx 為正，並保持 Fy = 0。固定的力會產生固定的加速度（F = ma）。",
+    "Push only to the right: make Fx positive and keep Fy = 0. A constant force gives constant acceleration (F = ma).": "只往右推：讓 Fx 為正，並保持 Fy = 0。恆力會產生恆定的加速度（F = ma）。",
     "Any positive Fx works, as long as it is not too small to arrive in time.": "任何正的 Fx 都行，只要別小到無法按時抵達。",
     # hints.toml — level 2
     "A rock blocks the middle. Pushing straight right, like in Level 1, crashes into it. You need a curved path.": "中間有一塊岩石擋著。像第 1 關那樣直接往右推會撞上去，你需要一條彎曲的路徑。",
     "Try a swirl: F = (-y, x) always pushes sideways, turning the ship around the point (0, 0).": "試試漩渦：F = (-y, x) 總是往側向推，讓飛船繞著 (0, 0) 旋轉。",
-    "The swirl only pushes sideways and never pulls inward, so inertia carries the ship outward: it spirals, getting wider. Centered at (0, 0), the ship starts 7 m away and the force is too strong, so it gets flung out.": "漩渦只往側向推、不會向內拉，因此慣性會把飛船往外帶：它會呈螺旋狀向外擴大。以 (0, 0) 為中心時，飛船從 7 m 外出發，力又太強，所以被甩了出去。",
+    "The swirl only pushes sideways and never pulls inward, so inertia carries the ship outward: it spirals, getting wider. Centered at (0, 0), the ship starts 7 m away and the force is too strong, so it gets flung out.": "漩渦只往側向推、不會向內拉，因此慣性會把飛船往外帶：它會呈螺旋狀向外擴大。以 (0, 0) 為中心時，飛船一開始距離中心 7 m，力又太強，所以被甩了出去。",
     "Move the swirl center: replace x with (x - h) to center it at (h, 0). Put the center just to the right of the ship, so the spiral starts small and opens up around the rock.": "移動漩渦中心：把 x 換成 (x - h)，中心就會落在 (h, 0)。把中心放在飛船右側一點，螺旋就會從小圈開始，繞著岩石慢慢張開。",
     "A swirl centered at (-6, 0).": "以 (-6, 0) 為中心的漩渦。",
     # hints.toml — level 3
@@ -43,11 +43,11 @@ ZH_TW: dict[str, str] = {
     "Flat ellipse, under the rocks": "扁平橢圓，從岩石下方通過",
     "Flat ellipse, over the rocks": "扁平橢圓，從岩石上方通過",
     # hints.toml — level 6
-    "The wall runs from the top edge to the bottom edge, so no path inside the map gets around it. Grab an Unbound first: for the rest of that life you can fly past the map edge and go around the end of the wall.": "這面牆從地圖上緣延伸到下方，在地圖內無法繞過。先拿解除邊界：在該條生命剩餘期間，你可以飛出地圖邊界，繞過牆的末端。",
+    "The wall runs from the top edge to the bottom edge, so no path inside the map gets around it. Grab an Unbound first: for the rest of that life you can fly past the map edge and go around the end of the wall.": "這面牆從地圖上緣延伸到下緣，在地圖內無法繞過。先拿解除邊界：在這條命的剩餘時間內，你可以飛出地圖邊界，繞過牆的末端。",
     "Split the motion in two. A spring toward x = 0, Fx = -k*x, swings the ship from x = -7 across to x = 7. A spring toward a line y = c, Fy = c - y, swings it from y = 0 out to y = 2c and back. Pick c below -4.5 (or above 4.5) so the swing clears the end of the wall.": "把運動拆成兩部分。朝 x = 0 的彈簧 Fx = -k*x 會讓飛船從 x = -7 盪到 x = 7；朝直線 y = c 的彈簧 Fy = c - y 會讓它從 y = 0 盪到 y = 2c 再回來。挑選小於 -4.5（或大於 4.5）的 c，才能越過牆的末端。",
     "Try equal springs first, like Fx = -x and Fy = -7 - y. Both swings stay in step, so the ship flies a straight diagonal line and runs into the end of the wall.": "先試試強度相同的彈簧，例如 Fx = -x 與 Fy = -7 - y。兩個方向的擺盪同步，飛船會沿直線斜飛，撞上牆的末端。",
-    "Make the x spring weaker. Then the y swing finishes its trip out and back while x is still crossing, and the straight line bends into an arch around the wall. For an exact landing, the y swing must be twice as fast, and that needs the x spring to be 1/4 as strong.": "把 x 方向的彈簧調弱。這樣一來，y 方向的擺盪已完成來回，x 還在橫跨，直線便彎成繞牆的拱形。要精準落地，y 方向的擺盪必須快兩倍，也就是 x 彈簧強度要降到四分之一。",
-    "Two springs: toward x = 0 and toward y = -6 (or y = 6), with the y spring 4 times as strong.": "兩條彈簧：一條朝 x = 0，一條朝 y = -6（或 y = 6），而 y 彈簧強度高 4 倍。",
+    "Make the x spring weaker. Then the y swing finishes its trip out and back while x is still crossing, and the straight line bends into an arch around the wall. For an exact landing, the y swing must be twice as fast, and that needs the x spring to be 1/4 as strong.": "把 x 方向的彈簧調弱。這樣一來，y 方向的擺盪已完成一來一回，x 卻還在橫向移動，直線便彎成繞牆的拱形。要精準落地，y 方向的擺盪必須快兩倍，也就是 x 彈簧強度要降到四分之一。",
+    "Two springs: toward x = 0 and toward y = -6 (or y = 6), with the y spring 4 times as strong.": "兩條彈簧：一條朝 x = 0，一條朝 y = -6（或 y = 6），而 y 彈簧的強度是 x 彈簧的 4 倍。",
     "Under the wall": "從牆下方通過",
     "Over the wall": "從牆上方通過",
     # hints.toml — level 7
@@ -81,7 +81,7 @@ ZH_TW: dict[str, str] = {
     "The ship swings out to the right along the bottom, through the Shield, then curls up through the bottom of the wall into the planet while the Shield is still on.": "飛船沿底部向右盪出，穿過護盾，然後趁護盾還生效時從牆的下方捲上去，進入星球。",
     "The swirl around (-6, -2.5):": "繞著 (-6, -2.5) 的漩渦：",
     # hints.toml — level 11, section 1
-    "A wall of rocks runs from the top edge to the bottom edge. Grab the Unbound above you first: for the rest of that life you can fly past the map edge and over the end of the wall.": "一面岩石牆從地圖上緣延伸到下方。先拿上方的解除邊界：在該條生命剩餘期間，你可以飛出地圖邊界，越過牆的末端。",
+    "A wall of rocks runs from the top edge to the bottom edge. Grab the Unbound above you first: for the rest of that life you can fly past the map edge and over the end of the wall.": "一面岩石牆從地圖上緣延伸到下緣。先拿上方的解除邊界：在這條命的剩餘時間內，你可以飛出地圖邊界，越過牆的末端。",
     "This is Level 6 flown the other way. A spring toward x = 0, Fx = -0.25x, swings the ship from x = 8 across to x = -8. A spring toward y = 6, Fy = 6 - y, lifts it to y = 12, off the top of the map, and brings it back down to y = 0 just as x arrives.": "這就是反方向飛行的第 6 關。朝 x = 0 的彈簧 Fx = -0.25x 會讓飛船從 x = 8 盪到 x = -8；朝 y = 6 的彈簧 Fy = 6 - y 會把它抬到地圖外的 y = 12，並在 x 抵達時剛好把它帶回 y = 0。",
     "Level 6's arch, over the top of the wall:": "第 6 關的拱形，從牆的頂端越過：",
     # hints.toml — level 11, section 2
@@ -105,7 +105,7 @@ ZH_TW: dict[str, str] = {
     "The section 1 formula with the switch moved to x = 3:": "第 1 區段的公式，把開關移到 x = 3：",
     # hints.toml — level 13, section 1
     "A wall of rocks runs right across the map at y = 0. The only way up is the wormhole: fly straight up into the black hole, then curve left from the white hole up to the checkpoint.": "在 y = 0 有一整排岩石橫跨地圖。唯一的向上通道是蟲洞：筆直往上飛進黑洞，再從白洞向左轉彎，向上抵達檢查點。",
-    "abs works on y too: y + abs(y) is 0 below y = 0 and 2y above it, so it only turns on above the wall. -y + abs(y) is the other way round: -2y below the wall, 0 above it.": "abs 對 y 也一樣有用：y + abs(y) 在 y = 0 下方為 0，上方為 2y，所以只在牆的上方生效。-y + abs(y) 則相反：牆下方是 -2y，上方是 0。",
+    "abs works on y too: y + abs(y) is 0 below y = 0 and 2y above it, so it only turns on above the wall. -y + abs(y) is the other way round: -2y below the wall, 0 above it.": "abs 也適用於 y：y + abs(y) 在 y = 0 下方為 0，上方為 2y，所以只在牆的上方生效。-y + abs(y) 則相反：牆下方是 -2y，上方是 0。",
     "Fy = -y + abs(y) is a spring toward y = 0 that only works below the wall. It throws the ship straight up into the black hole at about 7.2 m/s. Above the wall there is no up or down force, so the ship keeps rising at that speed out of the white hole.": "Fy = -y + abs(y) 是一條只在牆下方生效、朝 y = 0 的彈簧。它會把飛船以約 7.2 m/s 筆直拋進黑洞。牆上方沒有上下方向的力，因此飛船會以同樣的速率從白洞繼續上升。",
     "Fx = -c(y + abs(y)) pushes left only above the wall, harder the higher the ship is, so the path bends left. c = 4 brings the ship to the checkpoint; anything from about 3 to 7 works.": "Fx = -c(y + abs(y)) 只在牆上方往左推，飛船越高推力越強，路徑因此向左彎。c = 4 能讓飛船抵達檢查點；大約 3 到 7 之間都可行。",
     "A switch at y = 0: a spring below the wall, a push to the left above it:": "在 y = 0 設開關：牆下方是彈簧，上方是向左推力：",
@@ -121,7 +121,7 @@ ZH_TW: dict[str, str] = {
     # hints.toml — level 14, section 1
     "A row of rocks cuts the map in two at y = -4.8, from edge to edge. You start under it and the checkpoint is above it, so the only way round is outside the map: grab the Unbound in the tunnel and fly out past the right edge.": "在 y = -4.8 有一整排岩石從左到右把地圖一分為二。你從下方出發，檢查點在上方，所以只能從地圖外繞過去：在通道中拿取解除邊界，飛出右側邊緣。",
     "Fx = 4 - x is a spring toward x = 4. It flings the ship right along the tunnel and out past the edge at x = 10 at about 10.4 m/s; the ship swings out to x = 16 and comes back.": "Fx = 4 - x 是一條朝 x = 4 的彈簧。它會讓飛船沿通道向右飛，並以約 10.4 m/s 從 x = 10 飛出邊界；飛船會盪到 x = 16 再回來。",
-    "To come back higher you need an upward push that only works outside the map. (x - 10) + abs(x - 10) is 0 inside the map (x < 10) and 2(x - 10) outside it, so Fy = c((x - 10) + abs(x - 10)) lifts the ship only while it is outside the map. Inside the map there is no up or down force, so both trips across the map are straight lines.": "想回到更高的位置，需要一個只在地圖外生效的向上推力。(x - 10) + abs(x - 10) 在地圖內（x < 10）為 0，地圖外為 2(x - 10)，所以 Fy = c((x - 10) + abs(x - 10)) 只會在飛船位於地圖外時把它往上抬。地圖內沒有上下方向的力，因此往返地圖都是直線。",
+    "To come back higher you need an upward push that only works outside the map. (x - 10) + abs(x - 10) is 0 inside the map (x < 10) and 2(x - 10) outside it, so Fy = c((x - 10) + abs(x - 10)) lifts the ship only while it is outside the map. Inside the map there is no up or down force, so both trips across the map are straight lines.": "想回到更高的位置，需要一個只在地圖外生效的向上推力。(x - 10) + abs(x - 10) 在地圖內（x < 10）為 0，地圖外為 2(x - 10)，所以 Fy = c((x - 10) + abs(x - 10)) 只會在飛船位於地圖外時把它往上抬。地圖內沒有上下方向的力，因此橫越地圖的兩趟飛行都是直線。",
     "c sets how high the ship comes back. c = 0.25 sends it back over the rocks and up to the checkpoint in the top-left corner. Only about 0.23 to 0.26 works, so change it in small steps.": "c 決定飛船回來時的高度。c = 0.25 會讓它越過岩石，抵達左上角的檢查點。大約只有 0.23 到 0.26 可行，記得小幅微調。",
     "A spring toward x = 4, with a push up only outside the right edge:": "朝 x = 4 的彈簧，加上只在右側邊緣外生效的向上推力：",
     # hints.toml — level 14, section 2
@@ -137,7 +137,7 @@ ZH_TW: dict[str, str] = {
 
     # tutorial.toml — basics (multi-line strings keep their newlines)
     "Your ship has no engine. You can't push it - but you can shape the space around it.\nFx and Fy are the two parts of the force at every point of the map. The arrows show that force. The ship starts at rest and follows the arrows. Your ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.\nType **Fx = 5** and **Fy = 0**, then press the green **Play** button at the top right of the Fx/Fy box.": "你的飛船沒有引擎，無法自己推進——但你可以塑造它周圍的空間。\nFx 與 Fy 是地圖上每一點的力分量，箭頭顯示的就是這個力。飛船一開始是靜止的，會順著箭頭移動。飛船質量為 1 kg，所以 1 N 的力會產生 1 m/s² 的加速度。\n輸入 **Fx = 5** 與 **Fy = 0**，然後按下 Fx/Fy 方框右上角的綠色 **開始遊玩** 按鈕。",
-    "Time's up. Every launch has a time limit (the timer at the top left).\nWhen it runs out, the next launch starts right here, at rest.": "時間到。每次發射都有時間限制（左上角的計時器）。\n時間用完時，下一次發射會從當前位置靜止開始。",
+    "Time's up. Every launch has a time limit (the timer at the top left).\nWhen it runs out, the next launch starts right here, at rest.": "時間到。每次發射都有時間限制（左上角的計時器）。\n時間用完時，下一次發射會從目前位置重新開始，並以靜止狀態出發。",
     "After flying out of the map, the next launch starts back at the start.\nThe same happens if the force becomes infinite or cannot be computed (diverged), or if you press Stop.": "飛出地圖後，下一次發射會回到起點重新開始。\n如果力變成無限大或無法計算（發散），或是你按下停止，也會有一樣的結果。",
     "Stuck? **Hint** gives step-by-step tips for the level.\nPress **Esc** at any time for the menu (restart, levels, quit).\nWant to know what a rock, portal or pickup does? Click it in the **Element guide** on the right.": "卡住了嗎？**提示** 會逐步說明過關技巧。\n隨時按 **Esc** 開啟選單（重新開始、關卡、離開）。\n想知道岩石、傳送門或拾取物有什麼作用？在右側的 **元素指南** 中點選它。",
 
@@ -148,7 +148,7 @@ ZH_TW: dict[str, str] = {
     "Fx and Fy are not one force. They are a rule, like a function: give it a point (x, y), and it gives back the force at that point.\nMove the mouse over the map to see the force at any point. Here the rule is Fx = -x, Fy = 0.\nYour ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.": "Fx 與 Fy 不是單一的力，而是一個規則，就像函數：給它一個點 (x, y)，它就回傳該點的力。\n將滑鼠移到地圖上，就能看到任一點的力。這裡的規則是 Fx = -x、Fy = 0。\n你的飛船質量為 1 kg，所以 1 N 的力會產生 1 m/s² 的加速度。",
     "Different rules, different fields": "規則不同，力場就不同",
     "Each rule puts different arrows in different places. The ship always follows the arrows.": "每條規則都會在不同位置畫出不同的箭頭，而飛船永遠順著箭頭飛。",
-    "The same arrow everywhere: a constant force. This is the field from Basics.": "每一處的箭頭都一樣：這是一個固定的力，也就是基礎教學裡的力場。",
+    "The same arrow everywhere: a constant force. This is the field from Basics.": "每一處的箭頭都一樣：這是一個恆力，也就是基礎教學裡的力場。",
     "Pulls toward the line x = 0, harder the farther away. The ship swings back and forth.": "把飛船拉向 x = 0 這條線，離得越遠拉力越強，飛船便來回擺盪。",
     "Always pushes sideways, turning the ship around (0, 0). It never pulls inward, so the ship curves around the center while drifting outward.": "力總是往側向推，讓飛船繞著 (0, 0) 旋轉。它不會向內拉，因此飛船會一邊繞著中心彎曲，一邊向外飄。",
     "Try it yourself": "自己試試看",
@@ -160,7 +160,7 @@ ZH_TW: dict[str, str] = {
     "[Deep space, stars all around. A small coral-red rocket's engine flame sputters and goes out; the rocket slows down and comes to a stop. Red warning lights blink on the hull.]": "[深空之中，滿天星辰。一枚珊瑚紅色的小火箭，引擎火焰閃了幾下便熄滅；火箭漸漸減速、停了下來。機身亮起紅色警示燈。]",
     "[Wide shot. The rocket is a tiny dot, motionless. Far away, a planet glows. A dotted line from rocket to planet fades out.]": "[遠景。火箭只是一個不動的小點。遠處有一顆星球散發光芒。從火箭連向星球的虛線漸漸消失。]",
     "[The rocket sends a distress signal: rings of light spreading out across the starfield.]": "[火箭發出求救訊號：一圈圈光環在星海中擴散開來。]",
-    "[The signal reaches the edge of space, where a vast glowing grid appears, the fabric of space itself. A presence made of light reaches out and touches the grid.]": "[訊號抵達宇宙的邊緣，那裡浮現一張巨大的發光格子——空間本身的結構。一道由光組成的存在伸出手，觸碰了那張格子。]",
+    "[The signal reaches the edge of space, where a vast glowing grid appears, the fabric of space itself. A presence made of light reaches out and touches the grid.]": "[訊號抵達宇宙的邊緣，那裡浮現一張巨大的發光網格——空間本身的結構。一道由光組成的存在伸出手，觸碰了那片網格。]",
     "[Back at the rocket. The grid lines around it bend, and glowing arrows appear across space, the same force-field arrows as in the game.]": "[回到火箭。周圍的格子線開始彎曲，發光的箭頭遍佈空間——正是遊戲裡那種力場箭頭。]",
     "[The rocket faces the distant planet. The arrows now point toward it.]": "[火箭面向遠方的星球。箭頭此刻都指向那顆星球。]",
 
@@ -174,7 +174,7 @@ ZH_TW: dict[str, str] = {
     "Time Freeze": "時間凍結",
     "Pause the flight clock for 3 s.": "讓飛行計時暫停 3 秒。",
     "Phase Shift": "相位轉移",
-    "Pass through obstacles for 2.5 s.": "2.5 秒內可穿過障礙物。",
+    "Pass through obstacles for 2.5 s.": "可穿過障礙物，持續 2.5 秒。",
     "Retro Burn": "反向推進",
     "Instantly cut speed to 40%.": "瞬間把速率降到 40%。",
     "Blink": "瞬移",
@@ -214,7 +214,7 @@ ZH_TW: dict[str, str] = {
     "Space Tourist": "太空旅客",
     "Clear {n} different community levels": "通關 {n} 個不同的社群關卡",
     "Clear a community level": "通關一個社群關卡",
-    "Lost in Space": "迷航太空",
+    "Lost in Space": "太空迷航",
     "Fly out of bounds {n} times": "飛出邊界 {n} 次",
     "Is Anyone Out There?": "有人在那裡嗎？",
     "Watch the intro story to the end": "把開場故事看到最後",
@@ -255,7 +255,7 @@ ZH_TW: dict[str, str] = {
     "Off the Map": "地圖之外",
     "Turning Point": "轉折點",
     "Change of Course": "改變航向",
-    "Boomerang": "迴旋鏢",
+    "Boomerang": "迴力鏢",
 
     # level_presets.py — random theme names and card blurbs
     "Random Drift I": "隨機漂移 I",
@@ -277,6 +277,8 @@ ZH_TW: dict[str, str] = {
     "Money": "金幣",
     "Newest": "最新",
     "Oldest": "最舊",
+    "Most used": "使用最多",
+    "Most successful": "成功最多",
     "Time limit": "時間限制",
     "Pickup kind": "拾取物種類",
     "Plays": "遊玩次數",
@@ -354,7 +356,7 @@ ZH_TW: dict[str, str] = {
     # achievements_page.py
     "Hidden achievement": "隱藏成就",
     "Audio": "音訊",
-    "Display": "畫面",
+    "Display": "顯示",
     "Controls": "按鍵",
     "Automatic": "自動",
     "Windowed": "視窗",
@@ -402,13 +404,13 @@ ZH_TW: dict[str, str] = {
     "Yes": "是",
     "No": "否",
     "Best time": "最佳時間",
-    "Lives lost (first clear)": "首次通關時損失的生命數",
+    "Lives lost (first clear)": "首次通關時失去的生命數",
     "Coins collected": "收集金幣",
     "Answer": "答案",
     "Used": "已使用",
     "Not used": "未使用",
-    "{which} streak: {days} day": "{which}連續：{days} 天",
-    "{which} streak: {days} days": "{which}連續：{days} 天",
+    "{which} streak: {days} day": "{which}連續紀錄：{days} 天",
+    "{which} streak: {days} days": "{which}連續紀錄：{days} 天",
     "DAILY CHALLENGE": "每日挑戰",
     "STREAK": "連續紀錄",
     "LEGEND": "圖例",
@@ -421,7 +423,7 @@ ZH_TW: dict[str, str] = {
     "Not yet": "尚未到來",
 
     # daily_answer_popup.py
-    "Paying is the only cost: coins you collect and the clear reward still count. You pay once per day; today's answer stays free after that.": "唯一要付出的只有這筆費用：你收集的金幣與通關獎勵仍然照常計算。每天只需付費一次，之後當天的答案就可免費查看。",
+    "Paying is the only cost: coins you collect and the clear reward still count. You pay once per day; today's answer stays free after that.": "唯一要付出的就是這筆費用：你收集的金幣與通關獎勵仍然照常計算。每天只需付費一次，之後當天的答案就可免費查看。",
     "Today's reference answer. Other force fields can reach the target too.": "今日的參考答案。其他力場也同樣能抵達目標。",
     "Show today's answer for {price} coins? (You have {balance})": "花費 {price} 枚金幣查看今日答案？（你有 {balance} 枚）",
     "You need {price} coins to see today's answer.": "你需要 {price} 枚金幣才能查看今日答案。",
@@ -507,7 +509,7 @@ ZH_TW: dict[str, str] = {
     "New function. Write Fx and Fy, then save it.": "新增函數。寫好 Fx 與 Fy 後儲存。",
     "Loaded “{name}”{origin}. Change it and save to update.": "已載入「{name}」{origin}。修改後儲存即可更新。",
     " from the community": "（來自社群）",
-    "Imported “{name}”. It is now used in the levels.": "已匯入「{name}」，現在關卡會使用這個函數。",
+    "Imported “{name}”. It is now used in the levels.": "已匯入「{name}」，現在關卡中會用到這個函數。",
     "Deleted “{name}”.": "已刪除「{name}」。",
     "Deleted locally; the community copy could not be removed: {error}": "已從本機刪除，但無法移除社群版本：{error}",
     "Load": "載入",
@@ -672,7 +674,7 @@ ZH_TW: dict[str, str] = {
     "Expected '{value}'": "應為 '{value}'",
     "Unexpected token '{token}'": "出現非預期記號 '{token}'",
     "Unknown symbol '{name}'": "未知符號 '{name}'",
-    "Expression ends unexpectedly": "運算式過早結束",
+    "Expression ends unexpectedly": "運算式意外結束",
     "Function '{name}' requires at least one argument": "函數 '{name}' 至少需要一個參數",
     "Invalid number of arguments for '{name}'": "函數 '{name}' 的參數數量不正確",
     "Expression too long": "運算式太長",
@@ -683,7 +685,7 @@ ZH_TW: dict[str, str] = {
     "Cannot evaluate expression: {error}": "無法計算運算式：{error}",
     "Expression produced a non-finite value": "運算式產生了非有限數值",
     "0.0 cannot be raised to a negative power": "0.0 不能取負次方",
-    "Negative base with non-integer exponent": "負數底數不能搭配非整數指數",
+    "Negative base with non-integer exponent": "負數的底數不能取非整數次方",
     "Result is not finite": "結果不是有限數值",
     "Result too large": "結果太大",
     "division by zero": "除以零",
