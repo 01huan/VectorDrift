@@ -469,42 +469,58 @@ def test_powers_of_ten_are_written_with_a_power(text):
 
 
 # ============================================================
-# Numbers parted only by whitespace
+# Whitespace is ignored
 # ============================================================
 
 @pytest.mark.parametrize(
-    "text, pos",
+    "text, x, y, expected",
     [
-        ("1 000", 2),
-        ("2 3", 2),
-        ("1 000 000*x", 2),
-        ("x + 2 .5", 6),
-        ("2	3", 2),
+        ("1 000", 0, 0, 1000),
+        ("2 3", 0, 0, 23),
+        ("1 000 000*x", 2, 0, 2000000),
+        ("x + 2 .5", 1, 0, 3.5),
+        ("1 . 5", 0, 0, 1.5),
+        ("2	3", 0, 0, 23),
+        ("2　3", 0, 0, 23),
+        ("2 x", 5, 0, 10),
+        ("2 (3)", 0, 0, 6),
+        ("2 pi", 0, 0, 2 * math.pi),
+        ("s i n(x)", math.pi / 2, 0, 1),
+        ("x * * 2", 3, 0, 9),
+        ("  - x  ", 4, 0, -4),
     ],
 )
-def test_numbers_parted_by_whitespace_need_an_operator(text, pos):
-    # Before: 1 000 read as 1*000 = 0 and 2 3 as 6, without any error.
-    with pytest.raises(ParseError) as exc_info:
-        parse_expression(text)
+def test_whitespace_is_ignored(text, x, y, expected):
+    # Before: 1 000 read as the product 1*000 = 0 and 2 3 as 6.
+    assert parse_expression(text).evaluate(x, y) == pytest.approx(expected)
 
-    assert exc_info.value.message == "Missing operator between numbers"
-    assert exc_info.value.pos == pos
+
+def test_names_parted_by_whitespace_join_into_one_name():
+    with pytest.raises(ParseError) as exc_info:
+        parse_expression("x y")
+
+    assert exc_info.value.message == "Unknown symbol 'xy'"
+    assert exc_info.value.pos == 0
 
 
 @pytest.mark.parametrize(
-    "text, x, expected",
+    "text, message, pos",
     [
-        ("2 x", 5, 10),
-        ("x 2", 5, 10),
-        ("(x)2", 5, 10),
-        ("2 (3)", 0, 6),
-        ("2 pi", 0, 2 * math.pi),
-        ("2 * 3", 0, 6),
-        ("1000", 0, 1000),
+        ("x  =  1", "Enter only the expression, without '='", 3),
+        ("x +   #", "Unexpected character '#'", 6),
+        ("2 +  *  3", "Unexpected token '*'", 5),
+        ("(x  +  1", "Expected ')'", 8),
+        ("x²", "Use ^ for powers, e.g. x^2", 1),
+        ("  1 .2 .3", "Invalid number (two decimal points)", 2),
+        ("sin(  )", "Function 'sin' requires at least one argument", 0),
     ],
 )
-def test_whitespace_still_allows_other_implicit_products(text, x, expected):
-    assert parse_expression(text).evaluate(x, 0) == pytest.approx(expected)
+def test_error_positions_point_into_the_text_as_typed(text, message, pos):
+    with pytest.raises(ParseError) as exc_info:
+        parse_expression(text)
+
+    assert exc_info.value.message == message
+    assert exc_info.value.pos == pos
 
 
 @pytest.mark.parametrize("text, pos", [("x²", 1), ("2y³ + 1", 2), ("x⁻¹", 1)])

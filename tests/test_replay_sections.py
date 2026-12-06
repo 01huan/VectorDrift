@@ -187,7 +187,7 @@ def test_a_bad_section_index_replays_section_one(bad, drawn):
     assert drawn["target"] == [] and drawn["checkpoint"]           # section 1: checkpoint target
 
 
-@pytest.mark.parametrize("fx_text, invalid", [("1 000", True), ("x²", True), ("-x", False)])
+@pytest.mark.parametrize("fx_text, invalid", [("2e3", True), ("x²", True), ("1 000 - x", False)])
 def test_a_formula_that_no_longer_parses_is_noted(monkeypatch, fx_text, invalid):
     from vector_drift.scenes.replay_render import FORMULA_INVALID_NOTE
 

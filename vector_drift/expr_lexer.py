@@ -101,16 +101,33 @@ def _read_ident(text, i):
 
 
 def tokenize(text):
+    """Tokens of ``text``, with positions in ``text`` itself.
+
+    Whitespace means nothing: it is dropped before reading, so ``1 000`` is
+    1000 and ``2 x`` is ``2x``.  Positions (in tokens and in errors) still
+    point into the text as typed, so the editor underlines the right place.
+    """
+    kept = [i for i, ch in enumerate(text) if not ch.isspace()]
+    compact = "".join(text[i] for i in kept)
+
+    def typed(pos):
+        return kept[pos] if pos < len(kept) else len(text)
+
+    try:
+        tokens = _tokenize_compact(compact)
+    except ParseError as exc:
+        raise ParseError(exc.message, typed(exc.pos)) from None
+    return [Token(t.kind, t.value, typed(t.pos)) for t in tokens]
+
+
+def _tokenize_compact(text):
+    """Tokenize ``text`` that holds no whitespace."""
     tokens = []
     i = 0
     n = len(text)
 
     while i < n:
         ch = text[i]
-
-        if ch.isspace():
-            i += 1
-            continue
 
         if ch in _SUPERSCRIPTS:
             raise ParseError("Use ^ for powers, e.g. x^2", i)
@@ -144,10 +161,6 @@ def tokenize(text):
     # Insert implicit multiplication: 2x, 2(x+1), (x+1)y, 2pi, 2sin(x).
     expanded = []
     for token in tokens:
-        if token.kind == "num" and expanded and expanded[-1].kind == "num":
-            # Only whitespace can part two numbers: "1 000" is a typo for
-            # 1000 or a missing operator, never the product 1*000 = 0.
-            raise ParseError("Missing operator between numbers", token.pos)
         if expanded and ends_atom(expanded[-1]) and starts_atom(token):
             expanded.append(Token("op", "*", token.pos))
         expanded.append(token)

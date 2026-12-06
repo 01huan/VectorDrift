@@ -27,7 +27,6 @@ MESSAGES = [
     "Invalid number (two decimal points)",
     "Invalid number",
     "Number too large",
-    "Missing operator between numbers",
     "Use ^ for powers, e.g. x^2",
     "Expected ')'",
     f"Function '{LONGEST}' requires at least one argument",
