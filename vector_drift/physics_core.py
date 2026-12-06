@@ -11,12 +11,27 @@ from dataclasses import dataclass
 from enum import Enum
 
 from . import config
-from .expr_evaluator import evaluate_node
 
 # Huge-but-finite forces (e.g. tan(pi/2) ~= 1.6e16) pass every isfinite() check
 # yet tunnel through the target in one step (REACHED) and then crash pygame
 # with 1e12-scale screen coordinates. Clamp here so they become DIVERGED.
 MAX_FORCE = config.MAX_FORCE
+
+
+def _force_caller(expr):
+    """The callable behind one force component, resolved once per field.
+
+    Mirrors the per-call dispatch ForceField used to do: an ``evaluate``
+    attribute wins, then anything callable.  None means "not usable" (the
+    error is raised, and worded, when the field is used).
+    """
+    if expr is None:
+        return None
+    if hasattr(expr, "evaluate"):
+        return expr.evaluate
+    if callable(expr):
+        return expr
+    return None
 
 
 class Outcome(Enum):
@@ -53,26 +68,30 @@ class ForceField:
     fx_expr: object = None
     fy_expr: object = None
 
+    def __post_init__(self):
+        # Resolve each component's callable once: at() runs per simulation
+        # step, where the hasattr/callable dispatch added up.  These are not
+        # dataclass fields, so equality and hashing stay those of the specs.
+        object.__setattr__(self, "_fx_caller", _force_caller(self.fx_expr))
+        object.__setattr__(self, "_fy_caller", _force_caller(self.fy_expr))
+
     @classmethod
     def from_exprs(cls, fx, fy):
         """Build a force field from parsed or callable expressions."""
         return cls(fx_expr=fx, fy_expr=fy)
 
     @staticmethod
-    def _evaluate(expr, x, y):
+    def _component(expr, caller, x, y):
+        """One component's force at (x, y), validated like at() does."""
         if expr is None:
             raise ValueError("Missing force expression")
         try:
-            if hasattr(expr, "evaluate"):
-                value = expr.evaluate(x, y)
-            elif callable(expr):
-                value = expr(x, y)
-            else:
+            if caller is None:
                 raise TypeError(
                     "Force expression must provide evaluate(x, y) "
                     "or be callable"
                 )
-            value = float(value)
+            value = float(caller(x, y))
             if not math.isfinite(value):
                 raise ArithmeticError("Force is not finite")
             if abs(value) > MAX_FORCE:
@@ -86,15 +105,14 @@ class ForceField:
         if self.fx_expr is None and self.fy_expr is None:
             fx = self.a * x + self.b * y + self.c
             fy = self.d * x + self.e * y + self.f
-        else:
-            fx = self._evaluate(self.fx_expr, x, y)
-            fy = self._evaluate(self.fy_expr, x, y)
-
-        if not (math.isfinite(fx) and math.isfinite(fy)):
-            raise ArithmeticError("Force field produced a non-finite value")
-        if abs(fx) > MAX_FORCE or abs(fy) > MAX_FORCE:
-            raise ArithmeticError("Force field produced an excessive value")
-        return float(fx), float(fy)
+            if not (math.isfinite(fx) and math.isfinite(fy)):
+                raise ArithmeticError("Force field produced a non-finite value")
+            if abs(fx) > MAX_FORCE or abs(fy) > MAX_FORCE:
+                raise ArithmeticError("Force field produced an excessive value")
+            return float(fx), float(fy)
+        # _component already enforces finiteness and the magnitude limit.
+        return (self._component(self.fx_expr, self._fx_caller, x, y),
+                self._component(self.fy_expr, self._fy_caller, x, y))
 
     def invalid_components(self, x, y):
         """Indices (0 = Fx, 1 = Fy) of components with no valid force at (x, y).
@@ -108,9 +126,10 @@ class ForceField:
             return tuple(i for i, v in enumerate(values)
                          if not math.isfinite(v) or abs(v) > MAX_FORCE)
         bad = []
-        for i, expr in enumerate((self.fx_expr, self.fy_expr)):
+        for i, (expr, caller) in enumerate(((self.fx_expr, self._fx_caller),
+                                           (self.fy_expr, self._fy_caller))):
             try:
-                self._evaluate(expr, x, y)
+                self._component(expr, caller, x, y)
             except ArithmeticError:
                 bad.append(i)
         return tuple(bad)
@@ -129,8 +148,10 @@ class ForceField:
             if expr is None:
                 continue
             try:
-                if hasattr(expr, "_node"):
-                    value = evaluate_node(expr._node, {"x": x, "y": y})
+                raw = getattr(expr, "_evaluate_raw", None)
+                if raw is not None:
+                    # The compiled path, before Expression.evaluate's ceiling.
+                    value = raw(x, y)
                 else:
                     value = expr(x, y)
                 value = float(value)
