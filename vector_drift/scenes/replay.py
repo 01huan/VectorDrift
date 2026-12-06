@@ -39,6 +39,7 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
         self._frame_times = []
         self._playback_time = 0.0
         self._t = 0.0
+        self._mouse_pos = (-1, -1)      # for the hover coordinate readout
 
         self._level = None
         self._viewport = None
@@ -405,6 +406,7 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
             self._dragging_timeline = False
             self._timeline_dragging = False
         if event.type == pygame.MOUSEMOTION:
+            self._mouse_pos = event.pos
             if self._dragging_timeline or self._timeline_dragging:
                 rect = self.timeline_rect
                 frac = (event.pos[0] - rect.x) / max(1, rect.w)

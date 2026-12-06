@@ -7,6 +7,7 @@ import pygame
 
 from .. import config, sprites
 from ..config import px
+from ..coordinate_readout import draw_coordinate_readout
 from ..daily_level import is_daily_level
 from ..data import SHIPS, level_number
 from ..pickups import SHOCKWAVE_BLAST_RADIUS
@@ -329,6 +330,11 @@ class ReplayRenderMixin:
                 surface.set_clip(prev_clip)
             except pygame.error:
                 pass
+
+        if not (self._dragging_timeline or self._timeline_dragging):
+            # The replay's map is a coordinate graph: (x, y) under the mouse.
+            draw_coordinate_readout(surface, getattr(self, "_mouse_pos", (-1, -1)),
+                                    self._viewport)
 
         draw_text(surface, "REPLAY", (config.WINDOW_W // 2, px(26)), 30, config.TEXT, kind="bold", anchor="center")
         rec = self.records[self.index]

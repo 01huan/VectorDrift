@@ -5,7 +5,7 @@ from vector_drift.scenes.base import SceneManager
 from vector_drift import audio
 
 
-def test_replay_draw_with_records():
+def _scene():
     pygame.display.set_mode((1280, 720))
     pygame.font.init()
     pygame.mixer.init()
@@ -24,7 +24,25 @@ def test_replay_draw_with_records():
             ],
         }
     ]
-    scene = ReplayScene(mgr)
+    return ReplayScene(mgr)
+
+
+def test_replay_draw_with_records():
+    scene = _scene()
     surf = pygame.Surface((1280, 720))
     scene.draw(surf)
     assert True
+
+
+def test_the_map_shows_the_coordinate_under_the_mouse(monkeypatch):
+    from vector_drift.scenes import replay_render
+
+    scene = _scene()
+    scene.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=(500, 300), rel=(0, 0),
+                                         buttons=(0, 0, 0)))
+    assert scene._mouse_pos == (500, 300)
+    seen = []
+    monkeypatch.setattr(replay_render, "draw_coordinate_readout",
+                        lambda surface, pos, viewport: seen.append((pos, viewport)))
+    scene.draw(pygame.Surface((1280, 720)))
+    assert seen == [((500, 300), scene._viewport)]
