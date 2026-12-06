@@ -333,7 +333,7 @@ There is also a field guide popup with live demos of every object, so you never 
 ### Requirements
 
 - Python **3.11 or newer** (3.11, 3.12, 3.13 all work).
-- Dependencies: `pygame>=2.5`, `numpy>=1.24`, `pytest>=7`, `supabase>=2.0`, `python-dotenv>=1.0`. The cloud packages are optional in practice — the game runs as a guest without them.
+- Dependencies: `pygame>=2.5`, `numpy>=1.24`, `supabase>=2.0`, `python-dotenv>=1.0`. The cloud packages are optional in practice — the game runs as a guest without them. `pytest` (and `pytest-xdist`) are development-only: install `requirements-dev.txt` to run the tests.
 
 ### Quick start
 
