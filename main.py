@@ -54,9 +54,9 @@ def margin_rects(display, canvas, offset):
 
 
 def to_canvas(event, offset):
+    """Shift mouse positions from display to canvas coordinates."""
     import pygame
     MOUSE_EVENTS = (pygame.MOUSEMOTION, pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP)
-    """Shift mouse positions from display to canvas coordinates."""
     if offset == (0, 0) or event.type not in MOUSE_EVENTS:
         return event
     data = dict(event.dict)

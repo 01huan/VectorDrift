@@ -1,4 +1,4 @@
-"""Random solvable level generator (dynamic levels: 8, ...).
+"""Random solvable level generator (dynamic levels: 999, ...).
 
 Strategy (guaranteed solvable by construction):
 

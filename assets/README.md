@@ -12,13 +12,22 @@ Each slot tries `.ogg`, then `.wav`, then `.mp3`.
 | `error` | Clicking Launch while a formula is invalid | Kenney *Interface Sounds* |
 | `launch` | Ship launches | Kenney *Sci-fi Sounds* |
 | `thruster_loop` | Loops during flight (optional, should loop seamlessly) | Kenney *Sci-fi Sounds* |
+| `bounce` | Ship bounces off a rock | Kenney *Sci-fi Sounds* |
 | `life_lost` | Time up / out of bounds / diverged / aborted | Kenney *Sci-fi Sounds* |
 | `win` | Ship reaches the target | Kenney *Music Jingles* |
 | `game_over` | Last life lost | Kenney *Music Jingles* |
 | `shield_break` | The shield breaks on the first rock it touches | Kenney *Sci-fi Sounds* |
+| `shield` | Shield pickup collected | Kenney *Sci-fi Sounds* |
+| `extratime` | Extratime pickup collected | Kenney *Sci-fi Sounds* |
+| `life` | Life pickup collected, or checkpoint life restored | Kenney *Music Jingles* |
+| `money` | Coin pickup collected | Kenney *Interface Sounds* |
+| `shockwave` | Shockwave pickup detonates | Kenney *Sci-fi Sounds* |
+| `warp` | Ship warps through a black/white hole pair | Kenney *Sci-fi Sounds* |
 | `unbound` | The ship takes an Unbound pickup (a lock clicks open, then a rising shimmer) | Kenney *Sci-fi Sounds* |
 | `achievement` | An achievement is unlocked (the popup chime) | Kenney *Music Jingles* |
+| `purchase` | Something is bought in the shop | Kenney *Interface Sounds* |
 | `magnet` | The Magnet ability is used (a rising electric hum) | Kenney *Sci-fi Sounds* |
+| `blip` | Short interface tick (reserved: generated but not played yet) | Kenney *Interface Sounds* |
 
 ## Music: `assets/music/`
 

@@ -1,4 +1,4 @@
-# Hints for every FIXED level in data.LEVELS. Random levels (7, 8) use the AI Solver instead.
+# Hints for every FIXED level in data.LEVELS. The random level (999) uses the AI Solver instead.
 # Each level: `steps` are shown one at a time; the last page shows `answer_note`
 # plus every entry of `answers` (each one can be applied to the Fx / Fy editor).
 # A multi-section level instead has one hint per section, [level.N.section.K] with
