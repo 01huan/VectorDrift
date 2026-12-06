@@ -75,6 +75,27 @@ def test_tiny_parameters_render_in_plain_decimal(key):
         parse_expression(text)
 
 
+@pytest.mark.parametrize("key", template_keys())
+def test_large_parameters_render_in_plain_decimal(key):
+    # f"{v:g}" writes 1e+08 for big values too; the parser rejects any
+    # exponent, so every rendered number must stay in plain notation.
+    tpl = get_template(key)
+    params = {name: -1e8 if i % 2 else 1e8 for i, name in enumerate(tpl.param_names)}
+    fx, fy = tpl.render(LEVEL, params)
+    for text in (fx, fy):
+        assert "e+" not in text and "E+" not in text
+        parse_expression(text)
+
+
+@pytest.mark.parametrize("value", [1e-300, 5e-324, -2.5e-7, 1e12, 1e16, 1e20, -1e300])
+def test_the_solver_number_format_never_uses_an_exponent(value):
+    from vector_drift.solver.templates import _num
+
+    text = _num(value)
+    assert "e" not in text.lower()
+    assert float(text) == value
+
+
 def test_the_solver_number_format_round_trips():
     from vector_drift.solver.templates import _num
 
