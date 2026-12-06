@@ -298,6 +298,11 @@ def value(session, achievement):
 def tier_met(achievement, current, threshold):
     if current is None or threshold is None:
         return False
+    try:
+        # Values can come back from a profile as text ("3.5"): compare numbers.
+        current = float(current)
+    except (TypeError, ValueError, OverflowError):
+        return False
     if achievement.lower_is_better:
         return current < threshold
     return threshold > 0 and current >= threshold

@@ -314,6 +314,13 @@ def test_tier_status_on_the_page():
     assert tier_status(manager.session, fast)[3] == "best —"
 
 
+def test_a_text_best_time_does_not_break_the_tier_check():
+    fast = ach.BY_ID["faster_than_light"]
+    assert ach.tier_met(fast, "1.5", 5) is True      # a saved value can come back as text
+    assert ach.tier_met(fast, "9", 5) is False
+    assert ach.tier_met(fast, "not a time", 5) is False
+
+
 def test_page_draws_and_back_goes_to_the_menu():
     from vector_drift.scenes.achievements_page import AchievementsScene, PER_PAGE
     from vector_drift.scenes.menu import MenuScene
