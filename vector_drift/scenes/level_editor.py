@@ -5,6 +5,7 @@ from ..desktop import canvas_mouse_position
 
 from .. import config, data, sprites
 from ..config import px
+from ..coordinate_readout import draw_coordinate_readout
 from ..data import LevelSpec, ObstacleSpec, PickupSpec
 from ..image_assets import load_image
 from ..ui import Button, draw_panel_box, draw_text, fit_text
@@ -1085,6 +1086,10 @@ class LevelEditorScene(Scene):
                 config.WINDOW_W - px(40), 13),
                 (config.WINDOW_W // 2, config.WINDOW_H - px(76)), 13,
                 config.TEXT_DIM, anchor="center")
+        if not self.naming and self.save_choice is None:
+            # The playfield is a coordinate graph: (x, y) under the mouse.
+            draw_coordinate_readout(surface, canvas_mouse_position(self.manager),
+                                    self.viewport)
         # The bottom row is occupied by buttons (WINDOW_H - px(60) .. -px(20));
         # keep the status line above it so translated messages cannot overlap.
         if self.message:

@@ -100,3 +100,15 @@ def test_editing_custom_level_keeps_its_id(monkeypatch):
     assert editor._save("After")
     assert manager.session.custom_levels[0].id == level.id
     assert manager.session.custom_levels[0].name == "After"
+
+
+def test_the_playfield_shows_the_coordinate_under_the_mouse(pygame_display, monkeypatch):
+    from vector_drift.scenes import level_editor as editor_module
+
+    editor = LevelEditorScene(_Manager())
+    seen = []
+    monkeypatch.setattr(editor_module, "canvas_mouse_position", lambda _manager: (10, 10))
+    monkeypatch.setattr(editor_module, "draw_coordinate_readout",
+                        lambda surface, pos, viewport: seen.append((pos, viewport)))
+    editor.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
+    assert seen == [((10, 10), editor.viewport)]
