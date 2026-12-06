@@ -165,7 +165,7 @@ The formulas are not `eval()` strings. Vector Drift implements a small, real lan
 | Roots and rounding | `sqrt`, `abs`, `floor`, `ceil` |
 | Selection | `min`, `max` |
 
-Function names receive the correct number of arguments (`log` also accepts a base); an unknown name is a readable parse error, not a crash. Custom functions can also be registered in code, which is how the solver's field templates hook into the same evaluator the player uses.
+Function names receive the correct number of arguments (`log` also accepts a base); an unknown name is a readable parse error, not a crash. The editor completes names as you type: a popup lists matching signatures (`sin(x)`, `sqrt(x)`, ...) with a one-line explanation, and Tab or Enter inserts the highlighted one with its argument list selected. Custom functions can also be registered in code, which is how the solver's field templates hook into the same evaluator the player uses.
 
 **Example answers** (each pair goes into the two editor boxes):
 
@@ -392,6 +392,7 @@ Display mode, display size (75%, 90%, 100%), music, sound and key bindings are a
 | Launch the ship | Enter (rebindable to F1–F12) |
 | Pause | Esc (rebindable to F1–F12) |
 | Edit formulas | Click a formula box, then type; arrow keys move the caret |
+| Complete a function | Type a name (`sq`), then Tab or Enter to insert `sqrt(x)`; Up/Down choose, Esc closes |
 | See the force field | Arrows are drawn live as you edit, before launching |
 | Read a coordinate | Move the mouse over the map: the (x, y) point under it is shown in metres |
 | Tune a parameter | Drag its slider, click the track or turn the mouse wheel over it |
@@ -404,6 +405,7 @@ Display mode, display size (75%, 90%, 100%), music, sound and key bindings are a
 | Action | Control |
 |---|---|
 | Edit / preview | Click in the editor; the preview flies the current field |
+| Complete a function | Type a prefix, then Tab or Enter; Up/Down choose, Esc closes |
 | Save a function | Save button, then choose a name and optional tags |
 | Cancel a dialog | Esc |
 
@@ -460,7 +462,7 @@ VectorDrift/
 │   ├── make_music.py           Synthesizes the music tracks
 │   ├── make_sounds.py          Synthesizes the sound effects
 │   └── check_daily.py          Checks the daily generator
-├── tests/                      200 test modules + conftest, 3,362 collected tests
+├── tests/                      207 test modules + conftest, 3,791 collected tests
 └── vector_drift/
     ├── config.py               Layout, physics, economy and daily constants
     ├── expr_lexer/parser/grammar/evaluator/registry.py   The formula language
@@ -489,7 +491,7 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The suite contains 202 test modules plus a shared conftest; `pytest` collects 3,687 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`).
+The suite contains 207 test modules plus a shared conftest; `pytest` collects 3,791 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`).
 
 To extend the game: add fixed levels to `data_levels.py`; add a random difficulty in `level_presets.py`; add a pickup with one effect function, one renderer and one placement rule; add a solver template to `solver/templates.py`; add a translation in `translations.py` (and the Japanese/Korean catalogues); add art or audio to `assets/` using the slot names documented in the asset READMEs. Each of these is designed as a registry or a data table, so new content does not require rewriting the game loop.
 
