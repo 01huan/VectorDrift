@@ -661,7 +661,6 @@ KO: dict[str, str] = {
     "Invalid number": "잘못된 숫자",
     "Invalid number (two decimal points)": "잘못된 숫자(소수점이 두 개)",
     "Number too large": "숫자가 너무 큽니다",
-    "No scientific notation: write e.g. 0.00001 or 2*e": "과학적 표기법 미지원: 0.00001 또는 2*e로 쓰세요",
     "Unexpected character '{char}'": "예상치 못한 문자 '{char}'",
     "Enter only the expression, without '='": "'=' 없이 수식만 입력하세요",
     # expr_grammar.py
