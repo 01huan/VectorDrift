@@ -489,3 +489,16 @@ def test_deleting_the_local_data_clears_the_library():
     reset_session_to_guest(manager.session)
     assert manager.session.function_library == []
     assert manager.session.imported_function_id is None
+
+
+def test_the_preview_shows_the_coordinate_under_the_mouse(monkeypatch):
+    from vector_drift.scenes import function_lab as lab_module
+
+    scene = FunctionLabScene(_manager())
+    seen = []
+    monkeypatch.setattr(lab_module, "canvas_mouse_position",
+                        lambda _manager: scene.plot_rect.center)
+    monkeypatch.setattr(lab_module, "draw_coordinate_readout",
+                        lambda surface, pos, viewport: seen.append((pos, viewport)))
+    scene._draw_plot(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
+    assert seen == [(scene.plot_rect.center, scene.viewport)]

@@ -23,6 +23,7 @@ from ..desktop import canvas_mouse_position
 
 from .. import config, render
 from ..config import px
+from ..coordinate_readout import draw_coordinate_readout
 from ..coords import Viewport
 from ..expr_parser import diagnose_expression
 from ..i18n import translate
@@ -704,6 +705,8 @@ class FunctionLabScene(Scene):
                          max(1, px(1)), border_radius=px(4))
         render.draw_legend(surface, (self.plot_rect.centerx, self.plot_rect.bottom - px(16)),
                            self.max_force)
+        # The preview is a coordinate graph too: (x, y) under the mouse.
+        draw_coordinate_readout(surface, canvas_mouse_position(self.manager), vp)
 
     def _draw_library(self, surface):
         functions = self._library()
