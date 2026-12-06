@@ -8,6 +8,8 @@ os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 
 from dataclasses import replace
 
+import pytest
+
 from vector_drift.data import LevelSpec, ObstacleSpec, PickupSpec, get_level
 from vector_drift.level_presets import RANDOM_PRESET, RandomPreset
 from vector_drift.level_presets import RANDOM_LEVEL_ID
@@ -120,6 +122,19 @@ def test_report_serialises_to_json():
     payload = json.dumps(report.to_dict())
     assert "checks" in payload
     assert '"ok": true' in payload
+
+
+@pytest.mark.parametrize("target", [(0.00001, -0.00002), (1e-7, 3.5), (250000.0, -6.0)])
+def test_trivial_candidates_aim_at_the_real_target(target):
+    from types import SimpleNamespace
+
+    from vector_drift.expr_parser import parse_expression
+    from vector_drift.validation_checks import _trivial_candidates
+
+    fx, fy = _trivial_candidates(SimpleNamespace(target_center=target))[0]
+    assert "e" not in fx + fy                  # str() would write 1e-05: e - 5
+    assert parse_expression(fx).evaluate(0, 0) == pytest.approx(target[0])
+    assert parse_expression(fy).evaluate(0, 0) == pytest.approx(target[1])
 
 
 def test_trivial_field_is_flagged_on_level1():

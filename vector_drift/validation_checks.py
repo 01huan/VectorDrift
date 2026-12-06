@@ -276,13 +276,16 @@ def _wormhole_checks(level, walls, teleports, checks):
            holes=hole_details)
 
 
-def _trivial_field_checks(level, checks):
-    """A level solved by a trivial field is formula-dependent and dull."""
-    from .expr_parser import parse_expression
-    from .physics import Flight, ForceField
+def _trivial_candidates(level):
+    """The trivial (Fx, Fy) fields tried against ``level``, as typed text.
 
-    tx, ty = level.target_center
-    candidates = [
+    The target is written in plain decimal: ``str(0.00001)`` is ``1e-05``,
+    which the language reads as ``1*e - 05`` and would test another field.
+    """
+    from .solver.templates import _num
+
+    tx, ty = (_num(v) for v in level.target_center)
+    return [
         (f"{tx} - x", f"{ty} - y"),
         (f"2 * ({tx} - x)", f"2 * ({ty} - y)"),
         (f"4 * ({tx} - x)", f"4 * ({ty} - y)"),
@@ -291,6 +294,14 @@ def _trivial_field_checks(level, checks):
         ("1", "0"),
         ("0", "1"),
     ]
+
+
+def _trivial_field_checks(level, checks):
+    """A level solved by a trivial field is formula-dependent and dull."""
+    from .expr_parser import parse_expression
+    from .physics import Flight, ForceField
+
+    candidates = _trivial_candidates(level)
     hit = None
     ship = SHIPS.get(level.ship_id, SHIPS["ship01"])
     for fx, fy in candidates:
