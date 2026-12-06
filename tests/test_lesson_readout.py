@@ -93,6 +93,22 @@ def test_a_dot_and_the_force_s_own_arrow_mark_the_point(monkeypatch):
     assert surface.get_at((round(spot[0]), round(spot[1])))[:3] == color
 
 
+def test_an_undefined_force_at_the_point_is_reported_not_crashed():
+    from vector_drift.field_readout import UNDEFINED_FORCE
+
+    scene = _open()
+    _over(scene, 2.0, 1.5)
+
+    class _Pole:
+        def at(self, x, y):
+            raise ArithmeticError("boom")
+
+    scene.page.game.field = _Pole()
+    assert scene.page.force is None
+    assert scene.page.text == UNDEFINED_FORCE
+    _draw(scene)                       # neither the arrow nor the map may crash
+
+
 def test_no_ship_is_drawn_and_nothing_flies(monkeypatch):
     from vector_drift import sprites
     monkeypatch.setattr(sprites, "draw_ship", lambda *a, **k: pytest.fail("a ship was drawn"))

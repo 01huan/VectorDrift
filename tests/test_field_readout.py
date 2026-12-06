@@ -2,8 +2,8 @@
 
 import pytest
 
-from vector_drift.field_readout import (POINT_AT_MAP, format_number, map_point, readout_text, snap,
-                                        world_point)
+from vector_drift.field_readout import (POINT_AT_MAP, UNDEFINED_FORCE, format_number, map_point,
+                                        readout_text, snap, world_point)
 
 RECT = (500, 60, 800, 600)      # the whole map, 20 m x 15 m: 40 px a meter
 CENTER = (900, 360)
@@ -77,6 +77,10 @@ def test_minus_zero_shows_as_zero():
 
 def test_without_a_point_it_asks_for_one():
     assert readout_text(None, None) == POINT_AT_MAP == "Point at the map to read the force."
+
+
+def test_a_point_whose_force_is_undefined_says_so():
+    assert readout_text((2.0, 1.5), None) == UNDEFINED_FORCE == "The force cannot be used at that point."
 
 
 def test_from_mouse_to_text():

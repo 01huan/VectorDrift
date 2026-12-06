@@ -11,6 +11,7 @@ from . import config
 
 SNAP_M = 0.5
 POINT_AT_MAP = "Point at the map to read the force."
+UNDEFINED_FORCE = "The force cannot be used at that point."
 
 
 def snap(value):
@@ -45,8 +46,11 @@ def readout_text(point, force):
     """The line below the map: the force at ``point``, or what to do without one."""
     if point is None:
         return POINT_AT_MAP
+    if force is None:
+        return UNDEFINED_FORCE
     x, y, fx, fy = (format_number(v) for v in (*point, *force))
     return f"At ({x}, {y}):  F = ({fx}, {fy})"
 
 
-__all__ = ["POINT_AT_MAP", "SNAP_M", "format_number", "map_point", "readout_text", "snap", "world_point"]
+__all__ = ["POINT_AT_MAP", "UNDEFINED_FORCE", "SNAP_M", "format_number", "map_point",
+           "readout_text", "snap", "world_point"]

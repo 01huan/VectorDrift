@@ -492,6 +492,7 @@ KO: dict[str, str] = {
     "The start point must be a number inside the preview.": "시작점은 미리보기 안의 숫자여야 합니다.",
     "  It does not move.": "  움직이지 않습니다.",
     "  The force cannot be used at that point.": "  그 지점에서는 힘을 사용할 수 없습니다.",
+    "The force cannot be used at that point.": "그 지점에서는 힘을 사용할 수 없습니다.",
     "Start point back at ({x}, {y}) m.": "시작점이 ({x}, {y}) m로 돌아갔습니다.",
     "Cannot be shown on the grid": "격자에 표시할 수 없습니다",
     # function_preview.py — probe/field build error

@@ -687,6 +687,7 @@ JA: dict[str, str] = {
     "The start point must be a number inside the preview.": "起点はプレビュー範囲内の数値で入力してください。",
     "  It does not move.": "  動きません。",
     "  The force cannot be used at that point.": "  その地点では力を使用できません。",
+    "The force cannot be used at that point.": "その地点では力を使用できません。",
     "Start point back at ({x}, {y}) m.": "起点を ({x}, {y}) m に戻しました。",
     "Cannot be shown on the grid": "グリッドに表示できません",
     # function_preview.py — probe/field build error

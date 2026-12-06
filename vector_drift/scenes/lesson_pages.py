@@ -135,7 +135,17 @@ class ReadPage(LessonPageView):
 
     @property
     def force(self):
-        return None if self.point is None else self.game.field.at(*self.point)
+        """The force at the hovered point, or None where it is undefined.
+
+        A pole or a domain edge under the mouse must not end the lesson: the
+        readout says the force cannot be used there instead.
+        """
+        if self.point is None:
+            return None
+        try:
+            return self.game.field.at(*self.point)
+        except (ArithmeticError, ValueError, TypeError, OverflowError):
+            return None
 
     @property
     def text(self):
@@ -143,17 +153,19 @@ class ReadPage(LessonPageView):
 
     def draw(self, surface):
         rect = self.screen.map_rect
-        if self.point is not None:
-            self._draw_point(surface, rect)
-        draw_text(surface, self.text, (rect.centerx, rect.bottom + px(CAPTION_GAP)), READOUT_SIZE,
+        force = self.force
+        if self.point is not None and force is not None:
+            self._draw_point(surface, rect, force)
+        draw_text(surface, readout_text(self.point, force),
+                  (rect.centerx, rect.bottom + px(CAPTION_GAP)), READOUT_SIZE,
                   config.TEXT, kind="mono", anchor="midtop")
 
-    def _draw_point(self, surface, rect):
+    def _draw_point(self, surface, rect, force):
         """The force's arrow and a dot where it is read, in the force colour of the ship's arrow."""
         clip = surface.get_clip()
         surface.set_clip(rect)
         spot = world_point(self.point, rect)
-        sprites.draw_vector(surface, spot, self.force, config.FORCE_VEC)
+        sprites.draw_vector(surface, spot, force, config.FORCE_VEC)
         pygame.draw.circle(surface, config.OUTLINE, spot, px(DOT_R + 2))
         pygame.draw.circle(surface, config.FORCE_VEC, spot, px(DOT_R))
         surface.set_clip(clip)

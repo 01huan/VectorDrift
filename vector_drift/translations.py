@@ -489,6 +489,7 @@ ZH_TW: dict[str, str] = {
     "The start point must be a number inside the preview.": "起點必須是預覽範圍內的數字。",
     "  It does not move.": "  它沒有移動。",
     "  The force cannot be used at that point.": "  該點無法使用這個力。",
+    "The force cannot be used at that point.": "該點無法使用這個力。",
     "Start point back at ({x}, {y}) m.": "起點已回到 ({x}, {y}) m。",
     "Cannot be shown on the grid": "無法顯示在格線中",
     # function_preview.py — probe/field build error
