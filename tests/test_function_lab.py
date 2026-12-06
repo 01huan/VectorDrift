@@ -158,19 +158,6 @@ def test_an_invalid_formula_is_not_saved():
     assert "fix the formulas" in scene.message.lower()
 
 
-def test_scientific_notation_is_reported_and_not_saved():
-    manager = _manager()
-    scene = FunctionLabScene(manager)
-    manager.switch(scene)
-    scene.editor.set_lines(["1e-5", "y"])
-    assert not scene.valid
-    message, pos = scene.editor.errors[0]
-    assert message.startswith("Scientific notation is not supported") and pos == 1
-    scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
-    _click(scene, scene.save_button.rect)
-    assert manager.session.function_library == []
-
-
 def test_importing_marks_the_function_for_the_levels():
     manager = _manager()
     scene = FunctionLabScene(manager)

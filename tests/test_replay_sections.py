@@ -187,16 +187,6 @@ def test_a_bad_section_index_replays_section_one(bad, drawn):
     assert drawn["target"] == [] and drawn["checkpoint"]           # section 1: checkpoint target
 
 
-@pytest.mark.parametrize("fx_text", ["1e-5", "2.5e-1", "2e3"])
-def test_a_saved_formula_in_scientific_notation_replays_without_a_field(fx_text):
-    # Older saves may hold 1e-5, which once read as 1*e - 5: now it is a
-    # parse error, so the replay plays the recorded flight with no arrows.
-    scene = _replay(_record(1, fx_text=fx_text))
-    scene.player.seek(1)
-    scene.draw(_surface())
-    assert scene._field_layer is None
-
-
 def test_a_record_without_section_index_replays_section_one():
     rec = _record(8)
     del rec["section_index"]

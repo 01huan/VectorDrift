@@ -14,16 +14,6 @@ from .expr_registry import CONSTANTS, FUNCTIONS
 
 _NUMBER_RE = re.compile(r"(?:\d+(?:\.\d*)?|\.\d+)")
 _IDENT_RE = re.compile(r"[A-Za-z_][A-Za-z_0-9]*")
-# An exponent written straight after a number (``1e-5``, ``2.5E+3``,
-# ``1e−5``).  The language has no scientific notation: without this
-# check ``1e-5`` would silently read as ``1*e - 5`` (the constant e).
-# ``2e``, ``2e-x`` and ``2e - 5`` stay products with e.
-_EXPONENT_RE = re.compile(r"[eE][+\-−]?(?:\d|\.\d)")
-
-SCIENTIFIC_NOTATION_ERROR = (
-    "Scientific notation is not supported: write the number in full "
-    "(e.g. 0.00001), or 2*e for a multiple of e"
-)
 
 # Tokens that end/start an atom for implicit multiplication.  The constants
 # come from the registry: adding one there must not silently break ``2tau``.
@@ -88,8 +78,6 @@ def _read_number(text, i):
     end = match.end()
     if end < n and text[end] == ".":
         raise ParseError("Invalid number (two decimal points)", i)
-    if _EXPONENT_RE.match(text, end):
-        raise ParseError(SCIENTIFIC_NOTATION_ERROR, end)
 
     raw = match.group()
     if _significant_digits(raw) > MAX_NUMBER_DIGITS:
@@ -167,7 +155,7 @@ _tokenize = tokenize
 __all__ = [
     "Token", "_Token", "_tokenize", "tokenize", "_significant_digits",
     "ends_atom", "starts_atom",
-    "_NUMBER_RE", "_IDENT_RE", "SCIENTIFIC_NOTATION_ERROR",
+    "_NUMBER_RE", "_IDENT_RE",
 ]
 
 # Private alias used by older imports.
