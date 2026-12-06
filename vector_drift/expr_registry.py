@@ -18,9 +18,9 @@ FUNCTIONS: dict[str, Callable] = {
     "sin": math.sin,
     "cos": math.cos,
     "tan": math.tan,
-    "asin": math.asin,
-    "acos": math.acos,
-    "atan": math.atan,
+    "arcsin": math.asin,
+    "arccos": math.acos,
+    "arctan": math.atan,
     "sinh": math.sinh,
     "cosh": math.cosh,
     "tanh": math.tanh,
@@ -36,14 +36,20 @@ FUNCTIONS: dict[str, Callable] = {
     "max": max,
 }
 
+# sin^-1(x) is arcsin(x), as in maths books.
+INVERSES = {"sin": "arcsin", "cos": "arccos", "tan": "arctan"}
+
+# sin^2(x) is sin(x)^2: functions whose powers are written that way.
+POWER_FUNCTIONS = frozenset({"sin", "cos", "tan", "sinh", "cosh", "tanh", "log", "ln", "log10"})
+
 # Validate the argument count for built-in functions.
 expected_args = {
     "sin": 1,
     "cos": 1,
     "tan": 1,
-    "asin": 1,
-    "acos": 1,
-    "atan": 1,
+    "arcsin": 1,
+    "arccos": 1,
+    "arctan": 1,
     "sinh": 1,
     "cosh": 1,
     "tanh": 1,
@@ -83,4 +89,5 @@ def register_function(name, function):
     FUNCTIONS[name] = function
 
 
-__all__ = ["CONSTANTS", "FUNCTIONS", "expected_args", "register_function"]
+__all__ = ["CONSTANTS", "FUNCTIONS", "INVERSES", "POWER_FUNCTIONS", "expected_args",
+           "register_function"]

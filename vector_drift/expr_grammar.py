@@ -9,7 +9,15 @@ from .expr_errors import ParseError
 from .expr_evaluator import Expression
 from .expr_lexer import tokenize
 from .config import MAX_EXPR_TEXT_LEN as MAX_TEXT_LEN
-from .expr_registry import CONSTANTS, FUNCTIONS, expected_args
+from .expr_registry import CONSTANTS, FUNCTIONS, INVERSES, POWER_FUNCTIONS, expected_args
+
+# The inverse functions before they were spelled arcsin, arccos and arctan.
+_OLD_INVERSES = {"asin": "arcsin", "acos": "arccos", "atan": "arctan"}
+
+
+def _number_text(value):
+    """A number as the player typed it (no exponent): 2, 0.5."""
+    return f"{value:f}".rstrip("0").rstrip(".")
 
 
 class Parser:
@@ -102,9 +110,9 @@ class Parser:
         if token.kind == "num":
             return ("num", token.value)
 
-        if token.kind == "op" and token.value == "(":
+        if token.kind == "op" and token.value in ("(", "{"):
             node = self.expression()
-            self.expect(")")
+            self.expect(")" if token.value == "(" else "}")
             return node
 
         if token.kind == "ident":
@@ -119,10 +127,13 @@ class Parser:
             if name in self.params:
                 return ("num", float(self.params[name]))
 
+            if name in _OLD_INVERSES and name not in FUNCTIONS:
+                raise ParseError(f"Inverse: write {_OLD_INVERSES[name]}(x)", token.pos)
+
             if name not in FUNCTIONS:
                 raise ParseError(f"Unknown symbol '{name}'", token.pos)
 
-            return self._function_call(token)
+            return self._function(token)
 
         if token.kind == "eof":
             raise ParseError("Expression ends unexpectedly", token.pos)
@@ -131,9 +142,59 @@ class Parser:
             f"Unexpected token '{token.value}'", token.pos
         )
 
-    def _function_call(self, token):
+    def _function(self, token):
+        """A function, maybe with a power: sin(x), sin^2(x), sin^-1(x).
+
+        As in maths books, sin^k(x) is sin(x)^k for k = 1, 2, 3, ... and
+        sin^-1(x) is arcsin(x).  Any other power is written after the call.
+        """
         name = token.value
-        self.expect("(")
+        if not self.accept("^"):
+            return self._function_call(token, name)
+        k_pos = self.peek().pos
+        k, k_text = self._function_power()
+        written = f"{name}^{k_text}"
+        if k == -1 and name in INVERSES:
+            node, k = self._function_call(token, written, INVERSES[name]), None
+        elif k is not None and k >= 1 and k == int(k) and name in POWER_FUNCTIONS:
+            node = self._function_call(token, written)
+        elif k == -1:
+            raise ParseError(f"No inverse for '{name}'", k_pos)
+        else:
+            raise ParseError(f"Write {name}(x)^{k_text}", k_pos)
+        return node if k is None else ("binary", "^", node, ("num", float(k)))
+
+    def _function_power(self):
+        """Read the k of sin^k: (number or None, k as written).
+
+        k may be bracketed, as in sin^(-1) and LaTeX's sin^{-1}; anything
+        but a plain number gives None.
+        """
+        close = None
+        if self.accept("("):
+            close = ")"
+        elif self.accept("{"):
+            close = "}"
+        sign = "-" if self.accept("-") else ""
+        token = self.peek()
+        if token.kind == "num":
+            self.advance()
+            if close is None or self.accept(close):
+                return float(sign + "1") * token.value, sign + _number_text(token.value)
+        elif token.kind == "ident" and close is None:
+            return None, sign + token.value
+        return None, "(...)"
+
+    def _function_call(self, token, written=None, name=None):
+        """The call of ``token``'s function (or ``name``), written ``written``."""
+        name = name or token.value
+        written = written or name
+        # sin^2(x): the lexer put a '*' between 2 and (, as it does in 2(x).
+        star = self.peek()
+        if star.kind == "op" and star.value == "*" and star.implicit:
+            self.advance()
+        if not self.accept("("):
+            raise ParseError(f"Use brackets: {written}(x)", token.pos)
         args = []
 
         if not (

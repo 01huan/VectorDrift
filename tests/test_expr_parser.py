@@ -109,9 +109,9 @@ def test_operator_precedence(text, expected):
         ("sin(x)", math.pi / 2, 0, 1),
         ("cos(x)", 0, 0, 1),
         ("tan(x)", 0, 0, 0),
-        ("asin(x)", 1, 0, math.pi / 2),
-        ("acos(x)", 1, 0, 0),
-        ("atan(x)", 1, 0, math.pi / 4),
+        ("arcsin(x)", 1, 0, math.pi / 2),
+        ("arccos(x)", 1, 0, 0),
+        ("arctan(x)", 1, 0, math.pi / 4),
         ("sinh(x)", 0, 0, 0),
         ("cosh(x)", 0, 0, 1),
         ("tanh(x)", 0, 0, 0),
@@ -220,7 +220,7 @@ def test_diagnose_expression_failure():
         ("1 / (x - 1)", 1, 0),
         ("sqrt(-1)", 0, 0),
         ("log(-1)", 0, 0),
-        ("asin(2)", 0, 0),
+        ("arcsin(2)", 0, 0),
         ("10^10000 * 10^10000", 0, 0),
         ("10^10000", 0, 0),
     ],
@@ -531,3 +531,99 @@ def test_superscript_powers_point_at_the_caret(text, pos):
 
     assert exc_info.value.message == "Use ^ for powers, e.g. x^2"
     assert exc_info.value.pos == pos
+
+
+# ============================================================
+# Function powers: sin^2(x) is sin(x)^2, sin^-1(x) is arcsin(x)
+# ============================================================
+
+@pytest.mark.parametrize(
+    "text, same_as",
+    [
+        ("sin^2(x)", "sin(x)^2"),
+        ("cos^3(x)", "cos(x)^3"),
+        ("tan^1(x)", "tan(x)"),
+        ("sinh^2(x)", "sinh(x)^2"),
+        ("ln^2(x + 1)", "ln(x + 1)^2"),
+        ("log^2(x + 1, 2)", "log(x + 1, 2)^2"),
+        ("log10^2(x + 1)", "log10(x + 1)^2"),
+        ("-sin^2(x)", "-(sin(x)^2)"),
+        ("2sin^2(x)", "2*sin(x)^2"),
+        ("sin^2(x)^3", "(sin(x)^2)^3"),
+        ("sin^2(x) + cos^2(x)", "1"),
+        ("sin ^ 2 ( x )", "sin(x)^2"),
+        ("sin^-1(x)", "arcsin(x)"),
+        ("cos^-1(x)", "arccos(x)"),
+        ("tan^-1(x)", "arctan(x)"),
+        ("sin^(-1)(x)", "arcsin(x)"),
+        ("sin^{-1}(x)", "arcsin(x)"),
+        ("sin^{2}(x)", "sin(x)^2"),
+        ("sin^(2)(x)", "sin(x)^2"),
+    ],
+)
+def test_a_power_on_a_function_name_is_written_as_in_maths_books(text, same_as):
+    for x in (0.3, 0.7, -0.5):
+        assert parse_expression(text).evaluate(x, 0) == pytest.approx(
+            parse_expression(same_as).evaluate(x, 0))
+
+
+@pytest.mark.parametrize(
+    "text, message, pos",
+    [
+        ("sin^-2(x)", "Write sin(x)^-2", 4),
+        ("sin^0.5(x)", "Write sin(x)^0.5", 4),
+        ("sin^0(x)", "Write sin(x)^0", 4),
+        ("sin^(1 + 1)(x)", "Write sin(x)^(...)", 4),
+        ("sin^x(x)", "Write sin(x)^x", 4),
+        ("sqrt^2(x)", "Write sqrt(x)^2", 5),
+        ("exp^2(x)", "Write exp(x)^2", 4),
+        ("sinh^-1(x)", "No inverse for 'sinh'", 5),
+        ("ln^{-1}(x)", "No inverse for 'ln'", 3),
+        ("sin^2x", "Use brackets: sin^2(x)", 0),
+        ("sin^-1 x", "Use brackets: sin^-1(x)", 0),
+        ("sin", "Use brackets: sin(x)", 0),
+        ("2 + cos", "Use brackets: cos(x)", 4),
+    ],
+)
+def test_other_function_powers_say_how_to_write_them(text, message, pos):
+    with pytest.raises(ParseError) as exc_info:
+        parse_expression(text)
+
+    assert exc_info.value.message == message
+    assert exc_info.value.pos == pos
+
+
+@pytest.mark.parametrize("old, new", [("asin", "arcsin"), ("acos", "arccos"), ("atan", "arctan")])
+def test_the_old_inverse_names_point_to_the_new_ones(old, new):
+    with pytest.raises(ParseError) as exc_info:
+        parse_expression(f"{old}(x)")
+
+    assert exc_info.value.message == f"Inverse: write {new}(x)"
+    assert exc_info.value.pos == 0
+
+
+@pytest.mark.parametrize(
+    "text, same_as",
+    [("{x + 1}*2", "(x + 1)*2"), ("x^{2}", "x^2"), ("2{x}", "2*x"), ("{x}{y}", "x*y"),
+     ("{(x)}", "x")],
+)
+def test_curly_brackets_group_like_round_ones(text, same_as):
+    assert parse_expression(text).evaluate(1.5, -2) == pytest.approx(
+        parse_expression(same_as).evaluate(1.5, -2))
+
+
+@pytest.mark.parametrize("text, message, pos", [("(x}", "Expected ')'", 2), ("{x)", "Expected '}'", 2)])
+def test_brackets_must_match_their_kind(text, message, pos):
+    with pytest.raises(ParseError) as exc_info:
+        parse_expression(text)
+
+    assert exc_info.value.message == message
+    assert exc_info.value.pos == pos
+
+
+def test_a_one_letter_custom_function_is_still_a_call():
+    register_function("f", lambda value: value + 1)
+    try:
+        assert parse_expression("f(x)").evaluate(2, 0) == pytest.approx(3)
+    finally:
+        ep.FUNCTIONS.pop("f", None)

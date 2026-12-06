@@ -222,4 +222,4 @@ title = "Try it yourself"
 force = ["-x", "-y"]
 map = { start = [-7.0, 0.0], time_limit = 20.0 }
 text = """Type any rule for Fx and Fy. The arrows change as you type. Press Play to watch the ship fly. There is no planet here.
-You can use: x and y, numbers, + - * / ^ and brackets, pi and e, and the functions sin, cos, tan, asin, acos, atan, sinh, cosh, tanh, exp, log, ln, log10, sqrt, abs, floor, ceil, min, max."""
+You can use: x and y, numbers, + - * / ^ and brackets, pi and e, and the functions sin, cos, tan, arcsin, arccos, arctan, sinh, cosh, tanh, exp, log, ln, log10, sqrt, abs, floor, ceil, min, max."""

@@ -6,7 +6,7 @@ allows (``2x``, ``2(x+1)``, ``(x+1)y``, ``2pi``, ``2sin(x)``).
 
 import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from .expr_errors import ParseError
 from .config import MAX_EXPR_RESULT as MAX_ABS_RESULT, MAX_NUMBER_DIGITS
@@ -27,6 +27,8 @@ class Token:
     kind: str
     value: object
     pos: int
+    # True for a '*' the lexer put in (2x): sin^2(x) must not read as sin^2*(x).
+    implicit: bool = field(default=False, compare=False)
 
 
 def _significant_digits(raw: str) -> int:
@@ -50,7 +52,7 @@ def _significant_digits(raw: str) -> int:
 def ends_atom(token):
     if token.kind == "num":
         return True
-    if token.kind == "op" and token.value == ")":
+    if token.kind == "op" and token.value in (")", "}"):
         return True
     if token.kind == "ident":
         # A single letter may be a parameter (a(x + 1) is a*(x + 1)); one
@@ -62,7 +64,7 @@ def ends_atom(token):
 def starts_atom(token):
     if token.kind == "num":
         return True
-    if token.kind == "op" and token.value == "(":
+    if token.kind == "op" and token.value in ("(", "{"):
         return True
     if token.kind == "ident":
         # Any name: an unknown one then fails as "Unknown symbol" (2e3 like
@@ -119,7 +121,7 @@ def tokenize(text):
         tokens = _tokenize_compact(compact)
     except ParseError as exc:
         raise ParseError(exc.message, typed(exc.pos)) from None
-    return [Token(t.kind, t.value, typed(t.pos)) for t in tokens]
+    return [Token(t.kind, t.value, typed(t.pos), t.implicit) for t in tokens]
 
 
 def _tokenize_compact(text):
@@ -149,7 +151,7 @@ def _tokenize_compact(text):
             i += 2
             continue
 
-        if ch in "+-−*/^(),":
+        if ch in "+-−*/^(),{}":
             value = "-" if ch == "−" else ch
             tokens.append(Token("op", value, i))
             i += 1
@@ -164,7 +166,7 @@ def _tokenize_compact(text):
     expanded = []
     for token in tokens:
         if expanded and ends_atom(expanded[-1]) and starts_atom(token):
-            expanded.append(Token("op", "*", token.pos))
+            expanded.append(Token("op", "*", token.pos, implicit=True))
         expanded.append(token)
 
     expanded.append(Token("eof", None, n))
