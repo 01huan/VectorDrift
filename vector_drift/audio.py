@@ -32,6 +32,10 @@ EXTENSIONS = (".ogg", ".wav", ".mp3")
 SFX_VOLUME = 0.7
 MUSIC_VOLUME = 0.35
 
+# "Fade the current track out, then stop" marker for SoundBank._next_music
+# (None there means "no change pending").
+_STOP = object()
+
 
 def _find(folder, name):
     for ext in EXTENSIONS:
@@ -173,7 +177,9 @@ class SoundBank:
         if name == self.music:                      # changed back mid-fade
             self._next_music = None
             return
-        self._next_music = name
+        # None must fade the current track out and stop it; a plain None in
+        # _next_music would read as "nothing pending".
+        self._next_music = _STOP if name is None else name
         if self.music is None:
             self._fade = 0.0                        # nothing to fade out
 
@@ -182,7 +188,7 @@ class SoundBank:
         if self._next_music is not None:
             self._fade = max(0.0, self._fade - dt / FADE_OUT_S)
             if self._fade <= 0.0:
-                self._start(self._next_music)
+                self._start(None if self._next_music is _STOP else self._next_music)
                 self._next_music = None
         elif self.music is not None and self._fade < 1.0:
             self._fade = min(1.0, self._fade + dt / FADE_IN_S)
