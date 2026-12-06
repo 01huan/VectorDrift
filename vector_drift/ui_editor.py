@@ -126,4 +126,5 @@ __all__ = [
     "CodeEditor", "HISTORY_LIMIT", "LineHistory", "STEP_BREAKERS",
     "clipboard_get", "clipboard_put", "draw_squiggle", "error_span",
     "highlight",
+    "_dim",
 ]

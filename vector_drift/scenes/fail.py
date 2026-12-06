@@ -43,3 +43,10 @@ class FailScene(Scene):
         draw_coins(surface, int(self.session.money), (px(12), px(12)), 16, config.TEXT, icon=COIN_BALANCE)
         for b in (self.retry_button, self.levels_button, self.menu_button):
             b.draw(surface)
+
+
+# draw_text is not called here, but tests spy on it through this module.
+__all__ = [
+    "FailScene",
+    "draw_text",
+]

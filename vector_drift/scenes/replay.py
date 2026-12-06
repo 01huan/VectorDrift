@@ -445,3 +445,14 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
             self.player.pause()
             self.paused = True
         self._update_camera(dt)
+
+
+# The module's own names, then names other modules reach through it
+# (re-exports and late-bound lookups that pyflakes cannot see).
+__all__ = [
+    "ReplayScene",
+    "draw_text",
+    "trail_strokes",
+    "get_level",
+    "pygame",
+]

@@ -152,4 +152,5 @@ __all__ = [
     "ABILITY_ICON", "ABILITY_EMPTY_ALPHA", "EDITOR_Y", "TELEMETRY_ROW_H", "LEGEND_LABEL_Y",
     "LEGEND_Y", "BUTTONS_Y", "LAB_BTN_W", "ability_slot_rects",
     "zoom_level", "level_zoom", "R", "ease_in_out", "pan_offsets", "fmt_pair", "fmt_clock",
+    "config",
 ]

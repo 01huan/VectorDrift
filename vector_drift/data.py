@@ -292,4 +292,5 @@ __all__ = [
     "ship_unlocked", "default_ship_id", "level_holes",
     "custom_level_to_snapshot", "custom_level_from_snapshot",
     "level_spec_from_public",
+    "_owned_ship_ids",
 ]

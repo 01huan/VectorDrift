@@ -841,3 +841,15 @@ class Flight:
     def abort(self):
         if self.running:
             self.outcome = Outcome.ABORTED
+
+
+# The module's own names, then names other modules reach through it
+# (re-exports and late-bound lookups that pyflakes cannot see).
+__all__ = [
+    "MAX_FORCE",
+    "MAX_STEP_M",
+    "Flight",
+    "ForceField",
+    "Outcome",
+    "segment_hits_circle",
+]

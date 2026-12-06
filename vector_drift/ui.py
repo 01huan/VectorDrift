@@ -48,4 +48,6 @@ __all__ = [
     "IconButton", "icon_surface",
     "TextInput", "Dropdown",
     "config", "px", "pygame", "re",
+    "_dim",
+    "_font_cache",
 ]

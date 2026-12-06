@@ -61,12 +61,8 @@ from .level_presets import RANDOM_LEVEL_ID, RandomPreset
 # Re-exported for compatibility: callers historically imported the placement
 # rules from this module. New code should import them from random_level_rules.
 from .random_level_rules import (
-    COMMON_RULES, OBSTACLE_ONLY_RULES, OBSTACLE_RULES, PlaceContext,
-    _obstacle_ok, _obstacle_count, _pickup_ok, _preset_or_default,
-    _rand_point, build_corridor, place_holes, place_obstacles, place_pickups,
-    rule_clear_of_corridor, rule_clear_of_endpoints, rule_direct_blockers,
-    rule_pickup_on_corridor, rule_spaced_from_peers, sample_endpoints,
-    sample_hidden_points,
+    OBSTACLE_RULES, _preset_or_default, build_corridor, place_holes, place_obstacles, place_pickups,
+    rule_direct_blockers, sample_endpoints, sample_hidden_points,
 )
 
 
@@ -232,3 +228,21 @@ def generate_random_level(level_id=RANDOM_LEVEL_ID, seed=None, preset=None, *,
     if return_report:
         return merged.level, report
     return merged.level
+
+
+# The module's own names, then names other modules reach through it
+# (re-exports and late-bound lookups that pyflakes cannot see).
+__all__ = [
+    "generate_with_corridor",
+    "generate_random_level",
+    "OBSTACLE_RULES",
+    "build_corridor",
+    "place_holes",
+    "place_obstacles",
+    "place_pickups",
+    "rule_direct_blockers",
+    "sample_hidden_points",
+    "_choose_template",
+    "_make_spec",
+    "sample_endpoints",
+]
