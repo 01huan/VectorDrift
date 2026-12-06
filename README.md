@@ -393,6 +393,7 @@ Display mode, display size (75%, 90%, 100%), music, sound and key bindings are a
 | Pause | Esc (rebindable to F1–F12) |
 | Edit formulas | Click a formula box, then type; arrow keys move the caret |
 | See the force field | Arrows are drawn live as you edit, before launching |
+| Read a coordinate | Move the mouse over the map: the (x, y) point under it is shown in metres |
 | Tune a parameter | Drag its slider, click the track or turn the mouse wheel over it |
 | Use an ability | B, X, V, T, G, M or Q (rebindable) |
 | Hint / Answer | Hint button; use Left/Right to page through steps |
