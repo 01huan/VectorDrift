@@ -90,6 +90,14 @@ def test_the_text_is_limited_to_max_length():
     assert widget.text == "abc"
 
 
+def test_a_rejected_character_reports_no_change():
+    widget = _field(max_length=1)
+    _click(widget)
+    assert _key(widget, pygame.K_a, unicode="a") is True
+    assert _key(widget, pygame.K_b, unicode="b") is False   # no room
+    assert widget.text == "a"
+
+
 def test_the_listener_is_called_when_the_text_changes():
     seen = []
     widget = TextInput((0, 0, 100, 30), on_change=seen.append)

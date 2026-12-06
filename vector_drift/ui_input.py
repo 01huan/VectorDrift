@@ -174,10 +174,11 @@ class TextInput:
             return False
         unicode_text = getattr(event, "unicode", "")
         if unicode_text and len(unicode_text) == 1 and unicode_text.isprintable():
-            if self._insert(unicode_text):
+            inserted = self._insert(unicode_text)
+            if inserted:
                 self._keydown_inserted = True
                 self._last_keydown_char = unicode_text
-            return True
+            return inserted
         return False
 
     # -------------------------------------------------------------- editing
