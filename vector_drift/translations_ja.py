@@ -875,7 +875,7 @@ JA: dict[str, str] = {
     "Unexpected token '{token}'": "予期しないトークン '{token}'",
     "Unknown symbol '{name}'": "未知のシンボル '{name}'",
     "Expression ends unexpectedly": "式が途中で終わっています",
-    "Function '{name}' requires at least one argument": "関数 '{name}' には少なくとも 1 つの引数が必要です",
+    "Function '{name}' requires at least one argument": "関数 '{name}' には引数が必要です",
     "Invalid number of arguments for '{name}'": "関数 '{name}' の引数の数が不正です",
     "Expression too long": "式が長すぎます",
     "Expression must be text": "式は文字列で入力してください",
