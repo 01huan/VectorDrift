@@ -44,6 +44,7 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
         self._viewport = None
         self._bg = None
         self._field_layer = None
+        self._formula_invalid = False   # the saved formulas no longer parse
         self._labels = None
         self._ship = None
         self._max_force = 0.0
@@ -116,6 +117,7 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
         self._viewport = Viewport()
         self._bg = render.make_plot_background(self._viewport)
         self._field_layer = None
+        self._formula_invalid = False
         self._labels = render.make_plot_labels(self._viewport)
         self._ship = SHIPS.get("ship01")
         self._obstacles = ()
@@ -175,6 +177,9 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
         fy, fy_err, _fy_pos = diagnose_expression(fy_text)
         self._field_layer = None
         self._max_force = 0.0
+        # A record saved under older rules may no longer parse: the flight
+        # still plays from its frames, but there is no field to draw.
+        self._formula_invalid = fx is None or fy is None
         if fx is not None and fy is not None:
             try:
                 field = ForceField.from_exprs(fx, fy)

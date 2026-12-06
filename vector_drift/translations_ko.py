@@ -663,6 +663,7 @@ KO: dict[str, str] = {
     "Number too large": "숫자가 너무 큽니다",
     "Missing operator between numbers": "숫자 사이에 연산자가 없습니다",
     "Use ^ for powers, e.g. x^2": "거듭제곱은 ^를 쓰세요(예: x^2)",
+    "Formula no longer valid: arrows hidden": "수식이 유효하지 않아 화살표 숨김",
     "Unexpected character '{char}'": "예상치 못한 문자 '{char}'",
     "Enter only the expression, without '='": "'=' 없이 수식만 입력하세요",
     # expr_grammar.py

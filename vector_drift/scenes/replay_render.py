@@ -19,6 +19,9 @@ def _rm():
     return sys.modules["vector_drift.scenes.replay"]
 
 
+FORMULA_INVALID_NOTE = "Formula no longer valid: arrows hidden"
+
+
 def draw_text(*a, **k):
     """Late-bound so tests can monkeypatch ``scenes.replay.draw_text``."""
     return _rm().draw_text(*a, **k)
@@ -359,6 +362,9 @@ class ReplayRenderMixin:
                       config.TEXT, anchor="midleft")
         draw_text(surface, "Force", (px(40), ty + px(96)), 16, config.TEXT_DIM, anchor="midleft")
         draw_text(surface, f"({cur.get('fx', 0):.2f}, {cur.get('fy', 0):.2f}) N", (px(220), ty + px(96)), 16, config.TEXT, anchor="midleft")
+        if getattr(self, "_formula_invalid", False):
+            draw_text(surface, FORMULA_INVALID_NOTE, (px(40), ty + px(124)), 13, config.WARNING,
+                      anchor="midleft")
 
         draw_text(surface, "Space: play/pause   Left/Right: step   Play resumes from current position",
                   (config.WINDOW_W // 2, config.WINDOW_H - px(30)), 14, config.TEXT_FAINT, anchor="center")

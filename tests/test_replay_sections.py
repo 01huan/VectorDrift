@@ -187,6 +187,36 @@ def test_a_bad_section_index_replays_section_one(bad, drawn):
     assert drawn["target"] == [] and drawn["checkpoint"]           # section 1: checkpoint target
 
 
+@pytest.mark.parametrize("fx_text, invalid", [("1 000", True), ("x²", True), ("-x", False)])
+def test_a_formula_that_no_longer_parses_is_noted(monkeypatch, fx_text, invalid):
+    from vector_drift.scenes.replay_render import FORMULA_INVALID_NOTE
+
+    texts = []
+    real = replay_module.draw_text
+    monkeypatch.setattr(replay_module, "draw_text",
+                        lambda surface, text, *a, **k: (texts.append(text), real(surface, text, *a, **k))[1])
+    scene = _replay(_record(1, fx_text=fx_text))
+    scene.draw(_surface())
+    assert scene._formula_invalid is invalid
+    assert (FORMULA_INVALID_NOTE in texts) is invalid
+    assert (scene._field_layer is None) is invalid
+
+
+@pytest.mark.parametrize("language", ["en", "zh-TW", "ja", "ko"])
+def test_the_invalid_formula_note_fits_the_left_column(monkeypatch, tmp_path, language):
+    from vector_drift import i18n
+    from vector_drift.config import px
+    from vector_drift.scenes.replay_render import FORMULA_INVALID_NOTE
+    from vector_drift.ui_fonts import _needs_cjk_font, get_font
+
+    prefs = i18n.LanguagePreferences(tmp_path / "settings.json", system_locale=lambda: language)
+    monkeypatch.setattr(i18n, "_preferences", prefs)
+    text = i18n.translate(FORMULA_INVALID_NOTE)
+    assert language == "en" or text != FORMULA_INVALID_NOTE
+    width = get_font(13, cjk=_needs_cjk_font(text)).size(text)[0]
+    assert px(40) + width <= config.PANEL_W - px(8), text
+
+
 def test_a_record_without_section_index_replays_section_one():
     rec = _record(8)
     del rec["section_index"]
