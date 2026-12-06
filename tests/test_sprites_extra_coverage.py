@@ -85,7 +85,7 @@ def test_start_marker_and_draw_vector_exceptions(monkeypatch):
 
 
 def test_draw_hole_exception(monkeypatch):
-    monkeypatch.setattr(image_assets, "load_image", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("boom")))
+    monkeypatch.setattr(image_assets, "load_image", lambda *a, **k: (_ for _ in ()).throw(pygame.error("boom")))
     surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
     sprites.draw_hole(surface, (100, 100), 20, 1.0, kind="black", pair_index=1)
 

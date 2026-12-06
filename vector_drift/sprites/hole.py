@@ -1,9 +1,13 @@
 """Hole sprites."""
 
+import logging
+
 import pygame
 
 from .. import image_assets
 from .common import _rotated
+
+log = logging.getLogger(__name__)
 
 
 HOLE_SPIN_PERIOD_S = 8.0
@@ -33,8 +37,9 @@ def draw_hole(surface, center, radius, t=0.0, kind="black", pair_index=1):
                 rect = img.get_rect(center=(int(cx), int(cy)))
                 surface.blit(img, rect)
                 return
-    except Exception:
-        pass
+    except (pygame.error, OSError, TypeError, ValueError, OverflowError, MemoryError) as exc:
+        # Expected for a bad image or size: fall back to the code-drawn art.
+        log.debug("hole image unavailable: %s", exc)
     try:
         if kind == "white":
             pygame.draw.circle(surface, (240, 240, 255), (int(cx), int(cy)), int(r))

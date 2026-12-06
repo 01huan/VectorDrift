@@ -68,7 +68,9 @@ def draw_target(surface, center, radius, t, flash=0.0):
         except (pygame.error, TypeError, ValueError, OverflowError, MemoryError):
             pass
 
-    glow = _cached(("glow", radius), lambda: _render_glow(radius))
+    # Copy before set_alpha: the cached glow is shared by every target of this
+    # radius, and two draws with different times must not overwrite each other.
+    glow = _cached(("glow", radius), lambda: _render_glow(radius)).copy()
     pulse = blink_value(t, 2.2)
     glow.set_alpha(round(140 + 115 * pulse))
     try:
