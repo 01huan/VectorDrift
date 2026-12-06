@@ -11,6 +11,7 @@ import math
 
 import pygame
 
+from .. import config  # re-exported: tests read game_layout.config.UI_SCALE
 from ..config import px
 from ..physics import Outcome
 

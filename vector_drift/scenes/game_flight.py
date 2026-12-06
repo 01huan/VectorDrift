@@ -14,7 +14,7 @@ from . import game_functions as gfunc
 from .game_section_pan import SectionPan
 log = logging.getLogger(__name__)
 
-from ._errors import PHYSICS_ERRORS as _PHYSICS_ERRORS, RENDER_ERRORS as _RENDER_ERRORS
+from ._errors import RENDER_ERRORS as _RENDER_ERRORS
 from .game_layout import (
     ARRIVED, FLIGHT, HISTORY_ALPHA, OUTCOME_TEXT, PANNING,
     RESPAWN_EVERY_LIFE, RESUME_OUTCOMES, SETUP,

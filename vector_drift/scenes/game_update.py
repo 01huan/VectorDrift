@@ -2,8 +2,6 @@
 import logging
 import math
 
-import pygame
-
 from .. import config
 from ..coords import fit_zoom
 from ..physics import Outcome

@@ -21,7 +21,6 @@ from . import game_functions as gfunc
 from . import pickup_effects as pfx
 log = logging.getLogger(__name__)
 
-from ._errors import PHYSICS_ERRORS as _PHYSICS_ERRORS, RENDER_ERRORS as _RENDER_ERRORS
 from .game_layout import ARRIVED, FLIGHT, SETUP
 
 
