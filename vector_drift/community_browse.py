@@ -22,6 +22,9 @@ from dataclasses import dataclass, field
 from typing import Any, Optional, Sequence
 
 from .community_core import (SORT_NEWEST, SORT_OLDEST, CommunityItemInfo, FuzzyMatcher, SortOption, SortTable, average_rating, cached_matcher, filter_items, float_of, fuzzy_score, int_of, normalize_text, sort_label_for, text_of, timestamp_of)
+# The kinds the game knows live with the pickup rules (no pygame there), so
+# the browser can sort by "how many of this pickup" without importing pygame.
+from .pickups import PICKUP_KINDS
 
 __all__ = [
     "PICKUP_KINDS", "PICKUP_LABELS", "DEFAULT_PICKUP_KIND",
@@ -34,10 +37,6 @@ __all__ = [
 ]
 
 # --- pickup kinds -----------------------------------------------------------
-# The kinds the game knows about (sprites.PICKUP_RENDERERS).  They are listed
-# here so the browser can sort by "how many of this pickup" without importing
-# pygame; tests keep the two lists in sync.
-PICKUP_KINDS = ("shockwave", "extratime", "shield", "life", "money", "unbound")
 PICKUP_LABELS = {
     "shockwave": "Shockwave",
     "extratime": "Extra time",

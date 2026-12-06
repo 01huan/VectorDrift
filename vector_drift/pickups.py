@@ -23,6 +23,11 @@ import math
 
 log = logging.getLogger(__name__)
 
+# Every pickup kind the game knows: each has an effect (EFFECTS below) and a
+# painter (sprites.PICKUP_RENDERERS).  Declared here so data, rendering and the
+# community browser share one list without importing each other.
+PICKUP_KINDS = ("shockwave", "extratime", "shield", "life", "money", "unbound")
+
 # --- tunable constants (single place to adjust) ---------------------------
 SHOCKWAVE_BLAST_RADIUS = 3.0      # explosion radius in meters (world coords)
 

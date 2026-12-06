@@ -7,8 +7,6 @@ import pygame
 from .common import SS, OUTLINE, _paint_cached_prop
 from .common import load_image
 
-from ..community_browse import PICKUP_KINDS
-
 
 def _render_shockwave(radius):
     d = 2 * radius + 10
@@ -179,7 +177,9 @@ _PAINTERS = {
     "money": _paint_money,
     "unbound": _paint_unbound,
 }
-PICKUP_RENDERERS = {kind: _PAINTERS[kind] for kind in PICKUP_KINDS}
+# Every painter is exposed; tests keep this in sync with PICKUP_KINDS.  A new
+# kind without a painter must not crash the import (draw_pickup warns).
+PICKUP_RENDERERS = dict(_PAINTERS)
 
 
 def draw_pickup(surface, center, radius, t, kind="shockwave"):

@@ -1,11 +1,8 @@
-import math
-
 from vector_drift.pickups import (
     discs_overlap,
     PickupState,
     check_pickups_segment,
     extratime_bonus_steps,
-    SHOCKWAVE_BLAST_RADIUS,
 )
 from vector_drift.data import PickupSpec
 
@@ -27,7 +24,9 @@ def test_pickup_state_from_spec():
     assert p.kind == "life"
 
 
-def test_check_pickups_segment_unknown_kind_and_exception():
+def test_check_pickups_segment_unknown_kind_and_exception(monkeypatch):
+    from vector_drift import pickups as pickups_module
+
     class BadPickup:
         consumed = False
         center = (0.0, 0.0)
@@ -40,11 +39,12 @@ def test_check_pickups_segment_unknown_kind_and_exception():
     assert events and events[0]["kind"] == "unknown_kind_xyz"
 
     # effect raises
-    from vector_drift.pickups import register_effect
-
-    @register_effect("raising_kind")
     def raising_effect(pickup, ctx):
         raise RuntimeError("boom")
+
+    # monkeypatch restores the global registry after the test: a leaked kind
+    # would break every later test that compares EFFECTS with its own list.
+    monkeypatch.setitem(pickups_module.EFFECTS, "raising_kind", raising_effect)
 
     class RaisingPickup:
         consumed = False
@@ -58,9 +58,10 @@ def test_check_pickups_segment_unknown_kind_and_exception():
     assert events2 and events2[0]["kind"] == "raising_kind"
 
     # effect returns None -> default event
-    @register_effect("none_kind")
     def none_effect(pickup, ctx):
         return None
+
+    monkeypatch.setitem(pickups_module.EFFECTS, "none_kind", none_effect)
 
     class NonePickup:
         consumed = False
