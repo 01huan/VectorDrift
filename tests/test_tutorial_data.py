@@ -106,6 +106,10 @@ def test_tutorial_level_id_is_not_a_game_level():
     ({"basics": {"step": []}, "guide": {}}, "basics step"),
     ({"basics": {"step": [{"kind": "fly"}]}, "guide": {}}, "'kind'"),
     ({"extra": 1}, "unknown keys"),
+    # A typo inside a map table is reported too, not silently ignored.
+    ({"basics": {"step": [{"kind": "demo", "title": "t", "force": ["0", "0"],
+                           "map": {"start": [0, 0], "obstacle": []},
+                           "beat": [{"launch": True, "text": "x"}]}]}}, "unknown keys"),
 ])
 def test_bad_files_are_reported(data, message):
     with pytest.raises(TutorialFormatError, match=message):

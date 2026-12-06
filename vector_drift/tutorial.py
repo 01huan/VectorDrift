@@ -187,8 +187,12 @@ def _list(where, entry, key):
     return value
 
 
+MAP_KEYS = ("start", "target", "target_radius", "time_limit", "obstacles", "pickups", "holes")
+
+
 def _parse_map(where, entry):
     entry = _table(where, entry)
+    _only(where, entry, MAP_KEYS)
     obstacles = []
     for n, ob in enumerate(_list(where, entry, "obstacles"), start=1):
         at = f"{where} obstacle {n}"
