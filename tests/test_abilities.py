@@ -285,7 +285,11 @@ def _game_scene(charges):
 
 def _drawn_texts(scene, monkeypatch):
     from vector_drift.scenes import game as game_module
+    from vector_drift.scenes import game_render_hud as hud
 
+    # Slot sprites are cached by content: a slot drawn by an earlier test is
+    # not drawn again, so clear the cache before recording the draw calls.
+    hud._SLOT_SURFACES.clear()
     calls = []
     real = game_module.draw_text
 
