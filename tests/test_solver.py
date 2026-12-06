@@ -63,6 +63,25 @@ def test_rendered_formulas_parse():
         parse_expression(fy)
 
 
+@pytest.mark.parametrize("key", template_keys())
+def test_tiny_parameters_render_in_plain_decimal(key):
+    # f"{v:g}" writes 1e-05, which the language reads as 1*e - 05: a silently
+    # different field.  Every rendered number must stay in plain notation.
+    tpl = get_template(key)
+    params = {name: 1e-5 for name in tpl.param_names}
+    fx, fy = tpl.render(LEVEL, params)
+    for text in (fx, fy):
+        assert "e-" not in text and "e+" not in text
+        parse_expression(text)
+
+
+def test_the_solver_number_format_round_trips():
+    from vector_drift.solver.templates import _num
+
+    for value in (1e-5, -2.5e-7, 0.0, 3.25, 50.0):
+        assert parse_expression(_num(value)).evaluate() == value
+
+
 # --------------------------------------------------------------------------- #
 # Engine / scoring
 # --------------------------------------------------------------------------- #
@@ -80,6 +99,20 @@ def test_evaluate_candidate_returns_record():
     assert result.record.score >= 0
     if result.record.trajectory:
         assert result.record.trajectory[0].step == 0
+
+
+def test_evaluate_candidate_flies_the_levels_ship(monkeypatch):
+    from dataclasses import replace as dc_replace
+    from vector_drift.data import SHIPS
+
+    level = get_level(14)
+    monkeypatch.setitem(SHIPS, level.ship_id,
+                        dc_replace(SHIPS[level.ship_id], mass=2.0))
+    tpl = get_template("target_attract")
+    params = dict(zip(tpl.param_names, tpl.param_defaults))
+    result = evaluate_candidate(level=level, template=tpl, params=params,
+                                config=EvalConfig(record_trajectory=False))
+    assert result.record.ship_mass == 2.0
 
 
 def test_score_reached_outranks_nonreached():

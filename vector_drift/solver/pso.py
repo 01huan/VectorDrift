@@ -72,7 +72,6 @@ class Particle:
 # Worker-global state, populated once per pool by the initializer so the level
 # (and template key) are pickled a single time instead of once per task.
 _WORKER_LEVEL = None
-_WORKER_TEMPLATE_KEY = None
 _WORKER_TEMPLATE = None
 _WORKER_MAX_STEPS = None
 _WORKER_RECORD_TRAJECTORY = True
@@ -90,10 +89,9 @@ def _watch_parent(is_alive, exit_fn=os._exit, interval_s: float = 1.0):
 
 
 def _init_worker(level, template_key, max_steps=None, record_trajectory=True):
-    global _WORKER_LEVEL, _WORKER_TEMPLATE_KEY, _WORKER_TEMPLATE
+    global _WORKER_LEVEL, _WORKER_TEMPLATE
     global _WORKER_MAX_STEPS, _WORKER_RECORD_TRAJECTORY
     _WORKER_LEVEL = level
-    _WORKER_TEMPLATE_KEY = template_key
     _WORKER_MAX_STEPS = max_steps
     _WORKER_RECORD_TRAJECTORY = record_trajectory
     from .templates import get_template
@@ -104,24 +102,6 @@ def _init_worker(level, template_key, max_steps=None, record_trajectory=True):
     if parent is not None:
         threading.Thread(target=_watch_parent, args=(parent.is_alive,),
                          name="solver-parent-watchdog", daemon=True).start()
-
-
-def _eval_worker(payload):
-    """Top-level (picklable) worker for multiprocessing particle evaluation."""
-    params, iteration = payload
-    level = _WORKER_LEVEL
-    template = _WORKER_TEMPLATE
-    from .engine import evaluate_candidate, EvalConfig
-    result = evaluate_candidate(
-        level=level,
-        template=template,
-        params=params,
-        iteration=iteration,
-        source="pso",
-        config=EvalConfig(record_trajectory=_WORKER_RECORD_TRAJECTORY,
-                          max_steps=_WORKER_MAX_STEPS),
-    )
-    return result.record
 
 
 class PSOSolver(Solver):
@@ -177,7 +157,9 @@ class PSOSolver(Solver):
         start = time.perf_counter()
         simulations: list = []
         best_spec: SimulationSpec | None = None
-        best_score = -math.inf
+        # Scores are never negative; 0.0 (not -inf) when nothing was evaluated
+        # keeps the result JSON-serializable and the UI arithmetic finite.
+        best_score = 0.0
         best_coins = 0
         iterations = 0
         total_simulations = 0
@@ -348,7 +330,6 @@ class PSOSolver(Solver):
                     global_best_pos = list(p.pos)
                     global_best_money = int(getattr(rec, "money", 0))
                     _publish_progress()
-                    _publish_progress()
 
                 # Note: do not mark success_found here; the optimization loop
                 # below still runs at least one iteration so the search/cap
@@ -426,12 +407,12 @@ class PSOSolver(Solver):
                 # found, stop the whole search.
                 if optimal_found:
                     _publish_progress()
-                    if max_sim is None:
-                        max_sim = total_simulations
-                    else:
-                        max_sim = min(max_sim, total_simulations)
-                    success_found = False
-                    continue
+                    break
+                # Callers that only need one working field (the validator
+                # probe) ask for an early stop: do not restart the swarm.
+                if success_found and cfg.early_stop_on_success:
+                    _publish_progress()
+                    break
 
                 # When a solution is found, record best and restart PSO with a
                 # new seed to keep exploring for potentially better solutions.

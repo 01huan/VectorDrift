@@ -34,7 +34,7 @@ class EvalConfig:
     dt: float | None = None          # None -> config.DT
     max_steps: int | None = None     # None -> level time_limit / dt
     record_trajectory: bool = True   # full trace (memory cost)
-    ship_id: str = "ship01"
+    ship_id: str | None = None       # None -> the level's own ship
 
 
 @dataclass
@@ -47,8 +47,10 @@ class EvalResult:
     fy_text: str
 
 
-def _default_ship() -> object:
-    return SHIPS["ship01"]
+def _ship_for(level: LevelSpec, cfg: "EvalConfig") -> object:
+    """The ship this candidate flies: the level's own unless overridden."""
+    ship_id = cfg.ship_id or getattr(level, "ship_id", None)
+    return SHIPS.get(ship_id, SHIPS["ship01"])
 
 
 def _time_budget_steps(level: LevelSpec, base_steps: int, dt: float) -> int:
@@ -110,7 +112,7 @@ def evaluate_candidate(
     fy_expr = parse_expression(fy_text)
     field = ForceField.from_exprs(fx_expr, fy_expr)
 
-    ship = _default_ship()
+    ship = _ship_for(level, cfg)
     dt = cfg.dt
     if dt is None:
         from .. import config as _cfg

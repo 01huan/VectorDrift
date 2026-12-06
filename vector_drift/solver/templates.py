@@ -12,7 +12,9 @@ or search over template structure itself.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Callable
 
 from ..data import LevelSpec
@@ -32,6 +34,19 @@ class FieldTemplate:
 
 
 # ------------------------------------------------------------------ helpers
+def _num(value: float) -> str:
+    """A number in plain decimal notation the expression parser reads back.
+
+    ``f"{v:g}"`` switches to exponent form below 1e-4 ("1e-05"), which the
+    language reads as ``1*e - 05`` (the constant e): a silently different
+    field.  Decimal keeps the shortest round-tripping digits, no exponent.
+    """
+    value = float(value)
+    if not math.isfinite(value):
+        return "0"
+    return format(Decimal(repr(value)), "f")
+
+
 def _target_constants(level: LevelSpec) -> tuple[float, float]:
     tx, ty = level.target_center
     return float(tx), float(ty)
@@ -53,8 +68,8 @@ def _render_target_attract(level: LevelSpec,
     """
     tx, ty = _target_constants(level)
     a = float(params["a"])
-    fx = f"{a:g}*({tx:g} - x)"
-    fy = f"{a:g}*({ty:g} - y)"
+    fx = f"{_num(a)}*({_num(tx)} - x)"
+    fy = f"{_num(a)}*({_num(ty)} - y)"
     _validate(level, fx, fy)
     return fx, fy
 
@@ -73,8 +88,8 @@ def _render_attract_damp(level: LevelSpec,
     tx, ty = _target_constants(level)
     a = float(params["a"])
     b = float(params["b"])
-    fx = (f"{a:g}*({tx:g} - x)/(1 + {b:g}*sqrt(({tx:g} - x)^2 + ({ty:g} - y)^2))")
-    fy = (f"{a:g}*({ty:g} - y)/(1 + {b:g}*sqrt(({tx:g} - x)^2 + ({ty:g} - y)^2))")
+    fx = (f"{_num(a)}*({_num(tx)} - x)/(1 + {_num(b)}*sqrt(({_num(tx)} - x)^2 + ({_num(ty)} - y)^2))")
+    fy = (f"{_num(a)}*({_num(ty)} - y)/(1 + {_num(b)}*sqrt(({_num(tx)} - x)^2 + ({_num(ty)} - y)^2))")
     _validate(level, fx, fy)
     return fx, fy
 
@@ -93,8 +108,8 @@ def _render_general_poly(level: LevelSpec,
     p = [float(params[n]) for n in names]
     (c0, c1, c2, c3, c4, c5,
      d0, d1, d2, d3, d4, d5) = p
-    fx = (f"{c0:g} + {c1:g}*x + {c2:g}*y + {c3:g}*x^2 + {c4:g}*y^2 + {c5:g}*x*y")
-    fy = (f"{d0:g} + {d1:g}*x + {d2:g}*y + {d3:g}*x^2 + {d4:g}*y^2 + {d5:g}*x*y")
+    fx = (f"{_num(c0)} + {_num(c1)}*x + {_num(c2)}*y + {_num(c3)}*x^2 + {_num(c4)}*y^2 + {_num(c5)}*x*y")
+    fy = (f"{_num(d0)} + {_num(d1)}*x + {_num(d2)}*y + {_num(d3)}*x^2 + {_num(d4)}*y^2 + {_num(d5)}*x*y")
     _validate(level, fx, fy)
     return fx, fy
 
@@ -112,8 +127,8 @@ def _render_swirl_attract(level: LevelSpec,
     cx, cy = 0.0, 0.0  # world center
     a = float(params["a"])
     s = float(params["s"])
-    fx = f"{a:g}*({tx:g} - x) + {s:g}*(y - {cy:g})"
-    fy = f"{a:g}*({ty:g} - y) - {s:g}*(x - {cx:g})"
+    fx = f"{_num(a)}*({_num(tx)} - x) + {_num(s)}*(y - {_num(cy)})"
+    fy = f"{_num(a)}*({_num(ty)} - y) - {_num(s)}*(x - {_num(cx)})"
     _validate(level, fx, fy)
     return fx, fy
 
@@ -135,10 +150,10 @@ def _render_rich_combo(level: LevelSpec,
     d = float(params["d"]); e = float(params["e"]); f = float(params["f"])
     g = float(params["g"]); h = float(params["h"]); i = float(params["i"])
     j = float(params["j"]); k = float(params["k"]); l = float(params["l"])
-    fx = (f"{a:g}*sin({b:g}*x) + {c:g}*log(abs(y)+1) + {d:g}*x^2 + "
-          f"{e:g}*x*y + {f:g}*({tx:g} - x)")
-    fy = (f"{g:g}*sin({h:g}*y) + {i:g}*log(abs(x)+1) + {j:g}*y^2 + "
-          f"{k:g}*x*y + {l:g}*({ty:g} - y)")
+    fx = (f"{_num(a)}*sin({_num(b)}*x) + {_num(c)}*log(abs(y)+1) + {_num(d)}*x^2 + "
+          f"{_num(e)}*x*y + {_num(f)}*({_num(tx)} - x)")
+    fy = (f"{_num(g)}*sin({_num(h)}*y) + {_num(i)}*log(abs(x)+1) + {_num(j)}*y^2 + "
+          f"{_num(k)}*x*y + {_num(l)}*({_num(ty)} - y)")
     _validate(level, fx, fy)
     return fx, fy
 
@@ -154,8 +169,8 @@ def _render_trig_poly(level: LevelSpec,
     d = float(params["d"]); e = float(params["e"])
     f = float(params["f"]); g = float(params["g"]); h = float(params["h"])
     i = float(params["i"]); j = float(params["j"])
-    fx = (f"{a:g}*sin(x) + {b:g}*cos(y) + {c:g}*x^2 + {d:g}*x*y + {e:g}")
-    fy = (f"{f:g}*sin(y) + {g:g}*cos(x) + {h:g}*y^2 + {i:g}*x*y + {j:g}")
+    fx = (f"{_num(a)}*sin(x) + {_num(b)}*cos(y) + {_num(c)}*x^2 + {_num(d)}*x*y + {_num(e)}")
+    fy = (f"{_num(f)}*sin(y) + {_num(g)}*cos(x) + {_num(h)}*y^2 + {_num(i)}*x*y + {_num(j)}")
     _validate(level, fx, fy)
     return fx, fy
 
@@ -226,53 +241,53 @@ def _render_all_in_one(level: LevelSpec,
 
     # Distance to target
     dist = (
-        f"sqrt(({tx:g} - x)^2 + ({ty:g} - y)^2)"
+        f"sqrt(({_num(tx)} - x)^2 + ({_num(ty)} - y)^2)"
     )
 
     # Attraction with distance-dependent damping
     attract_x = (
-        f"{a:g}*({tx:g} - x)/(1 + {b:g}*{dist})"
+        f"{_num(a)}*({_num(tx)} - x)/(1 + {_num(b)}*{dist})"
     )
     attract_y = (
-        f"{a:g}*({ty:g} - y)/(1 + {b:g}*{dist})"
+        f"{_num(a)}*({_num(ty)} - y)/(1 + {_num(b)}*{dist})"
     )
 
     # Swirl around the world center (0, 0)
-    swirl_x = f"{s:g}*y"
-    swirl_y = f"-({s:g}*x)"
+    swirl_x = f"{_num(s)}*y"
+    swirl_y = f"-({_num(s)}*x)"
 
     # General quadratic terms
     poly_x = (
-        f"{c0:g} + {c1:g}*x + {c2:g}*y + "
-        f"{c3:g}*x^2 + {c4:g}*y^2 + {c5:g}*x*y"
+        f"{_num(c0)} + {_num(c1)}*x + {_num(c2)}*y + "
+        f"{_num(c3)}*x^2 + {_num(c4)}*y^2 + {_num(c5)}*x*y"
     )
     poly_y = (
-        f"{d0:g} + {d1:g}*x + {d2:g}*y + "
-        f"{d3:g}*x^2 + {d4:g}*y^2 + {d5:g}*x*y"
+        f"{_num(d0)} + {_num(d1)}*x + {_num(d2)}*y + "
+        f"{_num(d3)}*x^2 + {_num(d4)}*y^2 + {_num(d5)}*x*y"
     )
 
     # Trigonometric + polynomial terms
     trig_x = (
-        f"{p1:g}*sin(x) + {p2:g}*cos(y) + "
-        f"{p3:g}*x^2 + {p4:g}*x*y + {p5:g}"
+        f"{_num(p1)}*sin(x) + {_num(p2)}*cos(y) + "
+        f"{_num(p3)}*x^2 + {_num(p4)}*x*y + {_num(p5)}"
     )
     trig_y = (
-        f"{p6:g}*sin(y) + {p7:g}*cos(x) + "
-        f"{p8:g}*y^2 + {p9:g}*x*y + {p10:g}"
+        f"{_num(p6)}*sin(y) + {_num(p7)}*cos(x) + "
+        f"{_num(p8)}*y^2 + {_num(p9)}*x*y + {_num(p10)}"
     )
 
     # Rich trig/log/polynomial terms
     rich_x = (
-        f"{r1:g}*sin({r2:g}*x) + "
-        f"{r3:g}*log(abs(y)+1) + "
-        f"{r4:g}*x^2 + {r5:g}*x*y + "
-        f"{r6:g}*({tx:g} - x)"
+        f"{_num(r1)}*sin({_num(r2)}*x) + "
+        f"{_num(r3)}*log(abs(y)+1) + "
+        f"{_num(r4)}*x^2 + {_num(r5)}*x*y + "
+        f"{_num(r6)}*({_num(tx)} - x)"
     )
     rich_y = (
-        f"{r7:g}*sin({r8:g}*y) + "
-        f"{r9:g}*log(abs(x)+1) + "
-        f"{r10:g}*y^2 + {r11:g}*x*y + "
-        f"{r12:g}*({ty:g} - y)"
+        f"{_num(r7)}*sin({_num(r8)}*y) + "
+        f"{_num(r9)}*log(abs(x)+1) + "
+        f"{_num(r10)}*y^2 + {_num(r11)}*x*y + "
+        f"{_num(r12)}*({_num(ty)} - y)"
     )
 
     # Combine all components

@@ -1,5 +1,10 @@
+import math
+from dataclasses import replace
+from types import SimpleNamespace
+
 from vector_drift.solver import PSOSolver, PSOConfig
-from vector_drift.data import get_level
+from vector_drift.solver.data import SimulationOutcome
+from vector_drift.data import PickupSpec, get_level
 
 LEVEL = get_level(1)
 
@@ -22,3 +27,34 @@ def test_pso_time_budget_zero():
     solver = PSOSolver(PSOConfig(n_particles=4, max_simulations=8, seed=3))
     result = solver.solve(LEVEL, time_budget_s=0.0, simulation_budget=8, rng_seed=3)
     assert result.total_simulations <= 8
+
+
+def test_zero_budget_result_is_finite_and_serializable():
+    solver = PSOSolver(PSOConfig(n_particles=4, seed=1))
+    result = solver.solve(LEVEL, simulation_budget=0, rng_seed=1)
+    assert result.best is None
+    assert result.best_score == 0.0 and math.isfinite(result.best_score)
+
+
+def test_early_stop_on_success_stops_the_whole_search(monkeypatch):
+    from vector_drift.solver import pso as pso_module
+
+    calls = []
+
+    def fake_evaluate(**kwargs):
+        calls.append(1)
+        record = SimpleNamespace(score=1.5, outcome=SimulationOutcome.REACHED, money=0)
+        return SimpleNamespace(record=record)
+
+    monkeypatch.setattr(pso_module, "evaluate_candidate", fake_evaluate)
+    # One gold coin keeps a REACHED-with-0-coins candidate from counting as
+    # optimal, so only early_stop_on_success can end the search this soon.
+    level = replace(LEVEL, pickups=(PickupSpec(center=(0.0, 0.0), radius=0.3, kind="money"),))
+    solver = PSOSolver(PSOConfig(template_key="target_attract", n_particles=4,
+                                 max_simulations=1000, n_workers=1, seed=5,
+                                 early_stop_on_success=True))
+    result = solver.solve(level, rng_seed=5)
+    assert result.success
+    # One initial swarm plus one iteration, then stop (a restart would go on).
+    assert result.total_simulations == 8
+    assert len(calls) == 8
