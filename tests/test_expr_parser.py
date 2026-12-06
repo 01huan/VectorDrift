@@ -147,7 +147,7 @@ def test_builtin_functions(text, x, y, expected):
         ("@", "Unexpected character '@'", 0),
         ("x = 1", "Enter only the expression, without '='", 2),
         ("z", "Unknown symbol 'z'", 0),
-        ("unknown(x)", "Unknown symbol 'unknown'", 0),
+        ("unknown(x)", "Unknown function 'unknown'", 0),
         ("sin()", "Function 'sin' requires at least one argument", 0),
         ("sin(1, 2)", "Invalid number of arguments for 'sin'", 0),
         ("sqrt(1, 2)", "Invalid number of arguments for 'sqrt'", 0),
@@ -453,14 +453,15 @@ def test_e_after_a_number_is_euler_s_number(text, same_as, expected):
     assert value == pytest.approx(expected)
 
 
-@pytest.mark.parametrize("text", ["2e3", "x3"])
-def test_a_name_with_digits_is_an_unknown_symbol(text):
+@pytest.mark.parametrize("text, message, pos",
+                         [("2e3", "Write 3e or e^3", 1), ("x3", "Write 3x or x^3", 0)])
+def test_a_number_after_a_name_says_how_to_write_it(text, message, pos):
+    # 2e3 is no scientific notation: it fails like x3 does.
     with pytest.raises(ParseError) as exc_info:
         parse_expression(text)
 
-    name = text.lstrip("0123456789")
-    assert exc_info.value.message == f"Unknown symbol '{name}'"
-    assert exc_info.value.pos == text.index(name)
+    assert exc_info.value.message == message
+    assert exc_info.value.pos == pos
 
 
 @pytest.mark.parametrize("text", ["10^-5", "10**-5"])
@@ -495,12 +496,8 @@ def test_whitespace_is_ignored(text, x, y, expected):
     assert parse_expression(text).evaluate(x, y) == pytest.approx(expected)
 
 
-def test_names_parted_by_whitespace_join_into_one_name():
-    with pytest.raises(ParseError) as exc_info:
-        parse_expression("x y")
-
-    assert exc_info.value.message == "Unknown symbol 'xy'"
-    assert exc_info.value.pos == 0
+def test_names_parted_by_whitespace_join_and_multiply():
+    assert parse_expression("x y").evaluate(3, 4) == pytest.approx(12)
 
 
 @pytest.mark.parametrize(
@@ -627,3 +624,103 @@ def test_a_one_letter_custom_function_is_still_a_call():
         assert parse_expression("f(x)").evaluate(2, 0) == pytest.approx(3)
     finally:
         ep.FUNCTIONS.pop("f", None)
+
+
+# ============================================================
+# A run of letters is the product of the names it is made of
+# ============================================================
+
+@pytest.mark.parametrize(
+    "text, same_as",
+    [
+        ("xy", "x*y"),
+        ("2xy", "2*x*y"),
+        ("yx^2", "y*x^2"),
+        ("pix", "pi*x"),
+        ("2pixy", "2*pi*x*y"),
+        ("ex", "e*x"),
+        ("xe", "x*e"),
+        ("epi", "e*pi"),
+        ("XY", "x*y"),
+        ("xsin(x)", "x*sin(x)"),
+        ("ysin^2(x)", "y*sin(x)^2"),
+        ("xy(x + 1)", "x*y*(x + 1)"),
+        ("pi(x + 1)", "pi*(x + 1)"),
+        ("sinh(x)", "sinh(x)"),
+        ("exp(x)", "exp(x)"),
+        ("arcsin(x / 9)", "arcsin(x / 9)"),
+    ],
+)
+def test_a_run_of_letters_splits_into_names_longest_first(text, same_as):
+    assert parse_expression(text).evaluate(0.5, 2) == pytest.approx(
+        parse_expression(same_as).evaluate(0.5, 2))
+
+
+@pytest.mark.parametrize(
+    "text, same_as",
+    [
+        ("ax", "a*x"),
+        ("2ab", "2*a*b"),
+        ("asin(x)", "a*sin(x)"),
+        ("a sin(x)", "a*sin(x)"),
+        ("acosh(x)", "a*cosh(x)"),
+        ("bmax(x, y)", "b*max(x, y)"),
+    ],
+)
+def test_parameters_multiply_too(text, same_as):
+    params = {"a": 2, "b": -3}
+    assert parse_expression(text, params).evaluate(0.5, 2) == pytest.approx(
+        parse_expression(same_as, params).evaluate(0.5, 2))
+
+
+@pytest.mark.parametrize(
+    "text, message, pos",
+    [
+        ("cot(x)", "Unknown function 'cot'", 0),
+        ("2 + log2(x)", "Unknown function 'log2'", 4),
+        ("ab(x + 1)", "Unknown function 'ab'", 0),
+        ("sinx", "Use brackets: sin(x)", 0),
+        ("sin x", "Use brackets: sin(x)", 0),
+        ("2sin2x", "Use brackets: sin(x)", 1),
+        ("lnx", "Use brackets: ln(x)", 0),
+        ("log10x", "Use brackets: log10(x)", 0),
+        ("arcsinx", "Use brackets: arcsin(x)", 0),
+        ("pi2", "Write 2pi or pi^2", 0),
+        ("xy10", "Write 10y or y^10", 1),
+        ("xyz", "Unknown symbol 'z'", 2),
+        ("sec", "Unknown symbol 's'", 0),
+        ("x_y", "Unknown symbol 'x_y'", 0),
+    ],
+)
+def test_letters_that_make_no_product_are_errors(text, message, pos):
+    with pytest.raises(ParseError) as exc_info:
+        parse_expression(text)
+
+    assert exc_info.value.message == message
+    assert exc_info.value.pos == pos
+
+
+@pytest.mark.parametrize("text, new", [("asin(x)", "arcsin"), ("2acos(x)", "arccos"),
+                                       ("atan(y)", "arctan")])
+def test_without_a_parameter_a_the_old_inverse_names_point_to_the_new_ones(text, new):
+    with pytest.raises(ParseError) as exc_info:
+        parse_expression(text)
+
+    assert exc_info.value.message == f"Inverse: write {new}(x)"
+    assert exc_info.value.pos == text.index("a")
+
+
+def test_spaced_a_sin_is_not_taken_for_the_old_inverse():
+    with pytest.raises(ParseError) as exc_info:
+        parse_expression("a sin(x)")
+
+    assert exc_info.value.message == "Unknown symbol 'a'"
+
+
+def test_a_name_added_later_is_read_whole():
+    register_function("cube", lambda value: value ** 3)
+    try:
+        assert parse_expression("cube(x)").evaluate(2, 0) == pytest.approx(8)
+        assert parse_expression("xcube(x)").evaluate(2, 0) == pytest.approx(16)
+    finally:
+        ep.FUNCTIONS.pop("cube", None)

@@ -57,6 +57,7 @@ def test_find_params_lists_names_in_order_of_first_use():
     assert find_params("sin(x) + e + pi*y") == []
     assert find_params("a +* (", "k") == ["a", "k"]       # a syntax error still shows its letters
     assert find_params("1.2.3 + a") == []                   # text that does not tokenize: none
+    assert find_params("ax + by", "2kxy") == ["a", "b", "k"]
 
 
 def test_first_extra_param_points_at_the_letter_past_the_limit():
@@ -86,13 +87,16 @@ def test_values_are_written_as_typed(value, text):
         ("-a^2 + b", {"a": 3, "b": 0.5}, "-(3)^2 + (0.5)"),
         ("a + q", {"a": 1}, "(1) + q"),
         ("1.2.3 a", {"a": 1}, "1.2.3 a"),
+        ("ax + by", {"a": 2, "b": 0.5}, "(2)x + (0.5)y"),
+        ("asin(x)", {"a": 3}, "(3)sin(x)"),
     ],
 )
 def test_substitute_writes_each_value_in_brackets(text, values, typed):
     assert substitute(text, values) == typed
 
 
-@pytest.mark.parametrize("text", ["2a", "-a^2", "a(x + 1)", "x^a", "a/b - b*a", "A*x"])
+@pytest.mark.parametrize("text", ["2a", "-a^2", "a(x + 1)", "x^a", "a/b - b*a", "A*x", "ax + by",
+                                  "2abx", "asin(x)", "bcos^2(x)"])
 def test_substituted_text_means_the_same_as_the_parameters(text):
     values = {"a": -1.5, "b": 2}
     with_params = parse_expression(text, values).evaluate(1.25, 0.5)
@@ -137,6 +141,13 @@ def test_a_letter_in_the_formulas_becomes_a_slider():
     assert scene.param_panel.names == ["a"]
     assert scene.editor.footer_title == "PARAMETERS"
     assert scene.field.at(1, 0)[0] == pytest.approx(4)        # a starts at 1
+
+
+@pytestmark_scene
+def test_asin_in_the_game_is_a_times_sin():
+    scene = _scene("asin(x)", "0")
+    assert scene.valid and scene.param_panel.names == ["a"]
+    assert scene.field.at(1, 0)[0] == pytest.approx(math.sin(1))
 
 
 @pytestmark_scene

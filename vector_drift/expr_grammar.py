@@ -127,10 +127,10 @@ class Parser:
             if name in self.params:
                 return ("num", float(self.params[name]))
 
-            if name in _OLD_INVERSES and name not in FUNCTIONS:
-                raise ParseError(f"Inverse: write {_OLD_INVERSES[name]}(x)", token.pos)
-
             if name not in FUNCTIONS:
+                old = self._old_inverse(token)
+                if old:
+                    raise ParseError(f"Inverse: write {_OLD_INVERSES[old]}(x)", token.pos)
                 raise ParseError(f"Unknown symbol '{name}'", token.pos)
 
             return self._function(token)
@@ -141,6 +141,20 @@ class Parser:
         raise ParseError(
             f"Unexpected token '{token.value}'", token.pos
         )
+
+    def _old_inverse(self, token):
+        """'asin' when ``token`` is the a of asin(x) typed as one word, else None.
+
+        asin(x) reads as a*sin(x); without a parameter a, the player most
+        likely meant the old name of arcsin.
+        """
+        if token.value != "a" or self.i + 1 >= len(self.tokens):
+            return None
+        star, after = self.tokens[self.i], self.tokens[self.i + 1]
+        if not (star.implicit and after.kind == "ident" and after.pos == token.pos + 1):
+            return None
+        old = "a" + str(after.value)
+        return old if old in _OLD_INVERSES else None
 
     def _function(self, token):
         """A function, maybe with a power: sin(x), sin^2(x), sin^-1(x).

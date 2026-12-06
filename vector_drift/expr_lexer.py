@@ -1,7 +1,9 @@
 """Tokenizer for the expression language.
 
 Turns text into tokens and inserts the implicit multiplications the language
-allows (``2x``, ``2(x+1)``, ``(x+1)y``, ``2pi``, ``2sin(x)``).
+allows (``2x``, ``2(x+1)``, ``(x+1)y``, ``2pi``, ``2sin(x)``).  A run of
+letters that is no name splits into the names it is made of, longest first:
+``ax`` is a*x, ``pix`` is pi*x and ``asin(x)`` is a*sin(x).
 """
 
 import math
@@ -10,9 +12,10 @@ from dataclasses import dataclass, field
 
 from .expr_errors import ParseError
 from .config import MAX_EXPR_RESULT as MAX_ABS_RESULT, MAX_NUMBER_DIGITS
-from .expr_registry import CONSTANTS
+from .expr_registry import CONSTANTS, FUNCTIONS
 
 _NUMBER_RE = re.compile(r"(?:\d+(?:\.\d*)?|\.\d+)")
+_DIGITS_RE = re.compile(r"\d+")
 _IDENT_RE = re.compile(r"[A-Za-z_][A-Za-z_0-9]*")
 # Superscript digits pass str.isdigit() but are no number: x² means x^2.
 _SUPERSCRIPTS = "⁰¹²³⁴⁵⁶⁷⁸⁹⁻"
@@ -96,12 +99,57 @@ def _read_number(text, i):
     return Token("num", value, i), end
 
 
+def _known_words():
+    """Names a run of letters splits into (read now: functions can be added)."""
+    return {"x", "y"} | set(CONSTANTS) | set(FUNCTIONS)
+
+
+def _split_word(word, known):
+    """``word`` as the names it is made of, longest first: [(offset, name)].
+
+    A letter that starts no name stands alone (a parameter, or an unknown
+    symbol); a digit stands alone too, for the caller to report.
+    """
+    pieces = []
+    j = 0
+    while j < len(word):
+        name = max((w for w in known if word.startswith(w, j)), key=len, default=word[j])
+        pieces.append((j, name))
+        j += len(name)
+    return pieces
+
+
 def _read_ident(text, i):
-    """Read the identifier at ``text[i:]``; return (Token, end_pos)."""
+    """Read the name(s) at ``text[i:]``; return ([Token, ...], end_pos)."""
     match = _IDENT_RE.match(text, i)
     if not match:
         raise ParseError(f"Unexpected character '{text[i]}'", i)
-    return Token("ident", match.group().lower(), i), match.end()
+    word, end = match.group().lower(), match.end()
+    known = _known_words()
+    if word in known or "_" in word:
+        return [Token("ident", word, i)], end
+
+    before_call = end < len(text) and text[end] == "("
+    pieces = _split_word(word, known)
+    if before_call and len(pieces) > 1 and pieces[-1][1] not in FUNCTIONS and any(
+            name not in known for _j, name in pieces):
+        # cot(x) is no c*o*t*(x): a name before '(' is meant as a function.
+        raise ParseError(f"Unknown function '{word}'", i)
+
+    tokens = []
+    for j, name in pieces:
+        if name.isdigit():
+            if before_call:
+                raise ParseError(f"Unknown function '{word}'", i)
+            previous = tokens[-1]
+            if previous.value in FUNCTIONS:
+                raise ParseError(f"Use brackets: {previous.value}(x)", previous.pos)
+            # x2: a number after a letter is neither 2x nor x^2 for sure.
+            digits = _DIGITS_RE.match(word, j).group()
+            raise ParseError(f"Write {digits}{previous.value} or {previous.value}^{digits}",
+                             previous.pos)
+        tokens.append(Token("ident", name, i + j))
+    return tokens, end
 
 
 def tokenize(text):
@@ -142,8 +190,8 @@ def _tokenize_compact(text):
             continue
 
         if ch.isalpha() or ch == "_":
-            token, i = _read_ident(text, i)
-            tokens.append(token)
+            words, i = _read_ident(text, i)
+            tokens.extend(words)
             continue
 
         if ch == "*" and i + 1 < n and text[i + 1] == "*":
