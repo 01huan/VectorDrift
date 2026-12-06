@@ -119,28 +119,43 @@ def _split_word(word, known):
     return pieces
 
 
+def name_pieces(word):
+    """The names a run of letters (and digits) is read as: [(offset, name)].
+
+    ``word`` is lowercase.  A known name, or one with an underscore, stays
+    whole; anything else splits as :func:`_split_word` does.  The editor
+    colors and underlines by these pieces, so it shows what the lexer reads.
+    """
+    known = _known_words()
+    if word in known or "_" in word:
+        return [(0, word)]
+    return _split_word(word, known)
+
+
+def is_unknown_call(pieces):
+    """True when pieces right before '(' are no function: cot(x), ab(x + 1).
+
+    cot(x) is no c*o*t*(x): a name before '(' is meant as a function, unless
+    it ends in one (xsin(x)) or is made of x, y and constants (pix(x + 1)).
+    """
+    known = _known_words()
+    return (len(pieces) > 1 and pieces[-1][1] not in FUNCTIONS
+            and any(name not in known for _j, name in pieces))
+
+
 def _read_ident(text, i):
     """Read the name(s) at ``text[i:]``; return ([Token, ...], end_pos)."""
     match = _IDENT_RE.match(text, i)
     if not match:
         raise ParseError(f"Unexpected character '{text[i]}'", i)
     word, end = match.group().lower(), match.end()
-    known = _known_words()
-    if word in known or "_" in word:
-        return [Token("ident", word, i)], end
-
-    before_call = end < len(text) and text[end] == "("
-    pieces = _split_word(word, known)
-    if before_call and len(pieces) > 1 and pieces[-1][1] not in FUNCTIONS and any(
-            name not in known for _j, name in pieces):
-        # cot(x) is no c*o*t*(x): a name before '(' is meant as a function.
+    pieces = name_pieces(word)
+    if end < len(text) and text[end] == "(" and is_unknown_call(pieces):
         raise ParseError(f"Unknown function '{word}'", i)
 
     tokens = []
     for j, name in pieces:
         if name.isdigit():
-            if before_call:
-                raise ParseError(f"Unknown function '{word}'", i)
             previous = tokens[-1]
             if previous.value in FUNCTIONS:
                 raise ParseError(f"Use brackets: {previous.value}(x)", previous.pos)
@@ -227,7 +242,7 @@ _tokenize = tokenize
 
 __all__ = [
     "Token", "_Token", "_tokenize", "tokenize", "_significant_digits",
-    "ends_atom", "starts_atom",
+    "ends_atom", "starts_atom", "name_pieces", "is_unknown_call",
     "_NUMBER_RE", "_IDENT_RE",
 ]
 

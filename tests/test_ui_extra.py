@@ -45,3 +45,56 @@ def test_ui_basic_functions():
     ib.draw(surface)
     # _dim
     assert ui._dim(config.TEXT) is not None
+
+
+# --- the editor shows names the way the parser reads them -------------------------------
+def _colors(text):
+    return [(chunk, color) for chunk, color in ui.highlight(text) if not chunk.isspace()]
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("ax", [("a", "ident"), ("x", "var")]),
+        ("2xy", [("2", "num"), ("xy", "var")]),
+        ("pix", [("pi", "ident"), ("x", "var")]),
+        ("ysin(x)", [("y", "var"), ("sin", "ident"), ("(", "plain"), ("x", "var"), (")", "plain")]),
+        ("x2", [("x", "var"), ("2", "num")]),
+        ("log10(x)", [("log10", "ident"), ("(", "plain"), ("x", "var"), (")", "plain")]),
+        ("x_y", [("x_y", "ident")]),
+        ("AX", [("A", "ident"), ("X", "var")]),
+    ],
+)
+def test_letters_are_colored_as_the_names_they_split_into(text, expected):
+    kinds = {config.SYN_VARIABLE: "var", config.SYN_IDENT: "ident", config.SYN_NUMBER: "num",
+             config.SYN_PLAIN: "plain"}
+    assert [(chunk, kinds[color]) for chunk, color in _colors(text)] == expected
+
+
+@pytest.mark.parametrize(
+    "text, pos, underlined",
+    [
+        ("xyz", 2, "z"),                 # Unknown symbol 'z'
+        ("ax + 1", 0, "a"),              # Unknown symbol 'a' (no parameters here)
+        ("abcd", 3, "d"),                # At most 3 parameters
+        ("x2 + 1", 0, "x2"),             # Write 2x or x^2
+        ("2e3", 1, "e3"),
+        ("sinx", 0, "sin"),              # Use brackets: sin(x)
+        ("ab(x + 1)", 0, "ab"),          # Unknown function 'ab'
+        ("ab (x + 1)", 0, "ab"),
+        ("log2(x)", 0, "log2"),
+        ("x + )", 4, ")"),
+    ],
+)
+def test_the_error_underline_covers_the_name_the_error_is_about(text, pos, underlined):
+    start, end = ui.error_span(text, pos)
+    assert text[start:end] == underlined
+
+
+def test_underlines_match_the_parser_errors():
+    from vector_drift.expr_parser import diagnose_expression
+
+    for text, underlined in [("xyz", "z"), ("x2", "x2"), ("cotan(x)", "cotan"), ("2sinx", "sin")]:
+        _expr, _error, pos = diagnose_expression(text)
+        start, end = ui.error_span(text, pos)
+        assert text[start:end] == underlined

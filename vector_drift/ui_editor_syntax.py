@@ -6,8 +6,28 @@ import pygame
 
 from . import config
 from .config import px
+from .expr_lexer import is_unknown_call, name_pieces
 
-_TOKEN_RE = re.compile(r"(\s+)|(\d+\.?\d*|\.\d*)|([A-Za-z_]+)|([+\-*/−])|(.)")
+_TOKEN_RE = re.compile(r"(\s+)|(\d+\.?\d*|\.\d*)|([A-Za-z_][A-Za-z_0-9]*)|([+\-*/−])|(.)")
+_WORD_RE = re.compile(r"[A-Za-z_][A-Za-z_0-9]*")
+
+
+def _word_chunks(word):
+    """``word`` cut where the lexer cuts it: ax is a and x, so x looks like x."""
+    out = []
+    for offset, name in name_pieces(word.lower()):
+        chunk = word[offset:offset + len(name)]
+        if name.isdigit():
+            color = config.SYN_NUMBER
+        elif name in ("x", "y"):
+            color = config.SYN_VARIABLE
+        else:
+            color = config.SYN_IDENT
+        if out and out[-1][1] == color:
+            out[-1] = (out[-1][0] + chunk, color)
+        else:
+            out.append((chunk, color))
+    return out
 
 
 _highlight_cache: dict = {}
@@ -33,7 +53,8 @@ def highlight(text):
         elif num:
             color = config.SYN_NUMBER
         elif word:
-            color = config.SYN_VARIABLE if word.lower() in ("x", "y") else config.SYN_IDENT
+            out.extend(_word_chunks(word))
+            continue
         elif op:
             color = config.SYN_OPERATOR
         else:
@@ -50,9 +71,37 @@ def error_span(text, pos):
         return None
     if pos >= len(text):
         return len(text), len(text) + 1
+    span = _name_span(text, pos)
+    if span is not None:
+        return span
     m = _TOKEN_RE.match(text, pos)
     end = m.end() if m and not m.group(1) else pos + 1
     return pos, max(end, pos + 1)
+
+
+def _name_span(text, pos):
+    """The name an error at ``pos`` is about, inside a run of letters.
+
+    In ``xyz`` the unknown symbol is z alone; in ``x2`` it is x2; before
+    '(' a run that is no function (``ab(x)``) is wrong as a whole.
+    """
+    for m in _WORD_RE.finditer(text):
+        if m.start() <= pos < m.end():
+            break
+    else:
+        return None
+    pieces = name_pieces(m.group().lower())
+    if text[m.end():].lstrip().startswith("(") and is_unknown_call(pieces):
+        return m.start(), m.end()
+    for k, (offset, name) in enumerate(pieces):
+        if m.start() + offset == pos:
+            end = pos + len(name)
+            for _offset, after in pieces[k + 1:]:
+                if not after.isdigit():
+                    break
+                end += len(after)
+            return pos, end
+    return None
 
 
 def _dim(color, f=0.5, bg=config.EDITOR_BG):
