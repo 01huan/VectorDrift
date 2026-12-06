@@ -8,6 +8,7 @@ import os
 import sys
 import uuid
 import re
+from functools import lru_cache
 from pathlib import Path
 from typing import Mapping
 
@@ -500,18 +501,9 @@ def current_language() -> str:
     return preferences().language
 
 
-def translate(text: object) -> object:
-    """Render ``text`` in the current language; unknown strings stay as-is.
-
-    Only string keys are looked up; anything already translated, unknown, or
-    not a string is returned unchanged, so calling translate twice is safe.
-    """
-    if not isinstance(text, str):
-        return text
-    if isinstance(text, Verbatim):
-        # Player-authored text: show it exactly as supplied.
-        return text
-    language = preferences().language
+@lru_cache(maxsize=4096)
+def _translate(text: str, language: str) -> str:
+    """The lookup pipeline for one string and language (memoized)."""
     translated = _CATALOGS.get(language, {}).get(text)
     if translated is not None:
         return translated
@@ -526,6 +518,22 @@ def translate(text: object) -> object:
     return _translate_template(text, language) or text
 
 
+def translate(text: object) -> object:
+    """Render ``text`` in the current language; unknown strings stay as-is.
+
+    Only string keys are looked up; anything already translated, unknown, or
+    not a string is returned unchanged, so calling translate twice is safe.
+    The result is memoized per (text, language): the HUD translates hundreds
+    of unchanged labels every frame.
+    """
+    if not isinstance(text, str):
+        return text
+    if isinstance(text, Verbatim):
+        # Player-authored text: show it exactly as supplied.
+        return text
+    return _translate(text, preferences().language)
+
+
 def t(template: str, **values: object) -> str:
     """Translate a parameterized English template, then fill its placeholders.
 
@@ -538,5 +546,7 @@ def t(template: str, **values: object) -> str:
     translated = _CATALOGS.get(language, {}).get(template, template)
     try:
         return translated.format(**values)
-    except (KeyError, IndexError, ValueError):
+    except (KeyError, IndexError, ValueError, TypeError, AttributeError):
+        # A malformed translation (wrong placeholder, bad format spec) must
+        # never break the UI: fall back to the English template.
         return template.format(**values)

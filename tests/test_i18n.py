@@ -302,6 +302,16 @@ def test_parameterized_templates_fall_back_to_english(monkeypatch, tmp_path):
     assert i18n.t("Player level {level}", level=5) == "Player level 5"
 
 
+@pytest.mark.parametrize("bad, value", [("{v:d}", "text"), ("{v[0]}", 5)])
+def test_a_malformed_translation_falls_back_to_english(monkeypatch, tmp_path, bad, value):
+    prefs = i18n.LanguagePreferences(tmp_path / "settings.json", system_locale=lambda: "zh_TW")
+    monkeypatch.setattr(i18n, "_preferences", prefs)
+    # A bad format spec raises ValueError, a bad placeholder TypeError:
+    # neither may break the draw that asked for the text.
+    monkeypatch.setitem(i18n._CATALOGS["zh-TW"], "Value {v}", bad)
+    assert i18n.t("Value {v}", v=value) == f"Value {value}"
+
+
 @pytest.mark.parametrize("locale, code", [
     ("en_US", "en"), ("zh_TW", "zh-TW"), ("ja_JP", "ja"), ("ko_KR", "ko"),
 ])
