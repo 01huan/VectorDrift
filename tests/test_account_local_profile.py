@@ -53,6 +53,40 @@ def test_local_profile_manager_load_variants(tmp_path):
     assert mgr.load().money == 9
 
 
+@pytest.mark.parametrize("content", [b"{not json", b"[1, 2, 3]", b"\xff\xfe broken"])
+def test_an_unreadable_save_is_kept_before_it_is_overwritten(tmp_path, content):
+    path = tmp_path / "p.json"
+    path.write_bytes(content)
+    mgr = LocalProfileManager(path)
+
+    assert mgr.load() is None
+    assert mgr.load() is None                   # loading again adds no second copy
+    copies = list(tmp_path.glob("p.json.corrupt-*"))
+    assert len(copies) == 1 and copies[0].read_bytes() == content
+
+    mgr.save(PlayerProfile(user_id="g", money=3))   # the new guest overwrites the file
+    assert copies[0].read_bytes() == content
+
+
+def test_a_readable_or_missing_save_leaves_no_copy(tmp_path):
+    path = tmp_path / "p.json"
+    mgr = LocalProfileManager(path)
+    assert mgr.load() is None
+    path.write_text(json.dumps({"money": 9}), encoding="utf-8")
+    assert mgr.load().money == 9
+    assert list(tmp_path.glob("*.corrupt-*")) == []
+
+
+def test_a_failed_copy_does_not_block_the_load(tmp_path, monkeypatch):
+    path = tmp_path / "p.json"
+    path.write_text("{not json", encoding="utf-8")
+
+    def refuse(self, data):
+        raise OSError("read-only")
+    monkeypatch.setattr(type(path), "write_bytes", refuse)
+    assert LocalProfileManager(path).load() is None
+
+
 def test_local_profile_manager_coerce_and_session_save(tmp_path, monkeypatch):
     from vector_drift.account import integration as integ
 

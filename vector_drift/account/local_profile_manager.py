@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import logging
 from pathlib import Path
 from typing import Any, Optional
 
@@ -15,6 +17,8 @@ from .persistence import atomic_write_text, default_dir
 # it.  A string cannot be mutated by a caller after the save, unlike the
 # profile object it came from.
 _last_written: dict = {}
+
+log = logging.getLogger(__name__)
 
 
 def _fingerprint(row: dict) -> str:
@@ -73,14 +77,37 @@ class LocalProfileManager:
             return None
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError, ValueError):
+        except OSError:
+            return None
+        except ValueError:              # bad JSON or bad UTF-8
+            self._keep_unreadable()
             return None
         if not isinstance(data, dict):
+            self._keep_unreadable()
             return None
         try:
             return PlayerProfile.from_row(data, data.get("id") or "guest")
         except Exception:
+            self._keep_unreadable()
             return None
+
+    def _keep_unreadable(self) -> None:
+        """Copy a save that cannot be read next to it before it is replaced.
+
+        The game then starts as a new guest and its next save overwrites the
+        file, so without the copy a damaged save would be gone for good.  The
+        copy is named after its content, so loading the same file again does
+        not pile up copies.  Best-effort: a failed copy never blocks a load.
+        """
+        try:
+            raw = self.path.read_bytes()
+            digest = hashlib.sha256(raw).hexdigest()[:8]
+            backup = self.path.with_name(f"{self.path.name}.corrupt-{digest}")
+            if not backup.exists():
+                backup.write_bytes(raw)
+                log.warning("unreadable guest save kept as %s", backup)
+        except OSError as exc:
+            log.warning("could not keep the unreadable guest save: %s", exc)
 
     def clear(self) -> None:
         try:
