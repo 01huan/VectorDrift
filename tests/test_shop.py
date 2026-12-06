@@ -159,6 +159,15 @@ def test_shop_class():
 
 
 
+def test_a_shop_only_knows_its_own_items():
+    item = ShopItem(id="__only__", name="Only", price=1)
+    shop = Shop([item])
+    other = next(it for it in shop_module.all_items() if it.id != "__only__")
+    assert shop.get(other.id) is None
+    assert shop.can_buy(other.id, FakeSession(money=999)) is False
+    assert shop.buy(other.id, FakeSession(money=999)) is False
+
+
 def test_shop_sells_only_the_abilities_in_registry_order():
     from vector_drift.abilities import ABILITIES
     from vector_drift.data import SHIPS

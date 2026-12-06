@@ -155,10 +155,11 @@ class Shop:
         return list(self.items)
 
     def get(self, item_id):
+        """This shop's item with that id, or None (the global registry is not a fallback)."""
         for it in self.items:
             if it.id == item_id:
                 return it
-        return get_item(item_id)
+        return None
 
     def can_buy(self, item_id, session):
         it = self.get(item_id)
@@ -201,7 +202,6 @@ def _register_abilities() -> None:
             description=ability.description,
             price=ability.price,
             category="ability",
-            icon="ship",
             owned=_owned,
             purchase=_purchase,
         ))
