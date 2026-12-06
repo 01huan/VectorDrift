@@ -53,7 +53,9 @@ def ends_atom(token):
     if token.kind == "op" and token.value == ")":
         return True
     if token.kind == "ident":
-        return token.value in _ATOM_WORDS
+        # A single letter may be a parameter (a(x + 1) is a*(x + 1)); one
+        # that is not fails as an unknown symbol before the product matters.
+        return token.value in _ATOM_WORDS or len(token.value) == 1
     return False
 
 

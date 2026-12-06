@@ -13,10 +13,12 @@ from .expr_registry import CONSTANTS, FUNCTIONS, expected_args
 
 
 class Parser:
-    def __init__(self, text):
+    def __init__(self, text, params=None):
         self.text = text
         self.tokens = tokenize(text)
         self.i = 0
+        # Formula parameters (the game's sliders): name -> value.
+        self.params = dict(params or {})
 
     def peek(self):
         return self.tokens[self.i]
@@ -114,6 +116,9 @@ class Parser:
             if name in CONSTANTS:
                 return ("num", CONSTANTS[name])
 
+            if name in self.params:
+                return ("num", float(self.params[name]))
+
             if name not in FUNCTIONS:
                 raise ParseError(f"Unknown symbol '{name}'", token.pos)
 
@@ -171,14 +176,17 @@ class Parser:
 
 
 @lru_cache(maxsize=1024)
-def _parse_expression_cached(text: str):
+def _parse_expression_cached(text: str, params: tuple = ()):
     if len(text) > MAX_TEXT_LEN:
         raise ParseError("Expression too long", MAX_TEXT_LEN)
-    return Expression(Parser(text).parse())
+    return Expression(Parser(text, dict(params)).parse())
 
 
-def parse_expression(text):
+def parse_expression(text, params=None):
     """Parse a general expression into an Expression object.
+
+    ``params`` maps parameter names (the game's slider letters) to values;
+    each one then reads as that number.
 
     Parsed expressions are memoized (bounded LRU): the same expression text
     is re-parsed on every call today (validation, solver, daily generation),
@@ -186,8 +194,9 @@ def parse_expression(text):
     """
     if not isinstance(text, str):
         raise ParseError("Expression must be text", 0)
+    key = tuple(sorted((params or {}).items()))
     try:
-        return _parse_expression_cached(text)
+        return _parse_expression_cached(text, key)
     except RecursionError as exc:
         raise ParseError("Expression is nested too deeply", 0) from exc
 

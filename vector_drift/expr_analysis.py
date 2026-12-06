@@ -5,10 +5,10 @@ from .expr_evaluator import Expression
 from .expr_grammar import parse_expression
 
 
-def diagnose_expression(text):
+def diagnose_expression(text, params=None):
     """Return (Expression, None, None) or (None, message, position)."""
     try:
-        return parse_expression(text), None, None
+        return parse_expression(text, params), None, None
     except ParseError as exc:
         return None, exc.message, exc.pos
 
