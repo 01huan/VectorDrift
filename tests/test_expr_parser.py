@@ -433,6 +433,26 @@ def test_zero_power_is_not_a_singular_part():
     assert parse_expression("x") in singular_parts(parse_expression("1/(x^-1)"))
 
 
+# ============================================================
+# e is always Euler's number: there is no scientific notation
+# ============================================================
+
+@pytest.mark.parametrize(
+    "text, same_as, expected",
+    [
+        ("1e-5", "e-5", math.e - 5),
+        ("2e-5", "2*e-5", 2 * math.e - 5),
+        ("2e-3", "2*e-3", 2 * math.e - 3),
+        ("2 e", "2*e", 2 * math.e),
+        ("2E", "2*e", 2 * math.e),
+    ],
+)
+def test_e_after_a_number_is_euler_s_number(text, same_as, expected):
+    value = parse_expression(text).evaluate()
+    assert value == pytest.approx(parse_expression(same_as).evaluate())
+    assert value == pytest.approx(expected)
+
+
 @pytest.mark.parametrize("text", ["2e3", "x3"])
 def test_a_name_with_digits_is_an_unknown_symbol(text):
     with pytest.raises(ParseError) as exc_info:
@@ -441,3 +461,8 @@ def test_a_name_with_digits_is_an_unknown_symbol(text):
     name = text.lstrip("0123456789")
     assert exc_info.value.message == f"Unknown symbol '{name}'"
     assert exc_info.value.pos == text.index(name)
+
+
+@pytest.mark.parametrize("text", ["10^-5", "10**-5"])
+def test_powers_of_ten_are_written_with_a_power(text):
+    assert parse_expression(text).evaluate() == pytest.approx(0.00001)
