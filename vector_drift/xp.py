@@ -4,6 +4,7 @@ Only numbers in, numbers out -- nothing here touches the Session, pygame or
 the saves. The values live in config.py (XP_* and LEVEL_* constants).
 """
 
+import math
 from dataclasses import dataclass
 
 from . import config
@@ -55,15 +56,31 @@ def xp_to_next(level: int) -> int:
     return config.XP_LEVEL_FIRST + config.XP_LEVEL_STEP * (level - 1)
 
 
+def _xp_to_reach(levels_reached: int) -> int:
+    """XP needed to have reached ``levels_reached`` levels past level 1."""
+    n = max(0, int(levels_reached))
+    return n * config.XP_LEVEL_FIRST + config.XP_LEVEL_STEP * n * (n - 1) // 2
+
+
 def level_progress(total_xp: int) -> LevelProgress:
     """The level reached with ``total_xp`` and the progress inside it."""
     if total_xp < 0:
         raise ValueError(f"total XP cannot be negative, got {total_xp}")
-    level, into = 1, total_xp
-    while into >= xp_to_next(level):
-        into -= xp_to_next(level)
-        level += 1
-    return LevelProgress(level, into, xp_to_next(level))
+    first, step = config.XP_LEVEL_FIRST, config.XP_LEVEL_STEP
+    if step <= 0:
+        n = total_xp // first if first > 0 else 0
+    else:
+        # Largest n with _xp_to_reach(n) <= total, from the quadratic's
+        # integer square root (exact for any total, O(1) even for a corrupt
+        # cloud value of 1e18 that the old loop would have walked forever).
+        b = 2 * first - step
+        n = max(0, (math.isqrt(b * b + 8 * step * total_xp) - b) // (2 * step))
+        while _xp_to_reach(n + 1) <= total_xp:
+            n += 1
+        while n > 0 and _xp_to_reach(n) > total_xp:
+            n -= 1
+    level = n + 1
+    return LevelProgress(level, total_xp - _xp_to_reach(n), xp_to_next(level))
 
 
 def coins_for_levels(from_level: int, to_level: int) -> int:
@@ -73,11 +90,14 @@ def coins_for_levels(from_level: int, to_level: int) -> int:
     LEVEL_MILESTONE_EVERY pays LEVEL_MILESTONE_COINS on top. Nothing when
     ``to_level <= from_level``.
     """
-    coins = 0
-    for level in range(max(from_level, 1) + 1, to_level + 1):
-        coins += config.LEVEL_UP_COINS
-        if level % config.LEVEL_MILESTONE_EVERY == 0:
-            coins += config.LEVEL_MILESTONE_COINS
+    start = max(from_level, 1) + 1
+    if to_level < start:
+        return 0
+    count = to_level - start + 1
+    coins = config.LEVEL_UP_COINS * count
+    every = config.LEVEL_MILESTONE_EVERY
+    if every > 0:
+        coins += config.LEVEL_MILESTONE_COINS * (to_level // every - (start - 1) // every)
     return coins
 
 

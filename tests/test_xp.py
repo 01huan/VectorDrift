@@ -75,6 +75,23 @@ def test_level_progress_rejects_negative_xp():
         level_progress(-1)
 
 
+def test_level_progress_handles_a_huge_total_without_walking_it():
+    from vector_drift.xp import level_progress, xp_to_next
+
+    progress = level_progress(10**18)      # a corrupt cloud value: O(1), not 1e8 loops
+    assert progress.level > 1
+    assert 0 <= progress.into < progress.needed
+    assert progress.needed == xp_to_next(progress.level)
+
+
+def test_coins_for_levels_matches_the_step_by_step_sum():
+    from vector_drift.xp import coins_for_levels
+
+    expected = sum(5 + (10 if level % 5 == 0 else 0) for level in range(2, 26))
+    assert coins_for_levels(1, 25) == expected
+    assert coins_for_levels(1, 10**6) == 5 * (10**6 - 1) + 10 * (10**6 // 5)
+
+
 # --- level-up coins -------------------------------------------------------------
 def test_coins_for_levels():
     from vector_drift.xp import coins_for_levels
