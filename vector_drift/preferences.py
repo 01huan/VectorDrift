@@ -57,11 +57,20 @@ class GamePreferences:
         self.display_size = size if type(size) is int and size in DISPLAY_SIZES else 100
         defaults = default_bindings()
         bindings = data.get("bindings")
-        self.bindings = {action: key for action, key in bindings.items()
-                         if action in defaults and _allowed_key(action, key, defaults)} if isinstance(bindings, dict) else {}
-        configured = defaults | self.bindings
-        if len(set(configured.values())) != len(configured):
-            self.bindings.clear()
+        # Keep every saved binding that bind() would accept: not an unknown
+        # action, an allowed key, and neither another action's default nor an
+        # earlier custom binding.  A single bad entry drops only itself
+        # (clearing them all would silently undo good customizations).
+        self.bindings = {}
+        used = set(defaults.values())
+        if isinstance(bindings, dict):
+            for action, key in bindings.items():
+                if action not in defaults or not _allowed_key(action, key, defaults):
+                    continue
+                if key == defaults[action] or key in used:
+                    continue
+                self.bindings[action] = key
+                used.add(key)
 
     @staticmethod
     def _volume(value):

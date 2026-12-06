@@ -1,5 +1,6 @@
 """Settings through the normal menu and flight paths."""
 
+import json
 from types import SimpleNamespace
 
 import pygame
@@ -24,6 +25,19 @@ def _key(scene, key):
 
 def _tab(scene, name):
     _click(scene, next(button for button in scene.tabs if button.label == name))
+
+
+def test_a_conflicting_saved_binding_only_drops_the_conflict(tmp_path):
+    path = tmp_path / "game_settings.json"
+    path.write_text(json.dumps({"bindings": {
+        LAUNCH: pygame.K_F1,
+        PAUSE: pygame.K_F1,             # duplicates LAUNCH: dropped
+        "ability_boost": pygame.K_z,
+    }}), encoding="utf-8")
+    preferences = GamePreferences(path)
+    assert preferences.bindings.get(LAUNCH) == pygame.K_F1
+    assert PAUSE not in preferences.bindings
+    assert preferences.bindings.get("ability_boost") == pygame.K_z
 
 
 def test_audio_and_display_save_from_the_main_menu(tmp_path):
