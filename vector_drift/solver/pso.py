@@ -81,6 +81,11 @@ class _Cancelled(Exception):
     """Raised inside a solve when its job is cancelled."""
 
 
+# The per-simulation records are diagnostics: the search only reads the best.
+# Keeping every one of up to 100k simulations would hold hundreds of MB.
+_MAX_KEPT_SIMULATIONS = 200
+
+
 def _watch_parent(is_alive, exit_fn=os._exit, interval_s: float = 1.0):
     """Block until ``is_alive()`` turns false, then call ``exit_fn(0)``."""
     while is_alive():
@@ -189,6 +194,12 @@ class PSOSolver(Solver):
         # Tracks whether ANY candidate was ever verified REACHED, across the
         # restarts the search does after a success (which clear ``simulations``).
         any_success = False
+
+        def _trim_simulations():
+            """Keep only the best records, so the list cannot grow to max_sim."""
+            if len(simulations) > 2 * _MAX_KEPT_SIMULATIONS:
+                simulations.sort(key=lambda rec: rec.score, reverse=True)
+                del simulations[_MAX_KEPT_SIMULATIONS:]
 
         def _evaluate(particle: Particle, iteration: int):
             nonlocal total_simulations
@@ -317,6 +328,7 @@ class PSOSolver(Solver):
             initial_particles = particles[:initial_count]
 
             initial_results = _evaluate_batch(initial_particles, 0)
+            _trim_simulations()
 
             for p, (score, rec) in zip(initial_particles, initial_results):
                 p.score = score
@@ -376,6 +388,7 @@ class PSOSolver(Solver):
                 batch_particles = (particles if remaining is None
                                    else particles[:min(len(particles), remaining)])
                 batch_results = _evaluate_batch(batch_particles, iterations)
+                _trim_simulations()
 
                 for p, (score, rec) in zip(batch_particles, batch_results):
                     p.score = score
@@ -430,7 +443,8 @@ class PSOSolver(Solver):
                         particles.append(Particle(pos, vel))
                     stall_count = 0
                     prev_global_best = global_best_score
-                    simulations = []
+                    # The records are kept (trimmed) across a restart: the
+                    # best candidate of the run stays findable in them.
                     success_found = False
                     continue
                 if global_best_score > prev_global_best:

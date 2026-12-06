@@ -36,6 +36,21 @@ def test_zero_budget_result_is_finite_and_serializable():
     assert result.best_score == 0.0 and math.isfinite(result.best_score)
 
 
+def test_the_retained_simulations_stay_bounded(monkeypatch):
+    from vector_drift.solver import pso as pso_module
+
+    def fake_evaluate(**kwargs):
+        record = SimpleNamespace(score=0.1, outcome=SimulationOutcome.TIMEOUT, money=0)
+        return SimpleNamespace(record=record)
+
+    monkeypatch.setattr(pso_module, "evaluate_candidate", fake_evaluate)
+    solver = PSOSolver(PSOConfig(template_key="target_attract", n_particles=4,
+                                 max_simulations=1000, n_workers=1, seed=7))
+    result = solver.solve(LEVEL, rng_seed=7)
+    assert result.total_simulations == 1000          # the count stays exact
+    assert len(result.simulations) <= 400            # the records are trimmed
+
+
 def test_early_stop_on_success_stops_the_whole_search(monkeypatch):
     from vector_drift.solver import pso as pso_module
 
