@@ -171,7 +171,7 @@ def test_page_3():
         "Type any rule for Fx and Fy. The arrows change as you type. Press Play to watch the ship fly. "
         "There is no planet here.\n"
         "You can use: x and y, numbers, + - * / ^ and brackets, pi and e, and the functions sin, cos, "
-        "tan, arcsin, arccos, arctan, sinh, cosh, tanh, exp, log, ln, log10, sqrt, abs, floor, ceil, min, max.")
+        "tan, cot, sec, csc, arcsin, arccos, arctan, sinh, cosh, tanh, exp, log, ln, log10, sqrt, abs, floor, ceil, min, max.")
 
 
 def test_page_3_lists_exactly_the_functions_and_constants_the_game_knows():

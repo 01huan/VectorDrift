@@ -17,10 +17,11 @@ def singular_parts(expression):
     """Sub-expressions whose zeros are where `expression` can be infinite.
 
     Only a few operations blow up at a finite input: a / b at b = 0, tan(u)
-    at cos(u) = 0, log(u) at u = 0 and u ^ (negative) at u = 0. Each such
-    argument is split into the factors that reach zero together with it
-    (abs(v), v^2, v*w, sqrt(v)), so that 1/x^2 reports x: a zero of x shows
-    up as a sign change, a zero of x^2 never would. Anything that isn't an
+    and sec(u) at cos(u) = 0, cot(u) and csc(u) at sin(u) = 0, log(u) at
+    u = 0 and u ^ (negative) at u = 0. Each such argument is split into the
+    factors that reach zero together with it (abs(v), v^2, v*w, sqrt(v)),
+    so that 1/x^2 reports x: a zero of x shows up as a sign change, a zero
+    of x^2 never would. Anything that isn't an
     Expression has no parts.
     """
     if not isinstance(expression, Expression):
@@ -49,8 +50,10 @@ def _collect_singular(node, out):
         _collect_singular(right, out)
     elif kind == "call":
         name, args = node[1], node[2]
-        if name == "tan":
+        if name in ("tan", "sec"):
             out.append(("call", "cos", args))
+        elif name in ("cot", "csc"):
+            out.append(("call", "sin", args))
         elif name in ("log", "ln", "log10"):
             out.extend(_zero_factors(args[0]))
             if len(args) == 2:      # log(u, base) divides by log(base): base = 1

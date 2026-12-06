@@ -109,6 +109,9 @@ def test_operator_precedence(text, expected):
         ("sin(x)", math.pi / 2, 0, 1),
         ("cos(x)", 0, 0, 1),
         ("tan(x)", 0, 0, 0),
+        ("cot(x)", math.pi / 4, 0, 1),
+        ("sec(x)", 0, 0, 1),
+        ("csc(x)", math.pi / 2, 0, 1),
         ("arcsin(x)", 1, 0, math.pi / 2),
         ("arccos(x)", 1, 0, 0),
         ("arctan(x)", 1, 0, math.pi / 4),
@@ -424,6 +427,20 @@ def test_singular_parts_handles_a_very_deep_expression():
     assert singular_parts(expr) == ()
 
 
+@pytest.mark.parametrize("text, pole", [("cot(x)", "sin(x)"), ("csc(2x)", "sin(2x)"),
+                                        ("sec(y)", "cos(y)"), ("tan(x)", "cos(x)")])
+def test_trig_poles_are_singular_parts(text, pole):
+    from vector_drift.expr_parser import singular_parts
+
+    assert parse_expression(pole) in singular_parts(parse_expression(text))
+
+
+@pytest.mark.parametrize("text", ["cot(0)", "csc(0)", "cot(pi)", "sec(pi/2)"])
+def test_cot_sec_csc_diverge_at_their_poles(text):
+    with pytest.raises(EvaluationError):
+        parse_expression(text).evaluate()
+
+
 def test_zero_power_is_not_a_singular_part():
     from vector_drift.expr_parser import singular_parts
 
@@ -539,6 +556,9 @@ def test_superscript_powers_point_at_the_caret(text, pos):
     [
         ("sin^2(x)", "sin(x)^2"),
         ("cos^3(x)", "cos(x)^3"),
+        ("cot^2(x)", "1/tan(x)^2"),
+        ("sec^2(x)", "1/cos(x)^2"),
+        ("csc^2(x)", "1/sin(x)^2"),
         ("tan^1(x)", "tan(x)"),
         ("sinh^2(x)", "sinh(x)^2"),
         ("ln^2(x + 1)", "ln(x + 1)^2"),
@@ -676,7 +696,7 @@ def test_parameters_multiply_too(text, same_as):
 @pytest.mark.parametrize(
     "text, message, pos",
     [
-        ("cot(x)", "Unknown function 'cot'", 0),
+        ("tanh2(x)", "Unknown function 'tanh2'", 0),
         ("2 + log2(x)", "Unknown function 'log2'", 4),
         ("ab(x + 1)", "Unknown function 'ab'", 0),
         ("sinx", "Use brackets: sin(x)", 0),
@@ -688,7 +708,8 @@ def test_parameters_multiply_too(text, same_as):
         ("pi2", "Write 2pi or pi^2", 0),
         ("xy10", "Write 10y or y^10", 1),
         ("xyz", "Unknown symbol 'z'", 2),
-        ("sec", "Unknown symbol 's'", 0),
+        ("sec", "Use brackets: sec(x)", 0),
+        ("cotx", "Use brackets: cot(x)", 0),
         ("x_y", "Unknown symbol 'x_y'", 0),
     ],
 )

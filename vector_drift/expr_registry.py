@@ -9,6 +9,18 @@ import math
 import re
 from typing import Callable
 
+def _cot(u):
+    return math.cos(u) / math.sin(u)
+
+
+def _sec(u):
+    return 1 / math.cos(u)
+
+
+def _csc(u):
+    return 1 / math.sin(u)
+
+
 CONSTANTS = {
     "pi": math.pi,
     "e": math.e,
@@ -18,6 +30,9 @@ FUNCTIONS: dict[str, Callable] = {
     "sin": math.sin,
     "cos": math.cos,
     "tan": math.tan,
+    "cot": _cot,
+    "sec": _sec,
+    "csc": _csc,
     "arcsin": math.asin,
     "arccos": math.acos,
     "arctan": math.atan,
@@ -40,13 +55,17 @@ FUNCTIONS: dict[str, Callable] = {
 INVERSES = {"sin": "arcsin", "cos": "arccos", "tan": "arctan"}
 
 # sin^2(x) is sin(x)^2: functions whose powers are written that way.
-POWER_FUNCTIONS = frozenset({"sin", "cos", "tan", "sinh", "cosh", "tanh", "log", "ln", "log10"})
+POWER_FUNCTIONS = frozenset({"sin", "cos", "tan", "cot", "sec", "csc", "sinh", "cosh", "tanh",
+                             "log", "ln", "log10"})
 
 # Validate the argument count for built-in functions.
 expected_args = {
     "sin": 1,
     "cos": 1,
     "tan": 1,
+    "cot": 1,
+    "sec": 1,
+    "csc": 1,
     "arcsin": 1,
     "arccos": 1,
     "arctan": 1,
