@@ -150,6 +150,7 @@ The formulas are not `eval()` strings. Vector Drift implements a small, real lan
 - Operators `+ - * / ^` with the usual precedence; `**` is accepted as another spelling of `^`. Exponents are right-associative and unary minus binds correctly (`-x^2` means `-(x^2)`, while `x^-2` is also valid).
 - Implicit multiplication (`2x`, `2(x + 1)`, `2pi`, `2sin(x)`), parentheses and function calls. A Unicode minus sign works too.
 - An `=` sign is not part of a formula: the editor's `Fx` and `Fy` boxes already supply it.
+- Scientific notation is not supported: write `0.00001`, not `1e-5`. A number followed by `e` is a multiple of the constant (`2e` is 2·e), so `1e-5` is reported as an error rather than silently read as `1*e - 5`.
 
 **Built-in functions (19):**
 
