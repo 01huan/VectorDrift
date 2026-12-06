@@ -1,5 +1,6 @@
-"""Unbound comes back every life; a time-up off the map sends the next life to the start."""
+"""Unbound comes back every life on fixed levels; a time-up off the map sends the next life to the start."""
 
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pygame
@@ -7,6 +8,7 @@ import pytest
 
 from vector_drift import config
 from vector_drift.data import LevelSpec, ObstacleSpec, PickupSpec
+from vector_drift.level_presets import RANDOM_LEVEL_ID
 from vector_drift.physics import Outcome
 from vector_drift.scenes import game as game_module
 from vector_drift.scenes import replay as replay_module
@@ -94,6 +96,27 @@ def test_the_other_pickups_and_cleared_rocks_stay_gone(scene):
     assert ROCK not in [o.center for o in second.obstacle_specs]
     assert not pickup(scene, UNBOUND).consumed
     assert all(pickup(scene, c).consumed for c in (SHOCKWAVE, EXTRATIME, MONEY))
+
+
+def test_unbound_is_one_shot_on_a_random_map(scene):
+    # A generated random map is validated to be solvable on the map, so its
+    # unbound is an ordinary pickup: taken once, gone for the rest of the run.
+    scene.level = replace(scene.level, id=RANDOM_LEVEL_ID)
+    flight = fly(scene, "0", "10")
+    assert flight.unbound
+    assert flight.outcome is Outcome.TIMEOUT
+    assert pickup(scene, UNBOUND).consumed
+
+
+def test_shield_still_comes_back_on_a_random_map(scene):
+    from vector_drift.pickups import PickupState
+
+    scene.level = replace(scene.level, id=RANDOM_LEVEL_ID)
+    shield = PickupState.from_spec(PickupSpec(center=(0.0, 0.0), radius=0.45, kind="shield"))
+    shield.consumed = True
+    scene.pickups.append(shield)
+    scene._respawn_every_life_pickups()
+    assert not shield.consumed
 
 
 def test_time_up_off_the_map_sends_the_next_life_to_the_start(scene):

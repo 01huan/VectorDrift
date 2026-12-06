@@ -202,7 +202,8 @@ def unbound_effect(pickup, ctx):
 
     Pure: returns an event dict only. ``Flight._apply_pickup_events`` sets
     ``flight.unbound`` for the rest of that flight (one life). GameScene
-    puts unbound pickups back at the start of every life.
+    puts unbound pickups back at the start of every life on fixed levels
+    (a random map is validated to be solvable without leaving it).
     """
     return {"kind": "unbound", "center": pickup.center}
 

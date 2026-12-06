@@ -33,6 +33,7 @@ OUTCOME_TEXT = {
 # So does a time-up off the map (an unbound ship): see GameScene._end_flight.
 RESUME_OUTCOMES = (Outcome.TIMEOUT,)
 # Pickups that come back at the start of every life (the rest stay taken).
+# Unbound is left out on generated random maps: see _respawn_every_life_pickups.
 RESPAWN_EVERY_LIFE = ("unbound", "shield")
 
 START_MARKER_RADIUS_M = 0.45

@@ -522,9 +522,18 @@ class GameFlightMixin:
             pass
 
     def _respawn_every_life_pickups(self):
-        """A new life starts: the RESPAWN_EVERY_LIFE pickups (unbound, shield) are back."""
+        """A new life starts: the pickups that come back are back.
+
+        Unbound comes back on a fixed level, which may need the ship to leave
+        the map to be cleared.  A generated random map is validated to have a
+        solution on the map itself, so there it is consumed once like every
+        other pickup.
+        """
+        kinds = RESPAWN_EVERY_LIFE
+        if is_dynamic_level(self.level.id):
+            kinds = tuple(kind for kind in kinds if kind != "unbound")
         for p in self.pickups or ():
-            if p.kind in RESPAWN_EVERY_LIFE:
+            if p.kind in kinds:
                 p.consumed = False
 
     @staticmethod
