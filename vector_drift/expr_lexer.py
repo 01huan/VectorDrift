@@ -20,8 +20,10 @@ _IDENT_RE = re.compile(r"[A-Za-z_][A-Za-z_0-9]*")
 # ``2e``, ``2e-x`` and ``2e - 5`` stay products with e.
 _EXPONENT_RE = re.compile(r"[eE][+\-−]?(?:\d|\.\d)")
 
-# Short enough for one PROBLEMS row of the game's editor, in every language.
-SCIENTIFIC_NOTATION_ERROR = "No scientific notation: write e.g. 0.00001 or 2*e"
+SCIENTIFIC_NOTATION_ERROR = (
+    "Scientific notation is not supported: write the number in full "
+    "(e.g. 0.00001), or 2*e for a multiple of e"
+)
 
 # Tokens that end/start an atom for implicit multiplication.  The constants
 # come from the registry: adding one there must not silently break ``2tau``.

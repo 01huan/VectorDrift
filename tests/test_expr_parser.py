@@ -437,7 +437,10 @@ def test_zero_power_is_not_a_singular_part():
 # Scientific notation is not part of the language
 # ============================================================
 
-SCI_MESSAGE = "No scientific notation: write e.g. 0.00001 or 2*e"
+SCI_MESSAGE = (
+    "Scientific notation is not supported: write the number in full "
+    "(e.g. 0.00001), or 2*e for a multiple of e"
+)
 
 
 @pytest.mark.parametrize(
