@@ -33,6 +33,27 @@ def test_player_profile_to_row_and_from_row_roundtrip():
     assert restored.updated_at == "2026-01-01T00:00:00Z"
 
 
+def test_from_row_survives_damaged_containers():
+    row = {"money": "lots", "records": ["not", "a", "dict"],
+           "collected_money_pickups": "junk", "owned_ships": "ship02",
+           "purchased_items": 7, "stats": [], "replays": {"no": "list"}}
+    p = PlayerProfile.from_row(row, "guest")
+    assert p.money == 0
+    assert p.records == {}
+    assert p.collected_money_pickups == set()
+    assert p.owned_ships == {"ship02"}      # a bare string is one id, not characters
+    assert p.purchased_items == set()
+    assert p.stats == {}
+    assert p.replays == []
+
+
+def test_from_row_accepts_no_row_at_all():
+    p = PlayerProfile.from_row(None, "guest")
+    assert p.user_id == "guest"
+    assert p.owned_ships == {"ship01"}
+    assert p.money == 0 and p.records == {} and p.stats == {}
+
+
 def test_from_row_defaults_and_malformed():
     row = {
         "money": None,

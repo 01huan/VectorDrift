@@ -91,6 +91,7 @@ def _restore_custom_levels(session: Any, rows: Any) -> None:
     from vector_drift import data
     from vector_drift.data import LevelSpec
 
+    previous_ids = set(getattr(session, "custom_level_ids", ()) or ())
     levels = []
     for row in rows if isinstance(rows, list) else ():
         if not isinstance(row, dict):
@@ -115,6 +116,11 @@ def _restore_custom_levels(session: Any, rows: Any) -> None:
         levels.append(level)
     session.custom_levels = levels
     session.custom_level_ids = {level.id for level in levels}
+    # Levels of the profile applied before must not stay reachable (a replay
+    # or a colliding new id would still resolve them): the applied profile is
+    # the only source of the player's own levels.
+    for stale_id in previous_ids - session.custom_level_ids:
+        data.CUSTOM_LEVELS.pop(stale_id, None)
 
 
 def _restore_function_library(session: Any, rows: Any) -> None:
@@ -322,6 +328,11 @@ def _apply_achievements(session: Any, saved: Any, saved_progress: Any) -> None:
 def apply_profile_to_session(session: Any, profile: PlayerProfile, user_id: str, email: str | None = None) -> None:
     from vector_drift.money import Money
 
+    previous_user = getattr(session, "user_id", None)
+    if previous_user is not None and previous_user != user_id:
+        # Another player's profile: do not inherit the remaining ability uses
+        # of the account that was signed in before.
+        session.ability_charges = {}
     session.money = Money(profile.money)
     session.owned_ships = set(profile.owned_ships) or {"ship01"}
     session.purchased_items = set(profile.purchased_items)

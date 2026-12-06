@@ -30,12 +30,18 @@ class SessionManager:
             raise AccountError(f"Failed to save session: {exc}") from exc
 
     def load(self) -> Optional[Dict[str, Any]]:
+        """The saved session, or None when it is missing or unreadable.
+
+        Only a JSON object counts: a damaged file holding a list or a scalar
+        must not reach the restore code as if it were a session.
+        """
         if not self._path.exists():
             return None
         try:
-            return json.loads(self._path.read_text(encoding="utf-8"))
+            data = json.loads(self._path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             return None
+        return data if isinstance(data, dict) else None
 
     def clear(self) -> None:
         try:

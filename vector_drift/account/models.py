@@ -76,17 +76,26 @@ class PlayerProfile(ReplaysPropertiesMixin):
 
     @staticmethod
     def from_row(row: dict, user_id: str) -> "PlayerProfile":
-        records_raw = row.get("records") or {}
-        records: Dict[int, float] = {}
-        for k, v in records_raw.items():
-            try:
-                records[int(k)] = float(v)
-            except (TypeError, ValueError):
-                continue
+        """Build a profile from a stored row, tolerating a damaged one.
 
-        pickups_raw = row.get("collected_money_pickups") or []
+        The row may come from an old save or a public cloud table, so every
+        container is type-checked: a corrupt field falls back to its default
+        instead of breaking login.
+        """
+        row = row if isinstance(row, dict) else {}
+
+        records_raw = row.get("records")
+        records: Dict[int, float] = {}
+        if isinstance(records_raw, dict):
+            for k, v in records_raw.items():
+                try:
+                    records[int(k)] = float(v)
+                except (TypeError, ValueError, OverflowError):
+                    continue
+
+        pickups_raw = row.get("collected_money_pickups")
         pickups: Set[tuple[int, tuple[float, float]]] = set()
-        for item in pickups_raw:
+        for item in (pickups_raw if isinstance(pickups_raw, (list, tuple)) else ()):
             try:
                 lid = int(item[0])
                 coord = item[1]
@@ -94,21 +103,34 @@ class PlayerProfile(ReplaysPropertiesMixin):
             except (TypeError, ValueError, IndexError, KeyError):
                 continue
 
-        owned = row.get("owned_ships")
-        owned_set = set(owned) if owned else {"ship01"}
+        def _string_set(value):
+            # A bare string is one id, not an iterable of characters.
+            if isinstance(value, str):
+                return {value}
+            try:
+                return set(value) if value else set()
+            except TypeError:
+                return set()
 
-        purchased = row.get("purchased_items")
-        purchased_set = set(purchased) if purchased else set()
+        try:
+            money = int(row.get("money") or 0)
+        except (TypeError, ValueError, OverflowError):
+            money = 0
 
+        stats = row.get("stats")
+        replays = (row.get("replays") or row.get("launch_records")
+                   or row.get("replay_records") or row.get("launches"))
+        display_name = row.get("display_name")
+        updated_at = row.get("updated_at")
         return PlayerProfile(
             user_id=user_id,
-            display_name=row.get("display_name"),
-            money=int(row.get("money") or 0),
-            owned_ships=owned_set,
-            purchased_items=purchased_set,
+            display_name=display_name if isinstance(display_name, str) else None,
+            money=money,
+            owned_ships=_string_set(row.get("owned_ships")) or {"ship01"},
+            purchased_items=_string_set(row.get("purchased_items")),
             records=records,
             collected_money_pickups=pickups,
-            stats=row.get("stats") or {},
-            replays=row.get("replays") or row.get("launch_records") or row.get("replay_records") or row.get("launches") or [],
-            updated_at=row.get("updated_at"),
+            stats=stats if isinstance(stats, dict) else {},
+            replays=list(replays) if isinstance(replays, (list, tuple)) else [],
+            updated_at=str(updated_at) if updated_at is not None else None,
         )

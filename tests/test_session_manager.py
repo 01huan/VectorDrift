@@ -1,6 +1,6 @@
-import json
-from pathlib import Path
+import pytest
 
+from vector_drift.account.errors import AccountError
 from vector_drift.account.session_manager import SessionManager, _storage_path
 
 
@@ -23,19 +23,20 @@ def test_session_manager_bad_json(tmp_path):
     assert sm.load() is None
 
 
-def test_session_manager_save_error_raises(tmp_path, monkeypatch):
-    # point to a path whose parent is a file to force OSError
+def test_session_manager_ignores_json_that_is_not_an_object(tmp_path):
+    path = tmp_path / "session.json"
+    for text in ("[1, 2]", '"token"', "42", "null"):
+        path.write_text(text, encoding="utf-8")
+        assert SessionManager(path).load() is None
+
+
+def test_session_manager_save_error_raises(tmp_path):
+    # The parent is a file, so creating the folder must fail.
     blocker = tmp_path / "blocker"
     blocker.write_text("x", encoding="utf-8")
-    path = blocker / "session.json"
-    sm = SessionManager(path)
-    try:
+    sm = SessionManager(blocker / "session.json")
+    with pytest.raises(AccountError, match="Failed to save session"):
         sm.save({"a": 1})
-    except Exception as exc:
-        assert "Failed to save session" in str(exc)
-    else:
-        # Some platforms may allow; not a failure
-        assert True
 
 
 def test_storage_path_default():

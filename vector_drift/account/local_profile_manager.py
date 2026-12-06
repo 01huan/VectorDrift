@@ -10,9 +10,17 @@ from .errors import ProfileError
 from .models import PlayerProfile
 from .persistence import atomic_write_text, default_dir
 
-# The last PlayerProfile written per path: LocalProfileManager.save() skips a
-# save whose game data equals it (see save()).
+# The last written content per path, as a JSON fingerprint (the row without
+# updated_at): LocalProfileManager.save() skips a save whose game data equals
+# it.  A string cannot be mutated by a caller after the save, unlike the
+# profile object it came from.
 _last_written: dict = {}
+
+
+def _fingerprint(row: dict) -> str:
+    """The comparable content of a profile row (the timestamp is not content)."""
+    return json.dumps({key: value for key, value in row.items() if key != "updated_at"},
+                      sort_keys=True, ensure_ascii=False, default=str)
 
 
 def _storage_path() -> Path:
@@ -38,21 +46,14 @@ class LocalProfileManager:
         profile = self._coerce(profile_or_session)
         if profile is None:
             return
-        try:
-            from .integration import profiles_equal
-        except Exception:
-            profiles_equal = None
-        if profiles_equal is not None:
-            last = _last_written.get(self.path)
-            if last is not None and profiles_equal(last, profile, include_preferences=True):
-                return  # nothing changed since the last write: skip it
+        row = profile.to_row()
+        fingerprint = _fingerprint(row)
+        if _last_written.get(self.path) == fingerprint:
+            return  # nothing changed since the last write: skip it
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
-            atomic_write_text(
-                self.path,
-                json.dumps(profile.to_row(), ensure_ascii=False),
-            )
-            _last_written[self.path] = profile
+            atomic_write_text(self.path, json.dumps(row, ensure_ascii=False))
+            _last_written[self.path] = fingerprint
         except OSError as exc:
             raise ProfileError(f"Failed to save local profile: {exc}") from exc
 

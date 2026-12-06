@@ -317,77 +317,12 @@ def delete_user_level_engagement(
 
 
 def serialize_level(level: Any) -> dict:
-    """Serialize a ``LevelSpec`` into a JSON-friendly dict for storage."""
+    """Serialize a ``LevelSpec`` into a JSON-friendly dict for storage.
 
-    return {
-        "id": int(level.id),
-        "name": level.name,
-        "start": list(level.start),
-        "target_center": list(level.target_center),
-        "target_radius": float(level.target_radius),
-        "ship_id": level.ship_id,
-        "time_limit": float(level.time_limit),
-        "lives": int(level.lives),
-        "obstacles": [
-            {
-                "center": list(item.center),
-                "radius": float(item.radius),
-                "restitution": float(item.restitution),
-                "kind": item.kind,
-            }
-            for item in level.obstacles
-        ],
-        "pickups": [
-            {
-                "center": list(item.center),
-                "radius": float(item.radius),
-                "kind": item.kind,
-            }
-            for item in level.pickups
-        ],
-        "holes": [
-            {
-                "black_center": list(item.black_center),
-                "white_center": list(item.white_center),
-                "radius": float(item.radius),
-            }
-            for item in getattr(level, "holes", ()) or ()
-        ],
-        "sections": [
-            {
-                "start": list(s.start),
-                "target_center": list(s.target_center),
-                "target_radius": float(s.target_radius),
-                "time_limit": float(s.time_limit),
-                "obstacles": [
-                    {
-                        "center": list(o.center),
-                        "radius": float(o.radius),
-                        "restitution": float(o.restitution),
-                        "kind": o.kind,
-                    }
-                    for o in s.obstacles
-                ],
-                "pickups": [
-                    {
-                        "center": list(p.center),
-                        "radius": float(p.radius),
-                        "kind": p.kind,
-                    }
-                    for p in s.pickups
-                ],
-                "holes": [
-                    {
-                        "black_center": list(h.black_center),
-                        "white_center": list(h.white_center),
-                        "radius": float(h.radius),
-                    }
-                    for h in s.holes
-                ],
-            }
-            for s in getattr(level, "sections", ()) or ()
-        ],
-    }
+    The one conversion lives on the model (``LevelSpec.to_row``), so a level
+    saved locally and the same level uploaded to the community always agree.
+    """
+    return level.to_row()
 
 
 def delete_user_community_levels(

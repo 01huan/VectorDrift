@@ -195,3 +195,36 @@ def test_new_saves_no_longer_write_story_seen():
     s = _session()
     s.story_seen = {"intro"}                            # even if something still sets it
     assert "story_seen" not in session_to_profile(s, "u1").stats
+
+
+def test_another_players_profile_does_not_inherit_ability_charges():
+    s = _session()
+    s.user_id = "alice"
+    s.ability_charges = {"ability_boost": 3}
+    apply_profile_to_session(s, PlayerProfile(user_id="bob"), "bob")
+    assert s.ability_charges == {}
+
+
+def test_same_user_round_trip_keeps_ability_charges():
+    s = _session()
+    s.user_id = "alice"
+    s.ability_charges = {"ability_boost": 3}
+    apply_profile_to_session(s, PlayerProfile(user_id="alice"), "alice")
+    assert s.ability_charges.get("ability_boost") == 3
+
+
+def test_applying_another_profile_drops_stale_custom_levels():
+    from vector_drift import data
+    from vector_drift.data import LevelSpec
+
+    old = LevelSpec(id=7777, name="old", start=(0.0, 0.0), target_center=(1.0, 0.0),
+                    target_radius=0.5, ship_id="ship01")
+    data.register_custom_level(old)
+    s = _session()
+    s.custom_levels = [old]
+    s.custom_level_ids = {old.id}
+
+    apply_profile_to_session(s, PlayerProfile(user_id="bob"), "bob")
+
+    assert s.custom_levels == []
+    assert old.id not in data.CUSTOM_LEVELS        # no longer reachable by id

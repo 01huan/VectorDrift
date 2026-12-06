@@ -26,6 +26,16 @@ def test_local_profile_manager_roundtrip(tmp_path):
     assert mgr.load() is None
 
 
+def test_the_save_dedupe_does_not_keep_the_callers_object(tmp_path):
+    path = tmp_path / "p.json"
+    mgr = LocalProfileManager(path)
+    profile = PlayerProfile(user_id="g", money=1)
+    mgr.save(profile)
+    profile.money = 99                 # the caller keeps using the same object
+    mgr.save(profile)
+    assert json.loads(path.read_text(encoding="utf-8"))["money"] == 99
+
+
 def test_local_profile_manager_load_variants(tmp_path):
     path = tmp_path / "p.json"
     mgr = LocalProfileManager(path)
