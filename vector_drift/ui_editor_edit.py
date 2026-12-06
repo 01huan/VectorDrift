@@ -10,6 +10,7 @@ class CodeEditTextMixin:
         when loading a starting text that should not be undoable.
         """
         old, old_state = list(self.lines), self._state()
+        self._close_completions()
         self.lines = [t[: self.max_len] for t in texts]
         self.line = 0
         self.col = len(self.lines[0])
@@ -66,6 +67,7 @@ class CodeEditTextMixin:
 
     def _goto(self, line, col, extend=False):
         """Move the cursor; with extend=True grow the selection (same line only)."""
+        self._close_completions()
         if col is None:
             col = 0
         line = max(0, min(self.n - 1, line))

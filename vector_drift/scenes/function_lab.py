@@ -591,8 +591,14 @@ class FunctionLabScene(Scene):
 
     def handle_event(self, event):
         if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+            # Esc closes the editor's autocomplete before it leaves the lab.
+            if self.editor.completion_open() and self.editor.handle_event(event):
+                return
             self._to_levels()
             return
+        if event.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEWHEEL):
+            # A click or wheel goes to another widget: the popup closes.
+            self.editor.close_completions()
         # The name field, the two coordinate fields, the description and the
         # tags share the keyboard: only the focused one gets the text.
         self.name_input.handle_event(event)

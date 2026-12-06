@@ -11,6 +11,7 @@ class CodeEditorInputMixin:
         """Return True if the event was consumed (mouse motion/release never are)."""
         if not self.enabled:
             self._dragging = False
+            self._close_completions()
             return False
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             return self._mouse_down(event.pos)
@@ -31,6 +32,7 @@ class CodeEditorInputMixin:
         return False
 
     def _mouse_down(self, pos):
+        self._close_completions()
         if self.body.collidepoint(pos):
             i = min(self.n - 1, (pos[1] - self.body.y) // self.LINE_H)
             col = self._col_from_x(i, pos[0])
@@ -117,10 +119,12 @@ class CodeEditorInputMixin:
         """Typed text: one character grows the open "insert" step."""
         if chars == "(" and self.selection():
             self._wrap_selection()
+            self._close_completions()
             return
         if chars == ")" and self._steps_over_close_paren():
             self.col += 1
             self._blink = 0.0
+            self._close_completions()
             return
         before = self._state()
         replacing = self.selection() is not None
@@ -135,6 +139,7 @@ class CodeEditorInputMixin:
         self._record(before, "insert" if single else None, join=not replacing)
         if single and chars in STEP_BREAKERS:
             self.history[self.line].open = None
+        self._refresh_completions()
 
     def _key_down(self, event):
         ctrl = event.mod & pygame.KMOD_CTRL
@@ -142,6 +147,8 @@ class CodeEditorInputMixin:
         text = self.lines[self.line]
         sel = self.selection()
         key = event.key
+        if not ctrl and self._completion_key(key):
+            return True
         before = self._state()
         if key == pygame.K_BACKSPACE:
             if self._delete_selection():
@@ -154,6 +161,7 @@ class CodeEditorInputMixin:
                 self.col = cut
                 self._changed()
                 self._record(before, None if ctrl else "delete")
+            self._refresh_completions()
         elif key == pygame.K_DELETE:
             if self._delete_selection():
                 self._changed()
@@ -162,6 +170,7 @@ class CodeEditorInputMixin:
                 self.lines[self.line] = text[: self.col] + text[self.col + 1:]
                 self._changed()
                 self._record(before, "delete")
+            self._refresh_completions()
         elif key == pygame.K_LEFT:
             if sel and not shift:
                 self._goto(self.line, sel[0])
@@ -190,6 +199,7 @@ class CodeEditorInputMixin:
         elif ctrl and key == pygame.K_a:
             self.anchor, self.col = 0, len(text)
             self._end_step()
+            self._close_completions()
         elif ctrl and key == pygame.K_c:
             if sel:
                 from . import ui as _ui; _ui.clipboard_put(self.selected_text())
@@ -199,14 +209,17 @@ class CodeEditorInputMixin:
                 self._delete_selection()
                 self._changed()
                 self._record(before)
+                self._refresh_completions()
         elif ctrl and key == pygame.K_v:
             from . import ui as _ui; clip = _ui.clipboard_get()
             if clip:
                 self._insert(clip)
                 self._record(before)
+                self._refresh_completions()
         elif ctrl and key in (pygame.K_z, pygame.K_y):
             if self.focused:            # Ctrl+Z undo; Ctrl+Shift+Z / Ctrl+Y redo
                 self._undo(redo=key == pygame.K_y or shift)
+                self._close_completions()
         else:
             return False
         self._blink = 0.0

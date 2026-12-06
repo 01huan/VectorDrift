@@ -12,6 +12,8 @@ class CodeEditorDrawMixin:
 
     def update(self, dt):
         self._blink += dt
+        if not (self.enabled and self.focused):
+            self._close_completions()
 
     def _keep_cursor_visible(self, i):
         area = self.text_area(i)
@@ -37,6 +39,7 @@ class CodeEditorDrawMixin:
             draw_text(surface, self.footer_title, (f.x + px(10), f.y + self.PROB_HEADER_H // 2 + px(1)), 11,
                       config.TEXT_DIM, kind="bold", anchor="midleft")
         pygame.draw.rect(surface, config.EDITOR_BORDER, r, max(1, px(1)))
+        self._draw_completions(surface)
 
     def _draw_header(self, surface, active):
         """Title bar; its right end is left free for a run/stop button."""

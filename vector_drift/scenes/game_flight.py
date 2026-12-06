@@ -64,6 +64,21 @@ class GameFlightMixin:
         if self.pause_menu is not None:
             self._handle_pause_event(event)
             return                      # modal: nothing behind it takes input
+        # While the editor's autocomplete is open it owns the keys it uses
+        # (Tab/Enter apply, Up/Down choose, Esc closes) before the launch and
+        # pause shortcuts see them.  Mouse events keep the normal widget order
+        # so the first click still reaches the run button or a slider.
+        if (self.state == SETUP and self.editor.completion_open()
+                and event.type == pygame.KEYDOWN
+                and event.key in (pygame.K_ESCAPE, pygame.K_TAB, pygame.K_RETURN,
+                                  pygame.K_KP_ENTER, pygame.K_UP, pygame.K_DOWN)):
+            if self.editor.handle_event(event):
+                return
+        if (event.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEWHEEL)
+                and self.editor.completion_open()):
+            # A click or wheel belongs to another widget (run, slider, button):
+            # the popup closes so the next Enter keeps its normal meaning.
+            self.editor.close_completions()
         if self._game_key(event, PAUSE, pygame.K_ESCAPE):
             if self.state in (SETUP, FLIGHT):
                 self._open_pause()

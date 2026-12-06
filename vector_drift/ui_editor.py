@@ -11,6 +11,7 @@ import pygame
 from . import config
 from .config import px
 from .ui_fonts import get_font
+from .ui_editor_complete import CodeEditorCompleteMixin
 from .ui_editor_draw import CodeEditorDrawMixin
 from .ui_editor_edit import CodeEditTextMixin
 from .ui_editor_history import (
@@ -39,7 +40,8 @@ def clipboard_put(text):
 
 
 class CodeEditor(CodeEditorHistoryMixin, CodeEditTextMixin,
-                 CodeEditorInputMixin, CodeEditorDrawMixin):
+                 CodeEditorInputMixin, CodeEditorCompleteMixin,
+                 CodeEditorDrawMixin):
     """A small IDE-style panel: a header bar, one code line per prefix (line
     numbers, syntax colors, error squiggles), a PROBLEMS list and an optional
     footer section whose rows the owner draws (see `footer_body`).
@@ -79,6 +81,7 @@ class CodeEditor(CodeEditorHistoryMixin, CodeEditTextMixin,
         self.enabled = True
         self._scroll = [0] * self.n
         self._blink = 0.0
+        self._init_completions()
         self.font = get_font(16, "mono")
         self.small_mono = get_font(13, "mono")
         self.prefix_w = self.font.size(f"{prefixes[0]} = ")[0]
