@@ -57,20 +57,29 @@ class GamePreferences:
         self.display_size = size if type(size) is int and size in DISPLAY_SIZES else 100
         defaults = default_bindings()
         bindings = data.get("bindings")
-        # Keep every saved binding that bind() would accept: not an unknown
-        # action, an allowed key, and neither another action's default nor an
-        # earlier custom binding.  A single bad entry drops only itself
-        # (clearing them all would silently undo good customizations).
+        # Collect the valid custom keys first, then resolve collisions in the
+        # fixed order of defaults (not the saved dict's order).  A custom key
+        # wins over a default, including a default another action has moved
+        # away from; only a genuine collision falls back to the default.
+        # A fixed set of defaults would reject a legitimately reused key, and
+        # clearing every binding on one bad entry would undo good ones.
         self.bindings = {}
-        used = set(defaults.values())
         if isinstance(bindings, dict):
-            for action, key in bindings.items():
-                if action not in defaults or not _allowed_key(action, key, defaults):
-                    continue
-                if key == defaults[action] or key in used:
-                    continue
-                self.bindings[action] = key
+            candidates = {action: key for action, key in bindings.items()
+                          if action in defaults and _allowed_key(action, key, defaults)
+                          and key != defaults[action]}
+            used = set()
+            for action, default in defaults.items():
+                key = candidates.get(action, default)
+                if key in used:
+                    if action not in candidates:
+                        continue
+                    key = default
+                    if key in used:
+                        continue
                 used.add(key)
+                if key != default:
+                    self.bindings[action] = key
 
     @staticmethod
     def _volume(value):

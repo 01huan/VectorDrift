@@ -7,7 +7,7 @@ import pygame
 import pytest
 
 from vector_drift.abilities import ability_for_key_code
-from vector_drift.preferences import GamePreferences, LAUNCH, PAUSE
+from vector_drift.preferences import GamePreferences, LAUNCH, PAUSE, default_bindings
 from vector_drift.scenes.base import SceneManager
 from vector_drift.scenes.game import FLIGHT, GameScene
 from vector_drift.scenes.menu import MenuScene
@@ -38,6 +38,23 @@ def test_a_conflicting_saved_binding_only_drops_the_conflict(tmp_path):
     assert preferences.bindings.get(LAUNCH) == pygame.K_F1
     assert PAUSE not in preferences.bindings
     assert preferences.bindings.get("ability_boost") == pygame.K_z
+
+
+def test_saved_binding_can_reuse_a_key_freed_by_another_action(tmp_path):
+    defaults = default_bindings()
+    boost = defaults["ability_boost"]
+    shield = defaults["ability_shield_pulse"]
+    moved = pygame.K_z
+    saved = {
+        "ability_boost": moved,
+        "ability_shield_pulse": boost,       # freed by moving boost
+        "ability_time_freeze": shield,       # freed by moving shield
+    }
+    for name, bindings in (("forward", saved),
+                           ("reversed", dict(reversed(list(saved.items()))))):
+        path = tmp_path / f"game_settings_{name}.json"
+        path.write_text(json.dumps({"bindings": bindings}), encoding="utf-8")
+        assert GamePreferences(path).bindings == saved
 
 
 def test_audio_and_display_save_from_the_main_menu(tmp_path):
