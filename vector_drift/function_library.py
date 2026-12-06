@@ -17,7 +17,7 @@ function picker use it to store, list and restore the functions.
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Iterable, Optional
 from .community_function_browse import (
     MAX_DESCRIPTION_LEN,
@@ -30,8 +30,9 @@ MAX_NAME_LEN = 40
 # How many functions one player may keep.
 MAX_FUNCTIONS = 60
 DEFAULT_NAME = "Untitled"
-MAX_TAGS = 8
-MAX_TAG_LEN = 24
+# Stored origin fields are short ids, not free text.
+MAX_SOURCE_LEN = 40
+MAX_COMMUNITY_ID_LEN = 80
 
 
 @dataclass(frozen=True)
@@ -56,7 +57,7 @@ class SavedFunction:
     @property
     def from_community(self) -> bool:
         """True when the function was imported from the Community page."""
-        return bool(self.community_id)
+        return self.source == "community" or bool(self.community_id)
 
     def to_row(self) -> dict:
         """The plain data written into the player profile."""
@@ -81,16 +82,13 @@ class SavedFunction:
             return None
         raw_id = row.get("id")
         fid = str(raw_id) if isinstance(raw_id, (str, int)) and str(raw_id) else new_id()
-        description = row.get("description")
-        description = description.strip()[:MAX_DESCRIPTION_LEN] if isinstance(description, str) else ""
-        tags = normalize_tags(row.get("tags")) if row.get("tags") is not None else ()
-        source = row.get("source")
-        source = str(source)[:40] if isinstance(source, str) and source.strip() else None
-        community_id = row.get("community_id")
-        community_id = str(community_id)[:80] if isinstance(community_id, str) and community_id.strip() else None
-        return SavedFunction(id=fid, name=clean_name(row.get("name")), fx=fx, fy=fy,
-                             description=description, tags=tags,
-                             source=source, community_id=community_id)
+        return SavedFunction(
+            id=fid, name=clean_name(row.get("name")), fx=fx, fy=fy,
+            description=clean_description(row.get("description")),
+            tags=clean_tags(row.get("tags")),
+            source=clean_source(row.get("source")),
+            community_id=clean_community_id(row.get("community_id")),
+        )
 
 
 def new_id() -> str:
@@ -123,6 +121,24 @@ def clean_tags(tags: Any) -> tuple:
     return normalize_tags(tags)
 
 
+def _clean_origin(value: Any, limit: int) -> Optional[str]:
+    """A stored origin field: a short non-empty string, else None."""
+    if not isinstance(value, str):
+        return None
+    value = value.strip()[:limit]
+    return value or None
+
+
+def clean_source(source: Any) -> Optional[str]:
+    """A usable ``source`` marker ("community", ...), or None."""
+    return _clean_origin(source, MAX_SOURCE_LEN)
+
+
+def clean_community_id(community_id: Any) -> Optional[str]:
+    """A usable community row id, or None."""
+    return _clean_origin(community_id, MAX_COMMUNITY_ID_LEN)
+
+
 def make_function(name: Any, fx: Any, fy: Any, *,
                   description: Any = "", tags: Any = (),
                   source: Optional[str] = None,
@@ -133,7 +149,8 @@ def make_function(name: Any, fx: Any, fy: Any, *,
                          fy="" if fy is None else str(fy),
                          description=clean_description(description),
                          tags=clean_tags(tags),
-                         source=source, community_id=(str(community_id) if community_id else None))
+                         source=clean_source(source),
+                         community_id=clean_community_id(community_id))
 
 
 def find_function(functions: Iterable[SavedFunction], fid: Any) -> Optional[SavedFunction]:
@@ -172,13 +189,18 @@ def unique_name(name: Any, functions: Iterable[SavedFunction]) -> str:
     """
     base = clean_name(name)
     taken = {clean_name(getattr(function, "name", "")).casefold() for function in functions or ()}
+
+    def with_suffix(suffix):
+        tail = f" ({suffix})"
+        return f"{base[:MAX_NAME_LEN - len(tail)].rstrip()}{tail}"
+
     if base.casefold() not in taken:
         return base
     for suffix in range(2, 1000):
-        candidate = f"{base[:MAX_NAME_LEN - 5].rstrip()} ({suffix})"
+        candidate = with_suffix(suffix)
         if candidate.casefold() not in taken:
             return candidate
-    return f"{base[:MAX_NAME_LEN - 5].rstrip()} ({new_id()[:4]})"
+    return with_suffix(new_id()[:4])
 
 
 def library_to_rows(functions: Iterable[SavedFunction]) -> list:
@@ -198,12 +220,7 @@ def library_from_rows(rows: Any) -> list:
         if function is None:
             continue
         if function.id in seen:
-            function = SavedFunction(id=new_id(), name=function.name,
-                                     fx=function.fx, fy=function.fy,
-                                     description=function.description,
-                                     tags=function.tags,
-                                     source=function.source,
-                                     community_id=function.community_id)
+            function = replace(function, id=new_id())
         seen.add(function.id)
         functions.append(function)
     return functions[:MAX_FUNCTIONS]
@@ -259,8 +276,9 @@ def save_current_function(session: Any, name: Any, fx: Any, fy: Any, *,
 
 __all__ = [
     "SavedFunction", "MAX_NAME_LEN", "MAX_FUNCTIONS", "DEFAULT_NAME",
-    "MAX_TAGS", "MAX_TAG_LEN",
+    "MAX_SOURCE_LEN", "MAX_COMMUNITY_ID_LEN",
     "new_id", "clean_name", "clean_description", "clean_tags",
+    "clean_source", "clean_community_id",
     "make_function", "find_function", "name_taken", "unique_name",
     "library_to_rows", "library_from_rows",
     "SaveFunctionResult", "save_current_function",

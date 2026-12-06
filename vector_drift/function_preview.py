@@ -45,12 +45,7 @@ def parse_formulas(fx_text: str, fy_text: str):
     ]
     if fx is None or fy is None:
         return None, errors
-    try:
-        field = ForceField.from_exprs(fx, fy)
-    except (ArithmeticError, ValueError, TypeError, OverflowError,
-            RecursionError, MemoryError):
-        return None, [("Cannot be used to build the field", 0), None]
-    return field, errors
+    return ForceField.from_exprs(fx, fy), errors
 
 
 def build_field_layer(viewport: Viewport, field, spacing: float = 1.0) -> Optional[tuple]:
@@ -75,10 +70,18 @@ def trace_probe(field, start: Tuple[float, float] = DEFAULT_PROBE_START,
     """Trace a probe particle through the field (semi-implicit Euler)."""
     if field is None:
         return []
+    try:
+        mass = float(mass)
+    except (TypeError, ValueError, OverflowError):
+        return []
+    if not math.isfinite(mass) or mass <= 0.0:
+        return []
     x, y = start
     vx = vy = 0.0
     dt = config.DT
-    points = []
+    # The first point is the release point itself, so the drawn start marker
+    # sits where the probe really starts.
+    points = [(x, y)]
     for _ in range(steps):
         try:
             fx, fy = field.at(x, y)

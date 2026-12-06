@@ -10,12 +10,14 @@ from dataclasses import dataclass
 
 from .expr_errors import ParseError
 from .config import MAX_EXPR_RESULT as MAX_ABS_RESULT, MAX_NUMBER_DIGITS
-from .expr_registry import FUNCTIONS
+from .expr_registry import CONSTANTS, FUNCTIONS
 
 _NUMBER_RE = re.compile(r"(?:\d+(?:\.\d*)?|\.\d+)")
 _IDENT_RE = re.compile(r"[A-Za-z_][A-Za-z_0-9]*")
 
-_ATOM_WORDS = frozenset({"x", "y", "pi", "e"})
+# Tokens that end/start an atom for implicit multiplication.  The constants
+# come from the registry: adding one there must not silently break ``2tau``.
+_ATOM_WORDS = frozenset({"x", "y"}) | frozenset(CONSTANTS)
 
 
 @dataclass(frozen=True)

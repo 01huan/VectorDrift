@@ -26,7 +26,12 @@ def singular_parts(expression):
     if not isinstance(expression, Expression):
         return ()
     parts = []
-    _collect_singular(expression._node, parts)
+    try:
+        _collect_singular(expression._node, parts)
+    except RecursionError:
+        # Pathologically deep expressions still fly: losing the static pole
+        # analysis is safe because the physics MAX_FORCE guard remains.
+        return ()
     return tuple(Expression(node) for node in dict.fromkeys(parts) if node[0] != "num")
 
 
@@ -67,8 +72,12 @@ def _zero_factors(node):
             return _zero_factors(left) + _zero_factors(right)
         if op == "/":
             return _zero_factors(left)
-        if op == "^" and right[0] == "num" and right[1] > 0:
-            return _zero_factors(left)
+        if op == "^":
+            # A zero of the base is only a zero of the power for a positive
+            # exponent; for 0 or a negative one it is not (or it is a pole).
+            if right[0] == "num":
+                return _zero_factors(left) if right[1] > 0 else []
+            return [node]
     return [node]
 
 

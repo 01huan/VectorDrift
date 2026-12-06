@@ -76,6 +76,49 @@ def test_duplicate_ids_get_a_new_one():
     restored = library_from_rows([{"id": "a", "fx": "x", "fy": "y"},
                                   {"id": "a", "fx": "z", "fy": "w"}])
     assert len({function.id for function in restored}) == 2
+    # Every other field survives the id change.
+    assert {(f.fx, f.fy) for f in restored} == {("x", "y"), ("z", "w")}
+
+
+def test_library_rows_are_normalized_like_new_functions():
+    restored = library_from_rows([{
+        "id": "a", "name": "n", "fx": "x", "fy": "y",
+        "description": "  first\n\nsecond  ",
+        "source": "  community  ", "community_id": "   ",
+    }])[0]
+    assert restored.description == "first second"
+    assert restored.source == "community"
+    assert restored.community_id is None
+
+
+def test_from_community_follows_the_source_or_the_row_id():
+    base = dict(id="a", name="n", fx="x", fy="y")
+    assert SavedFunction(**base, source="community").from_community
+    assert SavedFunction(**base, community_id="row-1").from_community
+    assert not SavedFunction(**base).from_community
+
+
+def test_unique_name_never_exceeds_the_name_limit():
+    from vector_drift.function_library import MAX_NAME_LEN, unique_name
+
+    base = "x" * MAX_NAME_LEN
+    taken = [SavedFunction(id=str(n), name=candidate, fx="0", fy="0")
+             for n, candidate in enumerate(
+                 [base] + [f"{'x' * (MAX_NAME_LEN - 5)} ({n})" for n in range(2, 100)])]
+    name = unique_name(base, taken)
+    assert len(name) <= MAX_NAME_LEN
+
+
+def test_trace_probe_validates_its_inputs_and_keeps_the_start():
+    from vector_drift.expr_parser import parse_expression
+    from vector_drift.function_preview import trace_probe
+    from vector_drift.physics import ForceField
+
+    field = ForceField.from_exprs(parse_expression("0"), parse_expression("0"))
+    assert trace_probe(field, mass=0) == []
+    probe = trace_probe(field, start=(-6.0, 0.0), steps=3)
+    assert probe[0] == (-6.0, 0.0)
+    assert len(probe) == 4
 
 
 # --- the level select ------------------------------------------------------------
@@ -334,7 +377,8 @@ def test_a_start_point_where_the_force_cannot_be_used_is_reported():
     manager.switch(scene)
     scene.editor.set_lines(["1/x", "0"])      # a pole at the origin
     _type_in(scene, scene.start_x_input, "0")
-    assert scene.probe == []
+    # The probe only holds its release point: it never moved.
+    assert scene.probe == [(0.0, 0.0)]
     assert "cannot be used" in scene._no_probe_reason()
 
 

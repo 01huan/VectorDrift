@@ -263,6 +263,16 @@ def test_register_custom_function():
         ep.FUNCTIONS.pop(name, None)
 
 
+def test_a_function_removed_after_parsing_is_an_evaluation_error():
+    register_function("temp_fn", lambda value: value)
+    try:
+        expr = parse_expression("temp_fn(x)")
+    finally:
+        ep.FUNCTIONS.pop("temp_fn", None)
+    with pytest.raises(EvaluationError):
+        expr.evaluate(1.0)
+
+
 def test_register_function_rejects_invalid_name():
     with pytest.raises(ValueError, match="Invalid function name"):
         register_function("bad-name", lambda x: x)
@@ -392,3 +402,32 @@ def test_exp_overflow_diverges_without_materialising():
 def test_linear_backstop_rejects_huge_coefficient():
     with pytest.raises(ParseError):
         parse_expression("1000000000000000*x")
+
+
+def test_power_keeps_a_subnormal_result():
+    # 1e-310 is below the normal range but still representable.
+    assert parse_expression("x^1").evaluate(1e-310) == pytest.approx(1e-310)
+
+
+def test_exp_cancellation_is_not_rejected_early():
+    # The intermediate exp(100) is huge, but the final result is not.
+    assert parse_expression("exp(100)*0").evaluate() == 0.0
+
+
+def test_singular_parts_handles_a_very_deep_expression():
+    from vector_drift.expr_parser import singular_parts
+
+    # Parses fine (the length limit allows it), but the tree is deeper than
+    # the interpreter's recursion limit: the static analysis must give up
+    # quietly instead of raising RecursionError during a flight setup.
+    expr = parse_expression("x+" * 2499 + "x")
+    assert singular_parts(expr) == ()
+
+
+def test_zero_power_is_not_a_singular_part():
+    from vector_drift.expr_parser import singular_parts
+
+    # x^0 is never infinite, so x is not a pole of 1/(x^0).
+    assert singular_parts(parse_expression("1/(x^0)")) == ()
+    # ...while a negative power really is a pole at x = 0.
+    assert parse_expression("x") in singular_parts(parse_expression("1/(x^-1)"))

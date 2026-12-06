@@ -790,7 +790,7 @@ class FunctionLabScene(Scene):
         probe_text = translate(f"Probe: a 1 kg particle released at "
                                f"({_format_coordinate(self.start_x)}, "
                                f"{_format_coordinate(self.start_y)}) m.")
-        if self.probe:
+        if len(self.probe) > 1:
             end = self.probe[-1]
             probe_text += translate(f"  It ended at ({end[0]:.2f}, {end[1]:.2f}) m.")
         elif self.valid:
