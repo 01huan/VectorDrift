@@ -77,8 +77,8 @@ def test_tiny_parameters_render_in_plain_decimal(key):
 
 @pytest.mark.parametrize("key", template_keys())
 def test_large_parameters_render_in_plain_decimal(key):
-    # f"{v:g}" writes 1e+08 for big values too; the parser rejects any
-    # exponent, so every rendered number must stay in plain notation.
+    # f"{v:g}" writes 1e+08 for big values too, which the language reads as
+    # 1*e + 08 (e is always Euler's number): every number must stay plain.
     tpl = get_template(key)
     params = {name: -1e8 if i % 2 else 1e8 for i, name in enumerate(tpl.param_names)}
     fx, fy = tpl.render(LEVEL, params)
