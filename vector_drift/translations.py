@@ -479,6 +479,7 @@ ZH_TW: dict[str, str] = {
     # function_lab.py
     "Function": "函數",
     "TELEMETRY": "遙測",
+    "PARAMETERS": "參數",
     "Name this function": "為這個函數命名",
     "New": "新增",
     "Public Functions": "公開函數",
@@ -669,6 +670,7 @@ ZH_TW: dict[str, str] = {
     "Invalid number (two decimal points)": "數字無效（有兩個小數點）",
     "Number too large": "數字太大",
     "Use ^ for powers, e.g. x^2": "次方請用 ^，例如 x^2",
+    "At most 3 parameters": "最多 3 個參數",
     "Formula no longer valid: arrows hidden": "算式已不適用：不顯示箭頭",
     "Unexpected character '{char}'": "出現非預期字元 '{char}'",
     "Enter only the expression, without '='": "只需輸入運算式，不要輸入 '='",

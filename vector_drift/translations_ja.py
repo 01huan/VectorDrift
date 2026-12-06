@@ -677,6 +677,7 @@ JA: dict[str, str] = {
     # function_lab.py
     "Function": "関数",
     "TELEMETRY": "テレメトリ",
+    "PARAMETERS": "パラメータ",
     "Name this function": "関数に名前を付ける",
     "New": "新規",
     "Public Functions": "公開関数",
@@ -866,6 +867,7 @@ JA: dict[str, str] = {
     "Invalid number (two decimal points)": "数値が無効です（小数点が 2 つあります）",
     "Number too large": "数値が大きすぎます",
     "Use ^ for powers, e.g. x^2": "累乗には ^ を使います（例: x^2）",
+    "At most 3 parameters": "パラメータは 3 つまでです",
     "Formula no longer valid: arrows hidden": "式が無効なため矢印は非表示",
     "Unexpected character '{char}'": "予期しない文字 '{char}'",
     "Enter only the expression, without '='": "式だけを入力してください。'=' は不要です",

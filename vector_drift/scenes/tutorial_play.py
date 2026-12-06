@@ -37,6 +37,7 @@ def give_back_session(session, saved):
 
 
 class TutorialGameScene(GameScene):
+    allow_params = False            # a single letter stays an unknown symbol here
     music = "level"
     custom_controls = False
     show_lives = False

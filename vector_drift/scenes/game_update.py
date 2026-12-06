@@ -15,6 +15,9 @@ class GameUpdateMixin:
 
     def update(self, dt):
         self.t += dt
+        if getattr(self, "_params_dirty", False):
+            self._params_dirty = False
+            self._validate()                # a slider was dragged since the last frame
         if not self.hint_mode:
             self._guarded("ai update", self._update_ai)
             self._guarded("ai-answer note", self._note_ai_answer_shown)
@@ -148,8 +151,8 @@ class GameUpdateMixin:
                     "attempts": self.attempts,
                     "lives_left": self.lives,
                     "max_lives": self.level.lives,
-                    "fx": self.editor.lines[0].strip() or "0",
-                    "fy": self.editor.lines[1].strip() or "0",
+                    "fx": self._typed_formulas()[0] or "0",
+                    "fy": self._typed_formulas()[1] or "0",
                     "solution_used": self.solution_used,
                     "clear_reward": self._clear_reward,
                     "coins_earned": (sum(amount for _key, amount in self._run_coins)

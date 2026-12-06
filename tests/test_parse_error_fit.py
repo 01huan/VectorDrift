@@ -28,6 +28,7 @@ MESSAGES = [
     "Invalid number",
     "Number too large",
     "Use ^ for powers, e.g. x^2",
+    "At most 3 parameters",
     "Expected ')'",
     f"Function '{LONGEST}' requires at least one argument",
     f"Invalid number of arguments for '{LONGEST}'",

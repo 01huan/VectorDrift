@@ -19,6 +19,8 @@ from ..solver.interface import SolveResult
 from . import ability_effects as afx
 from . import pickup_effects as pfx
 from .function_save_popup import FunctionNamer
+from .param_panel import ParamPanel
+from ..formula_params import MAX_PARAMS, TOO_MANY, find_params, first_extra_param, substitute
 from .radio import FlightRadio
 log = logging.getLogger(__name__)
 
@@ -30,6 +32,9 @@ from .game_layout import (
 
 
 class GameCoreMixin:
+    # Single letters in the formulas (a*(5 - x)) become slider parameters.
+    # The tutorial and the lesson keep them as unknown symbols.
+    allow_params = True
 
     def __init__(self, manager, source=None, origin=None, level_source=None,
                  play_source=None, **kwargs):
@@ -111,6 +116,11 @@ class GameCoreMixin:
         self.editor = CodeEditor((px(PAD), px(EDITOR_Y)), px(CONTENT_W), title="Vector_field",
                                  footer_title="TELEMETRY", footer_rows_h=4 * TELEMETRY_ROW_H + 8,
                                  on_change=self._on_text_change)
+        # Sliders for the formula parameters, in the editor's footer while
+        # setting up (TELEMETRY only has values in flight).
+        if not isinstance(getattr(self.session, "param_values", None), dict):
+            self.session.param_values = {}
+        self.param_panel = ParamPanel(self.session.param_values) if self.allow_params else None
         header = self.editor.header_rect
         self.run_button = IconButton((header.right - px(30), header.y + px(3), px(24), px(22)), "play",
                                      color=RUN_GREEN)
@@ -255,8 +265,18 @@ class GameCoreMixin:
         editor = self.editor
         fx_text, fy_text = editor.lines
 
-        fx, fx_err, fx_pos = diagnose_expression(fx_text)
-        fy, fy_err, fy_pos = diagnose_expression(fy_text)
+        params = self._formula_params()
+        fx, fx_err, fx_pos = diagnose_expression(fx_text, params)
+        fy, fy_err, fy_pos = diagnose_expression(fy_text, params)
+        if self.param_panel is not None:
+            # A parameter past the slider limit: say so where it is typed.
+            for k, text in enumerate((fx_text, fy_text)):
+                pos = first_extra_param(text, params)
+                if pos is not None and (fx_pos, fy_pos)[k] == pos:
+                    if k == 0:
+                        fx, fx_err, fx_pos = None, TOO_MANY, pos
+                    else:
+                        fy, fy_err, fy_pos = None, TOO_MANY, pos
 
         editor.set_errors([
             (fx_err, fx_pos) if fx_err else None,
@@ -309,6 +329,30 @@ class GameCoreMixin:
                                 for i in range(self.editor.n)])
         self.valid = False
 
+    def _formula_params(self):
+        """name -> slider value for the parameters the formulas use (max MAX_PARAMS)."""
+        panel = self.param_panel
+        if panel is None:
+            return {}
+        panel.set_names(find_params(*self.editor.lines)[:MAX_PARAMS])
+        return panel.params()
+
+    def _params_shown(self):
+        """Whether the editor's footer shows the sliders (setting up, parameters used)."""
+        return self.param_panel is not None and self.state == SETUP and bool(self.param_panel.names)
+
+    def _typed_formulas(self):
+        """(Fx, Fy) as they fly: each parameter written as its slider value.
+
+        Replays, saved functions and the win screen keep this text, so it
+        parses on its own: a*(5 - x) with a = 1.5 is (1.5)*(5 - x).
+        """
+        lines = [line.strip() for line in list(self.editor.lines) + ["", ""]][:2]
+        if self.param_panel is None:
+            return tuple(lines)
+        values = self._formula_params()
+        return tuple(substitute(line, values) for line in lines)
+
     def _refresh_buttons(self):
         if self.state == FLIGHT:
             self.run_button.icon, self.run_button.color = "stop", config.DANGER
@@ -320,6 +364,7 @@ class GameCoreMixin:
         self.level_button.enabled = setup
         self.lab_button.enabled = setup and not getattr(self, "lab_popup", False)
         self.editor.enabled = setup
+        self.editor.footer_title = "PARAMETERS" if self._params_shown() else "TELEMETRY"
         self._update_cursor()
 
     def _level_ship_id(self):

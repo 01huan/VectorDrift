@@ -57,10 +57,17 @@ class WinScene(Scene):
         self.next_button.rect = rect
 
     def _current_formulas(self):
-        """The Fx/Fy of the launch that just cleared (stats is the fallback)."""
+        """The Fx/Fy of the launch that just cleared (stats is the fallback).
+
+        Parameters are written as their slider values, so a saved function
+        parses on its own: a*(5 - x) with a = 1.5 is (1.5)*(5 - x).
+        """
+        from ..formula_params import substitute
+
         stats = self.session.stats
-        return (self.session.fx_text or stats.get("fx", "") or "",
-                self.session.fy_text or stats.get("fy", "") or "")
+        values = getattr(self.session, "param_values", None) or {}
+        return (substitute(self.session.fx_text, values) or stats.get("fx", "") or "",
+                substitute(self.session.fy_text, values) or stats.get("fy", "") or "")
 
     def update(self, dt):
         self.xp_t += dt

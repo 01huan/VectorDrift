@@ -90,6 +90,14 @@ class GameFlightMixin:
             if self._game_key(event, LAUNCH, pygame.K_RETURN):
                 self._try_launch()
                 return
+            if self._params_shown() and self.param_panel.handle_event(event, self.editor.footer_body):
+                if event.type == pygame.MOUSEMOTION:
+                    # A drag sends many moves a frame: redraw the arrows once
+                    # per frame (update), not once per move.
+                    self._params_dirty = True
+                else:
+                    self._validate()        # click, wheel, release: at once
+                return
             if self.editor.handle_event(event):
                 return
 
@@ -184,6 +192,11 @@ class GameFlightMixin:
 
     # ------------------------------------------------------------------ flow
     def _try_launch(self):
+        if getattr(self, "_params_dirty", False):
+            self._params_dirty = False
+            self._validate()                # fly the slider value just dragged to
+            if not self.valid:
+                return
         self._replay_frames = []
         self._replay_pickup_events = []
         self._replay_ability_events = []
@@ -366,8 +379,8 @@ class GameFlightMixin:
             rec = {
                 "level_id": self.level.id,
                 "ship_id": getattr(self.ship, "id", None),
-                "fx_text": self.editor.lines[0].strip() if self.editor.lines else "",
-                "fy_text": self.editor.lines[1].strip() if len(self.editor.lines) > 1 else "",
+                "fx_text": self._typed_formulas()[0],
+                "fy_text": self._typed_formulas()[1],
                 "outcome": str(outcome),
                 "frames": list(self._replay_frames),
                 # 隨機關卡必須連同 seed 一起紀錄...
@@ -421,7 +434,7 @@ class GameFlightMixin:
         """Tell the achievements about this clear (the flight that just reached the planet)."""
         level_id = self.level.id
         kind = self._level_kind()
-        lines = list(self.editor.lines) + ["", ""]
+        lines = self._typed_formulas()
         achievements.clear(
             self.manager, level_id=level_id, kind=kind, attempts=self.attempts,
             lives_left=self.lives, total_time=self.total_time,

@@ -1,14 +1,18 @@
 """Formula parameters: a*(5 - x) gets a slider for a on the game screen."""
 
 import math
+from types import SimpleNamespace
 
+import pygame
 import pytest
 
 from vector_drift.expr_parser import ParseError, diagnose_expression, parse_expression
 from vector_drift.formula_params import (
-    PARAM_MAX, PARAM_MIN, clamp, find_params, first_extra_param, format_value, is_param_name,
-    substitute,
+    MAX_PARAMS, PARAM_MAX, PARAM_MIN, TOO_MANY, clamp, find_params, first_extra_param,
+    format_value, is_param_name, substitute,
 )
+from vector_drift.scenes.base import SceneManager
+from vector_drift.scenes.game import ARRIVED, FLIGHT, SETUP, GameScene
 
 
 # --- the parser --------------------------------------------------------------------------
@@ -96,5 +100,181 @@ def test_substituted_text_means_the_same_as_the_parameters(text):
     assert typed == pytest.approx(with_params)
 
 
+# --- the game screen ---------------------------------------------------------------------
+pytestmark_scene = pytest.mark.usefixtures("pygame_display")
+
+
+def _manager():
+    audio = SimpleNamespace(play=lambda *a, **k: None, toggle_mute=lambda: None,
+                            start_loop=lambda *a, **k: None, stop_loop=lambda *a, **k: None)
+    return SceneManager(audio)
+
+
+def _scene(fx, fy, level_id=1, manager=None):
+    manager = manager or _manager()
+    manager.session.level_id = level_id
+    manager.session.fx_text, manager.session.fy_text = fx, fy
+    scene = GameScene(manager)
+    manager.switch(scene)
+    return scene
+
+
+def _click(scene, pos, button=1):
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=button, pos=pos))
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, button=button, pos=pos))
+
+
+def _fly(scene):
+    scene._try_launch()
+    while scene.state == FLIGHT:
+        scene.update(0.05)
+
+
+@pytestmark_scene
+def test_a_letter_in_the_formulas_becomes_a_slider():
+    scene = _scene("a*(5 - x)", "0")
+    assert scene.valid and not any(scene.editor.errors)
+    assert scene.param_panel.names == ["a"]
+    assert scene.editor.footer_title == "PARAMETERS"
+    assert scene.field.at(1, 0)[0] == pytest.approx(4)        # a starts at 1
+
+
+@pytestmark_scene
+def test_without_letters_the_footer_is_telemetry():
+    scene = _scene("5 - x", "0")
+    assert scene.param_panel.names == []
+    assert scene.editor.footer_title == "TELEMETRY"
+
+
+@pytestmark_scene
+def test_clicking_a_track_sets_the_value_and_redraws_the_field():
+    scene = _scene("a*(5 - x)", "0")
+    area = scene.editor.footer_body
+    left, right, y = scene.param_panel.track(area, 0)
+    _click(scene, (right, y))
+    assert scene.session.param_values["a"] == PARAM_MAX
+    assert scene.field.at(1, 0)[0] == pytest.approx(PARAM_MAX * 4)
+    _click(scene, ((left + right) // 2, y))
+    assert abs(scene.session.param_values["a"]) <= 0.1
+
+
+@pytestmark_scene
+def test_dragging_and_the_wheel_change_the_value(monkeypatch):
+    scene = _scene("a*x", "b*y")
+    area = scene.editor.footer_body
+    left, right, y = scene.param_panel.track(area, 1)
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(left, y)))
+    scene.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=(right, y), rel=(1, 0), buttons=(1, 0, 0)))
+    assert scene.session.param_values["b"] == PARAM_MAX
+    assert scene.field.at(0, 1)[1] == pytest.approx(PARAM_MIN)     # the click, not the move yet...
+    scene.update(0.016)
+    assert scene.field.at(0, 1)[1] == pytest.approx(PARAM_MAX)     # ...in the next update
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, button=1, pos=(right, y)))
+    assert scene.session.param_values["b"] == PARAM_MAX
+    assert scene.session.param_values["a"] == 1.0                  # only the dragged row moved
+
+    row = scene.param_panel.row_rect(area, 0)
+    monkeypatch.setattr(pygame.mouse, "get_pos", lambda: row.center)
+    scene.handle_event(pygame.event.Event(pygame.MOUSEWHEEL, x=0, y=3))
+    assert scene.session.param_values["a"] == pytest.approx(1.3)
+    assert scene.field.at(2, 0)[0] == pytest.approx(2.6)
+
+
+@pytestmark_scene
+def test_more_than_three_parameters_is_an_error_at_the_fourth():
+    scene = _scene("a + b + c + d", "0")
+    assert scene.param_panel.names == ["a", "b", "c"]
+    assert scene.editor.errors[0] == (TOO_MANY, 12)
+    assert not scene.valid
+    assert MAX_PARAMS == 3
+
+
+@pytestmark_scene
+def test_the_sliders_are_only_there_while_setting_up():
+    scene = _scene("a", "0")
+    scene._try_launch()
+    assert scene.state == FLIGHT
+    assert scene.editor.footer_title == "TELEMETRY"
+    area = scene.editor.footer_body
+    _left, right, y = scene.param_panel.track(area, 0)
+    _click(scene, (right, y))
+    assert scene.session.param_values["a"] == 1.0                  # in flight the slider is gone
+
+
+@pytestmark_scene
+def test_the_replay_keeps_the_formula_with_the_values_written_in():
+    manager = _manager()
+    manager.session.param_values["a"] = -2.0
+    scene = _scene("a*(x + 7)", "0", manager=manager)
+    _fly(scene)
+    rec = manager.session.replays[0]
+    assert rec["fx_text"] == "(-2)*(x + 7)"
+    assert parse_expression(rec["fx_text"]).evaluate(1, 0) == pytest.approx(-16)
+
+
+@pytestmark_scene
+def test_a_clear_keeps_the_formula_with_the_values_written_in():
+    from vector_drift.scenes.win import WinScene
+
+    manager = _manager()
+    manager.session.param_values["a"] = 5.0
+    scene = _scene("a", "0", manager=manager)
+    _fly(scene)
+    assert scene.state == ARRIVED
+    while manager.session.stats.get("fx") is None:
+        scene.update(0.1)
+    assert manager.session.stats["fx"] == "(5)"
+    assert WinScene(manager)._current_formulas() == ("(5)", "0")
+
+
+@pytestmark_scene
+def test_saving_from_the_game_uses_the_values():
+    from vector_drift.scenes import game_functions as gfunc
+
+    manager = _manager()
+    manager.session.param_values["k"] = 0.5
+    scene = _scene("k*(5 - x)", "-y", manager=manager)
+    gfunc.open_popup(scene)
+    namer = scene.lab_namer
+    assert (namer.fx, namer.fy) == ("(0.5)*(5 - x)", "-y")
+
+
+@pytestmark_scene
+def test_slider_values_last_for_the_session():
+    manager = _manager()
+    scene = _scene("a*x", "0", manager=manager)
+    scene.session.param_values["a"] = 3.0
+    again = _scene("a*x", "0", manager=manager)                    # a retry builds a new scene
+    assert again.field.at(2, 0)[0] == pytest.approx(6)
+    assert again.state == SETUP
+
+
+@pytestmark_scene
+def test_the_tutorial_has_no_parameters():
+    from vector_drift.scenes.tutorial_play import TutorialGameScene
+    from vector_drift.tutorial import TutorialMap
+
+    manager = _manager()
+    level = TutorialMap(start=(0.0, 0.0), target=None).level("t")
+    scene = TutorialGameScene(manager, level, "a*x", "0")
+    manager.switch(scene)
+    assert scene.param_panel is None
+    assert scene.editor.errors[0] == ("Unknown symbol 'a'", 0)
+    assert scene.editor.footer_title == "TELEMETRY"
+
+
 def test_math_is_unchanged_for_formulas_without_letters():
     assert parse_expression("2pi*x", {}).evaluate(1, 0) == pytest.approx(2 * math.pi)
+
+
+@pytestmark_scene
+def test_launching_mid_drag_flies_the_value_dragged_to():
+    manager = _manager()
+    scene = _scene("a*(x + 7)", "0", manager=manager)
+    area = scene.editor.footer_body
+    left, right, y = scene.param_panel.track(area, 0)
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(left, y)))
+    scene.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=(right, y), rel=(1, 0), buttons=(1, 0, 0)))
+    scene._try_launch()
+    assert scene.state == FLIGHT
+    assert scene.field.at(-6, 0)[0] == pytest.approx(PARAM_MAX)

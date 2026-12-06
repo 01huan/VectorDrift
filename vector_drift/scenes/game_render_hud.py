@@ -214,6 +214,9 @@ class GameHudRenderMixin:
             y += line_h
 
     def _draw_telemetry(self, surface, area):
+        if self._params_shown():
+            self.param_panel.draw(surface, area)
+            return
         in_flight = self.flight is not None
         x, y, vx, vy, fx, fy = self._ship_state()
         rows = [

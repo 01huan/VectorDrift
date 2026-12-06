@@ -482,6 +482,7 @@ KO: dict[str, str] = {
     # function_lab.py
     "Function": "함수",
     "TELEMETRY": "원격 측정",
+    "PARAMETERS": "매개변수",
     "Name this function": "함수 이름 입력",
     "New": "새로 만들기",
     "Public Functions": "공개 함수",
@@ -662,6 +663,7 @@ KO: dict[str, str] = {
     "Invalid number (two decimal points)": "잘못된 숫자(소수점이 두 개)",
     "Number too large": "숫자가 너무 큽니다",
     "Use ^ for powers, e.g. x^2": "거듭제곱은 ^를 쓰세요(예: x^2)",
+    "At most 3 parameters": "매개변수는 최대 3개입니다",
     "Formula no longer valid: arrows hidden": "수식이 유효하지 않아 화살표 숨김",
     "Unexpected character '{char}'": "예상치 못한 문자 '{char}'",
     "Enter only the expression, without '='": "'=' 없이 수식만 입력하세요",

@@ -59,7 +59,8 @@ def open_popup(scene):
     scene.ai_popup = False          # only one modal at a time
     namer = getattr(scene, "lab_namer", None)
     if namer is not None:
-        namer.reset(*scene.editor.lines)
+        typed = getattr(scene, "_typed_formulas", None)
+        namer.reset(*(typed() if typed is not None else scene.editor.lines))
     layout(scene)
 
 
