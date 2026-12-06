@@ -139,6 +139,10 @@ def tokenize(text):
     # Insert implicit multiplication: 2x, 2(x+1), (x+1)y, 2pi, 2sin(x).
     expanded = []
     for token in tokens:
+        if token.kind == "num" and expanded and expanded[-1].kind == "num":
+            # Only whitespace can part two numbers: "1 000" is a typo for
+            # 1000 or a missing operator, never the product 1*000 = 0.
+            raise ParseError("Missing operator between numbers", token.pos)
         if expanded and ends_atom(expanded[-1]) and starts_atom(token):
             expanded.append(Token("op", "*", token.pos))
         expanded.append(token)

@@ -466,3 +466,42 @@ def test_a_name_with_digits_is_an_unknown_symbol(text):
 @pytest.mark.parametrize("text", ["10^-5", "10**-5"])
 def test_powers_of_ten_are_written_with_a_power(text):
     assert parse_expression(text).evaluate() == pytest.approx(0.00001)
+
+
+# ============================================================
+# Numbers parted only by whitespace
+# ============================================================
+
+@pytest.mark.parametrize(
+    "text, pos",
+    [
+        ("1 000", 2),
+        ("2 3", 2),
+        ("1 000 000*x", 2),
+        ("x + 2 .5", 6),
+        ("2	3", 2),
+    ],
+)
+def test_numbers_parted_by_whitespace_need_an_operator(text, pos):
+    # Before: 1 000 read as 1*000 = 0 and 2 3 as 6, without any error.
+    with pytest.raises(ParseError) as exc_info:
+        parse_expression(text)
+
+    assert exc_info.value.message == "Missing operator between numbers"
+    assert exc_info.value.pos == pos
+
+
+@pytest.mark.parametrize(
+    "text, x, expected",
+    [
+        ("2 x", 5, 10),
+        ("x 2", 5, 10),
+        ("(x)2", 5, 10),
+        ("2 (3)", 0, 6),
+        ("2 pi", 0, 2 * math.pi),
+        ("2 * 3", 0, 6),
+        ("1000", 0, 1000),
+    ],
+)
+def test_whitespace_still_allows_other_implicit_products(text, x, expected):
+    assert parse_expression(text).evaluate(x, 0) == pytest.approx(expected)
