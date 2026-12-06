@@ -31,6 +31,18 @@ def test_invalid_components_linear_field():
     assert ForceField(c=1e7).invalid_components(0.0, 0.0) == (0,)
 
 
+def test_excessive_components_reports_a_finite_force_above_the_limit():
+    field = ForceField.from_exprs(parse_expression("2000000"), parse_expression("0"))
+    assert field.excessive_components(0.0, 0.0) == (0,)
+
+
+def test_excessive_components_tolerates_a_non_numeric_result():
+    # A custom callable may return something float() rejects: it must count as
+    # "not excessive", never crash the launch check.
+    field = ForceField.from_exprs(lambda x, y: complex(1, 2), lambda x, y: 0.0)
+    assert field.excessive_components(0.0, 0.0) == ()
+
+
 @pytest.fixture
 def scene():
     from vector_drift.scenes.game import GameScene

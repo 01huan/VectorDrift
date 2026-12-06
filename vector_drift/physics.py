@@ -106,6 +106,9 @@ class Flight:
             raise ValueError("bounds must be a positive, finite (x, y) pair")
 
         self.field = field
+        # (x, y, (fx, fy)) of the last evaluated point: a step's end point is
+        # the next step's start, so the force is evaluated once per step.
+        self._force_cache = None
         # Sub-expressions whose zeros may be points of infinite force (_pole_between).
         self._singular_parts = tuple(dict.fromkeys(
             part
@@ -207,10 +210,19 @@ class Flight:
     def time_left(self):
         return max(0.0, (self.max_steps - self.steps) * self.dt)
 
+    def _force_at(self, x, y):
+        """``field.at`` memoized for the last point (the step end is the next start)."""
+        cached = self._force_cache
+        if cached is not None and cached[0] == x and cached[1] == y:
+            return cached[2]
+        value = self.field.at(x, y)
+        self._force_cache = (x, y, value)
+        return value
+
     @property
     def force(self):
         try:
-            return self.field.at(self.x, self.y)
+            return self._force_at(self.x, self.y)
         except _FORCE_ERRORS:
             return (math.nan, math.nan)
 
@@ -233,7 +245,7 @@ class Flight:
 
         self._step_force = None
         try:
-            fx, fy = self.field.at(self.x, self.y)
+            fx, fy = self._force_at(self.x, self.y)
             # Magnet pickup: pull toward the target while active.
             if self.magnet_remaining > 0.0:
                 pull_x, pull_y = _toward((self.x, self.y), self.target, self.magnet_force)
@@ -327,7 +339,9 @@ class Flight:
                 return False
 
         candidates = []
-        if not _evaluates(self.field.at, p1):
+        # _force_at (not field.at): the end point's force is kept for the next
+        # step, which starts exactly there.
+        if not _evaluates(self._force_at, p1):
             candidates.append(_edge(lambda t: _evaluates(self.field.at, at(t))))
         for part in self._singular_parts:
             try:
@@ -454,11 +468,14 @@ class Flight:
                 self.max_steps = max(self.max_steps + extratime_bonus_steps(self.dt, duration),
                                      self.steps)
             elif kind == "shield":
-                # A NaN duration leaves the shield dead (max(nan, 3.0) is
-                # nan) and inf would give an immortal shield: both are
-                # nonsense inputs, so clamp non-finite values out.
-                self.shield_remaining = max(
-                    0.0, float(event.get("shield_duration", SHIELD_DURATION)))
+                # A NaN duration would leave the shield dead and inf would
+                # give an immortal shield: both are nonsense inputs, so
+                # non-finite values are clamped out.
+                try:
+                    duration = float(event.get("shield_duration", SHIELD_DURATION))
+                except (TypeError, ValueError):
+                    duration = 0.0
+                self.shield_remaining = max(0.0, duration) if math.isfinite(duration) else 0.0
             elif kind == "unbound":
                 self.unbound = True
 
@@ -602,7 +619,11 @@ class Flight:
         white hole to come out of, or None when no black hole was hit.
         """
         legs = []
-        if self.phase_remaining > 0.0 or (not obstacles and not self._edge_can_bounce()):
+        if self.phase_remaining > 0.0:
+            # Phase passes through bumpers, but the map edge is not an
+            # obstacle: a shield still bounces off it.
+            obstacles = []
+        if not obstacles and not self._edge_can_bounce():
             end = (self.x, self.y)
             white = self._enter_hole(p0, end, legs)
             if white is None:
@@ -690,7 +711,12 @@ class Flight:
     def boost(self, impulse=None):
         if self.boost_charges <= 0 or not self.running:
             return False
-        imp = self.boost_impulse if impulse is None else float(impulse)
+        try:
+            imp = float(self.boost_impulse if impulse is None else impulse)
+        except (TypeError, ValueError):
+            return False
+        if not math.isfinite(imp):
+            return False
         speed = math.hypot(self.vx, self.vy)
         if speed < 1e-9:
             push_x, push_y = _toward((self.x, self.y), self.target, imp)
@@ -712,8 +738,15 @@ class Flight:
     def magnet_pulse(self, duration=None, force=None):
         if not self.running or self.magnet_charges <= 0:
             return False
-        self.magnet_remaining = float(duration) if duration is not None else 3.0
-        self.magnet_force = float(force) if force is not None else 6.0
+        try:
+            duration = float(duration) if duration is not None else 3.0
+            force = float(force) if force is not None else 6.0
+        except (TypeError, ValueError):
+            return False
+        if not (math.isfinite(duration) and math.isfinite(force)) or duration <= 0.0:
+            return False
+        self.magnet_remaining = duration
+        self.magnet_force = force
         self.magnet_charges -= 1
         return True
 
@@ -739,7 +772,7 @@ class Flight:
             duration = float(duration)
         except (TypeError, ValueError):
             return False
-        if duration <= 0.0:
+        if not math.isfinite(duration) or duration <= 0.0:
             return False
         self.phase_remaining = max(self.phase_remaining, duration)
         self.phase_charges -= 1
@@ -778,7 +811,6 @@ class Flight:
         self.x, self.y = self.x + dx * distance, self.y + dy * distance
         self.trail.append((self.x, self.y))
         self.teleports += 1
-        from vector_drift.physics_core import segment_hits_circle
         if segment_hits_circle((self.x, self.y), (self.x, self.y),
                                self.target, self.hit_radius):
             self.outcome = Outcome.REACHED

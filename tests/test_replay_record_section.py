@@ -1,5 +1,7 @@
 """Replay records keep the level section of each launch (old saves read as section 0)."""
 
+import math
+
 import pytest
 
 from vector_drift.replay import ReplayRecord, normalize_records
@@ -44,3 +46,14 @@ def test_a_bad_section_index_reads_as_zero(value):
 def test_the_default_record_is_section_zero():
     assert ReplayRecord().section_index == 0
     assert ReplayRecord().to_dict()["section_index"] == 0
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+def test_a_non_finite_created_at_is_replaced(value):
+    # It is the sort key of normalize_records, so it must be a real number.
+    assert math.isfinite(ReplayRecord.from_dict(_record(created_at=value)).created_at)
+
+
+def test_text_fields_are_always_read_as_strings():
+    rec = ReplayRecord.from_dict(_record(fx_text=None, fy_text=12, outcome=None, ship_id=7))
+    assert (rec.fx_text, rec.fy_text, rec.outcome, rec.ship_id) == ("", "12", "", "7")

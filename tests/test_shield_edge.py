@@ -123,6 +123,25 @@ def test_shield_used_on_the_edge_leaves_none_for_a_bumper():
     assert len(_used(flight)) == 1
 
 
+def test_phase_passes_bumpers_but_not_the_edge_shield():
+    flight = _coasting(20.0, 0.0)
+    flight.set_ability_charges({"ability_phase": 1})
+    assert flight.phase_shift()
+    before, after = _step_until_bounce(flight)
+    assert flight.outcome is Outcome.RUNNING
+    assert _inside(flight)
+    assert after == (-before[0], before[1])
+    assert flight.shield_remaining == 0.0
+    assert len(_used(flight)) == 1
+
+
+def test_an_infinite_shield_duration_is_clamped():
+    flight = Flight(ForceField(), SHIP, _level())
+    flight.pickups[0].shield_duration = float("inf")
+    flight.step()
+    assert flight.shield_remaining == 0.0
+
+
 def test_expired_shield_does_not_bounce():
     flight = _coasting(3.0, 0.0)                       # reaches x = 10 at ~3.33 s
     while flight.running:

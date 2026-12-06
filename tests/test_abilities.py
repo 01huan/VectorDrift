@@ -175,6 +175,16 @@ def test_bumper_bounces_without_phase_shift():
     assert flight.outcome is Outcome.TIMEOUT
 
 
+def test_abilities_reject_non_finite_parameters():
+    flight = make_flight()
+    flight.set_ability_charges({"ability_boost": 1, "ability_magnet": 1, "ability_phase": 1})
+    assert flight.boost(float("nan")) is False
+    assert flight.magnet_pulse(duration=float("inf")) is False
+    assert flight.phase_shift(float("inf")) is False
+    # A rejected call never spends the charge.
+    assert (flight.boost_charges, flight.magnet_charges, flight.phase_charges) == (1, 1, 1)
+
+
 def test_retro_burn_cuts_speed():
     flight = make_flight()
     flight.set_ability_charges({"ability_brake": 1})

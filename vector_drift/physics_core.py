@@ -133,6 +133,7 @@ class ForceField:
                     value = evaluate_node(expr._node, {"x": x, "y": y})
                 else:
                     value = expr(x, y)
+                value = float(value)
             except OverflowError:
                 out.append(i)
                 continue

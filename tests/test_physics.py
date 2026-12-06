@@ -25,6 +25,21 @@ def fly(field):
     return flight
 
 
+def test_the_end_point_force_is_reused_by_the_next_step():
+    calls = []
+
+    def fx(x, y):
+        calls.append((x, y))
+        return 1.0
+
+    field = ForceField.from_exprs(fx, lambda x, y: 0.0)
+    flight = Flight(field, SHIP, LEVEL)
+    flight.step()
+    assert len(calls) == 2          # the start and the end of the first step
+    flight.step()
+    assert len(calls) == 3          # step 1's end is step 2's start: no extra call
+
+
 # ---------------------------------------------------------------------------
 # Test helpers
 # ---------------------------------------------------------------------------

@@ -16,7 +16,13 @@ class Viewport:
     def __init__(self, rect=config.PLOT_RECT, scale=config.PIXELS_PER_METER, zoom=1.0):
         self.left, self.top, self.width, self.height = rect
         self.base_scale = scale
-        self.zoom = zoom
+        try:
+            zoom = float(zoom)
+        except (TypeError, ValueError):
+            zoom = 1.0
+        # A zero or negative zoom would divide by zero (or mirror the world);
+        # the rest of the game only ever asks for a positive camera zoom.
+        self.zoom = zoom if math.isfinite(zoom) and zoom > 0.0 else 1.0
         self.cx = self.left + self.width / 2
         self.cy = self.top + self.height / 2
 
@@ -60,7 +66,10 @@ def fit_zoom(point, bounds, margin=0.5):
     a finite number gives 1.
     """
     hx, hy = bounds
-    x, y = abs(point[0]), abs(point[1])
+    try:
+        x, y = abs(float(point[0])), abs(float(point[1]))
+    except (TypeError, ValueError, IndexError, OverflowError):
+        return 1.0
     if not (math.isfinite(x) and math.isfinite(y)) or (x <= hx and y <= hy):
         return 1.0
 

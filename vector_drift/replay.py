@@ -128,8 +128,8 @@ class ReplayRecord:
             "frames": [f.to_dict() if hasattr(f, "to_dict") else f for f in (self.frames or [])],
             "created_at": float(self.created_at),
             "seed": self.seed,
-            "consumed_pickups": [list(c) if not isinstance(c, (list, tuple)) else list(c) for c in (self.consumed_pickups or [])],
-            "obstacle_centers": [list(c) if not isinstance(c, (list, tuple)) else list(c) for c in (self.obstacle_centers or [])],
+            "consumed_pickups": [list(c) for c in (self.consumed_pickups or [])],
+            "obstacle_centers": [list(c) for c in (self.obstacle_centers or [])],
             "pickup_events": [e if isinstance(e, dict) else dict(e) for e in (self.pickup_events or [])],
             "ability_events": normalize_ability_events(self.ability_events),
             "section_index": section_index_from(self.section_index),
@@ -163,6 +163,8 @@ class ReplayRecord:
             created = float(created) if created is not None else time.time()
         except (TypeError, ValueError, OverflowError):
             created = time.time()
+        if not math.isfinite(created):
+            created = time.time()       # a NaN/inf sort key would scramble the list
         seed = data.get("seed") if isinstance(data, dict) else None
         try:
             seed = int(seed) if seed is not None else None
@@ -184,12 +186,17 @@ class ReplayRecord:
         pickup_events = [
             e for e in (pickup_events_raw or []) if isinstance(e, dict)
         ] if isinstance(pickup_events_raw, (list, tuple)) else []
+        def _text(key):
+            value = data.get(key) if isinstance(data, dict) else None
+            return value if isinstance(value, str) else ("" if value is None else str(value))
+
+        ship_id = data.get("ship_id") if isinstance(data, dict) else None
         return ReplayRecord(
             level_id=level_id,
-            ship_id=data.get("ship_id") if isinstance(data, dict) else None,
-            fx_text=data.get("fx_text", "") if isinstance(data, dict) else "",
-            fy_text=data.get("fy_text", "") if isinstance(data, dict) else "",
-            outcome=data.get("outcome", "") if isinstance(data, dict) else "",
+            ship_id=None if ship_id is None else str(ship_id),
+            fx_text=_text("fx_text"),
+            fy_text=_text("fy_text"),
+            outcome=_text("outcome"),
             frames=frames,
             created_at=created,
             seed=seed,
