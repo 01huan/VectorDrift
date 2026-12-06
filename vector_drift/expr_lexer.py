@@ -14,6 +14,8 @@ from .expr_registry import CONSTANTS
 
 _NUMBER_RE = re.compile(r"(?:\d+(?:\.\d*)?|\.\d+)")
 _IDENT_RE = re.compile(r"[A-Za-z_][A-Za-z_0-9]*")
+# Superscript digits pass str.isdigit() but are no number: x² means x^2.
+_SUPERSCRIPTS = "⁰¹²³⁴⁵⁶⁷⁸⁹⁻"
 
 # Tokens that end/start an atom for implicit multiplication.  The constants
 # come from the registry: adding one there must not silently break ``2tau``.
@@ -109,6 +111,9 @@ def tokenize(text):
         if ch.isspace():
             i += 1
             continue
+
+        if ch in _SUPERSCRIPTS:
+            raise ParseError("Use ^ for powers, e.g. x^2", i)
 
         if ch.isdigit() or ch == ".":
             token, i = _read_number(text, i)

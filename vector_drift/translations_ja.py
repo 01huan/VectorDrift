@@ -866,6 +866,7 @@ JA: dict[str, str] = {
     "Invalid number (two decimal points)": "数値が無効です（小数点が 2 つあります）",
     "Number too large": "数値が大きすぎます",
     "Missing operator between numbers": "数値の間に演算子がありません",
+    "Use ^ for powers, e.g. x^2": "累乗には ^ を使います（例: x^2）",
     "Unexpected character '{char}'": "予期しない文字 '{char}'",
     "Enter only the expression, without '='": "式だけを入力してください。'=' は不要です",
 

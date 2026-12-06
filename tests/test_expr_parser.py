@@ -505,3 +505,13 @@ def test_numbers_parted_by_whitespace_need_an_operator(text, pos):
 )
 def test_whitespace_still_allows_other_implicit_products(text, x, expected):
     assert parse_expression(text).evaluate(x, 0) == pytest.approx(expected)
+
+
+@pytest.mark.parametrize("text, pos", [("x²", 1), ("2y³ + 1", 2), ("x⁻¹", 1)])
+def test_superscript_powers_point_at_the_caret(text, pos):
+    # Before: x² failed as "Invalid number", which did not say what to type.
+    with pytest.raises(ParseError) as exc_info:
+        parse_expression(text)
+
+    assert exc_info.value.message == "Use ^ for powers, e.g. x^2"
+    assert exc_info.value.pos == pos

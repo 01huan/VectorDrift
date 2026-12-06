@@ -669,6 +669,7 @@ ZH_TW: dict[str, str] = {
     "Invalid number (two decimal points)": "數字無效（有兩個小數點）",
     "Number too large": "數字太大",
     "Missing operator between numbers": "數字之間缺少運算子",
+    "Use ^ for powers, e.g. x^2": "次方請用 ^，例如 x^2",
     "Unexpected character '{char}'": "出現非預期字元 '{char}'",
     "Enter only the expression, without '='": "只需輸入運算式，不要輸入 '='",
 
