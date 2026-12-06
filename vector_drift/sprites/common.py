@@ -17,10 +17,16 @@ GLASS = (110, 210, 255)
 NOZZLE = (88, 96, 124)
 
 _cache = {}
+_CACHE_MAX = 2048
 
 
 def _cached(key, build):
     if key not in _cache:
+        if len(_cache) >= _CACHE_MAX:
+            # Keys include zoom-dependent radii, so the cache can keep growing
+            # during an unbound flight.  Wholesale clear is safe: art is
+            # rebuilt on demand (same policy as image_assets).
+            _cache.clear()
         _cache[key] = build()
     return _cache[key]
 

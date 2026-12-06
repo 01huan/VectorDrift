@@ -47,6 +47,15 @@ def test_target_flash_exception():
     sprites.draw_target(_Surface(), (100, 100), 20, 0.0, flash=1.0)
 
 
+def test_the_sprite_cache_is_bounded(monkeypatch):
+    from vector_drift.sprites import common
+    monkeypatch.setattr(common, "_CACHE_MAX", 4)
+    common._cache.clear()
+    for i in range(10):
+        common._cached(("bounded", i), lambda i=i: i)
+    assert len(common._cache) <= 4
+
+
 def test_logo_returns_false_when_source_known_image_missing(monkeypatch):
     monkeypatch.setattr(sprites, "source_size", lambda key: (10, 10))
     monkeypatch.setattr(sprites, "load_image", lambda *a, **k: None)
