@@ -483,7 +483,7 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The suite contains 200 test modules plus a shared conftest; `pytest` collects 3,362 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`).
+The suite contains 201 test modules plus a shared conftest; `pytest` collects 3,472 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`).
 
 To extend the game: add fixed levels to `data_levels.py`; add a random difficulty in `level_presets.py`; add a pickup with one effect function, one renderer and one placement rule; add a solver template to `solver/templates.py`; add a translation in `translations.py` (and the Japanese/Korean catalogues); add art or audio to `assets/` using the slot names documented in the asset READMEs. Each of these is designed as a registry or a data table, so new content does not require rewriting the game loop.
 
