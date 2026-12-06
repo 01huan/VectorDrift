@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 from .expr_errors import ParseError
 from .config import MAX_EXPR_RESULT as MAX_ABS_RESULT, MAX_NUMBER_DIGITS
-from .expr_registry import CONSTANTS, FUNCTIONS
+from .expr_registry import CONSTANTS
 
 _NUMBER_RE = re.compile(r"(?:\d+(?:\.\d*)?|\.\d+)")
 _IDENT_RE = re.compile(r"[A-Za-z_][A-Za-z_0-9]*")
@@ -61,10 +61,9 @@ def starts_atom(token):
     if token.kind == "op" and token.value == "(":
         return True
     if token.kind == "ident":
-        return (
-            token.value in _ATOM_WORDS
-            or token.value in FUNCTIONS
-        )
+        # Any name: an unknown one then fails as "Unknown symbol" (2e3 like
+        # x3) instead of an "Unexpected token" after the number.
+        return True
     return False
 
 

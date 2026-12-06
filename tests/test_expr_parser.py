@@ -431,3 +431,13 @@ def test_zero_power_is_not_a_singular_part():
     assert singular_parts(parse_expression("1/(x^0)")) == ()
     # ...while a negative power really is a pole at x = 0.
     assert parse_expression("x") in singular_parts(parse_expression("1/(x^-1)"))
+
+
+@pytest.mark.parametrize("text", ["2e3", "x3"])
+def test_a_name_with_digits_is_an_unknown_symbol(text):
+    with pytest.raises(ParseError) as exc_info:
+        parse_expression(text)
+
+    name = text.lstrip("0123456789")
+    assert exc_info.value.message == f"Unknown symbol '{name}'"
+    assert exc_info.value.pos == text.index(name)
