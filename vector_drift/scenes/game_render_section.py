@@ -1,4 +1,5 @@
 """Section drawing for GameScene: start/target, props, panning, plot labels."""
+import logging
 import sys as _sys
 
 import pygame
@@ -6,6 +7,8 @@ import pygame
 from .. import config, sprites
 from ..config import px
 from .game_layout import ARRIVED, FLIGHT, START_MARKER_RADIUS_M
+
+log = logging.getLogger(__name__)
 
 
 def _gm():
@@ -91,8 +94,9 @@ class GameSectionRenderMixin:
                 # The white-hole picture is white in the middle, so its number is dark.
                 for center, color in ((bc, config.TEXT), (wc, config.OUTLINE)):
                     draw_text(surface, str(i), at(*center), 12, color, kind="bold", anchor="center")
-            except Exception:
-                pass
+            except (pygame.error, TypeError, ValueError, OverflowError, MemoryError) as exc:
+                # Bad hole data or a failed draw: skip this pair, keep the frame.
+                log.warning("hole pair %d not drawn: %r", i, exc)
 
     def _draw_panning_out(self, surface, plot, pan, offset):
         """The section the camera is leaving (its checkpoint is drawn by the new one)."""

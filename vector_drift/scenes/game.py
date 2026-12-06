@@ -4,8 +4,6 @@ import logging
 import math
 from dataclasses import replace
 
-import pygame
-
 from .. import config, render, sprites
 from ..config import px
 from ..desktop import set_cursor
@@ -32,13 +30,7 @@ from . import pickup_effects as pfx
 from .game_section_pan import SectionPan
 log = logging.getLogger(__name__)
 
-_PHYSICS_ERRORS = (
-    ArithmeticError, ValueError, TypeError, OverflowError,
-    RecursionError, MemoryError,
-)
-_RENDER_ERRORS = (
-    pygame.error, ValueError, TypeError, OverflowError, MemoryError,
-)
+from ._errors import PHYSICS_ERRORS as _PHYSICS_ERRORS, RENDER_ERRORS as _RENDER_ERRORS
 
 # Re-exported for callers/tests that historically imported these names from
 # this module. The scene implementation imports them from game_layout.

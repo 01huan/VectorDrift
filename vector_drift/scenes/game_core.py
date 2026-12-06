@@ -22,19 +22,7 @@ from .function_save_popup import FunctionNamer
 from .radio import FlightRadio
 log = logging.getLogger(__name__)
 
-# Physics-expected failures (bad user expression, overflow, huge-finite clamp).
-# Anything outside this tuple is an internal bug: still contained as DIVERGED
-# so the frame loop never dies, but logged at exception level for debugging.
-_PHYSICS_ERRORS = (
-    ArithmeticError, ValueError, TypeError, OverflowError,
-    RecursionError, MemoryError,
-)
-# Rendering never raises for bad numbers; only these pygame/data errors are
-# contained (never bare `Exception`, so real bugs stay visible in logs).
-_RENDER_ERRORS = (
-    pygame.error, ValueError, TypeError, OverflowError, MemoryError,
-)
-
+from ._errors import PHYSICS_ERRORS as _PHYSICS_ERRORS, RENDER_ERRORS as _RENDER_ERRORS
 from .game_layout import (
     BUTTONS_Y, CONTENT_W, CX, EDITOR_Y, FLIGHT, LAB_BTN_W, LEVEL_ROW_Y, PAD, R, RUN_GREEN,
     SETUP, TELEMETRY_ROW_H,

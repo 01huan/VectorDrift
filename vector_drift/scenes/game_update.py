@@ -9,19 +9,7 @@ from ..coords import fit_zoom
 from ..physics import Outcome
 log = logging.getLogger(__name__)
 
-# Physics-expected failures (bad user expression, overflow, huge-finite clamp).
-# Anything outside this tuple is an internal bug: still contained as DIVERGED
-# so the frame loop never dies, but logged at exception level for debugging.
-_PHYSICS_ERRORS = (
-    ArithmeticError, ValueError, TypeError, OverflowError,
-    RecursionError, MemoryError,
-)
-# Rendering never raises for bad numbers; only these pygame/data errors are
-# contained (never bare `Exception`, so real bugs stay visible in logs).
-_RENDER_ERRORS = (
-    pygame.error, ValueError, TypeError, OverflowError, MemoryError,
-)
-
+from ._errors import PHYSICS_ERRORS as _PHYSICS_ERRORS, RENDER_ERRORS as _RENDER_ERRORS
 from .game_layout import ARRIVED, CAMERA_EASE_S, CAMERA_MARGIN_M, FLIGHT, PANNING, SETUP
 
 
@@ -195,8 +183,10 @@ class GameUpdateMixin:
                 frame["warp"] = True
                 self._replay_teleports = teleports
             self._replay_frames.append(frame)
-        except Exception:
-            pass
+        except Exception:  # noqa: BLE001 - a broken replay frame must not stop the flight
+            if not getattr(self, "_replay_record_error_logged", False):
+                self._replay_record_error_logged = True
+                log.exception("could not record a replay frame")
 
     # ------------------------------------------------------------------ draw
 

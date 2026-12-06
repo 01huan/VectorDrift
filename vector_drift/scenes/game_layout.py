@@ -11,7 +11,6 @@ import math
 
 import pygame
 
-from .. import config
 from ..config import px
 from ..physics import Outcome
 
