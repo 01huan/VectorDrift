@@ -3,10 +3,13 @@
 The dicts are intentionally module-level and mutable: ``register_function``
 extends ``FUNCTIONS`` in place, and the lexer/parser/evaluator all read the
 same objects (so tests may patch ``vector_drift.expr_parser.FUNCTIONS``).
+``DOCS`` holds the editor's help for each name (its call signature and a
+one-line summary), so a new function is documented next to its definition.
 """
 
 import math
 import re
+from dataclasses import dataclass
 from typing import Callable
 
 def _cot(u):
@@ -58,6 +61,64 @@ INVERSES = {"sin": "arcsin", "cos": "arccos", "tan": "arctan"}
 POWER_FUNCTIONS = frozenset({"sin", "cos", "tan", "cot", "sec", "csc", "sinh", "cosh", "tanh",
                              "log", "ln", "log10"})
 
+
+@dataclass(frozen=True)
+class NameDoc:
+    """What the formula editor shows for one function or constant.
+
+    ``signature`` is the call form (``sin(x)``, ``log(x, base)``, ``pi``) and
+    ``summary`` a one-line explanation.  The autocomplete lists the signature
+    and selects its argument list when it inserts it.
+    """
+
+    signature: str
+    summary: str
+
+
+# Editor help for the built-in names, kept beside the functions themselves.
+DOCS: dict[str, NameDoc] = {
+    "sin": NameDoc("sin(x)", "Sine of x, in radians."),
+    "cos": NameDoc("cos(x)", "Cosine of x, in radians."),
+    "tan": NameDoc("tan(x)", "Tangent of x, in radians."),
+    "cot": NameDoc("cot(x)", "Cotangent of x: 1 / tan(x)."),
+    "sec": NameDoc("sec(x)", "Secant of x: 1 / cos(x)."),
+    "csc": NameDoc("csc(x)", "Cosecant of x: 1 / sin(x)."),
+    "arcsin": NameDoc("arcsin(x)", "Inverse sine: the angle whose sine is x."),
+    "arccos": NameDoc("arccos(x)", "Inverse cosine: the angle whose cosine is x."),
+    "arctan": NameDoc("arctan(x)", "Inverse tangent: the angle whose tangent is x."),
+    "sinh": NameDoc("sinh(x)", "Hyperbolic sine of x."),
+    "cosh": NameDoc("cosh(x)", "Hyperbolic cosine of x."),
+    "tanh": NameDoc("tanh(x)", "Hyperbolic tangent of x."),
+    "exp": NameDoc("exp(x)", "e raised to the power x."),
+    "log": NameDoc("log(x, base)", "Logarithm of x; base e unless a base is given."),
+    "ln": NameDoc("ln(x)", "Natural logarithm (base e) of x."),
+    "log10": NameDoc("log10(x)", "Base-10 logarithm of x."),
+    "sqrt": NameDoc("sqrt(x)", "Square root of x."),
+    "abs": NameDoc("abs(x)", "Absolute value of x."),
+    "floor": NameDoc("floor(x)", "Largest whole number not above x."),
+    "ceil": NameDoc("ceil(x)", "Smallest whole number not below x."),
+    "min": NameDoc("min(a, b)", "The smaller of a and b."),
+    "max": NameDoc("max(a, b)", "The larger of a and b."),
+    "pi": NameDoc("pi", "The circle constant (3.14159...)."),
+    "e": NameDoc("e", "Euler's number (2.71828...)."),
+}
+
+
+def name_doc(name):
+    """The signature and help of ``name``, with a generic fallback.
+
+    A function registered without documentation still completes: it gets
+    ``name(x)`` so the editor can insert its brackets.  An unknown name is
+    returned as itself with no help.
+    """
+    doc = DOCS.get(name)
+    if doc is not None:
+        return doc
+    if name in FUNCTIONS:
+        return NameDoc(f"{name}(x)", "")
+    return NameDoc(name, "")
+
+
 # Validate the argument count for built-in functions.
 expected_args = {
     "sin": 1,
@@ -85,12 +146,15 @@ expected_args = {
 }
 
 
-def register_function(name, function):
+def register_function(name, function, signature=None, summary=""):
     """Register a custom mathematical function.
 
     Example:
         register_function("cube", lambda value: value ** 3)
         expr = parse_expression("cube(x)")
+
+    ``signature`` and ``summary`` are optional editor help, shown by the
+    formula editor's autocomplete; the signature defaults to ``name(x)``.
     """
     if not isinstance(name, str) or not re.fullmatch(
         r"[A-Za-z_][A-Za-z_0-9]*", name
@@ -106,7 +170,9 @@ def register_function(name, function):
         raise TypeError("function must be callable")
 
     FUNCTIONS[name] = function
+    if signature is not None or summary:
+        DOCS[name] = NameDoc(signature or f"{name}(x)", summary)
 
 
-__all__ = ["CONSTANTS", "FUNCTIONS", "INVERSES", "POWER_FUNCTIONS", "expected_args",
-           "register_function"]
+__all__ = ["CONSTANTS", "DOCS", "FUNCTIONS", "INVERSES", "NameDoc", "POWER_FUNCTIONS",
+           "expected_args", "name_doc", "register_function"]
