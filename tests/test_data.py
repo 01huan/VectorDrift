@@ -1,5 +1,7 @@
 from types import SimpleNamespace
 
+import pytest
+
 from vector_drift.data import (
     _owned_ship_ids,
     ship_unlocked,
@@ -69,3 +71,12 @@ def test_hole_spec_parsing():
 
     h4 = HoleSpec.from_centers((0.0, 0.0), (1.0, 1.0))
     assert h4.radius == 0.5
+
+    # The declared field defaults really apply when nothing is given.
+    h5 = HoleSpec()
+    assert (h5.black_center, h5.white_center, h5.radius) == ((0.0, 0.0), (0.0, 0.0), 0.5)
+    h6 = HoleSpec(radius=0.8)
+    assert (h6.black_center, h6.white_center, h6.radius) == ((0.0, 0.0), (0.0, 0.0), 0.8)
+    # ...and an unknown argument is an error, not silently ignored.
+    with pytest.raises(TypeError):
+        HoleSpec(unknown=1)

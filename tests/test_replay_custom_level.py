@@ -56,6 +56,15 @@ def test_custom_level_launch_captures_replay_snapshot(monkeypatch):
     assert ReplayRecord.from_dict(manager.session.replays[0]).to_dict()["level_snapshot"] == snapshot
 
 
+def test_a_damaged_snapshot_replay_still_opens():
+    record = ReplayRecord(level_id=98765, level_snapshot={"name": "broken"}).to_dict()
+    manager = SceneManager(_audio())
+    manager.session.replays = [record]
+    scene = ReplayScene(manager)          # must not raise
+    assert scene._level is None
+    assert scene.records                    # the replay is still listed
+
+
 @pytest.mark.parametrize("registry_state", ["modified", "deleted"])
 def test_replay_uses_saved_level_snapshot_not_current_registry(monkeypatch, registry_state):
     monkeypatch.setattr(data, "LEVELS", list(data.LEVELS))

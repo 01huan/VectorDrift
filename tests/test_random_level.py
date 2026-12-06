@@ -287,6 +287,21 @@ def test_random_level_layout_respects_own_preset():
             assert len(blockers) >= template.num_direct_blockers
 
 
+def test_register_preset_rejects_something_that_is_not_a_preset():
+    class _NotAPreset:
+        level_id = 98
+
+    try:
+        register_preset(_NotAPreset())
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+    # A rejected registration never shows up as a dynamic level.
+    assert 98 not in dynamic_ids()
+    assert not is_dynamic_level(98)
+
+
 def test_custom_preset_and_extra_rule_without_core_edits():
     def forbid_top_half(ctx):
         return ctx.center[1] <= 0.0  # y <= 0 only

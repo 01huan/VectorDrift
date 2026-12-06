@@ -258,6 +258,8 @@ def get_preset(level_id):
 
 
 def register_preset(preset):
+    if not isinstance(preset, RandomPreset):
+        raise TypeError("preset must be a RandomPreset")
     if not isinstance(preset.level_id, int):
         raise TypeError("preset.level_id must be int")
     PRESETS[preset.level_id] = preset
@@ -265,8 +267,10 @@ def register_preset(preset):
 
 
 def is_dynamic_level(level_id):
-    return level_id in PRESETS and isinstance(PRESETS[level_id], RandomPreset)
+    return isinstance(PRESETS.get(level_id), RandomPreset)
 
 
 def dynamic_ids():
-    return tuple(sorted(k for k in PRESETS if isinstance(k, int)))
+    """Ids that get_level() can generate, in display order."""
+    return tuple(sorted(k for k, preset in PRESETS.items()
+                        if isinstance(k, int) and isinstance(preset, RandomPreset)))

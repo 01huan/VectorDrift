@@ -134,7 +134,12 @@ def _level_spec_from_row(row):
     if not isinstance(row, dict):
         return None
     try:
-        sections = _sections_from_rows(row.get("sections", ()) or ())
+        raw_sections = row.get("sections", ()) or ()
+        sections = _sections_from_rows(raw_sections)
+        if len(sections) != len(raw_sections):
+            # A dropped section would shift every later section index: keep
+            # the whole level out instead of playing the wrong screen.
+            return None
         return LevelSpec(
             id=int(row["id"]),
             name=str(row["name"]),
@@ -173,24 +178,27 @@ def _level_spec_to_snapshot(level):
 def _level_spec_from_snapshot(snapshot):
     if not isinstance(snapshot, dict):
         raise ValueError("Custom level snapshot must be an object")
-    obstacles = _obstacles_from_rows(snapshot.get("obstacles", ()))
-    pickups = _pickups_from_rows(snapshot.get("pickups", ()))
-    holes = _holes_from_rows(snapshot.get("holes", ()))
-    sections = _sections_from_rows(snapshot.get("sections", ()) or ())
-    return LevelSpec(
-        id=int(snapshot["id"]),
-        name=str(snapshot["name"]),
-        start=tuple(snapshot["start"]),
-        target_center=tuple(snapshot["target_center"]),
-        target_radius=float(snapshot["target_radius"]),
-        ship_id=str(snapshot.get("ship_id", "ship01")),
-        time_limit=float(snapshot.get("time_limit", 10.0)),
-        lives=int(snapshot.get("lives", 5)),
-        obstacles=obstacles,
-        pickups=pickups,
-        holes=holes,
-        sections=sections,
-    )
+    try:
+        raw_sections = snapshot.get("sections", ()) or ()
+        sections = _sections_from_rows(raw_sections)
+        if len(sections) != len(raw_sections):
+            raise ValueError("a section is invalid")
+        return LevelSpec(
+            id=int(snapshot["id"]),
+            name=str(snapshot["name"]),
+            start=tuple(snapshot["start"]),
+            target_center=tuple(snapshot["target_center"]),
+            target_radius=float(snapshot["target_radius"]),
+            ship_id=str(snapshot.get("ship_id", "ship01")),
+            time_limit=float(snapshot.get("time_limit", 10.0)),
+            lives=int(snapshot.get("lives", 5)),
+            obstacles=_obstacles_from_rows(snapshot.get("obstacles", ())),
+            pickups=_pickups_from_rows(snapshot.get("pickups", ())),
+            holes=_holes_from_rows(snapshot.get("holes", ())),
+            sections=sections,
+        )
+    except (KeyError, TypeError, ValueError, OverflowError, AttributeError) as exc:
+        raise ValueError(f"Invalid custom level snapshot: {exc}") from exc
 
 
 def custom_level_to_snapshot(level):

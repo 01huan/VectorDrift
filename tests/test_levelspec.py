@@ -1,4 +1,14 @@
-from vector_drift.data import LevelSpec, ObstacleSpec, PickupSpec
+import pytest
+
+from vector_drift.data import (
+    LevelSpec,
+    ObstacleSpec,
+    PickupSpec,
+    SectionSpec,
+    custom_level_from_snapshot,
+    custom_level_to_snapshot,
+    multi_section_level,
+)
 
 
 def test_level_spec_roundtrip():
@@ -53,3 +63,22 @@ def test_level_spec_from_row_malformed():
     bad_pickup = dict(bad_obstacle, obstacles=[])
     bad_pickup["pickups"] = [{"kind": "money"}]
     assert LevelSpec.from_row(bad_pickup) is None
+
+
+def test_a_multi_section_level_survives_a_snapshot_round_trip():
+    sections = (
+        SectionSpec(start=(-7.0, 0.0), target_center=(5.0, 1.0), target_radius=0.6),
+        SectionSpec(start=(1.0, 0.0), target_center=(7.0, -1.0), target_radius=0.5),
+    )
+    level = multi_section_level(id=1000, name="snapshot", ship_id="ship01",
+                                sections=sections, lives=3)
+    assert custom_level_from_snapshot(custom_level_to_snapshot(level)) == level
+
+
+def test_a_malformed_snapshot_is_a_value_error():
+    with pytest.raises(ValueError):
+        custom_level_from_snapshot({"name": "no id or geometry"})
+    minimal = {"id": 1, "name": "n", "start": [0, 0], "target_center": [5, 0],
+               "target_radius": 1}
+    with pytest.raises(ValueError):
+        custom_level_from_snapshot(dict(minimal, sections=[{"start": [0, 0]}]))

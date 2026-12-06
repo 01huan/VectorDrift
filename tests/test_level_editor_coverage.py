@@ -480,7 +480,10 @@ def test_try_upload_branches(monkeypatch):
     e4._try_upload("A")
     assert e4.message == "Objects cannot overlap"
 
+    uploaded = {}
+
     def fake_upload_success(account, level_name, level_data, on_success=None, on_error=None):
+        uploaded.update(level_data)
         if on_success:
             on_success({"ok": True})
 
@@ -490,6 +493,10 @@ def test_try_upload_branches(monkeypatch):
     e5._try_upload("SuccessName")
     assert e5.busy is False
     assert e5.message == "Uploaded to the community."
+    # The uploaded row is the level that was saved, not a second spec with
+    # another freshly allocated id.
+    assert e5.level is not None
+    assert uploaded["id"] == e5.level.id
 
     def fake_upload_error(account, level_name, level_data, on_success=None, on_error=None):
         if on_error:

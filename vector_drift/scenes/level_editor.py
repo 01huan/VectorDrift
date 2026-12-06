@@ -929,13 +929,13 @@ class LevelEditorScene(Scene):
         if conflict is not None:
             self.message = f'A level named "{" ".join(str(name).split())}" already exists in your library.'
             return
-        spec = self._build_spec(name, save_as=save_as)
-        if spec is None:
-            return  # _build_spec already showed the overlap message
-        # 先把本機關卡儲存（登入狀態下會同步到雲端），這樣社區上傳才有
-        # 正確的 id 與最新內容；若該關卡已上傳過，save 也會同步更新社區。
-        if not self._save(spec.name, save_as=save_as):
-            return  # the name is taken: nothing is uploaded
+        # Save first (it validates the layout and allocates the id), then
+        # upload exactly the saved level.  Building a second spec would
+        # allocate a different id, so the public row would not match the
+        # local level (later updates/deletes would target the wrong row).
+        spec = self._save(name, save_as=save_as)
+        if not spec:
+            return
         # The upload is now tied to this level; the button becomes Cancel Upload.
         self.level = spec
         self.is_uploaded = False

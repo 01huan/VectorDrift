@@ -226,6 +226,8 @@ class HoleSpec:
     radius: float = 0.5
 
     def __init__(self, *args, **kwargs):
+        # The field defaults above are the fallback: an omitted center is the
+        # origin, exactly like HoleSpec(black_center=(0.0, 0.0), ...).
         bc = kwargs.pop("black_center", None)
         wc = kwargs.pop("white_center", None)
         if bc is None and "black" in kwargs:
@@ -238,7 +240,12 @@ class HoleSpec:
             wc = args[0]; args = args[1:]
         radius = kwargs.pop("radius", 0.5)
         if args:
-            radius = args[0]
+            radius = args[0]; args = args[1:]
+        if args or kwargs:
+            raise TypeError("HoleSpec() takes at most 3 positional arguments "
+                            "and black_center, white_center, black, white, radius")
+        bc = (0.0, 0.0) if bc is None else bc
+        wc = (0.0, 0.0) if wc is None else wc
         object.__setattr__(self, "black_center", (float(bc[0]), float(bc[1])))
         object.__setattr__(self, "white_center", (float(wc[0]), float(wc[1])))
         object.__setattr__(self, "radius", float(radius))

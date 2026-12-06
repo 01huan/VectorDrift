@@ -121,6 +121,9 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
         self._obstacles = ()
         self._pickups = ()
         self._holes = ()
+        self._base_pickups = ()
+        self._base_obstacles = ()
+        self._max_force = 0.0
         self._ability_events = ()
         self._pickup_sync_events = ()
         self._target_center = (0.0, 0.0)
@@ -139,14 +142,20 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
         except (TypeError, ValueError):
             seed = None
         snapshot = rec.get("level_snapshot")
-        if is_daily_level(level_id):
-            full = daily_map(replay_daily_day(rec)).level
-        elif isinstance(snapshot, dict):
-            full = custom_level_from_snapshot(snapshot)
-        elif seed is not None:
-            full = get_level(level_id, seed=seed)
-        else:
-            full = get_level(level_id)
+        try:
+            if is_daily_level(level_id):
+                full = daily_map(replay_daily_day(rec)).level
+            elif isinstance(snapshot, dict):
+                full = custom_level_from_snapshot(snapshot)
+            elif seed is not None:
+                full = get_level(level_id, seed=seed)
+            else:
+                full = get_level(level_id)
+        except (KeyError, TypeError, ValueError, OverflowError, AttributeError):
+            # A damaged or outdated replay must never take the game down:
+            # show an empty map and keep the timeline usable.
+            self._clear_level()
+            return
         # Multi-section levels: rebuild the screen this launch flew. A missing,
         # bad or out-of-range index (old saves, edited levels) means section 1.
         self._section_total = section_count(full)
