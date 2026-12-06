@@ -28,8 +28,12 @@ class BackgroundBuilder:
         self._build = build
         self._lock = threading.Lock()
         self._wake = threading.Event()
-        self._jobs = []                 # [(key, job)] waiting, oldest first
+        self._jobs = []                 # [(key, job, token)] waiting, oldest first
         self._asked = set()             # keys waiting, building or built
+        # Token of the current request per key: a build started for an older
+        # request (forgotten and asked again meanwhile) is discarded.
+        self._tokens = {}
+        self._next_token = 0
         self._done = {}
         self._stopped = False
         self.thread = None
@@ -39,7 +43,9 @@ class BackgroundBuilder:
             if self._stopped or key in self._asked:
                 return
             self._asked.add(key)
-            self._jobs.append((key, job))
+            self._next_token += 1
+            self._tokens[key] = self._next_token
+            self._jobs.append((key, job, self._next_token))
             if self.thread is None:
                 self.thread = threading.Thread(target=self._run, name="background-builder",
                                                daemon=True)
@@ -55,9 +61,10 @@ class BackgroundBuilder:
         """Drop every key ``drop(key)`` is true for: not built if still waiting,
         result discarded if building, and requestable again."""
         with self._lock:
-            self._jobs = [(k, j) for k, j in self._jobs if not drop(k)]
+            self._jobs = [entry for entry in self._jobs if not drop(entry[0])]
             self._done = {k: v for k, v in self._done.items() if not drop(k)}
             self._asked = {k for k in self._asked if not drop(k)}
+            self._tokens = {k: v for k, v in self._tokens.items() if not drop(k)}
 
     def stop(self):
         with self._lock:
@@ -71,7 +78,7 @@ class BackgroundBuilder:
                 if self._stopped:
                     self.thread = None
                     return
-                key, job = self._jobs.pop(0) if self._jobs else (None, None)
+                key, job, token = self._jobs.pop(0) if self._jobs else (None, None, None)
                 if key is None:
                     self._wake.clear()
             if key is None:
@@ -87,5 +94,8 @@ class BackgroundBuilder:
                 log.warning("background job %r failed", key, exc_info=True)
                 result = None
             with self._lock:
-                if key in self._asked and not self._stopped:
+                # Only the newest request for the key may publish: a build
+                # that was forgotten and asked again in the meantime is stale.
+                if (not self._stopped and key in self._asked
+                        and self._tokens.get(key) == token):
                     self._done[key] = result

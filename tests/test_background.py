@@ -64,6 +64,33 @@ def test_forgotten_jobs_are_dropped_before_they_run():
     assert got == {"first": 1} and calls == [1]
 
 
+def test_a_rebuilt_key_does_not_publish_the_old_result():
+    old_gate, new_gate = threading.Event(), threading.Event()
+    calls = []
+
+    def build(job):
+        calls.append(job)
+        (old_gate if job == "old" else new_gate).wait(2.0)
+        return job
+
+    builder = BackgroundBuilder(build)
+    builder.request("k", "old")
+    end = time.monotonic() + 2.0
+    while not calls and time.monotonic() < end:
+        time.sleep(0.005)
+    builder.forget(lambda key: key == "k")
+    builder.request("k", "new")
+    old_gate.set()
+    # Wait until the old build finished and the worker started the new one.
+    end = time.monotonic() + 2.0
+    while calls != ["old", "new"] and time.monotonic() < end:
+        time.sleep(0.005)
+    assert builder.take_done() == {}        # the old result must not appear under k
+    new_gate.set()
+    assert _wait(builder, {"k"}) == {"k": "new"}
+    builder.stop()
+
+
 def test_a_failing_job_gives_none():
     builder = BackgroundBuilder(lambda job: 1 / job)
     builder.request("zero", 0)
