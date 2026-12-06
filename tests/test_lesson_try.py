@@ -102,7 +102,7 @@ def test_the_page_always_opens_with_its_own_formulas():
 
 
 @pytest.mark.parametrize("fx, fy", [("2+", "0"), ("foo", "0"), ("0", "sin(x"), ("log(x)", "0"),
-                                    ("0", "1/(x+7)")])
+                                    ("0", "1/(x+7)"), ("1e-5", "0"), ("0", "2.5E+3")])
 def test_an_invalid_formula_cannot_be_launched(fx, fy):
     """A formula with an error, or one that has no value at the start."""
     scene = _open()
