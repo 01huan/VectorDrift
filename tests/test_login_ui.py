@@ -60,7 +60,11 @@ def test_password_input_masks_text():
 def test_backspace_deletes_text():
     scene, _ = _login_scene()
     _click(scene, scene.email_input.rect)
-    scene.email_input.text = "abcd"
+    scene.handle_event(pygame.event.Event(pygame.TEXTINPUT, text="abcd"))
+    scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_BACKSPACE, mod=0, unicode="", scancode=0))
+    assert scene.email_input.text == "abc"
+    # Backspace at the very start does nothing (it used to eat the last char).
+    scene.email_input.cursor = 0
     scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_BACKSPACE, mod=0, unicode="", scancode=0))
     assert scene.email_input.text == "abc"
 

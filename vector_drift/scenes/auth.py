@@ -41,12 +41,11 @@ class _TextInput:
         self.cursor += len(text)
 
     def _delete_before(self):
+        # At the start of the field Backspace does nothing; it must never eat
+        # the last character from there.
         if self.cursor > 0:
             self.cursor -= 1
             self.text = self.text[:self.cursor] + self.text[self.cursor+1:]
-        elif self.text:
-            self.text = self.text[:-1]
-            self.cursor = len(self.text)
 
     def _delete_after(self):
         if self.cursor < len(self.text):
