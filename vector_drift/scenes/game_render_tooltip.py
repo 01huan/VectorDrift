@@ -18,7 +18,7 @@ from .. import config
 from ..config import px
 from ..object_guide import HOVER_TOLERANCE_PX, find_hover, hover_candidates
 from ..ui import get_font, wrap_text
-from .game_layout import FLIGHT, SETUP, START_MARKER_RADIUS_M
+from .game_layout import FLIGHT, SETUP, START_MARKER_RADIUS_M, map_modal_open
 
 TOOLTIP_W = 260              # logical px: the object tooltip's width
 TOOLTIP_PAD = 10
@@ -69,8 +69,7 @@ class GameTooltipRenderMixin:
 
     def _draw_object_tooltip(self, surface):
         """Name and function of the map object under the mouse (if any)."""
-        if (self.pause_menu is not None or self.hint_popup is not None or self.ai_popup
-                or self.daily_popup is not None or getattr(self, "lab_popup", False)):
+        if map_modal_open(self):
             return                              # a modal owns the screen
         hovered = self._hovered_object()
         if hovered is None:

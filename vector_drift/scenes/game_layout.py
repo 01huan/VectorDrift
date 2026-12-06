@@ -124,6 +124,15 @@ def pan_offsets(shift, progress):
     return (-sx * progress, -sy * progress), (sx * (1.0 - progress), sy * (1.0 - progress))
 
 
+def map_modal_open(scene):
+    """Whether a modal owns the game screen (hover overlays stay hidden behind it)."""
+    return (getattr(scene, "pause_menu", None) is not None
+            or getattr(scene, "hint_popup", None) is not None
+            or bool(getattr(scene, "ai_popup", False))
+            or getattr(scene, "daily_popup", None) is not None
+            or bool(getattr(scene, "lab_popup", False)))
+
+
 def fmt_pair(x, y, unit):
     try:
         fx, fy = float(x), float(y)
@@ -151,6 +160,6 @@ __all__ = [
     "STATUS_Y", "ABILITY_LABEL_Y", "ABILITY_SLOTS_Y", "ABILITY_SLOT", "ABILITY_GAP",
     "ABILITY_ICON", "ABILITY_EMPTY_ALPHA", "EDITOR_Y", "TELEMETRY_ROW_H", "LEGEND_LABEL_Y",
     "LEGEND_Y", "BUTTONS_Y", "LAB_BTN_W", "ability_slot_rects",
-    "zoom_level", "level_zoom", "R", "ease_in_out", "pan_offsets", "fmt_pair", "fmt_clock",
-    "config",
+    "zoom_level", "level_zoom", "R", "ease_in_out", "pan_offsets", "map_modal_open",
+    "fmt_pair", "fmt_clock", "config",
 ]

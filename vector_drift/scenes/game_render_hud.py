@@ -18,6 +18,7 @@ from .game_layout import (
     ABILITY_EMPTY_ALPHA, ABILITY_ICON, ABILITY_LABEL_Y, ARRIVED, CX, FLIGHT, LEGEND_LABEL_Y,
     LEGEND_Y, LEVEL_ROW_Y, LOGO_W, LOGO_Y, PAD, SHIP_BOX, SHIP_MASS_Y, SHIP_NAME_Y,
     SHIP_TEXT_X, STATUS_Y, TELEMETRY_ROW_H, ability_slot_rects, fmt_clock, fmt_pair,
+    map_modal_open,
 )
 
 TOOLTIP_W = 240              # logical px: the ability tooltip's width
@@ -186,9 +187,7 @@ class GameHudRenderMixin:
 
     def _draw_ability_tooltip(self, surface):
         """Name and description of the ability slot under the mouse."""
-        if (self.pause_menu is not None or self.hint_popup is not None or self.ai_popup
-                or self.daily_popup is not None
-                or getattr(self, "lab_popup", False)):
+        if map_modal_open(self):
             return
         hovered = self._hovered_ability()
         if hovered is None:
