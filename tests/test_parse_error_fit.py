@@ -32,6 +32,12 @@ MESSAGES = [
     "Expected ')'",
     f"Function '{LONGEST}' requires at least one argument",
     f"Invalid number of arguments for '{LONGEST}'",
+    f"Use brackets: {LONGEST}(x)",
+    "Use brackets: log10^-1(x)",
+    f"Write {LONGEST}(x)^(...)",
+    f"No inverse for '{LONGEST}'",
+    "Inverse: write arccos(x)",
+    "Write 10pi or pi^10",
     "Number too large at launch point",
     "Undefined at launch point (-12.50, -7.25)",
 ]

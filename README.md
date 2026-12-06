@@ -148,9 +148,11 @@ The formulas are not `eval()` strings. Vector Drift implements a small, real lan
 
 - Variables `x` and `y`; constants `pi` and `e`.
 - Operators `+ - * / ^` with the usual precedence; `**` is accepted as another spelling of `^`. Exponents are right-associative and unary minus binds correctly (`-x^2` means `-(x^2)`, while `x^-2` is also valid).
-- Implicit multiplication (`2x`, `2(x + 1)`, `2pi`, `2sin(x)`), parentheses and function calls. A Unicode minus sign works too.
+- Implicit multiplication (`2x`, `2(x + 1)`, `2pi`, `2sin(x)`), round or curly brackets and function calls. A Unicode minus sign works too.
+- Letters written together multiply: a run of letters splits into the names it is made of, longest first, so `xy` is `x*y`, `pix` is `pi*x` and `asin(x)` is `a*sin(x)`. A run right before `(` that does not end in a function name is an error (`cot(x)`, `ab(x + 1)`: write `ab*(x + 1)`), and so is a number after a name (`x2`: write `2x` or `x^2`).
+- Functions always take brackets: `sin(x)`, not `sin x`. As in maths books, `sin^2(x)` means `sin(x)^2` (any power 1, 2, 3, … of `sin`, `cos`, `tan`, `sinh`, `cosh`, `tanh`, `log`, `ln`, `log10`) and `sin^-1(x)`, also written `sin^(-1)(x)` or `sin^{-1}(x)`, means `arcsin(x)`; for any other power write it after the call, e.g. `sin(x)^-2`. The inverse functions are named `arcsin`, `arccos` and `arctan`; without a parameter `a`, the old spelling `asin(x)` says so.
 - An `=` sign is not part of a formula: the editor's `Fx` and `Fy` boxes already supply it.
-- Spaces are ignored, so `1 000` is 1000 and `2 x` is `2x`. Write `x*y` to multiply two names: `x y` reads as the single name `xy`.
+- Spaces are ignored, so `1 000` is 1000, `2 x` is `2x` and `x y` is `xy`, that is `x*y`.
 - In a level, a single letter other than `x`, `y` and `e` is a parameter: `a*(5 - x)` shows a slider for `a` (from −10 to 10 in steps of 0.1, starting at 1) in place of TELEMETRY while you set up a launch, and the arrows follow it as you drag. Up to three parameters; replays and saved functions keep the formula with the values written in, e.g. `(1.5)*(5 - x)`.
 - `e` is always Euler's number, so `1e-5` means 1·e − 5; write powers of ten with `^`, e.g. `10^-5`.
 
@@ -158,7 +160,7 @@ The formulas are not `eval()` strings. Vector Drift implements a small, real lan
 
 | Category | Functions |
 |---|---|
-| Trigonometry | `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `sinh`, `cosh`, `tanh` |
+| Trigonometry | `sin`, `cos`, `tan`, `arcsin`, `arccos`, `arctan`, `sinh`, `cosh`, `tanh` |
 | Exponentials and logs | `exp`, `log`, `ln`, `log10` |
 | Roots and rounding | `sqrt`, `abs`, `floor`, `ceil` |
 | Selection | `min`, `max` |
@@ -486,7 +488,7 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The suite contains 202 test modules plus a shared conftest; `pytest` collects 3,538 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`).
+The suite contains 202 test modules plus a shared conftest; `pytest` collects 3,653 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`).
 
 To extend the game: add fixed levels to `data_levels.py`; add a random difficulty in `level_presets.py`; add a pickup with one effect function, one renderer and one placement rule; add a solver template to `solver/templates.py`; add a translation in `translations.py` (and the Japanese/Korean catalogues); add art or audio to `assets/` using the slot names documented in the asset READMEs. Each of these is designed as a registry or a data table, so new content does not require rewriting the game loop.
 
