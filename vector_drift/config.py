@@ -223,6 +223,19 @@ DAILY_LIVES = 5
 DAILY_MAX_ATTEMPTS = 200            # generation attempts before the fallback map is used
 DAILY_ANSWER_COST = 10              # coins to see a day's reference answer, once per day
 
+# --- Cloud Match (versus) ----------------------------------------------------
+# Two players on the same map over the local network, split screen, one shared
+# clock. The clock is the TOTAL match time, thinking included (not just the
+# simulated flight time), so a match ends at most VERSUS_MATCH_SECONDS after
+# it starts.
+VERSUS_PORT = 47613                # TCP port the host listens on
+VERSUS_MAX_PLAYERS = 4             # host + up to three guests
+VERSUS_MATCH_SECONDS = 300.0        # 5 minutes per match, thinking time included
+VERSUS_STATE_HZ = 20                # state snapshots per second while flying
+VERSUS_IDLE_HZ = 6                 # snapshots per second while setting up
+VERSUS_CONNECT_TIMEOUT = 5.0        # seconds a joining client waits for the host
+VERSUS_MAX_MESSAGE = 65536          # bytes; a longer line closes the link
+
 # --- Random levels -----------------------------------------------------------
 # All tunables live in level_presets.py (optionally with multiple templates per level).
 # Tweak difficulty or add a new random level by editing PRESETS only.
