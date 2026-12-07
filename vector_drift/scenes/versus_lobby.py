@@ -28,22 +28,27 @@ Messages in the lobby (see versus_match for the shared wire helpers)::
 
 from __future__ import annotations
 
+import logging
 import time
 
 import pygame
 
 from .. import config, render
 from ..config import px
-from ..i18n import verbatim
+from ..i18n import t, verbatim
 from ..ui import Button, TextInput, draw_text, fit_text
-from ..versus_match import (HOST_SEAT, MAX_PLAYERS, PROTOCOL_VERSION, MapChoice, map_label,
-                            map_with_level, selectable_maps)
+from ..versus_match import (HOST_SEAT, MAX_PLAYERS, PROTOCOL_VERSION, MapChoice, fmt_match_clock,
+                            load_level, map_label, map_with_level, selectable_map_choices,
+                            selectable_maps)
 from ..versus_net import VersusGuest, VersusServer, local_ip, parse_address
 from .base import Scene
+
+log = logging.getLogger(__name__)
 
 CARD_W, CARD_H = 760, 520
 LIST_ROW_H = 30
 JOIN_TIMEOUT_S = 20.0        # a connection that never introduces itself is dropped
+DURATION_MIN, DURATION_MAX, DURATION_STEP = 60, 900, 30   # match clock, seconds
 
 
 def player_name(session):
@@ -78,7 +83,7 @@ class VersusLobbyScene(Scene):
     music = "menu"
 
     def __init__(self, manager, peer=None, seat=None, names=None, map_choice=None,
-                 duration=None):
+                 duration=None, seat_map=None):
         super().__init__(manager)
         self.background = render.make_space_background(
             (config.WINDOW_W, config.WINDOW_H), seed=9, star_count=240)
@@ -88,11 +93,16 @@ class VersusLobbyScene(Scene):
         self.error = ""
         self.status = ""
         self.map_choice = map_with_level(selectable_maps()[0])
+        self.map_choices = []
+        self.map_index = 0
+        self._rebuild_maps()
         self.players = {}             # seat -> {"name": str, "ready": bool}
         self.duration = float(duration if duration is not None else config.VERSUS_MATCH_SECONDS)
         self._join_sent = False
         self._started = False
         self._pending = {}            # seat -> when it connected (before its join)
+        self._ip = None               # cached LAN address for the room display
+        self.seat_map = dict(seat_map or {})   # transport -> identity after a migration
 
         card = pygame.Rect(0, 0, px(CARD_W), px(CARD_H))
         card.center = (config.WINDOW_W // 2, config.WINDOW_H // 2 + px(10))
@@ -113,10 +123,14 @@ class VersusLobbyScene(Scene):
         self.ip_input.set_text(str(getattr(self.session, "versus_address", "") or ""))
         self.connect_button = Button((cx - px(100), card.y + px(206), px(200), px(44)),
                                      "Connect", font_size=16)
-        self.ready_button = Button((cx - px(160), card.bottom - px(82), px(320), px(54)),
+        self.ready_button = Button((cx - px(160), card.bottom - px(118), px(320), px(54)),
                                    "Ready", font_size=20)
+        self.leave_button = Button((cx - px(120), card.bottom - px(52), px(240), px(36)),
+                                   "Leave Room", style="plain", font_size=15)
         self.prev_map_button = Button((0, 0, px(44), px(40)), "‹", style="plain", font_size=18)
         self.next_map_button = Button((0, 0, px(44), px(40)), "›", style="plain", font_size=18)
+        self.time_prev_button = Button((0, 0, px(44), px(40)), "‹", style="plain", font_size=18)
+        self.time_next_button = Button((0, 0, px(44), px(40)), "›", style="plain", font_size=18)
         self._place_map_buttons(self.card.y + px(250))
         if peer is not None:
             # Back from a finished match: same link, same players, straight
@@ -141,7 +155,9 @@ class VersusLobbyScene(Scene):
         return getattr(self.peer, "port", config.VERSUS_PORT)
 
     def _address(self):
-        return f"{local_ip()}:{self.port}"
+        if self._ip is None:
+            self._ip = local_ip()        # cached: it cannot change mid-scene
+        return f"{self._ip}:{self.port}"
 
     def _nickname(self):
         return self.nick_input.text.strip()[:24]
@@ -152,6 +168,10 @@ class VersusLobbyScene(Scene):
     def _place_map_buttons(self, y):
         self.prev_map_button.rect = pygame.Rect(self.card.x + px(150), y, px(44), px(40))
         self.next_map_button.rect = pygame.Rect(self.card.right - px(194), y, px(44), px(40))
+
+    def _place_time_buttons(self, y):
+        self.time_prev_button.rect = pygame.Rect(self.card.x + px(150), y, px(44), px(40))
+        self.time_next_button.rect = pygame.Rect(self.card.right - px(194), y, px(44), px(40))
 
     # ------------------------------------------------------------------ flow
     def _to_menu(self):
@@ -174,6 +194,7 @@ class VersusLobbyScene(Scene):
         self.error = ""
         self._started = False
         self.players = {HOST_SEAT: {"name": nickname, "ready": False}}
+        self.seat_map = {}
         self.peer = VersusServer()
         if self.peer.error:
             self.error = self.peer.error
@@ -209,14 +230,12 @@ class VersusLobbyScene(Scene):
 
     def _send(self, message, seat=None):
         if self.peer is None:
-            return
+            return 0
         if getattr(self.peer, "role", "") == "host":
             if seat is None:
-                self.peer.broadcast(message)
-            else:
-                self.peer.send(seat, message)
-        else:
-            self.peer.send(message)
+                return self.peer.broadcast(message)
+            return 1 if self.peer.send(seat, message) else 0
+        return 1 if self.peer.send(message) else 0
 
     def _broadcast_players(self):
         self._send({"type": "players", "players": players_to_message(self.players)})
@@ -232,6 +251,15 @@ class VersusLobbyScene(Scene):
             choice = MapChoice.from_dict(data)
         except ValueError:
             return None
+        if choice.snapshot is not None:
+            # A player-made/community level: make sure it builds before the
+            # match opens on it (it is somebody else's data).
+            try:
+                load_level(choice)
+            except (ValueError, KeyError, TypeError, OverflowError):
+                self.error = "The other player picked a map this game version cannot build"
+                return None
+            return choice
         if choice.level_id not in selectable_maps():
             self.error = "The other player picked a map this game version does not have"
             return None
@@ -243,17 +271,56 @@ class VersusLobbyScene(Scene):
             self.peer.close()
         self.mode = "join" if not self.is_host else "choose"
 
+    def _rebuild_maps(self):
+        """The list of maps to cycle: built-in ids plus player/community levels."""
+        self.map_choices = selectable_map_choices(self.session, previous=self.map_choice)
+        if self.map_choice not in self.map_choices:
+            self.map_choices.insert(0, self.map_choice)
+        self.map_index = self.map_choices.index(self.map_choice)
+
     def _cycle_map(self, step):
         if any(info["ready"] for info in self.players.values()):
             return                      # a chosen map is locked once someone is ready
-        ids = selectable_maps()
-        try:
-            index = ids.index(self.map_choice.level_id)
-        except ValueError:
-            index = 0
-        self.map_choice = map_with_level(ids[(index + step) % len(ids)], previous=self.map_choice)
-        self._send({"type": "map", "map": self.map_choice.to_dict()})
+        self._rebuild_maps()
+        index = self.map_index
+        for _ in range(len(self.map_choices)):
+            index = (index + step) % len(self.map_choices)
+            choice = self.map_choices[index]
+            if self._map_fits(choice):
+                self.map_index = index
+                self.map_choice = choice
+                self._send({"type": "map", "map": choice.to_dict()})
+                self.audio.play("click")
+                return
+        self.error = "This map is too big to send"
+        self.audio.play("error")
+
+    def _cycle_duration(self, step):
+        if not self.is_host or any(info["ready"] for info in self.players.values()):
+            return                      # locked once someone is ready
+        self.duration = max(DURATION_MIN, min(DURATION_MAX,
+                                             self.duration + step * DURATION_STEP))
+        self._send({"type": "duration", "duration": float(self.duration)})
         self.audio.play("click")
+
+    def _leave_room(self):
+        """Leave the room but stay in the Cloud Match screens."""
+        self.audio.play("click")
+        if self.peer is not None:
+            self.peer.close()
+            self.peer = None
+        self.players = {}
+        self._pending = {}
+        self.seat_map = {}
+        self._started = False
+        self._join_sent = False
+        self.error = ""
+        self.status = ""
+        if self.is_host:
+            self.mode = "choose"
+        else:
+            self.seat = None
+            self.mode = "join"          # the address is kept for a retry
 
     def _toggle_ready(self):
         self.audio.play("click")
@@ -278,18 +345,42 @@ class VersusLobbyScene(Scene):
         if self._started:
             return
         self._started = True
-        self._send({"type": "start", "map": self.map_choice.to_dict(),
-                    "duration": float(self.duration),
-                    "players": players_to_message(self.players)})
+        message = {"type": "start", "map": self.map_choice.to_dict(),
+                   "duration": float(self.duration),
+                   "players": players_to_message(self.players)}
+        needed = len(self.peer.seats()) if getattr(self.peer, "role", "") == "host" else 1
+        if self._send(message) < needed:
+            # The map did not fit the wire (or a link died): stay in the lobby.
+            self._started = False
+            self.error = "The map is too big to send"
+            return
         self._open_match()
+
+    def _map_fits(self, choice):
+        """Whether a map's message fits the wire (a huge custom level may not)."""
+        from ..versus_match import encode_message
+        try:
+            encode_message({"type": "map", "map": choice.to_dict()})
+        except (TypeError, ValueError):
+            return False
+        return True
 
     def _open_match(self):
         peer = self.peer
         self.peer = None                  # the match scene owns the link now
         from .versus import VersusScene
         names = {seat: info["name"] for seat, info in self.players.items()}
-        self.manager.switch(VersusScene(self.manager, peer, self.map_choice, self.seat,
-                                       names, duration=self.duration))
+        try:
+            scene = VersusScene(self.manager, peer, self.map_choice, self.seat,
+                               names, duration=self.duration,
+                               seat_map=dict(self.seat_map))
+        except Exception:   # noqa: BLE001 - a bad map must not quit the game
+            log.exception("could not open the Cloud Match")
+            self.peer = peer
+            self.error = "Could not start the match"
+            self._started = False
+            return
+        self.manager.switch(scene)
 
     # ------------------------------------------------------------------ events
     def handle_event(self, event):
@@ -344,6 +435,15 @@ class VersusLobbyScene(Scene):
             if self.next_map_button.rect.collidepoint(event.pos):
                 self._cycle_map(1)
                 return
+            if self.time_prev_button.rect.collidepoint(event.pos):
+                self._cycle_duration(-1)
+                return
+            if self.time_next_button.rect.collidepoint(event.pos):
+                self._cycle_duration(1)
+                return
+        if self.leave_button.handle_event(event) == "click":
+            self._leave_room()
+            return
         if self.ready_button.handle_event(event) == "click":
             self._toggle_ready()
 
@@ -392,7 +492,8 @@ class VersusLobbyScene(Scene):
             return                      # still connecting, or the host is silent
         if peer.error:
             self.error = peer.error
-        elif self.mode == "join":
+        elif self.mode == "join" and not self.error:
+            # A reason the host sent first (room full, match started) wins.
             self.error = "The connection was closed"
         peer.close()
         self.peer = None
@@ -403,6 +504,12 @@ class VersusLobbyScene(Scene):
             self.mode = "choose"
 
     def _on_message(self, message, seat=None):
+        transport = seat
+        if self.is_host and seat is not None:
+            # After a host migration a player's link seat differs from the
+            # seat it kept in the match: speak identity for the roster, but
+            # always address/drop the transport seat.
+            seat = self.seat_map.get(seat, seat)
         kind = message.get("type")
         if kind == "join" and self.is_host and seat is not None:
             if message.get("protocol") != PROTOCOL_VERSION:
@@ -447,6 +554,13 @@ class VersusLobbyScene(Scene):
                 self.players.setdefault(self.seat, {"name": self._nickname(), "ready": False})
             if self.mode == "ready":
                 self._maybe_start()
+        elif kind == "duration" and not self.is_host:
+            try:
+                duration = float(message.get("duration"))
+            except (TypeError, ValueError):
+                return
+            if DURATION_MIN <= duration <= DURATION_MAX:
+                self.duration = duration
         elif kind == "map" and not self.is_host:
             choice = self._accept_map(message.get("map"))
             if choice is not None:
@@ -543,17 +657,17 @@ class VersusLobbyScene(Scene):
             status = "Players connected"
         else:
             status = ""
-        draw_text(surface, status, (self.card.centerx, self.card.y + px(430)), 17,
+        draw_text(surface, status, (self.card.centerx, self.card.y + px(420)), 17,
                   config.ACCENT, anchor="center")
         if self.error:
-            draw_text(surface, self.error, (self.card.centerx, self.card.y + px(452)), 15,
+            draw_text(surface, self.error, (self.card.centerx, self.card.y + px(446)), 15,
                       config.DANGER, anchor="center")
         self.cancel_button.draw(surface)
 
     def _draw_map_row(self, surface, y):
         draw_text(surface, "Map", (self.card.centerx, y), 14, config.TEXT_FAINT, anchor="center")
-        draw_text(surface, map_label(self.map_choice), (self.card.centerx, y + px(26)), 20,
-                  config.TEXT, kind="bold", anchor="center")
+        draw_text(surface, fit_text(map_label(self.map_choice), self.card.w - px(520), 18),
+                  (self.card.centerx, y + px(26)), 18, config.TEXT, kind="bold", anchor="center")
 
     def _draw_players(self, surface, top, marks=True):
         left = self.card.x + px(120)
@@ -597,14 +711,26 @@ class VersusLobbyScene(Scene):
         self.cancel_button.draw(surface)
 
     def _draw_ready(self, surface):
-        draw_text(surface, "MATCH LOBBY", (self.card.centerx, self.card.y + px(32)), 24,
+        draw_text(surface, "MATCH LOBBY", (self.card.centerx, self.card.y + px(26)), 24,
                   config.ACCENT, kind="bold", anchor="center")
-        self._draw_map_row(surface, self.card.y + px(72))
+        if self.is_host:
+            # The address stays visible once players join: latecomers can still join.
+            draw_text(surface, t("Room"), (self.card.centerx - px(100), self.card.y + px(58)),
+                      15, config.TEXT_DIM, anchor="midright")
+            draw_text(surface, verbatim(self._address()),
+                      (self.card.centerx - px(86), self.card.y + px(58)), 18, config.TEXT,
+                      kind="mono", anchor="midleft")
+        self._draw_map_row(surface, self.card.y + px(82))
         if self.is_host and not any(info["ready"] for info in self.players.values()):
-            self._place_map_buttons(self.card.y + px(90))
+            self._place_map_buttons(self.card.y + px(98))
             self.prev_map_button.draw(surface)
             self.next_map_button.draw(surface)
-        self._draw_players(surface, self.card.y + px(150))
+        self._draw_time_row(surface, self.card.y + px(140))
+        if self.is_host and not any(info["ready"] for info in self.players.values()):
+            self._place_time_buttons(self.card.y + px(156))
+            self.time_prev_button.draw(surface)
+            self.time_next_button.draw(surface)
+        self._draw_players(surface, self.card.y + px(200))
         if len(self.players) < 2:
             hint = "Waiting for another player…"
         elif self.is_host and not all(info["ready"] for info in self.players.values()):
@@ -612,15 +738,23 @@ class VersusLobbyScene(Scene):
         else:
             hint = ""
         if hint:
-            draw_text(surface, hint, (self.card.centerx, self.card.y + px(340)), 15,
+            draw_text(surface, hint, (self.card.centerx, self.card.y + px(352)), 15,
                       config.TEXT_DIM, anchor="center")
         if self.error:
-            draw_text(surface, self.error, (self.card.centerx, self.card.y + px(365)), 15,
+            draw_text(surface, self.error, (self.card.centerx, self.card.y + px(375)), 15,
                       config.DANGER, anchor="center")
         mine = self.players.get(self.seat, {})
         self.ready_button.label = "Cancel Ready" if mine.get("ready") else "Ready"
         self.ready_button.style = "plain" if mine.get("ready") else "primary"
         self.ready_button.draw(surface)
+        self.leave_button.draw(surface)
+
+    def _draw_time_row(self, surface, y):
+        draw_text(surface, "Match time", (self.card.centerx, y), 14, config.TEXT_FAINT,
+                  anchor="center")
+        draw_text(surface, fmt_match_clock(self.duration),
+                  (self.card.centerx, y + px(26)), 20, config.TEXT, kind="bold",
+                  anchor="center")
 
     def on_exit(self):
         if self.peer is not None:
