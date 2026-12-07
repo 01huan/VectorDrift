@@ -31,6 +31,7 @@ import queue
 import socket
 import sys
 import threading
+import time
 
 from . import config
 from .versus_match import MAX_MESSAGE_BYTES, decode_message, encode_message
@@ -185,6 +186,20 @@ class LineLink:
                 messages.append(self._inbox.get_nowait())
             except queue.Empty:
                 return messages
+
+    def flush(self, timeout=0.5):
+        """Wait (briefly) until the queued messages went out.
+
+        Used before a deliberate close (a migration handover) so the last
+        message is delivered instead of being cut by the shutdown.
+        """
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            if self._outbox.empty():
+                time.sleep(0.03)        # let the writer finish the last sendall
+                return True
+            time.sleep(0.005)
+        return False
 
     def _read_loop(self):
         buffer = b""
@@ -348,6 +363,13 @@ class VersusServer:
                 sent += 1
         return sent
 
+    def flush(self, timeout=0.5):
+        """Wait (briefly) until every guest got its queued messages."""
+        with self._lock:
+            links = list(self._links.values())
+        for link in links:
+            link.flush(timeout)
+
     def drop(self, seat):
         """Close and forget one guest's link (it left or was lost)."""
         with self._lock:
@@ -425,6 +447,11 @@ class VersusGuest:
 
     def poll(self):
         return self._link.poll() if self._link is not None else []
+
+    def flush(self, timeout=0.5):
+        """Wait (briefly) until the queued messages went out."""
+        link = self._link
+        return link.flush(timeout) if link is not None else True
 
     def close(self):
         self._closed.set()
