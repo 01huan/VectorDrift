@@ -1013,4 +1013,11 @@ KO: dict[str, str] = {
     "Cleared!": "클리어!",
     "Invalid force field": "잘못된 역장",
     "The connection was closed": "연결이 닫혔습니다",
+    "Room": "방",
+    "Match time": "경기 시간",
+    "Leave Room": "방 나가기",
+    "STANDING": "현재 순위",
+    "playing": "진행 중",
+    "The host can start a rematch": "호스트가 재대전을 시작할 수 있습니다",
+    "The host left": "호스트가 나갔습니다",
 }

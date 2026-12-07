@@ -847,4 +847,11 @@ ZH_TW: dict[str, str] = {
     "Cleared!": "已通關！",
     "Invalid force field": "無效的力場",
     "The connection was closed": "連線已關閉",
+    "Room": "房間",
+    "Match time": "比賽時間",
+    "Leave Room": "離開房間",
+    "STANDING": "目前排名",
+    "playing": "進行中",
+    "The host can start a rematch": "主機可以開始再來一場",
+    "The host left": "主機已離開",
 }

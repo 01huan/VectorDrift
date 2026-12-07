@@ -1043,4 +1043,11 @@ JA: dict[str, str] = {
     "Cleared!": "クリア！",
     "Invalid force field": "無効な力場",
     "The connection was closed": "接続が閉じられました",
+    "Room": "ルーム",
+    "Match time": "試合時間",
+    "Leave Room": "ルームを出る",
+    "STANDING": "現在の順位",
+    "playing": "プレイ中",
+    "The host can start a rematch": "ホストが再戦を開始できます",
+    "The host left": "ホストが退出しました",
 }
