@@ -89,38 +89,35 @@ def draw(scene):
     return surface
 
 
-def test_the_match_builds_and_draws_the_split():
+def test_the_match_builds_and_draws():
     scene, _ = make_scene()
     draw(scene)
-    assert scene.opp_pane.height > 0 and scene.me_pane.height > 0
-    assert scene.opp_pane.bottom <= scene.me_pane.top
+    assert scene._window.width > 0 and scene.me_pane.height > 0
     assert scene.me_editor.enabled
 
 
-def test_focus_mode_gives_the_whole_screen_to_your_pane():
-    from vector_drift.scenes import versus_layout as layout
-
+def test_f2_hides_and_shows_the_opponent_window():
     scene, _ = make_scene()
-    before = scene.me_pane.height
+    assert scene._window_visible
     scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_F2))
-    assert scene._focus
-    assert scene.me_pane.height > before
-    assert scene.opp_pane.height == layout.FOCUS_STRIP_H
+    assert not scene._window_visible
     draw(scene)
     scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_F2))
-    assert not scene._focus
+    assert scene._window_visible
 
 
-def test_dragging_the_divider_resizes_the_panes():
+def test_dragging_the_window_title_bar_moves_it():
     scene, _ = make_scene()
-    before = scene.opp_pane.height
-    start = scene.divider_rect.center
+    before = scene._window.topleft
+    start = (scene._window.x + 20, scene._window.y + 5)
     scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=start))
     scene.handle_event(pygame.event.Event(pygame.MOUSEMOTION,
-                                         pos=(start[0], start[1] - 80), buttons=(1, 0, 0)))
+                                         pos=(start[0] - 60, start[1] - 40),
+                                         buttons=(1, 0, 0)))
     scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, button=1,
-                                         pos=(start[0], start[1] - 80)))
-    assert scene.opp_pane.height < before
+                                         pos=(start[0] - 60, start[1] - 40)))
+    assert scene._window.x < before[0]
+    assert scene._window.y < before[1]
 
 
 def test_typing_updates_the_field_and_goes_on_the_wire():
@@ -177,7 +174,6 @@ def test_the_guest_mirrors_the_host_and_follows_the_ranking():
                        "lives": 4, "section": 0, "time_left": 7.0, "attempts": 1,
                        "valid": True, "match_left": 240.0})
     assert scene.others[0].fx_text == "2x"
-    assert scene.them_editor.lines == ["2x", "-y"]
     assert scene._remaining() == pytest.approx(240.0)
     now[0] += 40.0
     assert scene._remaining() == pytest.approx(200.0)
@@ -214,6 +210,15 @@ def test_a_player_who_left_is_no_longer_watchable():
     scene._on_message({"type": "event", "seat": 1, "kind": "left"})
     assert 1 not in scene.others
     assert scene.watched == 2
+
+
+def test_the_menu_shows_the_standing_so_far():
+    scene, _ = make_scene(seat=1, names={0: "Alice", 1: "Bob"})
+    scene._on_message({"type": "event", "seat": 0, "kind": "cleared", "clear_time": 30.0})
+    ranking = scene._provisional_ranking()
+    assert ranking[0].seat == 0
+    assert ranking[0].status == "cleared"
+    assert ranking[0].clear_time == 30.0
 
 
 def test_a_guest_link_loss_awards_nothing():
@@ -282,41 +287,35 @@ def test_a_mirrored_pane_with_wormholes_and_another_section_draws():
     draw(scene)
 
 
-def test_the_minimum_split_becomes_the_compact_window():
-    from vector_drift.scenes import versus_layout as layout
-
+def test_resizing_the_window_with_the_wheel():
     scene, _ = make_scene()
-    scene._share = layout.MIN_OPPONENT_SHARE
-    scene._relayout()
-    assert layout.is_compact(scene.opp_pane.height)
-    draw(scene)                          # the compact mirror, no clipped editor
-    scene._share = layout.OPPONENT_SHARE
-    scene._relayout()
-    assert not layout.is_compact(scene.opp_pane.height)
+    before = scene._window.w
+    scene.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=scene._window.center,
+                                         rel=(0, 0), buttons=(0, 0, 0)))
+    scene.handle_event(pygame.event.Event(pygame.MOUSEWHEEL, x=0, y=1))
+    assert scene._window.w > before
+    scene.handle_event(pygame.event.Event(pygame.MOUSEWHEEL, x=0, y=-1))
+    assert scene._window.w == before
 
 
-def test_the_split_habit_is_remembered_locally(tmp_path):
+def test_the_window_habit_is_remembered_locally(tmp_path):
     from vector_drift.preferences import GamePreferences
 
     settings = tmp_path / "settings.json"
     scene, _ = make_scene(preferences=GamePreferences(settings))
-    start = scene.divider_rect.center
+    start = (scene._window.x + 20, scene._window.y + 5)
     scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=start))
     scene.handle_event(pygame.event.Event(pygame.MOUSEMOTION,
-                                         pos=(start[0], start[1] - 80),
+                                         pos=(start[0] - 60, start[1] + 40),
                                          buttons=(1, 0, 0)))
     scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, button=1,
-                                         pos=(start[0], start[1] - 80)))
-    share = scene._share
-    assert share != 0.5
+                                         pos=(start[0] - 60, start[1] + 40)))
+    pos = scene._window.topleft
     saved = GamePreferences(settings)          # what the next launch reads
-    assert saved.versus_split == pytest.approx(share)
     again, _ = make_scene(preferences=saved)
-    assert again._share == pytest.approx(share)
-    again._toggle_focus()                      # focus is part of the habit
-    assert GamePreferences(settings).versus_focus is True
-    third, _ = make_scene(preferences=GamePreferences(settings))
-    assert third._focus is True
+    assert again._window.topleft == pos
+    again._toggle_window()                     # shown or hidden is part of it
+    assert GamePreferences(settings).versus_window["visible"] is False
 
 
 def test_rematch_goes_back_to_the_lobby():

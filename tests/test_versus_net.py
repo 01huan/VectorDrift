@@ -79,10 +79,10 @@ def test_closing_one_side_is_seen_by_the_other(pair):
 def test_two_guests_get_their_own_seats():
     server = VersusServer(port=0)
     first = VersusGuest("127.0.0.1", server.port)
+    assert wait_until(lambda: server.seats() == (1,) and first.connected)
     second = VersusGuest("127.0.0.1", server.port)
     try:
-        assert wait_until(lambda: server.seats() == (1, 2)
-                          and first.connected and second.connected)
+        assert wait_until(lambda: server.seats() == (1, 2) and second.connected)
         assert server.send(2, {"type": "hello", "to": 2})
         assert server.send(1, {"type": "hello", "to": 1})
         assert drain(first.poll)[0]["to"] == 1
@@ -143,9 +143,9 @@ def test_an_oversized_line_closes_the_link(pair):
 def test_a_full_server_tells_the_extra_player():
     server = VersusServer(port=0, max_players=2)
     first = VersusGuest("127.0.0.1", server.port)
+    assert wait_until(lambda: server.seats() == (1,) and first.connected)
     second = VersusGuest("127.0.0.1", server.port)
     try:
-        assert wait_until(lambda: server.seats() == (1,) and first.connected)
         messages = drain(second.poll)
         assert messages and messages[0].get("error") == "full"
     finally:

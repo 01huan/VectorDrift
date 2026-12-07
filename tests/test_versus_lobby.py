@@ -222,6 +222,48 @@ def test_a_waiting_guest_link_is_not_torn_down():
     assert scene.peer is None
 
 
+def test_the_host_can_change_the_match_time():
+    scene = make_lobby("host")
+    scene.players = {}
+    before = scene.duration
+    scene._cycle_duration(1)
+    assert scene.duration == before + 30
+    assert scene.peer.sent[-1][1]["type"] == "duration"
+    scene._cycle_duration(-1)
+    assert scene.duration == before
+
+
+def test_the_guest_follows_the_match_time():
+    scene = make_lobby("join")
+    scene._on_message({"type": "duration", "duration": 120.0}, seat=0)
+    assert scene.duration == 120.0
+
+
+def test_leaving_the_room_keeps_the_join_screen():
+    scene = make_lobby("ready")
+    scene._leave_room()
+    assert scene.mode == "join"
+    assert scene.peer is None
+    assert scene.seat is None
+
+
+def test_a_player_level_travels_as_a_snapshot():
+    import json
+    from dataclasses import replace
+
+    from vector_drift.data import get_level
+    from vector_drift.versus_match import MAX_MESSAGE_BYTES, load_level, selectable_map_choices
+
+    level = replace(get_level(1), id=1000, name="My Level")
+    choices = selectable_map_choices(SimpleNamespace(custom_levels=[level]))
+    custom = next(c for c in choices if c.level_id == 1000 and c.snapshot is not None)
+    assert custom.label == "My Level"
+    assert len(json.dumps(custom.to_dict())) < MAX_MESSAGE_BYTES
+    built = load_level(custom)
+    assert built.id == -1                    # a neutral id, never a local level
+    assert built.name == "My Level"
+
+
 def test_a_leaving_guest_is_removed_and_the_others_are_told():
     scene = make_lobby("host")
     scene.mode = "ready"
