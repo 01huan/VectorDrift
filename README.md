@@ -1,4 +1,4 @@
-# Vector Drift
+﻿# Vector Drift
 
 ![Vector Drift](assets/images/ui/logo.svg)
 
@@ -8,7 +8,7 @@
 >
 > In **Vector Drift**, you play the *Cosmic Architect*. You type two short mathematical formulas, `Fx` and `Fy`, which assign a push to every point in space. The arrows on the screen are the laws of physics you just wrote. Launch the ship and watch it ride your field: it accelerates, curves, bounces off asteroids, slips through wormholes and — if your formulas are good — arrives at its home planet.
 
-This is not a demo of a programming exercise. It is a complete, playable game built from scratch in Python with pygame: a custom expression language (lexer, parser, evaluator), a deterministic fixed-step physics engine, procedurally generated levels checked by an automated validator, an offline AI that *solves* levels with particle-swarm optimization, plus a shop, coins, experience, achievements, a daily challenge, replays, a level editor, a function library and a cloud community. It is fully translated into four languages and backed by more than 3,000 automated tests.
+This is not a demo of a programming exercise. It is a complete, playable game built from scratch in Python with pygame: a custom expression language (lexer, parser, evaluator), a deterministic fixed-step physics engine, procedurally generated levels checked by an automated validator, an offline AI that *solves* levels with particle-swarm optimization, plus a shop, coins, experience, achievements, a daily challenge, replays, a level editor, a function library, a multiplayer Cloud Match and a cloud community. It is fully translated into four languages and backed by more than 3,000 automated tests.
 
 **One minute to understand, one minute to run, dozens of hours to master.**
 
@@ -60,6 +60,7 @@ Plain English: "wherever the ship is, push it back toward the centre." That is a
 - [Custom Level Editor](#custom-level-editor)
 - [Function Lab](#function-lab)
 - [Community](#community)
+- [Cloud Match (Versus)](#cloud-match-versus)
 - [Replays](#replays)
 - [Story, Music and Art](#story-music-and-art)
 - [Run the Game](#run-the-game)
@@ -309,6 +310,24 @@ The Function Lab is a full-screen code editor for `Fx`/`Fy` pairs. Write a formu
 
 With a Supabase account, the Community pages turn the game into a shared laboratory. The Levels and Functions tabs let you publish levels and functions, browse what others have made, search by name or uploader with forgiving fuzzy matching, sort by date, popularity, rating or usage, favourite items, give five-star ratings, and update or delete your own rows. You can inspect a function's formulas before importing it, and imported functions keep their origin so usage statistics are credited to the publisher. Community levels get local ids in a negative namespace derived from the remote row, so an uploader can never collide with a built-in level or one of your own. Statistics such as play counts, clear counts, ratings and ability usage are shown on the cards; player identity in those statistics is hashed per item, while one display name per player keeps attribution consistent. Everything downloaded is validated before it becomes playable. With no account the game simply hides these pages and uses a local guest profile.
 
+## Cloud Match (Versus)
+
+Cloud Match is the multiplayer mode: two to four computers on the same network, the same map, one shared clock. Every player types a **nickname** first - it is their identity in the lobby, on the in-match roster and in the final ranking. One player **hosts** - the lobby shows the address to type on the other machines (`192.168.1.10:47613`) - and the others **join** by typing it, up to `VERSUS_MAX_PLAYERS` (4) in one match. Everyone presses Ready and the host starts. It needs no account, no internet and no Supabase: it is a direct TCP connection over the local network (`VERSUS_PORT`, 47613).
+
+The screen is split in two: the opponent you are watching on top (their formulas, their ship, their lives, updating live) and yours below. The roster in the header lists every player with their lives and phase - click one (or press **F3**) to watch that player. Splitting a screen in two can feel cramped, so the layout adapts: **drag the divider** to resize the halves (down to a compact small-window mirror), or press **F2** (or the Focus button) to collapse the opponent's half and give the whole screen to your own field.
+
+The rules are the game's rules, cut down to a duel - no coins, XP, hints, solver or abilities, just the field you write:
+
+| Rule | Meaning |
+|---|---|
+| Same map | The host picks a campaign level, Random Drift or the Daily Challenge. Every player builds exactly the same map from the same id, seed and day. |
+| One clock | `VERSUS_MATCH_SECONDS` = **300 s for the whole match**: thinking, editing and flying all count, not only the simulated flight time. |
+| Lives | Each player starts with the level's own lives; a missed launch costs one, a checkpoint restores one (capped at the level's maximum). At zero you can only watch. |
+| Leaving early | The first to clear the level may leave at once - their rank is fixed by their clear time - and the others keep playing. |
+| Ranking | When the match ends (everyone resolved, the clock out, or only one active player left) the ranking is by **clear time**, then by lives left. The first to solve is first. |
+
+The host is the referee: it owns the clock, records clears, lives and departures, and publishes the ranking. A player who leaves hands the match to the others; if the connection drops instead, the host settles it, and a guest is shown the ranking - or a neutral "connection lost" card when the host is the one who vanished. After the ranking, Rematch returns everyone to the lobby to pick a map and ready up again.
+
 ## Replays
 
 Every successful launch can be saved as a replay (up to ten per profile). A replay stores **every frame** — position, velocity, force and time — plus the pickup and ability events, the consumed objects, the level snapshot and, for daily maps, the exact day and generator version needed to rebuild the map. The replay player has a scrub bar, play/pause, frame stepping with the arrow keys, and a camera that follows the ship. Section changes, wormhole jumps, shockwave explosions and ability flashes all look the same as they did live.
@@ -383,6 +402,7 @@ Display mode, display size (75%, 90%, 100%), music, sound and key bindings are a
 | Back / pause | Esc |
 | Browse pages | Left / Right arrows, mouse wheel, or the on-screen arrows |
 | Open the level selector | Levels button on the main menu |
+| Cloud Match (2-4 players) | Cloud Match button on the main menu |
 | Tutorial button | Open the Tutorial menu: Story, Basics, or the lesson |
 
 ### In a level
@@ -399,6 +419,16 @@ Display mode, display size (75%, 90%, 100%), music, sound and key bindings are a
 | Use an ability | B, X, V, T, G, M or Q (rebindable) |
 | Hint / Answer | Hint button; use Left/Right to page through steps |
 | Mute sound | Ctrl+M or the Sound button |
+
+### In a Cloud Match
+
+| Action | Control |
+|---|---|
+| Focus / split the two views | F2, or the Focus button in the header |
+| Watch the next player | F3, or click a player in the header roster |
+| Resize the split | Drag the divider between the panes |
+| Launch / stop your flight | Enter, or the play / stop button in your editor |
+| Menu (resume, or leave the match) | Esc |
 
 ### In the Function Lab
 
@@ -462,7 +492,7 @@ VectorDrift/
 │   ├── make_music.py           Synthesizes the music tracks
 │   ├── make_sounds.py          Synthesizes the sound effects
 │   └── check_daily.py          Checks the daily generator
-├── tests/                      207 test modules + conftest, 3,791 collected tests
+├── tests/                      215 test modules + conftest, 3,961 collected tests
 └── vector_drift/
     ├── config.py               Layout, physics, economy and daily constants
     ├── expr_lexer/parser/grammar/evaluator/registry.py   The formula language
@@ -475,11 +505,13 @@ VectorDrift/
     ├── tutorial.py / tutorial.toml / intro_story.toml    All teaching and story content
     ├── achievements.py / xp.py / money.py                Progression systems
     ├── replay.py               Frame-by-frame flight recording
+    ├── versus_match.py / versus_net.py / versus_player.py
+    │                           Cloud Match rules, LAN link and per-side play
     ├── i18n.py / translations*.py                        Four-language interface
     ├── account/                Profiles, Supabase client, cloud integration
     ├── community*.py           Sharing, search, ratings and statistics
-    └── scenes/                 Every screen: menu, game, editor, shop, lab, daily,
-                                community, replay, settings, story and tutorials
+    └── scenes/                 Every screen: menu, game, versus, editor, shop, lab,
+                                daily, community, replay, settings, story and tutorials
 ```
 
 The architecture keeps **data, rules and presentation separate**: levels and tutorials are declarative TOML/Python data, the physics and expression engines have no dependency on the screen, scenes delegate to small helper modules, and the same simulation drives the live game, the hint preview, the AI solver, the level validator and the replay player.
@@ -491,7 +523,7 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The suite contains 207 test modules plus a shared conftest; `pytest` collects 3,791 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`).
+The suite contains 215 test modules plus a shared conftest; `pytest` collects 3,961 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`).
 
 To extend the game: add fixed levels to `data_levels.py`; add a random difficulty in `level_presets.py`; add a pickup with one effect function, one renderer and one placement rule; add a solver template to `solver/templates.py`; add a translation in `translations.py` (and the Japanese/Korean catalogues); add art or audio to `assets/` using the slot names documented in the asset READMEs. Each of these is designed as a registry or a data table, so new content does not require rewriting the game loop.
 
