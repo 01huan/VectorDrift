@@ -1,0 +1,631 @@
+﻿"""Cloud Match lobby: host or join a match, with a nickname and up to 4 players.
+
+Flow
+----
+* Every player types a **nickname** first - it is the identity shown in the
+  lobby, in the match roster and in the final ranking, so it is required
+  before Host Match / Join Match can be used.
+* The host picks a map and starts listening on ``config.VERSUS_PORT``; the
+  address to type on the other machines is shown (LAN IPv4 + port).  Up to
+  ``config.VERSUS_MAX_PLAYERS - 1`` guests can join.
+* Guests connect to that address and introduce themselves with ``join``.
+* Everyone sees the same map and the same player list and presses Ready.
+  When every connected player is ready (at least two), the host sends
+  ``start`` and all open the split-screen match.
+
+Messages in the lobby (see versus_match for the shared wire helpers)::
+
+    guest -> host  {"type": "join", "protocol": 2, "name": "..."}
+    host  -> guest {"type": "welcome", "protocol": 2, "seat": 1, "name": "...",
+                    "map": {...}, "players": [...]}
+    host  -> all   {"type": "players", "players": [...]}
+    host  -> all   {"type": "map", "map": {...}}
+    either -> host {"type": "ready", "ready": true}
+    host  -> all   {"type": "start", "map": {...}, "duration": 300.0,
+                    "players": [...]}
+    host  -> guest {"type": "error", "error": "protocol" | "full"}
+"""
+
+from __future__ import annotations
+
+import time
+
+import pygame
+
+from .. import config, render
+from ..config import px
+from ..i18n import verbatim
+from ..ui import Button, TextInput, draw_text, fit_text
+from ..versus_match import (HOST_SEAT, MAX_PLAYERS, PROTOCOL_VERSION, MapChoice, map_label,
+                            map_with_level, selectable_maps)
+from ..versus_net import VersusGuest, VersusServer, local_ip, parse_address
+from .base import Scene
+
+CARD_W, CARD_H = 760, 520
+LIST_ROW_H = 30
+JOIN_TIMEOUT_S = 20.0        # a connection that never introduces itself is dropped
+
+
+def player_name(session):
+    """A starting nickname: the last one used, the profile's, or empty."""
+    name = (getattr(session, "versus_nickname", None)
+            or getattr(session, "display_name", None) or "")
+    return str(name).strip()[:24]
+
+
+def players_from_message(data):
+    """Validate a players list from the wire: {seat: {"name", "ready"}}."""
+    players = {}
+    if not isinstance(data, (list, tuple)):
+        return players
+    for item in data[:MAX_PLAYERS]:
+        if not isinstance(item, dict):
+            continue
+        seat = item.get("seat")
+        if isinstance(seat, bool) or not isinstance(seat, int) or not 0 <= seat < MAX_PLAYERS:
+            continue
+        players[seat] = {"name": str(item.get("name") or "Player")[:24],
+                         "ready": bool(item.get("ready"))}
+    return players
+
+
+def players_to_message(players):
+    return [{"seat": seat, "name": info["name"], "ready": bool(info.get("ready"))}
+            for seat, info in sorted(players.items())]
+
+
+class VersusLobbyScene(Scene):
+    music = "menu"
+
+    def __init__(self, manager, peer=None, seat=None, names=None, map_choice=None,
+                 duration=None):
+        super().__init__(manager)
+        self.background = render.make_space_background(
+            (config.WINDOW_W, config.WINDOW_H), seed=9, star_count=240)
+        self.mode = "choose"          # choose | host | join | ready
+        self.peer = None              # VersusServer (host) or VersusGuest (guest)
+        self.seat = seat              # None until a guest is welcomed (0 = host)
+        self.error = ""
+        self.status = ""
+        self.map_choice = map_with_level(selectable_maps()[0])
+        self.players = {}             # seat -> {"name": str, "ready": bool}
+        self.duration = float(duration if duration is not None else config.VERSUS_MATCH_SECONDS)
+        self._join_sent = False
+        self._started = False
+        self._pending = {}            # seat -> when it connected (before its join)
+
+        card = pygame.Rect(0, 0, px(CARD_W), px(CARD_H))
+        card.center = (config.WINDOW_W // 2, config.WINDOW_H // 2 + px(10))
+        self.card = card
+        cx = card.centerx
+        self.nick_input = TextInput((cx - px(200), card.y + px(92), px(400), px(40)),
+                                    "Your nickname", font_size=16, max_length=24)
+        self.nick_input.set_text(player_name(self.session))
+        self.host_button = Button((cx - px(260), card.y + px(190), px(240), px(50)), "Host Match")
+        self.join_button = Button((cx + px(20), card.y + px(190), px(240), px(50)),
+                                  "Join Match", style="plain")
+        self.back_button = Button((cx - px(120), card.bottom - px(66), px(240), px(44)),
+                                  "Main Menu", style="plain", font_size=16)
+        self.cancel_button = Button((cx - px(120), card.bottom - px(66), px(240), px(44)),
+                                    "Cancel", style="plain", font_size=16)
+        self.ip_input = TextInput((cx - px(200), card.y + px(150), px(400), px(40)),
+                                  "192.168.1.10", font_size=16, max_length=40)
+        self.ip_input.set_text(str(getattr(self.session, "versus_address", "") or ""))
+        self.connect_button = Button((cx - px(100), card.y + px(206), px(200), px(44)),
+                                     "Connect", font_size=16)
+        self.ready_button = Button((cx - px(160), card.bottom - px(82), px(320), px(54)),
+                                   "Ready", font_size=20)
+        self.prev_map_button = Button((0, 0, px(44), px(40)), "‹", style="plain", font_size=18)
+        self.next_map_button = Button((0, 0, px(44), px(40)), "›", style="plain", font_size=18)
+        self._place_map_buttons(self.card.y + px(250))
+        if peer is not None:
+            # Back from a finished match: same link, same players, straight
+            # to the ready screen so a new map can be picked and readied.
+            self.peer = peer
+            self.players = {s: {"name": str(n)[:24], "ready": False}
+                            for s, n in (names or {}).items()}
+            self.players.setdefault(self.seat, {"name": player_name(self.session), "ready": False})
+            self.nick_input.set_text(self.players[self.seat]["name"])
+            if map_choice is not None:
+                self.map_choice = map_choice
+            self.mode = "ready"
+            self._join_sent = True
+
+    # ------------------------------------------------------------------ helpers
+    @property
+    def is_host(self):
+        return self.seat == HOST_SEAT
+
+    @property
+    def port(self):
+        return getattr(self.peer, "port", config.VERSUS_PORT)
+
+    def _address(self):
+        return f"{local_ip()}:{self.port}"
+
+    def _nickname(self):
+        return self.nick_input.text.strip()[:24]
+
+    def _can_enter(self):
+        return bool(self._nickname())
+
+    def _place_map_buttons(self, y):
+        self.prev_map_button.rect = pygame.Rect(self.card.x + px(150), y, px(44), px(40))
+        self.next_map_button.rect = pygame.Rect(self.card.right - px(194), y, px(44), px(40))
+
+    # ------------------------------------------------------------------ flow
+    def _to_menu(self):
+        self.audio.play("click")
+        if self.peer is not None:
+            self.peer.close()
+            self.peer = None
+        from .menu import MenuScene
+        self.manager.switch(MenuScene(self.manager))
+
+    def _start_hosting(self):
+        if not self._can_enter():
+            self.audio.play("error")
+            return
+        self.audio.play("click")
+        nickname = self._nickname()
+        self.session.versus_nickname = nickname
+        self.mode = "host"
+        self.seat = HOST_SEAT
+        self.error = ""
+        self._started = False
+        self.players = {HOST_SEAT: {"name": nickname, "ready": False}}
+        self.peer = VersusServer()
+        if self.peer.error:
+            self.error = self.peer.error
+            self.mode = "choose"
+            self.peer = None
+
+    def _start_joining(self):
+        if not self._can_enter():
+            self.audio.play("error")
+            return
+        self.audio.play("click")
+        self.session.versus_nickname = self._nickname()
+        self.mode = "join"
+        self.seat = None
+        self.error = ""
+        self.status = ""
+        self._join_sent = False
+
+    def _connect(self):
+        address = self.ip_input.text
+        try:
+            host, port = parse_address(address)
+        except ValueError:
+            self.error = "Enter the host address, for example 192.168.1.10"
+            self.audio.play("error")
+            return
+        self.session.versus_address = address
+        self.audio.play("click")
+        self.error = ""
+        self.status = "Connecting…"
+        self._join_sent = False
+        self.peer = VersusGuest(host, port)
+
+    def _send(self, message, seat=None):
+        if self.peer is None:
+            return
+        if getattr(self.peer, "role", "") == "host":
+            if seat is None:
+                self.peer.broadcast(message)
+            else:
+                self.peer.send(seat, message)
+        else:
+            self.peer.send(message)
+
+    def _broadcast_players(self):
+        self._send({"type": "players", "players": players_to_message(self.players)})
+
+    def _begin_ready(self):
+        self.mode = "ready"
+        self.status = ""
+        self.error = ""
+
+    def _accept_map(self, data):
+        """A map from the wire, or None when it is malformed or unknown here."""
+        try:
+            choice = MapChoice.from_dict(data)
+        except ValueError:
+            return None
+        if choice.level_id not in selectable_maps():
+            self.error = "The other player picked a map this game version does not have"
+            return None
+        return choice
+
+    def _refuse_map(self):
+        self.error = self.error or "The other player picked a map this game version does not have"
+        if self.peer is not None:
+            self.peer.close()
+        self.mode = "join" if not self.is_host else "choose"
+
+    def _cycle_map(self, step):
+        if any(info["ready"] for info in self.players.values()):
+            return                      # a chosen map is locked once someone is ready
+        ids = selectable_maps()
+        try:
+            index = ids.index(self.map_choice.level_id)
+        except ValueError:
+            index = 0
+        self.map_choice = map_with_level(ids[(index + step) % len(ids)], previous=self.map_choice)
+        self._send({"type": "map", "map": self.map_choice.to_dict()})
+        self.audio.play("click")
+
+    def _toggle_ready(self):
+        self.audio.play("click")
+        if self.mode != "ready":
+            return
+        mine = self.players.setdefault(self.seat, {"name": self._nickname(), "ready": False})
+        mine["ready"] = not mine["ready"]
+        if self.is_host:
+            self._broadcast_players()
+            self._maybe_start()
+        else:
+            self._send({"type": "ready", "ready": mine["ready"]})
+
+    def _maybe_start(self):
+        """The host starts when every connected player is ready (at least two)."""
+        if not self.is_host or self._started or len(self.players) < 2:
+            return
+        if all(info["ready"] for info in self.players.values()):
+            self._host_start()
+
+    def _host_start(self):
+        if self._started:
+            return
+        self._started = True
+        self._send({"type": "start", "map": self.map_choice.to_dict(),
+                    "duration": float(self.duration),
+                    "players": players_to_message(self.players)})
+        self._open_match()
+
+    def _open_match(self):
+        peer = self.peer
+        self.peer = None                  # the match scene owns the link now
+        from .versus import VersusScene
+        names = {seat: info["name"] for seat, info in self.players.items()}
+        self.manager.switch(VersusScene(self.manager, peer, self.map_choice, self.seat,
+                                       names, duration=self.duration))
+
+    # ------------------------------------------------------------------ events
+    def handle_event(self, event):
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+            self._to_menu()
+            return
+        if self.mode == "choose":
+            self._choose_event(event)
+        elif self.mode == "host":
+            self._host_event(event)
+        elif self.mode == "join":
+            self._join_event(event)
+        elif self.mode == "ready":
+            self._ready_event(event)
+
+    def _choose_event(self, event):
+        self.nick_input.handle_event(event)
+        if self.host_button.handle_event(event) == "click":
+            self._start_hosting()
+        elif self.join_button.handle_event(event) == "click":
+            self._start_joining()
+        elif self.back_button.handle_event(event) == "click":
+            self._to_menu()
+
+    def _host_event(self, event):
+        if (self.peer is not None and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1):
+            if self.prev_map_button.rect.collidepoint(event.pos):
+                self._cycle_map(-1)
+                return
+            if self.next_map_button.rect.collidepoint(event.pos):
+                self._cycle_map(1)
+                return
+        if self.cancel_button.handle_event(event) == "click":
+            self._to_menu()
+
+    def _join_event(self, event):
+        if self.ip_input.handle_event(event):
+            self.error = ""
+        if (self.connect_button.handle_event(event) == "click"
+                or (event.type == pygame.KEYDOWN and event.key == pygame.K_RETURN)):
+            if self.peer is None:
+                self._connect()
+        if self.cancel_button.handle_event(event) == "click":
+            self._to_menu()
+
+    def _ready_event(self, event):
+        if (self.is_host and not any(info["ready"] for info in self.players.values())
+                and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1):
+            if self.prev_map_button.rect.collidepoint(event.pos):
+                self._cycle_map(-1)
+                return
+            if self.next_map_button.rect.collidepoint(event.pos):
+                self._cycle_map(1)
+                return
+        if self.ready_button.handle_event(event) == "click":
+            self._toggle_ready()
+
+    # ------------------------------------------------------------------ network
+    def _poll_network(self):
+        peer = self.peer
+        if peer is None:
+            return
+        if self.is_host:
+            for seat in peer.take_joins():
+                # A connection is only a candidate until it introduces itself.
+                self._pending[seat] = time.monotonic()
+            for seat, message in peer.poll():
+                self._on_message(message, seat)
+                if self.peer is not peer:
+                    return
+            for seat in list(self._pending):
+                if seat not in peer.seats():
+                    self._pending.pop(seat, None)
+                elif time.monotonic() - self._pending[seat] > JOIN_TIMEOUT_S:
+                    self._pending.pop(seat, None)
+                    peer.drop(seat)      # silent seat: free it for someone real
+            for seat in list(peer.seats()):
+                if not peer.connected(seat):
+                    peer.drop(seat)
+                    if self.players.pop(seat, None) is not None:
+                        self._broadcast_players()
+                        self._maybe_start()
+            if peer.error and not peer.seats():
+                # The listener itself failed: nothing can be hosted any more.
+                self.error = peer.error
+                peer.close()
+                self.peer = None
+                self.mode = "choose"
+            return
+        for message in peer.poll():
+            self._on_message(message, None)
+            if self.peer is not peer:
+                return
+        if not self._join_sent and peer.connected:
+            self._join_sent = True
+            self.status = ""
+            self._send({"type": "join", "protocol": PROTOCOL_VERSION,
+                        "name": self._nickname()})
+        if peer.connected or getattr(peer, "waiting", False):
+            return                      # still connecting, or the host is silent
+        if peer.error:
+            self.error = peer.error
+        elif self.mode == "join":
+            self.error = "The connection was closed"
+        peer.close()
+        self.peer = None
+        self.status = ""
+        self._join_sent = False
+        if self.mode == "ready":
+            self.error = self.error or "Opponent disconnected"
+            self.mode = "choose"
+
+    def _on_message(self, message, seat=None):
+        kind = message.get("type")
+        if kind == "join" and self.is_host and seat is not None:
+            if message.get("protocol") != PROTOCOL_VERSION:
+                self._send({"type": "error", "error": "protocol"}, seat)
+                self.peer.drop(seat)
+                self.players.pop(seat, None)
+                return
+            self._pending.pop(seat, None)
+            name = str(message.get("name") or "Player")[:24]
+            self.players[seat] = {"name": name, "ready": False}
+            self._send({"type": "welcome", "protocol": PROTOCOL_VERSION, "seat": seat,
+                        "name": self.players.get(HOST_SEAT, {}).get("name", ""),
+                        "map": self.map_choice.to_dict(),
+                        "players": players_to_message(self.players)}, seat)
+            self._broadcast_players()
+            self._begin_ready()
+        elif kind == "welcome" and not self.is_host:
+            if message.get("protocol") != PROTOCOL_VERSION:
+                self.error = "The other player runs a different game version"
+                if self.peer is not None:
+                    self.peer.close()
+                return
+            seat = message.get("seat")
+            if isinstance(seat, bool) or not isinstance(seat, int) or not 0 < seat < MAX_PLAYERS:
+                self.error = "The host sent an invalid seat"
+                if self.peer is not None:
+                    self.peer.close()
+                return
+            self.seat = seat
+            self.players = players_from_message(message.get("players"))
+            self.players.setdefault(seat, {"name": self._nickname(), "ready": False})
+            choice = self._accept_map(message.get("map"))
+            if choice is None:
+                self._refuse_map()
+                return
+            self.map_choice = choice
+            self._begin_ready()
+        elif kind == "players" and not self.is_host:
+            # The host owns the roster: a guest never rewrites the host's list.
+            self.players = players_from_message(message.get("players"))
+            if self.seat is not None:
+                self.players.setdefault(self.seat, {"name": self._nickname(), "ready": False})
+            if self.mode == "ready":
+                self._maybe_start()
+        elif kind == "map" and not self.is_host:
+            choice = self._accept_map(message.get("map"))
+            if choice is not None:
+                self.map_choice = choice
+        elif kind == "ready" and self.is_host and seat is not None:
+            if seat in self.players:
+                self.players[seat]["ready"] = bool(message.get("ready"))
+                self._broadcast_players()
+                self._maybe_start()
+        elif kind == "start" and not self.is_host:
+            if self.seat is None:
+                return                  # not welcomed yet: never guess a seat
+            choice = self._accept_map(message.get("map"))
+            if choice is None:
+                self._refuse_map()
+                return
+            self.map_choice = choice
+            try:
+                duration = float(message.get("duration"))
+            except (TypeError, ValueError):
+                duration = None
+            if duration is not None and 1.0 <= duration <= 3600.0:
+                self.duration = duration
+            players = players_from_message(message.get("players"))
+            if players:
+                self.players = players
+                self.players.setdefault(self.seat, {"name": self._nickname(), "ready": False})
+            self._open_match()
+        elif kind == "error":
+            self.error = ("The other player runs a different game version"
+                          if message.get("error") == "protocol"
+                          else "The match is full" if message.get("error") == "full"
+                          else "The match has already started"
+                          if message.get("error") == "started"
+                          else str(message.get("error")))
+
+    def update(self, dt):
+        self._poll_network()
+
+    # ------------------------------------------------------------------ draw
+    def draw(self, surface):
+        surface.blit(self.background, (0, 0))
+        draw_text(surface, "Cloud Match", (config.WINDOW_W // 2, px(70)), 46, config.TEXT,
+                  kind="bold", anchor="center")
+        draw_text(surface, "Two to four players · one map · one clock: 5 minutes to solve it",
+                  (config.WINDOW_W // 2, px(118)), 17, config.ACCENT, anchor="center")
+        pygame.draw.rect(surface, config.PANEL_BG, self.card, border_radius=px(8))
+        pygame.draw.rect(surface, config.PANEL_EDGE, self.card, max(1, px(1)), border_radius=px(8))
+        if self.mode == "choose":
+            self._draw_choose(surface)
+        elif self.mode == "host":
+            self._draw_host(surface)
+        elif self.mode == "join":
+            self._draw_join(surface)
+        else:
+            self._draw_ready(surface)
+
+    def _draw_nickname(self, surface, y):
+        draw_text(surface, "Nickname", (self.nick_input.rect.x, y), 15, config.TEXT_DIM)
+        self.nick_input.draw(surface)
+        if not self._can_enter():
+            draw_text(surface, "Type a nickname first", (self.nick_input.rect.right, y), 13,
+                      config.WARNING, anchor="midright")
+
+    def _draw_choose(self, surface):
+        draw_text(surface, "Host a match on this computer, or join one",
+                  (self.card.centerx, self.card.y + px(46)), 17, config.TEXT_DIM, anchor="center")
+        self._draw_nickname(surface, self.nick_input.rect.y - px(24))
+        can = self._can_enter()
+        self.host_button.enabled = can
+        self.join_button.enabled = can
+        self.host_button.draw(surface)
+        self.join_button.draw(surface)
+        self.back_button.draw(surface)
+        if self.error:
+            draw_text(surface, self.error, (self.card.centerx, self.card.bottom - px(28)), 14,
+                      config.DANGER, anchor="center")
+
+    def _draw_host(self, surface):
+        draw_text(surface, "HOSTING", (self.card.centerx, self.card.y + px(34)), 24,
+                  config.SUCCESS, kind="bold", anchor="center")
+        draw_text(surface, "The other players type this address:",
+                  (self.card.centerx, self.card.y + px(66)), 16, config.TEXT_DIM, anchor="center")
+        draw_text(surface, verbatim(self._address()), (self.card.centerx, self.card.y + px(96)),
+                  28, config.TEXT, kind="mono", anchor="center")
+        self._place_map_buttons(self.card.y + px(150))
+        self._draw_map_row(surface, self.card.y + px(136))
+        self.prev_map_button.draw(surface)
+        self.next_map_button.draw(surface)
+        self._draw_players(surface, self.card.y + px(270))
+        if len(self.players) < 2:
+            status = "Waiting for players…"
+        elif self.peer is not None:
+            status = "Players connected"
+        else:
+            status = ""
+        draw_text(surface, status, (self.card.centerx, self.card.y + px(430)), 17,
+                  config.ACCENT, anchor="center")
+        if self.error:
+            draw_text(surface, self.error, (self.card.centerx, self.card.y + px(452)), 15,
+                      config.DANGER, anchor="center")
+        self.cancel_button.draw(surface)
+
+    def _draw_map_row(self, surface, y):
+        draw_text(surface, "Map", (self.card.centerx, y), 14, config.TEXT_FAINT, anchor="center")
+        draw_text(surface, map_label(self.map_choice), (self.card.centerx, y + px(26)), 20,
+                  config.TEXT, kind="bold", anchor="center")
+
+    def _draw_players(self, surface, top, marks=True):
+        left = self.card.x + px(120)
+        right = self.card.right - px(120)
+        draw_text(surface, "PLAYERS", (left, top), 13, config.TEXT_FAINT, kind="bold")
+        y = top + px(22)
+        for seat in sorted(self.players):
+            info = self.players[seat]
+            you = seat == self.seat
+            color = config.TEXT if you else config.TEXT_DIM
+            name = fit_text(verbatim(info["name"] or "…"), right - left - px(200), 16)
+            draw_text(surface, f"{seat + 1}", (left, y), 14, config.TEXT_FAINT, kind="mono")
+            draw_text(surface, name, (left + px(28), y), 16, color)
+            if you:
+                draw_text(surface, "(you)", (left + px(28), y + px(16)), 11, config.ACCENT)
+            if marks:
+                mark = "Ready" if info["ready"] else "Not ready"
+                draw_text(surface, mark, (right, y), 14,
+                          config.SUCCESS if info["ready"] else config.TEXT_DIM, anchor="topright")
+            y += LIST_ROW_H
+        for seat in range(MAX_PLAYERS):
+            if seat in self.players:
+                continue
+            draw_text(surface, f"{seat + 1}", (left, y), 14, config.TEXT_FAINT, kind="mono")
+            draw_text(surface, "Free seat", (left + px(28), y), 14, config.TEXT_FAINT)
+            y += LIST_ROW_H
+
+    def _draw_join(self, surface):
+        draw_text(surface, "JOIN A MATCH", (self.card.centerx, self.card.y + px(34)), 24,
+                  config.ACCENT, kind="bold", anchor="center")
+        draw_text(surface, "Host address", (self.ip_input.rect.x, self.ip_input.rect.y - px(24)),
+                  15, config.TEXT_DIM)
+        self.ip_input.draw(surface)
+        self.connect_button.draw(surface)
+        if self.error:
+            draw_text(surface, self.error, (self.card.centerx, self.card.y + px(268)), 15,
+                      config.DANGER, anchor="center")
+        elif self.status:
+            draw_text(surface, self.status, (self.card.centerx, self.card.y + px(268)), 16,
+                      config.ACCENT, anchor="center")
+        self.cancel_button.draw(surface)
+
+    def _draw_ready(self, surface):
+        draw_text(surface, "MATCH LOBBY", (self.card.centerx, self.card.y + px(32)), 24,
+                  config.ACCENT, kind="bold", anchor="center")
+        self._draw_map_row(surface, self.card.y + px(72))
+        if self.is_host and not any(info["ready"] for info in self.players.values()):
+            self._place_map_buttons(self.card.y + px(90))
+            self.prev_map_button.draw(surface)
+            self.next_map_button.draw(surface)
+        self._draw_players(surface, self.card.y + px(150))
+        if len(self.players) < 2:
+            hint = "Waiting for another player…"
+        elif self.is_host and not all(info["ready"] for info in self.players.values()):
+            hint = "Waiting for everyone to be ready…"
+        else:
+            hint = ""
+        if hint:
+            draw_text(surface, hint, (self.card.centerx, self.card.y + px(340)), 15,
+                      config.TEXT_DIM, anchor="center")
+        if self.error:
+            draw_text(surface, self.error, (self.card.centerx, self.card.y + px(365)), 15,
+                      config.DANGER, anchor="center")
+        mine = self.players.get(self.seat, {})
+        self.ready_button.label = "Cancel Ready" if mine.get("ready") else "Ready"
+        self.ready_button.style = "plain" if mine.get("ready") else "primary"
+        self.ready_button.draw(surface)
+
+    def on_exit(self):
+        if self.peer is not None:
+            self.peer.close()
+            self.peer = None
+
+
+__all__ = ["VersusLobbyScene", "player_name", "players_from_message", "players_to_message"]
