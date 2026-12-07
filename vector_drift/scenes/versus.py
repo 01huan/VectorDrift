@@ -23,6 +23,7 @@ result gets a neutral "connection lost" card, never a self-awarded win.
 from __future__ import annotations
 
 import logging
+import math
 import time
 from dataclasses import replace
 from types import SimpleNamespace
@@ -36,11 +37,13 @@ from ..i18n import t, verbatim
 from ..ui import Button, CodeEditor, IconButton, draw_text, fit_text
 from ..versus_match import (CLEAR, CLEARED, ELIMINATED, FLIGHT, HOST_SEAT, LEFT,
                             MAX_PLAYERS, SETUP, TIMEOUT, WAITING, MatchClock, MatchState,
-                            RankEntry, Snapshot, fmt_match_clock, load_level)
+                            RankEntry, Snapshot, fmt_match_clock, load_level, rank_entries)
+from ..versus_net import local_ip
 from ..versus_player import OpponentView, VersusPlayer
 from .base import Scene
-from .versus_layout import (DIVIDER_H, HEADER_H, OPPONENT_SHARE, clamp_share, divider_y,
-                            is_compact, map_rect, pane_heights, panel_rect, share_from_divider)
+from .versus_layout import (HEADER_H, TITLE_H, WINDOW_MAX_W, WINDOW_MIN_W, WINDOW_STEP,
+                            clamp_window_rect, main_map_rect, map_rect as window_map_rect,
+                            panel_rect, play_area_rect, window_from_prefs, window_to_prefs)
 from .versus_render import PaneRenderer
 
 log = logging.getLogger(__name__)
@@ -63,11 +66,22 @@ def _is_server(link):
     return getattr(link, "role", "") == "host"
 
 
+def _number(value):
+    """A finite float from the wire, or None."""
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        value = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return value if math.isfinite(value) else None
+
+
 class VersusScene(Scene):
     music = "challenge"
 
     def __init__(self, manager, link, map_choice, seat, names, duration=None,
-                 now=time.monotonic):
+                 now=time.monotonic, seat_map=None):
         super().__init__(manager)
         self.link = link
         self.map_choice = map_choice
@@ -104,12 +118,28 @@ class VersusScene(Scene):
         self._returned = False
         self._lost_reason = "link"       # why a guest's match ended without a result
         preferences = getattr(manager, "preferences", None)
-        self._share = clamp_share(getattr(preferences, "versus_split", OPPONENT_SHARE))
-        self._focus = getattr(preferences, "versus_focus", False) is True
+        # The floating opponent window: where it was, how wide, shown or not.
+        self._window, self._window_visible = window_from_prefs(
+            getattr(preferences, "versus_window", None))
         self._pause = False
         self._dragging = False
+        self._drag_offset = (0, 0)
         self._drag_at = 0.0
+        self._mouse_pos = (-1, -1)      # last known pointer, for the wheel
+        # Host migration: the host can hand its role to a random player.
+        self._migration = None          # leaving host: {"seat", "deadline", "address"}
+        self._migration_server = None   # this client's migration listener
+        self._resuming = None           # guest reconnecting to the new host
+        self._migrated = False          # this client took the host role over
+        self._migration_map = {}        # old seat -> new seat after a migration
+        self._seat_map = dict(seat_map or {})   # transport seat -> identity seat
+        self._identity_map = {v: k for k, v in self._seat_map.items()}
+        self._claimed = set()           # identity seats whose owner reconnected
         self.departed = set()
+        # What each player has done so far, mirrored from the events: the
+        # menu and the result screen show the standing at any moment, also
+        # for a guest before the host's final ranking.
+        self._standing = {"cleared": {}, "eliminated": set(), "left": set()}
         self.watched = None
         self._build()
 
@@ -128,12 +158,9 @@ class VersusScene(Scene):
 
         self.me_editor = CodeEditor((0, 0), px(100), title="YOUR FIELD",
                                     on_change=self._on_change)
-        self.them_editor = CodeEditor((0, 0), px(100), title="OPPONENT FIELD")
-        self.them_editor.enabled = False
-        self.them_editor.focused = False
 
         self.run_button = IconButton((0, 0, px(24), px(22)), "play", color=(137, 209, 133))
-        self.focus_button = Button((0, 0, px(96), px(30)), "Focus", style="plain", font_size=14)
+        self.focus_button = Button((0, 0, px(96), px(30)), "Hide", style="plain", font_size=14)
         self.focus_button.rect.topright = (config.WINDOW_W - px(16), px(8))
 
         self.rematch_button = Button((0, 0, px(200), px(46)), "Rematch", font_size=17)
@@ -154,35 +181,21 @@ class VersusScene(Scene):
         self.menu_button.rect = pygame.Rect(0, 0, px(200), px(46))
         self.menu_button.rect.midbottom = (cx + px(110), card_bottom - px(18))
         self.resume_button.rect = pygame.Rect(0, 0, px(180), px(44))
-        self.resume_button.rect.midbottom = (cx - px(100), config.WINDOW_H // 2 + px(90))
+        self.resume_button.rect.midbottom = (cx - px(100), config.WINDOW_H // 2 + px(160))
         self.leave_button.rect = pygame.Rect(0, 0, px(180), px(44))
-        self.leave_button.rect.midbottom = (cx + px(100), config.WINDOW_H // 2 + px(90))
+        self.leave_button.rect.midbottom = (cx + px(100), config.WINDOW_H // 2 + px(160))
 
     # ------------------------------------------------------------------ layout
     def _relayout(self):
-        area = config.WINDOW_H - px(HEADER_H)
-        opp_h, me_h = pane_heights(self._share, self._focus, area)
-        top = px(HEADER_H)
-        self.opp_pane = pygame.Rect(0, top, config.WINDOW_W, opp_h)
-        if self._focus:
-            self.me_pane = pygame.Rect(0, top + opp_h, config.WINDOW_W, me_h)
-            self.divider_rect = pygame.Rect(0, 0, 0, 0)
-        else:
-            self.me_pane = pygame.Rect(0, top + opp_h + px(DIVIDER_H), config.WINDOW_W, me_h)
-            self.divider_rect = pygame.Rect(0, divider_y(self._share), config.WINDOW_W,
-                                           px(DIVIDER_H))
-            self.opp_map = map_rect(self.opp_pane)
-            self.opp_renderer.set_rect(self.opp_map)
-            if not is_compact(self.opp_pane.height):
-                self._place_pane_widgets(self.opp_pane, self.opp_map, self.them_editor,
-                                        remote=True)
-        self.me_map = map_rect(self.me_pane)
+        self.me_pane = play_area_rect()
+        self.me_map = main_map_rect(self.me_pane)
         self.me_renderer.set_rect(self.me_map)
-        self._place_pane_widgets(self.me_pane, self.me_map, self.me_editor, remote=False)
+        self._place_pane_widgets(self.me_pane, self.me_map, self.me_editor)
+        self._window = clamp_window_rect(self._window)
+        self.opp_map = window_map_rect(self._window)
+        self.opp_renderer.set_rect(self.opp_map)
 
-    def _place_pane_widgets(self, pane, map_, editor, remote):
-        if self._focus and remote:
-            return
+    def _place_pane_widgets(self, pane, map_, editor):
         panel = panel_rect(pane, map_)
         editor.rect = pygame.Rect(panel.x, panel.y + px(32), panel.w, editor.rect.h)
 
@@ -237,6 +250,18 @@ class VersusScene(Scene):
     def _name_of(self, seat):
         return self.names.get(seat, "Player")
 
+    def _provisional_ranking(self):
+        """The standing right now: the host's referee state, or the mirror.
+
+        Used by the menu (before leaving early) and by the cleared status, so
+        a player always sees where they stand before deciding to go.
+        """
+        lives = {seat: self._lives_of(seat) for seat in self.seats}
+        if self.is_host and self.match is not None:
+            return self.match.ranking(self.names, lives)
+        return rank_entries(self.seats, self.names, dict(self._standing["cleared"]),
+                            self._standing["eliminated"], self._standing["left"], lives)
+
     # ------------------------------------------------------------------ wire
     def _send(self, message, seat=None):
         link = self.link
@@ -281,6 +306,8 @@ class VersusScene(Scene):
             self._link_alive = False
             self._on_link_lost()
             return
+        if self._resuming is not None:
+            return                      # the reconnect poll owns the link
         if self.is_host:
             for seat, message in link.poll():
                 self._heard[seat] = self.now()
@@ -305,15 +332,21 @@ class VersusScene(Scene):
                     log.exception("versus message dropped: %r", message)
                 if self._returned:
                     return
+                if self._resuming is not None or self._migrated:
+                    return              # the handover took the link over
             self._link_alive = link.connected
             if not self._link_alive or self.now() - self._last_heard > WATCHDOG_S:
                 self._on_link_lost()
 
     def _on_message(self, message, from_seat=None):
         kind = message.get("type")
+        if kind in ("migrate_probe", "migrate_address", "migrate", "resume", "resume_ok"):
+            self._on_migration_message(message, from_seat)
+            return
         if kind == "state":
             if from_seat is not None:
-                message = dict(message, seat=from_seat)    # trust the transport seat
+                seat = self._seat_map.get(from_seat, from_seat)
+                message = dict(message, seat=seat)         # trust the transport seat
             try:
                 snapshot = Snapshot.from_dict(message)
             except ValueError:
@@ -323,8 +356,6 @@ class VersusScene(Scene):
             view = self.others.get(snapshot.seat)
             if view is not None:
                 view.apply(snapshot)
-                if snapshot.seat == self.watched:
-                    self._sync_opponent_editor()
             if (snapshot.match_left is not None and not self.is_host
                     and snapshot.seat == HOST_SEAT):
                 # Only the host owns the clock: never follow a guest's time.
@@ -359,7 +390,10 @@ class VersusScene(Scene):
                 self._back_to_lobby(announce=False, players=players)
 
     def _on_remote_event(self, message, from_seat=None):
-        seat = from_seat if from_seat is not None else message.get("seat")
+        if from_seat is not None:
+            seat = self._seat_map.get(from_seat, from_seat)
+        else:
+            seat = message.get("seat")
         if isinstance(seat, bool) or not isinstance(seat, int):
             return
         if seat == self.seat:
@@ -368,41 +402,53 @@ class VersusScene(Scene):
         self._heard[seat] = self.now()
         if kind == "left":
             self.departed.add(seat)
+            self._standing["left"].add(seat)
             self.others.pop(seat, None)      # a leaver is no longer watchable
             self._pick_watched(force=True)
             if self.is_host and self.match is not None:
                 self.match.declare_left(seat)
                 if _is_server(self.link):
-                    self.link.drop(seat)
+                    transport = self._identity_map.pop(seat, seat)
+                    self._seat_map.pop(transport, None)
+                    self.link.drop(transport)
                 self._relay({"type": "event", "seat": seat, "kind": "left"})
                 if self._match_should_end():
                     self._finish_match()
         elif kind == "cleared" and self.is_host and self.match is not None:
             if self.match.claim_clear(seat, message.get("remaining")):
-                self._relay({"type": "event", "seat": seat, "kind": "cleared"})
+                self._relay({"type": "event", "seat": seat, "kind": "cleared",
+                             "clear_time": self.match.cleared.get(seat)})
             if self._match_should_end():
                 self._finish_match()
+        elif kind == "cleared":
+            self._standing["cleared"][seat] = _number(message.get("clear_time"))
         elif kind == "eliminated" and self.is_host and self.match is not None:
             self.match.declare_eliminated(seat)
             self._relay({"type": "event", "seat": seat, "kind": "eliminated"})
             if self._match_should_end():
                 self._finish_match()
+        elif kind == "eliminated":
+            self._standing["eliminated"].add(seat)
         elif kind in ("launch", "life_lost", "checkpoint"):
             self._relay(message, exclude=from_seat)
 
-    def _on_seat_gone(self, seat):
+    def _on_seat_gone(self, transport):
         """Host: one guest's link is gone (closed or silent)."""
-        if seat in self.departed:
+        identity = self._seat_map.pop(transport, transport)
+        self._identity_map.pop(identity, None)
+        if identity in self.departed:
+            if _is_server(self.link):
+                self.link.drop(transport)
             return
-        self.departed.add(seat)
+        self.departed.add(identity)
         if _is_server(self.link):
-            self.link.drop(seat)
-        self._heard.pop(seat, None)
-        if self.others.pop(seat, None) is not None:
+            self.link.drop(transport)
+        self._heard.pop(transport, None)
+        if self.others.pop(identity, None) is not None:
             self._pick_watched(force=True)
         if self.match is not None:
-            self.match.declare_left(seat)
-            self._relay({"type": "event", "seat": seat, "kind": "left"})
+            self.match.declare_left(identity)
+            self._relay({"type": "event", "seat": identity, "kind": "left"})
             if self._match_should_end():
                 self._finish_match()
 
@@ -418,7 +464,11 @@ class VersusScene(Scene):
         if self.match.clock.expired():
             return True
         active = self.match.active()
-        return not active or active == {self.seat}
+        if not active:
+            return True
+        others = set(self.seats) - {self.seat}
+        return (self.seat in active and not (others & active)
+                and others <= self.match.left)
 
     def _on_link_lost(self):
         """Guest: the host's link is gone (or silent) without a result."""
@@ -431,12 +481,6 @@ class VersusScene(Scene):
             self.audio.play("game_over")
         except Exception:       # noqa: BLE001 - audio is optional
             pass
-
-    def _sync_opponent_editor(self):
-        view = self.watched_view
-        lines = [view.fx_text, view.fy_text] if view is not None else ["", ""]
-        if list(self.them_editor.lines) != lines:
-            self.them_editor.set_lines(lines, record=False)
 
     # ------------------------------------------------------------------ match flow
     def _finish_match(self):
@@ -479,13 +523,16 @@ class VersusScene(Scene):
         if kind == "life_lost":
             self._send_event(kind, reason=event.get("reason", ""), lives=event.get("lives", 0))
         elif kind == "eliminated":
+            self._standing["eliminated"].add(self.seat)
             self._send_event(kind)
             if self.is_host and self.match is not None:
                 self.match.declare_eliminated(self.seat)
                 if self.match.resolved():
                     self._finish_match()
         elif kind == "cleared":
-            self._send_event(kind, remaining=self._remaining())
+            self._standing["cleared"][self.seat] = self.duration - self._remaining()
+            self._send_event(kind, remaining=self._remaining(),
+                             clear_time=self.duration - self._remaining())
             if self.is_host and self.match is not None:
                 self.match.claim_clear(self.seat, self._remaining())
                 if self.match.resolved():
@@ -521,11 +568,17 @@ class VersusScene(Scene):
             for seat, name in self.names.items():
                 if seat == self.seat or not self.is_host:
                     seat_names[seat] = name
-                elif _is_server(link) and seat in link.seats():
-                    seat_names[seat] = name
+                elif _is_server(link) and seat not in self.departed:
+                    if self._identity_map:
+                        transport = self._identity_map.get(seat)
+                        if transport is not None and transport in link.seats():
+                            seat_names[seat] = name
+                    elif seat in link.seats():
+                        seat_names[seat] = name
         lobby = VersusLobbyScene(self.manager, peer=link, seat=self.seat,
                                  names=seat_names, map_choice=self.map_choice,
-                                 duration=self.duration)
+                                 duration=self.duration,
+                                 seat_map=dict(self._seat_map))
         if self.is_host and _is_server(link):
             # Tell the guests to come back too, carrying the real roster, and
             # list only the seats that are still connected.
@@ -539,12 +592,314 @@ class VersusScene(Scene):
 
     def _leave_match(self):
         self.audio.play("click")
+        if (self.is_host and not self.finished
+                and self._other_active_seats()):
+            self._start_migration()      # keep the match going for the others
+            return
         if not self.finished:
             self._send_event("left")
-        if self.link is not None:
-            self.link.close()
+        self._finish_leave()
+
+    def _finish_leave(self):
+        self._migration = None
+        link, self.link = self.link, None
+        if link is not None:
+            try:
+                link.flush()
+            except Exception:       # noqa: BLE001 - a dead link never stops leaving
+                pass
+            link.close()
         from .menu import MenuScene
         self.manager.switch(MenuScene(self.manager))
+
+    # ---------------------------------------------------------------- migration
+    def _other_active_seats(self):
+        """The seats still playing beside me (the ones a host role can go to)."""
+        return [s for s in self.seats
+                if s != self.seat and s in self.others and s not in self.departed]
+
+    def _start_migration(self):
+        """Host is leaving: ask a random player to take the referee role."""
+        import random
+
+        new_host = random.choice(self._other_active_seats())
+        self._migration = {"seat": new_host, "deadline": self.now() + 4.0,
+                           "address": None}
+        self._send({"type": "migrate_probe", "seat": new_host})
+
+    def _migration_state(self):
+        """Everything the new host needs to continue the match."""
+        if self.match is not None:
+            cleared = dict(self.match.cleared)
+            eliminated = set(self.match.eliminated)
+            left = set(self.match.left)
+        else:
+            cleared = dict(self._standing["cleared"])
+            eliminated = set(self._standing["eliminated"])
+            left = set(self._standing["left"])
+        left.add(self.seat)              # the old host is on its way out
+        players = []
+        for seat in self.seats:
+            players.append({"seat": seat, "name": self._name_of(seat),
+                            "clear": cleared.get(seat),
+                            "eliminated": seat in eliminated,
+                            "left": seat in left,
+                            "lives": self._lives_of(seat)})
+        return {"duration": self.duration, "remaining": self._remaining(),
+                "players": players}
+
+    def _start_relay(self):
+        """A player asked to be the successor: open the listener they can join."""
+        if self._migration_server is None:
+            from ..versus_net import VersusServer
+            self._migration_server = VersusServer(port=0)
+        if self._migration_server.error:
+            self._send({"type": "migrate_address", "seat": self.seat, "address": ""})
+            return
+        self._send({"type": "migrate_address", "seat": self.seat,
+                    "address": f"{local_ip()}:{self._migration_server.port}"})
+
+    def _on_migration_message(self, message, from_seat):
+        kind = message.get("type")
+        if kind == "migrate_probe" and not self.is_host and not self._migrated:
+            if message.get("seat") == self.seat:
+                self._start_relay()
+        elif kind == "migrate_address" and self.is_host and self._migration is not None:
+            if self._seat_map.get(from_seat, from_seat) != self._migration["seat"]:
+                return                  # only the chosen successor answers
+            address = str(message.get("address") or "")
+            if not address:
+                return
+            self._migration["address"] = address
+            self._send({"type": "migrate", "host": self._migration["seat"],
+                        "address": address, "state": self._migration_state()})
+            self._finish_leave()
+        elif kind == "migrate":
+            self._on_migrate(message)
+        elif kind == "resume" and self.is_host and self._migrated:
+            self._on_resume(from_seat, message)
+        elif kind == "resume_ok" and self._resuming is not None:
+            self._apply_resume(message)
+
+    def _on_migrate(self, message):
+        if self.is_host:
+            return                      # a host only ever hands over, never takes
+        host_seat = message.get("host")
+        address = str(message.get("address") or "")
+        state = message.get("state")
+        if not isinstance(state, dict) or not address:
+            return
+        if host_seat == self.seat:
+            self._become_host(state)
+        else:
+            self._start_resume(address)
+
+    def _start_resume(self, address):
+        """Reconnect to the new host and ask for a seat there."""
+        from ..versus_net import VersusGuest, parse_address
+        try:
+            host, port = parse_address(address)
+        except ValueError:
+            self._on_link_lost()
+            return
+        old, self.link = self.link, VersusGuest(host, port)
+        self._resuming = {"deadline": self.now() + 8.0, "sent": False,
+                          "seat_was": self.seat}
+        if old is not None:
+            old.close()
+
+    def _poll_resume(self):
+        link = self.link
+        if link is None:
+            self._resuming = None
+            self._on_link_lost()
+            return
+        for message in link.poll():
+            if message.get("type") == "resume_ok":
+                try:
+                    self._apply_resume(message)
+                except Exception:   # noqa: BLE001 - a bad resume never quits the game
+                    log.exception("bad resume answer: %r", message)
+                    self._resuming = None
+                    self._on_link_lost()
+                return
+            try:
+                self._on_message(message, None)
+            except Exception:       # noqa: BLE001 - one bad message is dropped
+                log.exception("versus message dropped while resuming: %r", message)
+        if not link.connected and not getattr(link, "waiting", False):
+            self._resuming = None
+            self._on_link_lost()
+            return
+        if link.connected and not self._resuming["sent"]:
+            self._resuming["sent"] = True
+            link.send({"type": "resume", "name": self._name_of(self._resuming["seat_was"]),
+                       "seat_was": self._resuming["seat_was"]})
+        if self.now() > self._resuming["deadline"]:
+            self._resuming = None
+            self._on_link_lost()
+
+    def _become_host(self, state):
+        """This player is the new referee: renumber the seats and take over."""
+        if self.is_host:
+            return
+        old_link, relay = self.link, self._migration_server
+        if relay is None:
+            return
+        self.link = relay
+        self._migration_server = None
+        self.is_host = True
+        players = [p for p in state.get("players") or [] if isinstance(p, dict)
+                   and isinstance(p.get("seat"), int)]
+        mapping = {}
+        for entry in players:
+            if entry["seat"] == self.seat:
+                mapping[self.seat] = 0
+        for entry in players:
+            if entry["seat"] not in mapping:
+                mapping[entry["seat"]] = len(mapping)
+        self._migration_map = mapping
+        self.seat = 0
+        self.me.seat = 0
+        self.names = {mapping[e["seat"]]: str(e.get("name") or "Player")[:24] for e in players}
+        self.names.setdefault(0, "Player")
+        self.seats = tuple(sorted(self.names))
+        self.others = {s: OpponentView(self.level) for s in self.seats if s != 0}
+        self._pick_watched(force=True)
+        self._heard = {s: self.now() for s in self.seats}
+        try:
+            self.duration = float(state.get("duration")) or self.duration
+        except (TypeError, ValueError):
+            pass
+        remaining = _number(state.get("remaining"))
+        self.clock = MatchClock(self.duration, now=self.now)
+        self.clock.start(max(0.0, min(self.duration, remaining
+                                      if remaining is not None else self.duration)))
+        self.match = MatchState(self.clock, self.seats)
+        for entry in players:
+            new = mapping.get(entry["seat"])
+            if new is None:
+                continue
+            clear = _number(entry.get("clear"))
+            if clear is not None:
+                self.match.cleared[new] = clear
+            if entry.get("eliminated"):
+                self.match.eliminated.add(new)
+            if entry.get("left"):
+                self.match.left.add(new)
+        self.departed = {mapping[s] for s in self.departed if s in mapping}
+        self.departed |= set(self.match.left) - {0}
+        self._standing = {
+            "cleared": {mapping[s]: t for s, t in self._standing["cleared"].items()
+                        if s in mapping},
+            "eliminated": {mapping[s] for s in self._standing["eliminated"] if s in mapping},
+            "left": {mapping[s] for s in self._standing["left"] if s in mapping},
+        }
+        self._migrated = True
+        self._connection_lost = False
+        self._zero_since = None
+        self._resuming = None
+        self._migration = None
+        self._claimed = set()
+        self._seat_map = {}
+        self._identity_map = {}
+        for entry in players:
+            new = mapping.get(entry["seat"])
+            view = self.others.get(new) if new is not None else None
+            if view is not None:
+                try:
+                    view.lives = max(0, int(entry.get("lives") or 0))
+                except (TypeError, ValueError, OverflowError):
+                    pass
+        self._clock_sync = None
+        self._last_heard = self.now()
+        self._link_alive = True
+        if old_link is not None:
+            old_link.close()
+
+    def _on_resume(self, transport_seat, message):
+        """New host: a player reconnected - give them their renamed seat back."""
+        seat_was = message.get("seat_was")
+        new = self._migration_map.get(seat_was)
+        if (new is None or new == 0 or transport_seat is None
+                or seat_was in self._claimed or transport_seat in self._seat_map
+                or new in self.match.left or new in self.departed):
+            return
+        self._claimed.add(seat_was)
+        self._seat_map[transport_seat] = new
+        self._identity_map[new] = transport_seat
+        self.names.setdefault(new, str(message.get("name") or "Player")[:24])
+        self._heard[transport_seat] = self.now()
+        self._seat_map[transport_seat] = new
+        self._send({"type": "resume_ok", "seat": new,
+                    "players": [{"seat": s, "name": self._name_of(s)} for s in self.seats],
+                    "duration": self.duration, "remaining": self._remaining(),
+                    "standing": {"cleared": {str(s): t for s, t in self.match.cleared.items()},
+                                 "eliminated": sorted(self.match.eliminated),
+                                 "left": sorted(self.match.left)}},
+                   transport_seat)
+
+    def _apply_resume(self, message):
+        seat = message.get("seat")
+        if isinstance(seat, bool) or not isinstance(seat, int) or not 0 < seat < MAX_PLAYERS:
+            return                      # a resumed guest is never the host
+        self.seat = seat
+        self.me.seat = seat
+        self.is_host = False
+        names = {}
+        for entry in message.get("players") or []:
+            if isinstance(entry, dict) and isinstance(entry.get("seat"), int):
+                names[entry["seat"]] = str(entry.get("name") or "Player")[:24]
+        self.names = names or {seat: "Player"}
+        self.names.setdefault(seat, "Player")
+        self.seats = tuple(sorted(self.names))
+        self.others = {s: OpponentView(self.level) for s in self.seats if s != seat}
+        self._pick_watched(force=True)
+        self._heard = {s: self.now() for s in self.seats}
+        try:
+            self.duration = float(message.get("duration")) or self.duration
+        except (TypeError, ValueError):
+            pass
+        remaining = _number(message.get("remaining"))
+        self._clock_sync = (self.now(), max(0.0, min(self.duration, remaining
+                                                     if remaining is not None else self.duration)))
+        self.departed = set()
+        self._standing = {"cleared": {}, "eliminated": set(), "left": set()}
+        standing = message.get("standing")
+        if isinstance(standing, dict):
+            cleared = standing.get("cleared")
+            if isinstance(cleared, dict):
+                for key, value in cleared.items():
+                    try:
+                        self._standing["cleared"][int(key)] = _number(value)
+                    except (TypeError, ValueError):
+                        continue
+            for key in ("eliminated", "left"):
+                value = standing.get(key)
+                if isinstance(value, (list, tuple)):
+                    for seat_left in value:
+                        if isinstance(seat_left, int) and not isinstance(seat_left, bool):
+                            self._standing[key].add(seat_left)
+        self.departed = set(self._standing["left"]) - {self.seat}
+        self._connection_lost = False
+        self._zero_since = None
+        self._resuming = None
+        self._migration = None
+        self._migrated = False
+        self._last_heard = self.now()
+        self._link_alive = True
+
+    def _update_migration(self):
+        """Drive a handover (leaving host, new host or reconnecting player)."""
+        if self._migration is not None and self.now() > self._migration["deadline"]:
+            self._finish_leave()
+            return
+        if self._resuming is not None:
+            self._poll_resume()
+        if self._migrated and self.is_host:
+            link = self.link
+            if link is not None and _is_server(link):
+                link.take_joins()        # players are known by their resume message
 
     # ------------------------------------------------------------------ input
     def handle_event(self, event):
@@ -554,7 +909,7 @@ class VersusScene(Scene):
         if self._pause:
             self._pause_event(event)
             return
-        if self._divider_event(event):
+        if self._window_event(event):
             return
         if event.type == pygame.KEYDOWN and event.key == pygame.K_F3:
             self._cycle_watched()
@@ -564,7 +919,6 @@ class VersusScene(Scene):
                 if rect.collidepoint(event.pos):
                     if seat != self.seat and seat in self.others:
                         self.watched = seat
-                        self._sync_opponent_editor()
                     return
         # The editor's completion popup owns the keys it uses, before the
         # scene shortcuts (Esc closes it instead of opening the menu).
@@ -575,14 +929,14 @@ class VersusScene(Scene):
             if self.me_editor.handle_event(event):
                 return
         if event.type == pygame.KEYDOWN and event.key == pygame.K_F2:
-            self._toggle_focus()
+            self._toggle_window()
             return
         if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
             self._pause = True
             self.audio.play("click")
             return
         if self.focus_button.handle_event(event) == "click":
-            self._toggle_focus()
+            self._toggle_window()
             return
         if self.run_button.handle_event(event) == "click":
             self._run_clicked()
@@ -599,16 +953,24 @@ class VersusScene(Scene):
             if self.me_editor.handle_event(event):
                 return
 
-    def _divider_event(self, event):
-        if self._focus:
+    def _window_event(self, event):
+        """Drag the opponent window by its title bar, resize it with the wheel."""
+        if event.type == pygame.MOUSEMOTION:
+            self._mouse_pos = event.pos
+        if not self._window_visible:
             return False
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            if self.divider_rect.inflate(0, px(8)).collidepoint(event.pos):
+            title = pygame.Rect(self._window.x, self._window.y, self._window.w,
+                                px(TITLE_H))
+            if title.collidepoint(event.pos):
                 self._dragging = True
+                self._drag_offset = (event.pos[0] - self._window.x,
+                                     event.pos[1] - self._window.y)
                 self._drag_at = 0.0
                 return True
         elif event.type == pygame.MOUSEMOTION and self._dragging:
-            self._share = share_from_divider(event.pos[1])
+            self._window.x = event.pos[0] - self._drag_offset[0]
+            self._window.y = event.pos[1] - self._drag_offset[1]
             if time.monotonic() - self._drag_at >= DRAG_REBUILD_S:
                 self._drag_at = time.monotonic()
                 self._relayout()
@@ -616,28 +978,35 @@ class VersusScene(Scene):
         elif event.type == pygame.MOUSEBUTTONUP and event.button == 1 and self._dragging:
             self._dragging = False
             self._relayout()
-            self._remember_layout()
+            self._remember_window()
             return True
+        elif event.type == pygame.MOUSEWHEEL:
+            if self._window.collidepoint(self._mouse_pos):
+                self._window.w = max(px(WINDOW_MIN_W),
+                                     min(px(WINDOW_MAX_W),
+                                         self._window.w + event.y * px(WINDOW_STEP)))
+                self._relayout()
+                self._remember_window()
+                return True
         return False
 
-    def _remember_layout(self):
-        """Keep the split and focus habit for the next launch (local settings)."""
+    def _remember_window(self):
+        """Keep the opponent window's place and size for the next launch."""
         preferences = getattr(self.manager, "preferences", None)
         if preferences is None:
             return
-        preferences.versus_split = float(self._share)
-        preferences.versus_focus = bool(self._focus)
+        preferences.versus_window = window_to_prefs(self._window, self._window_visible)
         try:
             preferences.save()
         except Exception:           # noqa: BLE001 - a setting never stops a match
             log.debug("versus layout preference not saved", exc_info=True)
 
-    def _toggle_focus(self):
+    def _toggle_window(self):
         self.audio.play("click")
-        self._focus = not self._focus
-        self.focus_button.label = "Split" if self._focus else "Focus"
-        self._relayout()
-        self._remember_layout()
+        self._window_visible = not self._window_visible
+        self._dragging = False
+        self.focus_button.label = "Hide" if self._window_visible else "Show"
+        self._remember_window()
 
     def _run_clicked(self):
         if self.me.phase == FLIGHT:
@@ -664,15 +1033,17 @@ class VersusScene(Scene):
     def _pause_event(self, event):
         if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
             self._pause = False
+            self._migration = None      # a resumed host stays
             return
         if self.resume_button.handle_event(event) == "click":
             self.audio.play("click")
             self._pause = False
+            self._migration = None      # a resumed host stays
         elif self.leave_button.handle_event(event) == "click":
             self._leave_match()
 
     def _result_event(self, event):
-        if not self._connection_lost:
+        if self.is_host and not self._connection_lost:
             if self.rematch_button.handle_event(event) == "click":
                 self._rematch_clicked()
                 return
@@ -683,7 +1054,9 @@ class VersusScene(Scene):
     def update(self, dt):
         self._t += dt
         self._poll()
-        if not self.finished and not self._connection_lost:
+        self._update_migration()
+        if (not self.finished and not self._connection_lost
+                and self._migration is None and self._resuming is None):
             if not self._pause:
                 for event in self.me.update(dt):
                     self._on_local_event(event)
@@ -732,13 +1105,9 @@ class VersusScene(Scene):
     def draw(self, surface):
         surface.fill(config.BG)
         self._draw_header(surface)
-        if self._focus:
-            self._draw_opponent_strip(surface)
-        else:
-            self._draw_pane(surface, self.opp_pane, self.them_editor, self.opp_renderer,
-                            local=False)
-            self._draw_divider(surface)
         self._draw_pane(surface, self.me_pane, self.me_editor, self.me_renderer, local=True)
+        if self._window_visible:
+            self._draw_opponent_window(surface)
         if self._pause:
             self._draw_pause(surface)
         if self._connection_lost:
@@ -765,7 +1134,7 @@ class VersusScene(Scene):
         fill.w = round(track.w * share)
         pygame.draw.rect(surface, color, fill, border_radius=px(2))
 
-        self.focus_button.label = "Split" if self._focus else "Focus"
+        self.focus_button.label = "Hide" if self._window_visible else "Show"
         self.focus_button.draw(surface)
         dot = (self.focus_button.rect.left - px(14), px(20))
         alive = self._link_alive
@@ -807,48 +1176,53 @@ class VersusScene(Scene):
     # --- panes --------------------------------------------------------------
     def _draw_pane(self, surface, pane, editor, renderer, local):
         surface.set_clip(pane)
-        if not local and (self.watched is None or is_compact(pane.height)):
-            self._draw_compact_opponent(surface, pane)
-            surface.set_clip(None)
-            return
         pygame.draw.rect(surface, (13, 18, 34), pane)
-        border = LOCAL_BORDER if local else OPPONENT_BORDER
-        pygame.draw.rect(surface, border, pane, max(1, px(1)))
+        pygame.draw.rect(surface, LOCAL_BORDER, pane, max(1, px(1)))
         self._draw_map(surface, renderer, local)
         self._draw_name_row(surface, pane, local)
-        if not (self._focus and not local):
-            editor.draw(surface)
-            if local:
-                self.run_button.draw(surface)
-            self._draw_status(surface, pane, editor, local)
+        editor.draw(surface)
+        self.run_button.draw(surface)
+        self._draw_status(surface, pane, editor, local)
         surface.set_clip(None)
 
-    def _draw_compact_opponent(self, surface, pane):
-        """The small-window opponent view: live map, formulas and status only."""
-        pygame.draw.rect(surface, (13, 18, 34), pane)
-        pygame.draw.rect(surface, OPPONENT_BORDER, pane, max(1, px(1)))
+    def _draw_opponent_window(self, surface):
+        """The floating small window on the player you watch.
+
+        Drag its title bar to move it, wheel over it to resize it, F2 to hide
+        it: your own playfield always keeps the full screen.
+        """
+        win = self._window
+        surface.set_clip(win)
+        layer = pygame.Surface(win.size, pygame.SRCALPHA)
+        layer.fill((8, 12, 26, 228))
+        surface.blit(layer, win.topleft)
+        pygame.draw.rect(surface, OPPONENT_BORDER, win, max(1, px(1)))
+        # Title bar: who, how they are doing, and a drag grip.
+        bar = pygame.Rect(win.x, win.y, win.w, px(TITLE_H))
+        pygame.draw.rect(surface, (20, 26, 46), bar)
         view = self.watched_view
-        self._draw_map(surface, self.opp_renderer, local=False)
-        panel = panel_rect(pane, self.opp_map)
-        y = panel.y + px(10)
-        draw_text(surface, "OPPONENT", (panel.x, y), 12, (200, 170, 255), kind="bold",
-                  anchor="midleft")
         name = self._name_of(self.watched) if self.watched is not None else "…"
-        draw_text(surface, fit_text(verbatim(name), px(170), 13),
-                  (panel.x + px(74), y), 13, config.TEXT, anchor="midleft")
+        draw_text(surface, "OPPONENT", (bar.x + px(8), bar.centery), 12, (200, 170, 255),
+                  kind="bold", anchor="midleft")
+        draw_text(surface, fit_text(verbatim(name), bar.w - px(220), 13),
+                  (bar.x + px(78), bar.centery), 13, config.TEXT, anchor="midleft")
         phase = view.phase if view is not None else WAITING
-        draw_text(surface, self._phase_label(phase), (panel.x + px(260), y), 12,
-                  PHASE_COLORS.get(phase, config.TEXT_DIM), kind="bold", anchor="midleft")
-        self._draw_lives(surface, panel.right, self._lives_of(self.watched)
-                         if self.watched is not None else 0, y)
-        line_y = y + px(16)
+        if bar.w >= px(430):
+            draw_text(surface, self._phase_label(phase), (bar.right - px(80), bar.centery), 12,
+                      PHASE_COLORS.get(phase, config.TEXT_DIM), kind="bold", anchor="midright")
+        for offset in (4, 8, 12):
+            pygame.draw.circle(surface, config.TEXT_FAINT, (bar.x + px(offset), bar.centery),
+                               px(1))
+        self._draw_map(surface, self.opp_renderer, local=False)
+        line_y = self.opp_map.bottom + px(6)
         for prefix, text in (("Fx", view.fx_text if view else ""),
                              ("Fy", view.fy_text if view else "")):
             shown = f"{prefix} = {text}" if text else f"{prefix} ="
-            draw_text(surface, fit_text(verbatim(shown), panel.w - px(4), 13),
-                      (panel.x, line_y), 13,
+            draw_text(surface, fit_text(verbatim(shown), win.w - px(16), 13),
+                      (win.x + px(8), line_y), 13,
                       config.SYN_VARIABLE if text else config.TEXT_FAINT, kind="mono")
             line_y += px(17)
+        surface.set_clip(None)
 
     def _draw_map(self, surface, renderer, local):
         if local:
@@ -962,48 +1336,45 @@ class VersusScene(Scene):
             text = "Editing their field…"
         draw_text(surface, text, (left, y), 14, color)
 
-    def _draw_opponent_strip(self, surface):
-        strip = self.opp_pane
-        pygame.draw.rect(surface, (13, 18, 34), strip)
-        pygame.draw.rect(surface, OPPONENT_BORDER, strip, max(1, px(1)))
-        view = self.watched_view
-        x, y = strip.x + px(18), strip.centery
-        draw_text(surface, "OPPONENT", (x, y), 13, (200, 170, 255), kind="bold", anchor="midleft")
-        name = self._name_of(self.watched) if self.watched is not None else "…"
-        draw_text(surface, fit_text(verbatim(name), px(200), 16), (x + px(104), y), 16,
-                  config.TEXT, anchor="midleft")
-        phase = view.phase if view is not None else WAITING
-        draw_text(surface, self._phase_label(phase), (x + px(320), y), 13,
-                  PHASE_COLORS.get(phase, config.TEXT_DIM), kind="bold", anchor="midleft")
-        self._draw_lives(surface, x + px(540), view.lives if view else 0, y)
-        draw_text(surface, "F2: show the split", (strip.right - px(16), y), 13,
-                  config.TEXT_FAINT, anchor="midright")
-
-    def _draw_divider(self, surface):
-        rect = self.divider_rect
-        hover = rect.collidepoint(pygame.mouse.get_pos()) or self._dragging
-        pygame.draw.rect(surface, config.PANEL_BG, rect)
-        color = config.ACCENT if hover else config.PANEL_EDGE
-        pygame.draw.line(surface, color, (rect.x, rect.centery), (rect.right, rect.centery),
-                         max(1, px(2)))
-        cx = rect.centerx
-        for offset in (-px(18), 0, px(18)):
-            pygame.draw.circle(surface, color, (cx + offset, rect.centery), px(3))
-
     # --- overlays -----------------------------------------------------------
     def _draw_pause(self, surface):
         shade = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
         shade.fill((5, 8, 18, 200))
         surface.blit(shade, (0, 0))
-        card = pygame.Rect(0, 0, px(520), px(300))
+        card = pygame.Rect(0, 0, px(560), px(420))
         card.center = (config.WINDOW_W // 2, config.WINDOW_H // 2)
         pygame.draw.rect(surface, config.PANEL_BG, card, border_radius=px(8))
         pygame.draw.rect(surface, config.PANEL_EDGE, card, max(1, px(1)), border_radius=px(8))
-        draw_text(surface, "MENU", (card.centerx, card.y + px(36)), 34, config.TEXT,
+        draw_text(surface, "MENU", (card.centerx, card.y + px(28)), 34, config.TEXT,
                   kind="bold", anchor="center")
-        draw_text(surface, "The match clock keeps running.", (card.centerx, card.y + px(84)),
-                  16, config.WARNING, anchor="center")
-        draw_text(surface, "Esc: resume", (card.centerx, card.y + px(112)), 14,
+        draw_text(surface, "The match clock keeps running.", (card.centerx, card.y + px(66)),
+                  15, config.WARNING, anchor="center")
+        # Where everyone stands right now - shown before you leave early.
+        draw_text(surface, "STANDING", (card.x + px(40), card.y + px(96)), 12,
+                  config.TEXT_FAINT, kind="bold")
+        y = card.y + px(120)
+        for entry in self._provisional_ranking():
+            color = (config.SUCCESS if entry.rank == 1 else
+                     config.TEXT if entry.status != LEFT else config.TEXT_FAINT)
+            if entry.seat == self.seat:
+                row = pygame.Rect(card.x + px(30), y - px(10), card.w - px(60), px(26))
+                pygame.draw.rect(surface, (24, 32, 56), row, border_radius=px(4))
+            draw_text(surface, str(entry.rank), (card.x + px(44), y), 15, color,
+                      kind="bold", anchor="midleft")
+            draw_text(surface, fit_text(verbatim(entry.name), px(260), 15),
+                      (card.x + px(72), y), 15, color, anchor="midleft")
+            if entry.status == CLEARED and entry.clear_time is not None:
+                detail = t("cleared at {time}", time=fmt_match_clock(entry.clear_time))
+            elif entry.status == LEFT:
+                detail = "left the match"
+            elif entry.status == ELIMINATED:
+                detail = "out of lives"
+            else:
+                detail = "playing"
+            draw_text(surface, detail, (card.right - px(40), y), 13, config.TEXT_DIM,
+                      anchor="midright")
+            y += px(28)
+        draw_text(surface, "Esc: resume", (card.centerx, card.y + px(250)), 14,
                   config.TEXT_DIM, anchor="center")
         self.resume_button.draw(surface)
         self.leave_button.draw(surface)
@@ -1041,10 +1412,15 @@ class VersusScene(Scene):
         draw_text(surface, t("Match clock: {clock}", clock=fmt_match_clock(self._remaining())),
                   (card.centerx, card.y + px(268)), 15, config.TEXT_DIM, anchor="center")
         if not self._link_alive:
-            draw_text(surface, "Opponent disconnected",
-                      (card.centerx, card.y + px(296)), 15, config.DANGER, anchor="center")
-        self.rematch_button.enabled = self._link_alive
-        self.rematch_button.draw(surface)
+            note = "The host left" if not self.is_host else "Opponent disconnected"
+            draw_text(surface, note, (card.centerx, card.y + px(296)), 15,
+                      config.DANGER, anchor="center")
+        if self.is_host:
+            self.rematch_button.enabled = True
+            self.rematch_button.draw(surface)
+        else:
+            draw_text(surface, "The host can start a rematch",
+                      (card.centerx, card.y + px(330)), 15, config.TEXT_DIM, anchor="center")
         self.menu_button.draw(surface)
 
     def _overlay_card(self):
@@ -1073,6 +1449,9 @@ class VersusScene(Scene):
         self.menu_button.draw(surface)
 
     def on_exit(self):
+        if self._migration_server is not None:
+            self._migration_server.close()
+            self._migration_server = None
         if self.link is not None:
             self.link.close()
             self.link = None
