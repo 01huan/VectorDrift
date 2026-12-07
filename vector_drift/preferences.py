@@ -55,6 +55,12 @@ class GamePreferences:
         mode, size = data.get("display_mode"), data.get("display_size")
         self.display_mode = mode if mode in DISPLAY_MODES else "auto"
         self.display_size = size if type(size) is int and size in DISPLAY_SIZES else 100
+        # Cloud Match layout habit: the split share and the focus mode the
+        # player last chose. The match scene clamps the share to its range.
+        split = data.get("versus_split")
+        self.versus_split = (float(split) if type(split) in (int, float) and 0.0 <= split <= 1.0
+                             else 0.5)
+        self.versus_focus = data.get("versus_focus") is True
         defaults = default_bindings()
         bindings = data.get("bindings")
         # Collect the valid custom keys first, then resolve collisions in the
