@@ -61,6 +61,25 @@ def test_catalog_translates_toml_backed_tutorial_and_story_text(monkeypatch, tmp
     assert i18n.translate("Main engine offline. Fuel: zero.") == "主引擎離線。燃料：零。"
 
 
+@pytest.mark.parametrize("language", ["zh-TW", "ja", "ko"])
+def test_level_export_import_ui_is_translated(language, monkeypatch, tmp_path):
+    prefs = i18n.LanguagePreferences(tmp_path / "settings.json", system_locale=lambda: "en_US")
+    prefs.set_language(language)
+    monkeypatch.setattr(i18n, "_preferences", prefs)
+
+    for key in ("Export .json", "Import .json", "Export level", "Import level",
+                "A file dialog is not available on this system.",
+                "Please wait for the upload to finish."):
+        assert i18n.translate(key) != key, key
+    # Formatted messages use the catalog template, keeping the level name.
+    imported = i18n.translate('Imported "Maze" - press Save to keep it.')
+    assert imported != 'Imported "Maze" - press Save to keep it.'
+    assert "Maze" in imported
+    failed = i18n.translate("Import failed: target_radius must be a number")
+    assert failed != "Import failed: target_radius must be a number"
+    assert "target_radius must be a number" in failed
+
+
 def test_english_interface_keeps_native_language_names(monkeypatch, tmp_path):
     prefs = i18n.LanguagePreferences(tmp_path / "settings.json", system_locale=lambda: "en_US")
     monkeypatch.setattr(i18n, "_preferences", prefs)
