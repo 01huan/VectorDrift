@@ -299,7 +299,7 @@ There are 26 achievements with 68 unlock keys, spanning progression, skill, mech
 
 ## Custom Level Editor
 
-The editor lets you build a level by pointing and clicking: place the launch pad and target, drop rocks, black/white hole pairs and pickups, select and drag any object, resize it with the wheel, delete it, and add checkpoints to split your map into up to three sections. A validation pass runs before saving, so a level with an unreachable target or overlapping objects is rejected with an explanation rather than failing in play. **Save** overwrites your level; **Save As** creates a uniquely named copy with a fresh id; **Play** launches your level immediately; **Upload** publishes it to the community. Undo and redo cover editing operations, and uploaded levels stay in sync with their public row.
+The editor lets you build a level by pointing and clicking: place the launch pad and target, drop rocks, black/white hole pairs and pickups, select and drag any object, resize it with the wheel, delete it, and add checkpoints to split your map into up to three sections. A validation pass runs before saving, so a level with an unreachable target or overlapping objects is rejected with an explanation rather than failing in play. **Save** overwrites your level; **Save As** creates a uniquely named copy with a fresh id; **Play** launches your level immediately; **Upload** publishes it to the community. **Export .json** writes the level to a plain file for offline backup or sharing, and **Import .json** loads one back through the same validator used for community levels, as a new unsaved level. Undo and redo cover editing operations, and uploaded levels stay in sync with their public row.
 
 ## Function Lab
 
