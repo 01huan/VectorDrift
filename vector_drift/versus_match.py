@@ -54,20 +54,32 @@ def other_seats(seat, seats):
 
 
 # --------------------------------------------------------------------- maps
+SHARED_LEVEL_ID = -1        # a map that came over the wire keeps this neutral id
+
+
 @dataclass(frozen=True)
 class MapChoice:
     """The map every player uses: a built-in level id, plus what it needs.
 
     ``seed`` is the layout seed of a generated level (Random Drift),
-    ``daily_day`` the ISO day of a daily challenge.  Every player must build
-    exactly the same map, so whatever the map depends on travels with it.
+    ``daily_day`` the ISO day of a daily challenge.  A player-made or
+    community level travels as ``snapshot`` (its full level data) with its
+    ``label``: the other machines do not have the level, so the map has to
+    carry it.  Every player must build exactly the same map, so whatever the
+    map depends on travels with it.
     """
     level_id: int
     seed: int | None = None
     daily_day: str | None = None
+    snapshot: dict | None = None
+    label: str | None = None
 
     def to_dict(self):
-        return {"level_id": self.level_id, "seed": self.seed, "daily_day": self.daily_day}
+        data = {"level_id": self.level_id, "seed": self.seed, "daily_day": self.daily_day}
+        if self.snapshot is not None:
+            data["snapshot"] = self.snapshot
+            data["label"] = self.label
+        return data
 
     @classmethod
     def from_dict(cls, data):
@@ -83,18 +95,39 @@ class MapChoice:
         day = data.get("daily_day")
         if day is not None and not isinstance(day, str):
             raise ValueError("map.daily_day must be a string or null")
-        return cls(level_id=level_id, seed=seed, daily_day=day)
+        snapshot = data.get("snapshot")
+        if snapshot is not None and not isinstance(snapshot, dict):
+            raise ValueError("map.snapshot must be an object or null")
+        label = data.get("label")
+        if label is not None and not isinstance(label, str):
+            raise ValueError("map.label must be a string or null")
+        return cls(level_id=level_id, seed=seed, daily_day=day, snapshot=snapshot,
+                   label=label[:80] if label else None)
+
+
+    def __hash__(self):
+        return hash((self.level_id, self.seed, self.daily_day, self.label))
 
 
 def load_level(choice):
     """The LevelSpec for ``choice`` - the same on every machine.
 
     Daily maps depend on the day, generated maps on the seed, fixed levels on
-    nothing; every branch is deterministic, so all ends get the same map.
+    nothing; a shared custom/community level rebuilds from its snapshot.
+    Every branch is deterministic, so all ends get the same map.
     """
     from . import daily_level
     from .data import get_level
 
+    if choice.snapshot is not None:
+        from dataclasses import replace
+
+        from .data_serialization import custom_level_from_snapshot
+        # The snapshot's id is the sender's local id: it could name a built-in
+        # level here, so the shared map gets a neutral id of its own.
+        level = replace(custom_level_from_snapshot(choice.snapshot), id=SHARED_LEVEL_ID)
+        validate_shared_level(level)
+        return level
     if choice.level_id == config.DAILY_LEVEL_ID:
         day = daily_level.daily_today()
         if choice.daily_day:
@@ -107,6 +140,72 @@ def load_level(choice):
     return get_level(choice.level_id, seed=choice.seed)
 
 
+def validate_shared_level(level):
+    """Reject a peer-supplied level that could not be played safely.
+
+    The snapshot parser checks the shape; this checks the meaning (finite
+    points, sane radii, time limits and lives) for the level and every
+    section, obstacle, pickup and hole, because the physics and the renderer
+    assume real numbers.
+    """
+    def point(value, what):
+        if not isinstance(value, (tuple, list)) or len(value) != 2:
+            raise ValueError(f"shared level: bad {what}")
+        for axis in value:
+            if (isinstance(axis, bool) or not isinstance(axis, (int, float))
+                    or not math.isfinite(axis) or abs(axis) > 100.0):
+                raise ValueError(f"shared level: bad {what}")
+
+    def radius(value, what):
+        value = _finite_or_none(value)
+        if value is None or not 0.01 <= value <= 5.0:
+            raise ValueError(f"shared level: bad {what} radius")
+
+    def limit(value, what):
+        value = _finite_or_none(value)
+        if value is None or not 0.1 <= value <= 120.0:
+            raise ValueError(f"shared level: bad {what} time limit")
+
+    def props(items, what):
+        for item in items or ():
+            center = getattr(item, "center", None)
+            if center is not None:
+                point(center, what)
+                radius(getattr(item, "radius", None), what)
+
+    name = getattr(level, "name", "")
+    if not isinstance(name, str) or len(name) > 80:
+        raise ValueError("shared level: bad name")
+    point(level.start, "start")
+    point(level.target_center, "target")
+    radius(level.target_radius, "target")
+    limit(level.time_limit, "level")
+    lives = getattr(level, "lives", None)
+    if isinstance(lives, bool) or not isinstance(lives, int) or not 1 <= lives <= 99:
+        raise ValueError("shared level: bad lives")
+    for section in getattr(level, "sections", ()) or ():
+        point(section.start, "section start")
+        point(section.target_center, "section target")
+        radius(section.target_radius, "section target")
+        limit(section.time_limit, "section")
+        props(section.obstacles, "section rock")
+        props(section.pickups, "section pickup")
+        props(section.holes, "section hole")
+    props(level.obstacles, "rock")
+    props(level.pickups, "pickup")
+
+    def holes(items, what):
+        for hole in items or ():
+            point(getattr(hole, "black_center", None), what)
+            point(getattr(hole, "white_center", None), what)
+            radius(getattr(hole, "radius", None), what)
+
+    holes(level.holes, "hole")
+    for section in getattr(level, "sections", ()) or ():
+        holes(section.holes, "section hole")
+    return level
+
+
 def selectable_maps():
     """Level ids the lobby offers, in order: campaign, Random Drift, Daily."""
     from .data import all_levels
@@ -117,11 +216,37 @@ def selectable_maps():
     return ids
 
 
+def selectable_map_choices(session=None, previous=None):
+    """Every map a Cloud Match can use: built-in ids, player levels, community.
+
+    Custom and community levels are included as snapshots so the other
+    machines can build them too.  ``previous`` keeps a generated map's seed
+    while the lobby cycles through the list.
+    """
+    from .data import COMMUNITY_LEVELS, custom_level_to_snapshot
+
+    choices = [map_with_level(level_id, previous=previous)
+               for level_id in selectable_maps()]
+    custom = getattr(session, "custom_levels", None) or ()
+    for level in sorted(custom, key=lambda lv: lv.id):
+        choices.append(MapChoice(level.id, snapshot=custom_level_to_snapshot(level),
+                                 label=level.name))
+    for level_id, level in sorted(COMMUNITY_LEVELS.items()):
+        choices.append(MapChoice(level_id, snapshot=custom_level_to_snapshot(level),
+                                 label=level.name))
+    return choices
+
+
 def map_label(choice):
     """Short name of the map for the lobby (never generates a random layout)."""
     from . import daily_level
     from .data import all_levels
 
+    if choice.label:
+        return choice.label
+    if choice.snapshot is not None:
+        name = choice.snapshot.get("name")
+        return str(name) if name else "Custom level"
     if choice.level_id == config.DAILY_LEVEL_ID:
         day = choice.daily_day or daily_level.daily_today().isoformat()
         return f"Daily {day}"
@@ -237,7 +362,7 @@ class RankEntry:
             status = PLAYING
         return cls(rank=rank, seat=seat, name=str(data.get("name") or "Player")[:24],
                    status=status, clear_time=_finite_or_none(data.get("clear_time")),
-                   lives=max(0, int(data.get("lives") or 0)))
+                   lives=max(0, int(_finite(data.get("lives")))))
 
 
 def rank_entries(seats, names, cleared=None, eliminated=(), left=(), lives=None):
@@ -248,7 +373,8 @@ def rank_entries(seats, names, cleared=None, eliminated=(), left=(), lives=None)
     seat -> lives left.  Ties fall back to the seat order, so the ranking is
     always total and deterministic.
     """
-    cleared = cleared or {}
+    cleared = {seat: _finite_or_none(value) if value is not None else None
+               for seat, value in (cleared or {}).items()}
     lives = lives or {}
     seats = tuple(seats)
     rows = []
@@ -460,7 +586,7 @@ def decode_message(line):
         if isinstance(line, bytes):
             line = line.decode("utf-8", "replace")
         message = json.loads(line)
-    except (UnicodeError, ValueError, TypeError):
+    except (UnicodeError, ValueError, TypeError, RecursionError, MemoryError):
         return None
     if not isinstance(message, dict) or not isinstance(message.get("type"), str):
         return None
@@ -471,7 +597,8 @@ __all__ = [
     "PROTOCOL_VERSION", "MAX_PLAYERS", "MATCH_DURATION", "MAX_MESSAGE_BYTES", "HOST_SEAT",
     "SETUP", "FLIGHT", "CLEARED", "ELIMINATED", "WAITING", "PLAYING",
     "CLEAR", "TIMEOUT", "NO_LIVES", "LEFT", "other_seats",
-    "MapChoice", "load_level", "selectable_maps", "map_label", "map_with_level",
+    "MapChoice", "load_level", "validate_shared_level", "selectable_maps", "map_label",
+    "selectable_map_choices", "map_with_level", "SHARED_LEVEL_ID",
     "MatchClock", "fmt_match_clock", "RankEntry", "rank_entries", "MatchState",
     "Snapshot", "encode_message", "decode_message",
 ]
