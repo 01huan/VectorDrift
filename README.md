@@ -312,21 +312,22 @@ With a Supabase account, the Community pages turn the game into a shared laborat
 
 ## Cloud Match (Versus)
 
-Cloud Match is the multiplayer mode: two to four computers on the same network, the same map, one shared clock. Every player types a **nickname** first - it is their identity in the lobby, on the in-match roster and in the final ranking. One player **hosts** - the lobby shows the address to type on the other machines (`192.168.1.10:47613`) - and the others **join** by typing it, up to `VERSUS_MAX_PLAYERS` (4) in one match. Everyone presses Ready and the host starts. It needs no account, no internet and no Supabase: it is a direct TCP connection over the local network (`VERSUS_PORT`, 47613).
+Cloud Match is the multiplayer mode: two to four computers on the same network, the same map, one shared clock. Every player types a **nickname** first - it is their identity in the lobby, on the in-match roster and in the final ranking. One player **hosts** - the lobby shows the address to type on the other machines (`192.168.1.10:47613`) - and the others **join** by typing it, up to `VERSUS_MAX_PLAYERS` (4) in one match. The host picks the map (a campaign level, Random Drift, the Daily Challenge, or one of your **custom or community levels**, shipped to everyone as its level data) and the **match time** (1 to 15 minutes, 5 by default); everyone presses Ready and the host starts. It needs no account, no internet and no Supabase: it is a direct TCP connection over the local network (`VERSUS_PORT`, 47613).
 
-The screen is split in two: the opponent you are watching on top (their formulas, their ship, their lives, updating live) and yours below. The roster in the header lists every player with their lives and phase - click one (or press **F3**) to watch that player. Splitting a screen in two can feel cramped, so the layout adapts: **drag the divider** to resize the halves (down to a compact small-window mirror), or press **F2** (or the Focus button) to collapse the opponent's half and give the whole screen to your own field.
+Your own game owns the whole screen; the player you are watching appears in a **small floating window** you can drag anywhere, resize with the wheel, or hide with **F2** (the layout is remembered). The roster in the header lists every player with their lives and phase - click one (or press **F3**) to watch that player.
 
 The rules are the game's rules, cut down to a duel - no coins, XP, hints, solver or abilities, just the field you write:
 
 | Rule | Meaning |
 |---|---|
-| Same map | The host picks a campaign level, Random Drift or the Daily Challenge. Every player builds exactly the same map from the same id, seed and day. |
-| One clock | `VERSUS_MATCH_SECONDS` = **300 s for the whole match**: thinking, editing and flying all count, not only the simulated flight time. |
+| Same map | The host picks it; every player builds exactly the same map from the same id, seed, day or level snapshot. |
+| One clock | `VERSUS_MATCH_SECONDS` = **300 s by default for the whole match** (the host can change it): thinking, editing and flying all count, not only the simulated flight time. |
 | Lives | Each player starts with the level's own lives; a missed launch costs one, a checkpoint restores one (capped at the level's maximum). At zero you can only watch. |
-| Leaving early | The first to clear the level may leave at once - their rank is fixed by their clear time - and the others keep playing. |
+| Leaving early | The first to clear the level may leave at once - their rank is fixed by their clear time - and the others keep playing. The menu shows the standing at any moment. |
 | Ranking | When the match ends (everyone resolved, the clock out, or only one active player left) the ranking is by **clear time**, then by lives left. The first to solve is first. |
+| Host handover | If the host leaves, the host role moves to a random remaining player and the others reconnect to it, so the match goes on - unless nobody is left. |
 
-The host is the referee: it owns the clock, records clears, lives and departures, and publishes the ranking. A player who leaves hands the match to the others; if the connection drops instead, the host settles it, and a guest is shown the ranking - or a neutral "connection lost" card when the host is the one who vanished. After the ranking, Rematch returns everyone to the lobby to pick a map and ready up again.
+The host is the referee: it owns the clock, records clears, lives and departures, and publishes the ranking. A player who leaves hands the match to the others; if the connection drops instead, the host settles it, and a guest is shown the ranking - or a neutral "connection lost" card when the host is the one who vanished. After the ranking, Rematch returns everyone to the room to pick a map and ready up again.
 
 ## Replays
 
@@ -424,11 +425,12 @@ Display mode, display size (75%, 90%, 100%), music, sound and key bindings are a
 
 | Action | Control |
 |---|---|
-| Focus / split the two views | F2, or the Focus button in the header |
 | Watch the next player | F3, or click a player in the header roster |
-| Resize the split | Drag the divider between the panes |
+| Show / hide the opponent window | F2, or the Show / Hide button in the header |
+| Move the opponent window | Drag its title bar |
+| Resize the opponent window | Mouse wheel over it |
 | Launch / stop your flight | Enter, or the play / stop button in your editor |
-| Menu (resume, or leave the match) | Esc |
+| Menu (standing, resume, leave) | Esc |
 
 ### In the Function Lab
 
@@ -492,7 +494,7 @@ VectorDrift/
 │   ├── make_music.py           Synthesizes the music tracks
 │   ├── make_sounds.py          Synthesizes the sound effects
 │   └── check_daily.py          Checks the daily generator
-├── tests/                      215 test modules + conftest, 3,961 collected tests
+├── tests/                      215 test modules + conftest, 3,967 collected tests
 └── vector_drift/
     ├── config.py               Layout, physics, economy and daily constants
     ├── expr_lexer/parser/grammar/evaluator/registry.py   The formula language
@@ -523,7 +525,7 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The suite contains 215 test modules plus a shared conftest; `pytest` collects 3,961 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`).
+The suite contains 215 test modules plus a shared conftest; `pytest` collects 3,967 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`).
 
 To extend the game: add fixed levels to `data_levels.py`; add a random difficulty in `level_presets.py`; add a pickup with one effect function, one renderer and one placement rule; add a solver template to `solver/templates.py`; add a translation in `translations.py` (and the Japanese/Korean catalogues); add art or audio to `assets/` using the slot names documented in the asset READMEs. Each of these is designed as a registry or a data table, so new content does not require rewriting the game loop.
 
