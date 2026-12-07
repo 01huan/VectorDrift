@@ -1,0 +1,250 @@
+"""Cloud Match lobby: nickname, seats, handshake, ready-up and errors."""
+
+from types import SimpleNamespace
+
+import pygame
+import pytest
+
+from vector_drift import config
+from vector_drift.scenes.base import SceneManager
+from vector_drift.scenes.versus_lobby import VersusLobbyScene, player_name
+from vector_drift.versus_match import HOST_SEAT, MapChoice, PROTOCOL_VERSION
+
+pytestmark = pytest.mark.usefixtures("pygame_display")
+
+
+class FakeGuestLink:
+    role = "guest"
+
+    def __init__(self, connected=True, waiting=False):
+        self.connected = connected
+        self.waiting = waiting
+        self.error = None
+        self.sent = []
+        self.inbox = []
+
+    def send(self, message):
+        self.sent.append(message)
+        return True
+
+    def poll(self):
+        messages, self.inbox = self.inbox, []
+        return messages
+
+    def close(self):
+        self.connected = False
+
+
+class FakeServerLink:
+    role = "host"
+
+    def __init__(self, seats=(1,)):
+        self.error = None
+        self.sent = []              # ("all", msg) or (seat, msg)
+        self.inbox = []             # (seat, msg)
+        self._seats = {seat: True for seat in seats}
+        self.joins = []
+
+    def broadcast(self, message, exclude=None):
+        self.sent.append(("all", message))
+        return len(self._seats)
+
+    def send(self, seat, message):
+        self.sent.append((seat, message))
+        return True
+
+    def poll(self):
+        messages, self.inbox = self.inbox, []
+        return messages
+
+    def seats(self):
+        return tuple(sorted(self._seats))
+
+    def connected(self, seat):
+        return self._seats.get(seat, False)
+
+    def drop(self, seat):
+        self._seats.pop(seat, None)
+
+    def take_joins(self):
+        joins, self.joins = self.joins, []
+        return joins
+
+    def close(self):
+        self._seats.clear()
+
+
+def manager():
+    audio = SimpleNamespace(play=lambda *a, **k: None, set_music=lambda *a, **k: None)
+    return SceneManager(audio)
+
+
+def make_lobby(mode="choose", nickname="Alice"):
+    mgr = manager()
+    scene = VersusLobbyScene(mgr)
+    mgr.switch(scene)
+    scene.nick_input.set_text(nickname)
+    if mode == "host":
+        scene.seat = HOST_SEAT
+        scene.mode = "host"
+        scene.players = {HOST_SEAT: {"name": nickname, "ready": False}}
+        scene.peer = FakeServerLink()
+    elif mode == "join":
+        scene.seat = None
+        scene.mode = "join"
+        scene.peer = FakeGuestLink()
+    elif mode == "ready":
+        scene.seat = 1
+        scene.mode = "ready"
+        scene.players = {0: {"name": "Alice", "ready": False},
+                         1: {"name": nickname, "ready": False}}
+        scene.peer = FakeGuestLink()
+    return scene
+
+
+def test_hosting_needs_a_nickname():
+    scene = make_lobby(nickname="")
+    scene._start_hosting()
+    assert scene.mode == "choose"
+    assert scene.peer is None
+
+
+def test_the_host_welcomes_a_joining_player():
+    scene = make_lobby("host")
+    scene._on_message({"type": "join", "protocol": PROTOCOL_VERSION, "name": "Bob"},
+                      seat=1)
+    welcomes = [message for target, message in scene.peer.sent
+                if target == 1 and message.get("type") == "welcome"]
+    assert welcomes
+    assert welcomes[0]["seat"] == 1
+    assert welcomes[0]["map"] == scene.map_choice.to_dict()
+    assert scene.mode == "ready"
+    assert scene.players[1]["name"] == "Bob"
+
+
+def test_a_second_guest_joins_the_same_match():
+    scene = make_lobby("host")
+    scene.peer._seats[2] = True
+    scene._on_message({"type": "join", "protocol": PROTOCOL_VERSION, "name": "Bob"}, seat=1)
+    scene._on_message({"type": "join", "protocol": PROTOCOL_VERSION, "name": "Cara"}, seat=2)
+    assert sorted(scene.players) == [0, 1, 2]
+    assert scene.players[2]["name"] == "Cara"
+
+
+def test_a_version_mismatch_is_refused():
+    scene = make_lobby("host")
+    scene._on_message({"type": "join", "protocol": 99, "name": "Bob"}, seat=1)
+    assert scene.players.get(1) is None
+
+
+def test_the_guest_introduces_itself_exactly_once():
+    scene = make_lobby("join")
+    scene.update(1 / 60)
+    scene.update(1 / 60)
+    joins = [m for m in scene.peer.sent if m.get("type") == "join"]
+    assert len(joins) == 1
+    assert joins[0]["name"] == "Alice"
+    assert joins[0]["protocol"] == PROTOCOL_VERSION
+
+
+def test_the_guest_follows_the_welcome():
+    scene = make_lobby("join")
+    scene._on_message({"type": "welcome", "protocol": PROTOCOL_VERSION, "seat": 2,
+                       "name": "Alice", "map": {"level_id": 3, "seed": None,
+                                                "daily_day": None},
+                       "players": [{"seat": 0, "name": "Alice", "ready": False},
+                                   {"seat": 2, "name": "Bob", "ready": False}]})
+    assert scene.mode == "ready"
+    assert scene.seat == 2
+    assert scene.map_choice == MapChoice(3)
+    assert scene.players[0]["name"] == "Alice"
+
+
+def test_the_host_map_changes_and_is_announced():
+    scene = make_lobby("host")
+    scene.players = {}
+    before = scene.map_choice.level_id
+    scene._cycle_map(1)
+    assert scene.map_choice.level_id != before
+    assert scene.peer.sent[-1][1]["type"] == "map"
+
+
+def test_everyone_ready_starts_the_match():
+    scene = make_lobby("host")
+    scene.players = {0: {"name": "Alice", "ready": True},
+                     1: {"name": "Bob", "ready": False}}
+    scene._on_message({"type": "ready", "ready": True}, seat=1)
+    assert scene.peer is None
+    assert scene.manager.scene.__class__.__name__ == "VersusScene"
+
+
+def test_one_player_is_not_enough_to_start():
+    scene = make_lobby("host")
+    scene.players = {0: {"name": "Alice", "ready": True}}
+    scene._maybe_start()
+    assert scene.peer is not None
+
+
+def test_a_start_with_an_unknown_map_never_opens_a_match():
+    scene = make_lobby("ready")
+    link = scene.peer
+    scene._on_message({"type": "start", "map": {"level_id": 987654}, "duration": 300})
+    assert scene.manager.scene is scene     # still the lobby, on the same map
+    assert scene.error
+    assert not link.connected              # the mismatched link is closed
+
+
+def test_a_start_before_the_welcome_is_ignored():
+    scene = make_lobby("join")
+    scene._on_message({"type": "start", "map": {"level_id": 1}, "duration": 300})
+    assert scene.manager.scene is scene
+    assert scene.seat is None
+
+
+def test_a_guest_cannot_rewrite_the_hosts_lobby():
+    scene = make_lobby("host")
+    scene.players = {0: {"name": "Alice", "ready": False}}
+    scene._on_message({"type": "players",
+                       "players": [{"seat": 0, "name": "Hacked", "ready": True}]}, seat=1)
+    assert scene.players[0]["name"] == "Alice"
+    before = scene.map_choice
+    scene._on_message({"type": "map", "map": {"level_id": 3}}, seat=1)
+    assert scene.map_choice == before
+
+
+def test_a_waiting_guest_link_is_not_torn_down():
+    scene = make_lobby("join")
+    scene.peer = FakeGuestLink(connected=False, waiting=True)
+    scene.update(1 / 60)
+    assert scene.peer is not None
+    scene.peer.waiting = False
+    scene.update(1 / 60)
+    assert scene.peer is None
+
+
+def test_a_leaving_guest_is_removed_and_the_others_are_told():
+    scene = make_lobby("host")
+    scene.mode = "ready"
+    scene.players = {0: {"name": "Alice", "ready": False},
+                     1: {"name": "Bob", "ready": False}}
+    scene.peer._seats[1] = False
+    before = len(scene.peer.sent)
+    scene.update(1 / 60)
+    assert 1 not in scene.players
+    assert any(m.get("type") == "players" for _t, m in scene.peer.sent[before:])
+
+
+def test_player_name_starts_from_the_profile():
+    assert player_name(SimpleNamespace(display_name=None)) == ""
+    assert player_name(SimpleNamespace(display_name="Ada")) == "Ada"
+    assert player_name(SimpleNamespace(display_name="Ada",
+                                       versus_nickname="The Architect")) == "The Architect"
+
+
+def test_the_lobby_draws_every_mode():
+    surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
+    for mode in ("choose", "join", "host", "ready"):
+        scene = make_lobby(mode)
+        scene.draw(surface)
+        scene.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=(10, 10)))
+        scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_TAB))
