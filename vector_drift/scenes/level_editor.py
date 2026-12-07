@@ -3,7 +3,7 @@ import pygame
 
 from ..desktop import canvas_mouse_position
 
-from .. import config, data, sprites
+from .. import config, data, level_files, sprites
 from ..config import px
 from ..coordinate_readout import draw_coordinate_readout
 from ..data import LevelSpec, ObstacleSpec, PickupSpec
@@ -45,6 +45,12 @@ class LevelEditorScene(Scene):
                                          "Prev", style="plain", font_size=14)
         self.next_section_button = Button((config.WINDOW_W - px(860), config.WINDOW_H - px(60), px(70), px(40)),
                                          "Next", style="plain", font_size=14)
+        # Offline sharing / backup: the palette ends above these two buttons
+        # and the bottom row is already full, so they live in the left panel.
+        self.export_button = Button((px(10), px(530), px(150), px(38)),
+                                    "Export .json", style="plain", font_size=13)
+        self.import_button = Button((px(10), px(576), px(150), px(38)),
+                                    "Import .json", style="plain", font_size=13)
         self.checkpoint_button = self.add_checkpoint_button
         self.dragging = None
         self.moving = None
@@ -691,6 +697,14 @@ class LevelEditorScene(Scene):
             self.audio.play("click")
             self.next_section()
             return
+        if self.export_button.handle_event(event) == "click":
+            self.audio.play("click")
+            self._export_level()
+            return
+        if self.import_button.handle_event(event) == "click":
+            self.audio.play("click")
+            self._import_level()
+            return
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             for i, kind in enumerate(self.palette):
                 r = pygame.Rect(px(10), px(60 + i * 46), px(160), px(40))
@@ -798,11 +812,13 @@ class LevelEditorScene(Scene):
                 return lv
         return None
 
-    def _build_spec(self, name="Custom", *, save_as=False):
+    def _build_spec(self, name="Custom", *, save_as=False, reserve_id=True):
         """Validate the current layout and build a ``LevelSpec`` (or None).
 
         ``save_as`` deliberately ignores the id of the level being edited so
         the copy gets its own id instead of overwriting the original.
+        ``reserve_id=False`` is for Export: it builds the same spec without
+        consuming a new local id, since exporting must not change the profile.
         """
         if any(self._overlaps(self._object_center(ref), self._object_radius(ref), ignore=ref)
                for ref in self._object_refs()):
@@ -810,6 +826,10 @@ class LevelEditorScene(Scene):
             return None
         self._save_current_section()
         level_id = None if save_as else (self.level.id if self.level is not None else None)
+        if level_id is None and not reserve_id:
+            # A placeholder for the exported document; the id is ignored when
+            # the file is imported, and Import always starts a new level.
+            level_id = 0
         if level_id is None:
             # Never re-issue an id: the high-water mark (saved in the profile)
             # plus every id the profile still references.  A recycled id would
@@ -961,6 +981,106 @@ class LevelEditorScene(Scene):
             on_success=on_ok, on_error=on_err,
         )
 
+    def _export_level(self):
+        """Write the current layout to a .json file for sharing or backup."""
+        spec = self._build_spec(self.name_buffer.strip() or "Custom", reserve_id=False)
+        if spec is None:
+            return
+        try:
+            # Validate the exact document Import will read back, so Export
+            # can never produce a file that Import rejects.
+            text = level_files.level_file_text(spec)
+            level_files.parse_level_file(text, spec.id)
+        except ValueError as exc:
+            self.message = f"Cannot export: {exc}"
+            self.audio.play("error")
+            return
+        try:
+            path = level_files.ask_save_level_path(spec.name)
+        except level_files.FileDialogUnavailable:
+            self.audio.play("error")
+            self.message = "A file dialog is not available on this system."
+            return
+        if path is None:            # cancelled
+            return
+        try:
+            written = level_files.write_level_text(text, path)
+        except (OSError, UnicodeError) as exc:
+            self.message = f"Export failed: {exc}"
+            self.audio.play("error")
+            return
+        self.message = f"Exported {written.name}"
+
+    def _import_level(self):
+        """Load a .json level file into the editor as a new, unsaved level."""
+        if self.busy:
+            # The in-flight upload's callback still owns this scene's upload
+            # state; importing now would apply it to the wrong level.
+            self.message = "Please wait for the upload to finish."
+            return
+        try:
+            path = level_files.ask_open_level_path()
+        except level_files.FileDialogUnavailable:
+            self.audio.play("error")
+            self.message = "A file dialog is not available on this system."
+            return
+        if path is None:            # cancelled
+            return
+        try:
+            # The file is untrusted public data: the same validator as the
+            # community table decides whether it may become a LevelSpec.
+            spec = level_files.read_level_file(path, 0)
+        except (OSError, ValueError) as exc:
+            self.message = f"Import failed: {exc}"
+            self.audio.play("error")
+            return
+        overlap = self._load_imported(spec)
+        if overlap:
+            self.message = (f'Imported "{spec.name}" - '
+                            "overlapping objects must be moved before saving.")
+        else:
+            self.message = f'Imported "{spec.name}" - press Save to keep it.'
+
+    def _load_imported(self, spec):
+        """Replace the editor content with ``spec``; Save creates a new level.
+
+        Returns True when a section has overlapping objects (the editor's
+        save rule rejects those).  The editor models only a subset of a
+        LevelSpec (no lives, ship, obstacle kind or restitution), so saving an
+        imported file normalizes those fields exactly like any editor save.
+        """
+        self.level = None             # an imported file is a new copy, never an overwrite
+        self.naming = False
+        self._naming_upload = False
+        self._naming_save_as = False
+        self.save_choice = None
+        self.is_uploaded = False
+        self._upload_state_checked = True
+        self.dragging = None
+        self.name_buffer = spec.name
+        if getattr(spec, "sections", ()):
+            self.sections = [self._state_from_section(s) for s in spec.sections]
+        else:
+            self.sections = [self._state_from_section(spec)]
+        self.section_index = 0
+        self._apply_section(0)
+        return self._imported_overlap()
+
+    def _imported_overlap(self):
+        """True when any imported section has overlapping objects."""
+        overlap = False
+        for index in range(len(self.sections)):
+            self._save_current_section()
+            self._apply_section(index)
+            if any(self._overlaps(self._object_center(ref), self._object_radius(ref),
+                                  ignore=ref)
+                   for ref in self._object_refs()):
+                overlap = True
+                break
+        self._save_current_section()
+        self._apply_section(0)
+        return overlap
+
     def draw(self, surface):
         surface.fill(config.BG)
         # The left panel is where objects are picked up (and where they can be
@@ -1017,6 +1137,8 @@ class LevelEditorScene(Scene):
                     sprites.draw_pickup(surface, center, px(12), 0.0, kind=kind)
             draw_text(surface, fit_text(label, px(72), 12), (r.x + px(80), r.centery),
                       12, config.TEXT, anchor="midleft")
+        self.export_button.draw(surface)
+        self.import_button.draw(surface)
         self.back_button.draw(surface)
         self.save_button.draw(surface)
         self.upload_button.draw(surface)
