@@ -102,6 +102,30 @@ def test_the_list_follows_the_guide_categories():
         assert scene.list_rect.contains(rect)
 
 
+def test_every_list_label_stays_inside_the_list_panel(monkeypatch):
+    """A long translation (Japanese "ブラック／ホワイトホール" is 167 px for 116 px) must fit."""
+    from vector_drift import i18n
+    i18n.preferences().set_language("ja")
+    try:
+        drawn = []
+        real = ts.draw_text
+        monkeypatch.setattr(ts, "draw_text",
+                            lambda s, text, *a, **k: drawn.append((text, real(s, text, *a, **k))))
+        _, scene = _open()
+        _draw(scene)
+        # Everything drawn after the list's title belongs to the list.
+        started, checked = False, 0
+        for text, rect in drawn:
+            if text == "ELEMENT GUIDE":
+                started = True
+            if started:
+                assert scene.list_rect.contains(rect), (text, rect)
+                checked += 1
+        assert checked > len(scene.items)          # the rows were really drawn
+    finally:
+        i18n.preferences().set_language("en")
+
+
 def test_hovering_a_list_item_marks_it():
     _, scene = _open()
     item, rect = scene.items[2]

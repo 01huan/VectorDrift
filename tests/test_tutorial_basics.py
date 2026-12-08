@@ -56,6 +56,26 @@ def test_step1_starts_empty_with_grey_placeholders():
     _draw(scene)
 
 
+@pytest.mark.parametrize("language", ["zh-TW", "ja", "ko"])
+def test_the_counter_line_translates_the_step_title(language, monkeypatch):
+    """The counter and the title are composed, so the title must be translated first."""
+    from vector_drift import i18n
+    from vector_drift.scenes import tutorial_basics as tb
+    i18n.preferences().set_language(language)
+    try:
+        title = i18n.translate("Fly home")
+        assert title != "Fly home"
+        drawn = []
+        real = tb.draw_text
+        monkeypatch.setattr(tb, "draw_text",
+                            lambda s, text, *a, **k: drawn.append(text) or real(s, text, *a, **k))
+        _, scene = _open(0)
+        _draw(scene)
+        assert f"1 / 4   {title}" in drawn
+    finally:
+        i18n.preferences().set_language("en")
+
+
 def test_step1_marks_the_play_button_until_it_is_ready_to_launch(monkeypatch):
     from vector_drift.scenes import tutorial_basics as tb
     _, scene = _open(0)
