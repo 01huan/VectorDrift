@@ -35,6 +35,7 @@ from ..desktop import canvas_mouse_position
 
 from .. import config
 from ..config import px
+from ..i18n import translate
 from ..level_pages import can_next, can_prev, clamp_page, levels_on_page, page_count, wheel_step
 from ..ui import Button, Dropdown, TextInput, draw_text
 from .base import Scene
@@ -736,9 +737,14 @@ class CommunityBrowserScene(Scene):
         else:
             summary = f"no {self.content_label}"
         if self.name_input.text or self.uploader_input.text:
-            summary += " · closest match first"
-        draw_text(surface, summary, (px(_FILTER_SUMMARY_X), px(_FILTER_Y + 14)), 13,
-                  config.TEXT, anchor="midleft")
+            # Translate the parts: the composed line is not itself a catalog
+            # key, and appending English made the page suffix swallow it.
+            summary = translate(summary) + translate(" · closest match first")
+            draw_text(surface, summary, (px(_FILTER_SUMMARY_X), px(_FILTER_Y + 14)), 13,
+                      config.TEXT, anchor="midleft", translate=False)
+        else:
+            draw_text(surface, summary, (px(_FILTER_SUMMARY_X), px(_FILTER_Y + 14)), 13,
+                      config.TEXT, anchor="midleft")
 
     def _filter_caption(self) -> str:
         return "At least"
