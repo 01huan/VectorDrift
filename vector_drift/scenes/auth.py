@@ -376,9 +376,10 @@ class LoginScene(Scene):
                 if self._busy:
                     dots = "." * (int(pygame.time.get_ticks() / 400) % 4)
                     msg = self.status.rstrip(".") + dots
-                draw_text(surface, msg, (cx, px(460)), 15, config.WARNING, anchor="center")
+                # Below the Delete local data button (y 460..496), never on it.
+                draw_text(surface, msg, (cx, px(516)), 15, config.WARNING, anchor="center")
             if self.manager.account is not None and self.manager.account.is_busy:
-                draw_text(surface, "Please wait, contacting server...", (cx, px(485)), 13, config.TEXT_FAINT, anchor="center")
+                draw_text(surface, "Please wait, contacting server...", (cx, px(540)), 13, config.TEXT_FAINT, anchor="center")
         else:
             draw_text(surface, "Local and cloud data differ.", (cx, px(360)), 16, config.WARNING, anchor="center")
             draw_text(surface, "Choose which to keep:", (cx, px(380)), 14, config.TEXT_DIM, anchor="center")

@@ -74,3 +74,24 @@ def test_back_button_returns_to_menu():
     _click(scene, scene.back_button.rect)
     from vector_drift.scenes.menu import MenuScene
     assert isinstance(manager.scene, MenuScene)
+
+
+def test_status_is_not_drawn_over_the_delete_button(monkeypatch):
+    import vector_drift.scenes.auth as auth_module
+
+    scene, _ = _login_scene()
+    scene.status = "Invalid email or password."
+    positions = []
+    real = auth_module.draw_text
+
+    def spy(surface, text, pos, *args, **kwargs):
+        positions.append((str(text), pos))
+        return real(surface, text, pos, *args, **kwargs)
+
+    monkeypatch.setattr(auth_module, "draw_text", spy)
+    scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
+
+    message = [pos for text, pos in positions if "Invalid" in text]
+    assert message
+    _x, y = message[0]
+    assert y > scene.delete_local_button.rect.bottom
