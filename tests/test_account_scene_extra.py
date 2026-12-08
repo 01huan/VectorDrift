@@ -68,3 +68,30 @@ def test_long_display_name_stays_right_of_its_label(monkeypatch):
         for label in labels:
             if abs(name.centery - label.centery) <= 2:
                 assert name.left >= label.right
+
+
+def test_rename_panel_statuses_do_not_overlap(monkeypatch):
+    import vector_drift.scenes.account as module
+
+    am = _account()
+    mgr = SceneManager(SimpleNamespace(play=lambda *a, **k: None, toggle_mute=lambda: None,
+                                      start_loop=lambda *a, **k: None, stop_loop=lambda *a, **k: None),
+                       account_manager=am)
+    scene = AccountScene(mgr)
+    scene.edit_name = True
+    scene.name_status = "Name too long (max 32 chars)."
+    scene.status = "Refresh failed: network unreachable"
+    rects = []
+    real = module.draw_text
+
+    def spy(surface, text, pos, *args, **kwargs):
+        rect = real(surface, text, pos, *args, **kwargs)
+        rects.append((str(text), rect))
+        return rect
+
+    monkeypatch.setattr(module, "draw_text", spy)
+    scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
+
+    shown = [rect for text, rect in rects if text.startswith(("Name too long", "Refresh failed"))]
+    assert len(shown) == 2
+    assert not shown[0].colliderect(shown[1])

@@ -228,12 +228,13 @@ class AccountScene(Scene):
             self.save_name_button.draw(surface)
             self.cancel_name_button.draw(surface)
             if self.name_status:
-                draw_text(surface, self.name_status, (cx, panel_rect.bottom - px(50)), 14,
-                          config.WARNING, anchor="center")
+                draw_text(surface, fit_text(self.name_status, panel_rect.w - px(40), 14),
+                          (cx, panel_rect.bottom - px(50)), 14, config.WARNING, anchor="center")
             self.back_button.draw(surface)
             if self.status:
-                draw_text(surface, self.status, (cx, panel_rect.y + px(255)), 14,
-                          config.WARNING, anchor="center")
+                # Its own line under the name status (both used to land at y 460).
+                draw_text(surface, fit_text(self.status, panel_rect.w - px(40), 14),
+                          (cx, panel_rect.bottom - px(22)), 14, config.WARNING, anchor="center")
             return
 
         # 一般帳號頁面
