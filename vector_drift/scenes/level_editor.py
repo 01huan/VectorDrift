@@ -80,7 +80,7 @@ class LevelEditorScene(Scene):
         card_w, card_h = px(470), px(196)
         self.choice_rect = pygame.Rect(0, 0, card_w, card_h)
         self.choice_rect.center = (config.WINDOW_W // 2, config.WINDOW_H // 2)
-        btn_w, btn_h, gap = px(132), px(40), px(10)
+        btn_w, btn_h, gap = px(140), px(40), px(10)
         row_x = self.choice_rect.centerx - (3 * btn_w + 2 * gap) // 2
         row_y = self.choice_rect.bottom - px(52)
         self.save_as_button = Button((row_x, row_y, btn_w, btn_h), "Save As", style="primary", font_size=15)
