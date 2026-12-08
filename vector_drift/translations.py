@@ -521,6 +521,11 @@ ZH_TW: dict[str, str] = {
     "Loaded “{name}”. Change it and save to update.": "已載入「{name}」。修改後儲存即可更新。",
     "Loaded “{name}” from the community. Change it and save to update.":
         "已載入「{name}」（來自社群）。修改後儲存即可更新。",
+    "Upload failed: {exc}": "上傳失敗：{exc}",
+    "Saved locally; the community copy could not be updated: {exc}":
+        "已在本機儲存；無法更新社群副本：{exc}",
+    "Deleted locally; the community copy could not be removed: {exc}":
+        "已在本機刪除；無法移除社群副本：{exc}",
     " from the community": "（來自社群）",
     "Imported “{name}”. It is now used in the levels.": "已匯入「{name}」，現在關卡中會用到這個函數。",
     "Deleted “{name}”.": "已刪除「{name}」。",

@@ -384,7 +384,8 @@ class FunctionLabScene(Scene):
         # The player may never end up with two functions under the same
         # name; the loaded function is not a conflict with itself.
         if name_taken(name, functions, exclude_id=self.editing_id):
-            self._say(f"A function called “{name}” already exists in your library.",
+            self._say(t("A function called “{name}” already exists in your library.",
+                        name=name),
                       config.WARNING)
             self.audio.play("error")
             return False
@@ -403,7 +404,7 @@ class FunctionLabScene(Scene):
                     updated.append(function)
             if found:
                 self.session.function_library = updated
-                self._say(f"Updated “{name}”.", config.SUCCESS)
+                self._say(t("Updated “{name}”.", name=name), config.SUCCESS)
             else:
                 self.editing_id = None
         if saved is None:
@@ -415,7 +416,7 @@ class FunctionLabScene(Scene):
             saved = make_function(name, fx, fy, description=description, tags=tags)
             self.session.function_library = functions + [saved]
             self.editing_id = saved.id
-            self._say(f"Saved “{saved.name}”.", config.SUCCESS)
+            self._say(t("Saved “{name}”.", name=saved.name), config.SUCCESS)
         self._persist()
         self._rebuild()
         # Publishing is one thing, staying in sync is another: saving a
@@ -439,7 +440,8 @@ class FunctionLabScene(Scene):
                 function_name=function.name, fx=function.fx, fy=function.fy,
                 description=function.description, tags=function.tags,
                 on_error=lambda exc: self._say(
-                    f"Saved locally; the community copy could not be updated: {exc}",
+                    t("Saved locally; the community copy could not be updated: {exc}",
+                      exc=exc),
                     config.WARNING),
             )
         except Exception:  # noqa: BLE001 - the local save must never block on the network
@@ -479,7 +481,7 @@ class FunctionLabScene(Scene):
 
         def on_err(exc):
             self.busy = False
-            self._say(f"Upload failed: {exc}", config.WARNING)
+            self._say(t("Upload failed: {exc}", exc=exc), config.WARNING)
 
         from ..account import community
         community.upload_community_function(
@@ -547,7 +549,8 @@ class FunctionLabScene(Scene):
         self.desc_input.set_text(getattr(function, "description", "") or "")
         self.tags_input.set_text(tags_to_text(getattr(function, "tags", ()) or ()))
         self.editing_id = function.id
-        self._say(f"Imported “{function.name}”. It is now used in the levels.",
+        self._say(t("Imported “{name}”. It is now used in the levels.",
+                    name=function.name),
                   config.SUCCESS)
         self._persist()
         self._rebuild()
@@ -564,7 +567,7 @@ class FunctionLabScene(Scene):
             self.session.imported_function_id = None
         if self.editing_id == function.id:
             self.editing_id = None
-        self._say(f"Deleted “{function.name}”.", config.TEXT_DIM)
+        self._say(t("Deleted “{name}”.", name=function.name), config.TEXT_DIM)
         self._persist()
         self._rebuild()
         community_id = getattr(function, "community_id", None)
@@ -575,7 +578,8 @@ class FunctionLabScene(Scene):
                 community.delete_community_function(
                     function_id=community_id, account=account,
                     on_error=lambda exc: self._say(
-                        f"Deleted locally; the community copy could not be removed: {exc}",
+                        t("Deleted locally; the community copy could not be removed: {exc}",
+                          exc=exc),
                         config.WARNING))
             except Exception:  # noqa: BLE001 - the local delete must never block
                 pass

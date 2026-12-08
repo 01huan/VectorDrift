@@ -716,6 +716,11 @@ JA: dict[str, str] = {
     "Loaded “{name}”. Change it and save to update.": "「{name}」を読み込みました。変更して保存すると更新されます。",
     "Loaded “{name}” from the community. Change it and save to update.":
         "「{name}」をコミュニティから読み込みました。変更して保存すると更新されます。",
+    "Upload failed: {exc}": "アップロードに失敗しました：{exc}",
+    "Saved locally; the community copy could not be updated: {exc}":
+        "ローカルには保存しましたが、コミュニティのコピーを更新できませんでした：{exc}",
+    "Deleted locally; the community copy could not be removed: {exc}":
+        "ローカルからは削除しましたが、コミュニティのコピーを削除できませんでした：{exc}",
     " from the community": "コミュニティから",
     "Imported “{name}”. It is now used in the levels.": "「{name}」をインポートしました。ステージで使用されるようになります。",
     "Deleted “{name}”.": "「{name}」を削除しました。",

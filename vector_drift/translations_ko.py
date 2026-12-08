@@ -521,6 +521,11 @@ KO: dict[str, str] = {
     "Loaded “{name}”. Change it and save to update.": "“{name}” 불러오기를 완료했습니다. 수정한 뒤 저장하면 업데이트됩니다.",
     "Loaded “{name}” from the community. Change it and save to update.":
         "“{name}” 커뮤니티에서 불러오기를 완료했습니다. 수정한 뒤 저장하면 업데이트됩니다.",
+    "Upload failed: {exc}": "업로드 실패: {exc}",
+    "Saved locally; the community copy could not be updated: {exc}":
+        "로컬에 저장했지만 커뮤니티 사본을 업데이트하지 못했습니다: {exc}",
+    "Deleted locally; the community copy could not be removed: {exc}":
+        "로컬에서 삭제했지만 커뮤니티 사본을 제거하지 못했습니다: {exc}",
     " from the community": " (커뮤니티에서)",
     "Imported “{name}”. It is now used in the levels.": "“{name}” 가져오기를 완료했습니다. 이제 단계에서 사용됩니다.",
     "Deleted “{name}”.": "“{name}” 삭제를 완료했습니다.",
