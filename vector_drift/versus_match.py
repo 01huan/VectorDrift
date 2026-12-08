@@ -28,7 +28,7 @@ from dataclasses import dataclass
 
 from . import config
 
-PROTOCOL_VERSION = 2
+PROTOCOL_VERSION = 3             # 3: the map choice carries random-level tuning
 MAX_PLAYERS = config.VERSUS_MAX_PLAYERS
 MATCH_DURATION = config.VERSUS_MATCH_SECONDS
 MAX_MESSAGE_BYTES = config.VERSUS_MAX_MESSAGE
@@ -65,20 +65,25 @@ class MapChoice:
     ``daily_day`` the ISO day of a daily challenge.  A player-made or
     community level travels as ``snapshot`` (its full level data) with its
     ``label``: the other machines do not have the level, so the map has to
-    carry it.  Every player must build exactly the same map, so whatever the
-    map depends on travels with it.
+    carry it.  A generated level also carries the host's ``random_settings``
+    (chosen templates and parameters), so every machine builds the same
+    layout from the same seed.  Every player must build exactly the same
+    map, so whatever the map depends on travels with it.
     """
     level_id: int
     seed: int | None = None
     daily_day: str | None = None
     snapshot: dict | None = None
     label: str | None = None
+    random_settings: dict | None = None
 
     def to_dict(self):
         data = {"level_id": self.level_id, "seed": self.seed, "daily_day": self.daily_day}
         if self.snapshot is not None:
             data["snapshot"] = self.snapshot
             data["label"] = self.label
+        if self.random_settings is not None:
+            data["random"] = self.random_settings
         return data
 
     @classmethod
@@ -106,12 +111,24 @@ class MapChoice:
         label = data.get("label")
         if label is not None and not isinstance(label, str):
             raise ValueError("map.label must be a string or null")
+        random_settings = data.get("random")
+        if random_settings is not None:
+            from .level_presets import sanitize_random_settings
+            random_settings = sanitize_random_settings(random_settings)
+            if random_settings is not None and seed is None:
+                # Without the seed every machine would draw a different
+                # layout from the same tuning: that is a desync, not a map.
+                raise ValueError("map.seed is required with random settings")
         return cls(level_id=level_id, seed=seed, daily_day=day, snapshot=snapshot,
-                   label=label[:80] if label else None)
-
+                   label=label[:80] if label else None, random_settings=random_settings)
 
     def __hash__(self):
-        return hash((self.level_id, self.seed, self.daily_day, self.label))
+        snapshot = (json.dumps(self.snapshot, sort_keys=True, default=str)
+                    if self.snapshot is not None else None)
+        settings = (json.dumps(self.random_settings, sort_keys=True)
+                    if self.random_settings is not None else None)
+        return hash((self.level_id, self.seed, self.daily_day, self.label,
+                     snapshot, settings))
 
 
 def load_level(choice):
@@ -123,10 +140,8 @@ def load_level(choice):
     """
     from . import daily_level
     from .data import get_level
-    from .level_presets import is_dynamic_level
+    from .level_presets import adjusted_preset, get_preset, is_dynamic_level
 
-    if is_dynamic_level(choice.level_id) and choice.seed is None:
-        raise ValueError("a generated level needs a seed")
     if choice.snapshot is not None:
         from dataclasses import replace
 
@@ -145,6 +160,14 @@ def load_level(choice):
             except ValueError:
                 pass
         return daily_level.daily_map(day).level
+    if is_dynamic_level(choice.level_id) and choice.seed is None:
+        raise ValueError("a generated level needs a seed")
+    if choice.random_settings is not None and is_dynamic_level(choice.level_id):
+        # The host tuned the generated level: rebuild its preset from the
+        # settings that travelled with the map, then generate from the seed.
+        from .random_level import generate_random_level
+        preset = adjusted_preset(get_preset(choice.level_id), choice.random_settings)
+        return generate_random_level(choice.level_id, seed=choice.seed, preset=preset)
     return get_level(choice.level_id, seed=choice.seed)
 
 
@@ -224,25 +247,57 @@ def selectable_maps():
     return ids
 
 
-def selectable_map_choices(session=None, previous=None):
-    """Every map a Cloud Match can use: built-in ids, player levels, community.
+# The lobby's map categories, in tab order.
+MAP_CATEGORIES = ("fixed", "random", "custom", "community")
 
-    Custom and community levels are included as snapshots so the other
-    machines can build them too.  ``previous`` keeps a generated map's seed
-    while the lobby cycles through the list.
+
+def selectable_map_categories(session=None, previous=None):
+    """Every map a Cloud Match can use, grouped by category.
+
+    ``fixed`` holds the campaign levels and the Daily challenge, ``random``
+    the generated levels, ``custom`` the player's own levels and ``community``
+    the levels downloaded this session.  Custom and community levels travel as
+    snapshots so the other machines can build them too.  ``previous`` keeps a
+    generated map's seed and tuning while the lobby cycles through the list.
     """
-    from .data import COMMUNITY_LEVELS, custom_level_to_snapshot
+    from .data import COMMUNITY_LEVELS, LEVELS, custom_level_to_snapshot
+    from .level_presets import dynamic_ids
 
-    choices = [map_with_level(level_id, previous=previous)
-               for level_id in selectable_maps()]
-    custom = getattr(session, "custom_levels", None) or ()
-    for level in sorted(custom, key=lambda lv: lv.id):
-        choices.append(MapChoice(level.id, snapshot=custom_level_to_snapshot(level),
-                                 label=level.name))
-    for level_id, level in sorted(COMMUNITY_LEVELS.items()):
-        choices.append(MapChoice(level_id, snapshot=custom_level_to_snapshot(level),
-                                 label=level.name))
-    return choices
+    fixed = [map_with_level(level.id, previous=previous) for level in LEVELS]
+    daily = map_with_level(config.DAILY_LEVEL_ID, previous=previous)
+    if daily.level_id not in {choice.level_id for choice in fixed}:
+        fixed.append(daily)
+    random_choices = [map_with_level(level_id, previous=previous)
+                      for level_id in dynamic_ids()]
+    custom = [MapChoice(level.id, snapshot=custom_level_to_snapshot(level),
+                        label=level.name)
+              for level in sorted(getattr(session, "custom_levels", None) or (),
+                                  key=lambda lv: lv.id)]
+    community = [MapChoice(level_id, snapshot=custom_level_to_snapshot(level),
+                           label=level.name)
+                 for level_id, level in sorted(COMMUNITY_LEVELS.items())]
+    return {"fixed": fixed, "random": random_choices,
+            "custom": custom, "community": community}
+
+
+def selectable_map_choices(session=None, previous=None):
+    """Every map a Cloud Match can use, in category order (flat list)."""
+    categories = selectable_map_categories(session, previous)
+    return [choice for category in MAP_CATEGORIES for choice in categories[category]]
+
+
+def random_summary(settings):
+    """A compact description of tuned random-level settings ('' when none)."""
+    if not isinstance(settings, dict) or not settings:
+        return ""
+    parts = []
+    if settings.get("sections"):
+        parts.append(f"{int(settings['sections'])}×")
+    if settings.get("time_limit"):
+        parts.append(f"{float(settings['time_limit']):.0f}s")
+    if settings.get("lives"):
+        parts.append(f"{int(settings['lives'])} lives")
+    return " · ".join(parts)
 
 
 def map_label(choice):
@@ -260,7 +315,8 @@ def map_label(choice):
         return f"Daily {day}"
     for level in all_levels():
         if level.id == choice.level_id:
-            return level.name
+            summary = random_summary(choice.random_settings)
+            return f"{level.name} · {summary}" if summary else level.name
     return f"Level {choice.level_id}"
 
 
@@ -280,11 +336,13 @@ def map_with_level(level_id, previous=None):
         return MapChoice(level_id, daily_day=daily_level.daily_today().isoformat())
     if is_dynamic_level(level_id):
         seed = None
-        if previous is not None and previous.level_id == level_id and previous.seed is not None:
+        settings = None
+        if previous is not None and previous.level_id == level_id:
             seed = previous.seed
+            settings = previous.random_settings
         if seed is None:
             seed = random.SystemRandom().randint(0, 2 ** 31 - 1)
-        return MapChoice(level_id, seed=seed)
+        return MapChoice(level_id, seed=seed, random_settings=settings)
     return MapChoice(level_id)
 
 
@@ -611,7 +669,8 @@ __all__ = [
     "SETUP", "FLIGHT", "CLEARED", "ELIMINATED", "WAITING", "PLAYING",
     "CLEAR", "TIMEOUT", "NO_LIVES", "LEFT", "other_seats",
     "MapChoice", "load_level", "validate_shared_level", "selectable_maps", "map_label",
-    "selectable_map_choices", "map_with_level", "SHARED_LEVEL_ID",
+    "MAP_CATEGORIES", "selectable_map_categories", "selectable_map_choices",
+    "map_with_level", "random_summary", "SHARED_LEVEL_ID",
     "MatchClock", "fmt_match_clock", "RankEntry", "rank_entries", "MatchState",
     "Snapshot", "encode_message", "decode_message",
 ]

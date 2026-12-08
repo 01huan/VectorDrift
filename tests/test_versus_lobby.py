@@ -464,6 +464,15 @@ def test_a_lobby_message_before_the_welcome_is_ignored():
     scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
 
 
+def test_an_oversized_map_is_not_sent():
+    scene = make_lobby("host")
+    before = scene.map_choice
+    big = MapChoice(1000, snapshot={"name": "x" * 70000})
+    assert scene._select_map_choice(big) is False
+    assert scene.map_choice == before
+    assert scene.error == "This map is too big to send"
+
+
 def test_the_ready_screen_leaves_room_for_the_error_and_the_button():
     from vector_drift.config import px
 
@@ -496,3 +505,56 @@ def test_a_bad_match_time_from_the_wire_is_ignored(value):
     assert scene.duration == before
 
 
+def test_the_host_can_switch_to_random_and_tune_it():
+    from vector_drift.level_presets import RANDOM_LEVEL_ID
+
+    scene = make_lobby("host")
+    scene.players = {0: {"name": "Alice", "ready": False}}
+    scene._select_category("random")
+    assert scene.map_choice.level_id == RANDOM_LEVEL_ID
+    assert scene.map_choice.random_settings
+    before = scene.map_choice.random_settings["time_limit"]
+    scene._step_random_param("time_limit", 1)
+    assert scene.map_choice.random_settings["time_limit"] == before + 1
+    for index in range(1, 5):
+        scene._toggle_template(index)
+    assert scene.map_choice.random_settings["templates"] == [0]
+    scene._toggle_template(0)             # the last template cannot be removed
+    assert scene.map_choice.random_settings["templates"] == [0]
+    # The tuning is on the wire with the map, so every machine builds it.
+    last_map = [m for target, m in scene.peer.sent if m.get("type") == "map"][-1]
+    assert last_map["map"]["random"] == scene.map_choice.random_settings
+    assert MapChoice.from_dict(last_map["map"]) == scene.map_choice
+
+
+def test_the_map_categories_group_every_source(monkeypatch):
+    from dataclasses import replace
+
+    from vector_drift import data
+    from vector_drift.data import get_level
+
+    scene = make_lobby("host")
+    mine = replace(get_level(1), id=1000, name="Mine")
+    scene.session.custom_levels = [mine]
+    community = replace(get_level(1), id=-77, name="Theirs")
+    monkeypatch.setattr(data, "COMMUNITY_LEVELS", {-77: community})
+    scene._rebuild_maps()
+    assert set(scene.map_categories) == {"fixed", "random", "custom", "community"}
+    assert any(choice.level_id == 1000 for choice in scene.map_categories["custom"])
+    assert any(choice.level_id == -77 for choice in scene.map_categories["community"])
+    assert any(choice.level_id == 999 for choice in scene.map_categories["random"])
+
+
+def test_the_map_picker_draws_and_lists_clicks():
+    surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
+    scene = make_lobby("host")
+    scene.players = {0: {"name": "Alice", "ready": False}}
+    scene._open_picker()
+    assert scene.picker_open
+    scene._select_category("random")
+    scene.draw(surface)
+    actions = {action[0] for action, _rect in scene._picker_hits}
+    assert "template" in actions and "param" in actions
+    for category in ("fixed", "custom", "community"):
+        scene._select_category(category)
+        scene.draw(surface)

@@ -13,10 +13,16 @@ Flow
   When every connected player is ready (at least two), the host sends
   ``start`` and all open the split-screen match.
 
+The map picker groups the maps into categories - fixed campaign levels,
+generated (Random Drift) levels, the player's own levels and the community
+levels downloaded this session - and the generated ones can be tuned
+(templates on/off, screens, time limit, lives, target size).  The tuning
+travels with the map choice, so every machine builds the same layout.
+
 Messages in the lobby (see versus_match for the shared wire helpers)::
 
-    guest -> host  {"type": "join", "protocol": 2, "name": "..."}
-    host  -> guest {"type": "welcome", "protocol": 2, "seat": 1, "name": "...",
+    guest -> host  {"type": "join", "protocol": 3, "name": "..."}
+    host  -> guest {"type": "welcome", "protocol": 3, "seat": 1, "name": "...",
                     "map": {...}, "duration": 300.0, "players": [...]}
     host  -> all   {"type": "players", "players": [...]}
     host  -> all   {"type": "map", "map": {...}}
@@ -44,10 +50,13 @@ import pygame
 from .. import config, render
 from ..config import px
 from ..i18n import t, verbatim
+from ..level_presets import (RANDOM_LEVEL_ID, RANDOM_SETTING_BOUNDS, get_preset,
+                             random_settings_defaults, sanitize_random_settings)
 from ..ui import Button, TextInput, draw_text, fit_text
-from ..versus_match import (HOST_SEAT, MAX_PLAYERS, PROTOCOL_VERSION,
+from ..versus_match import (HOST_SEAT, MAP_CATEGORIES, MAX_PLAYERS, PROTOCOL_VERSION,
                             MapChoice, fmt_match_clock, load_level, map_label,
-                            map_with_level, selectable_map_choices, selectable_maps)
+                            map_with_level, random_summary, selectable_map_categories,
+                            selectable_maps)
 from ..versus_net import VersusGuest, VersusServer, local_ip, parse_address
 from .base import Scene
 
@@ -58,6 +67,21 @@ LIST_ROW_H = 30
 JOIN_TIMEOUT_S = 20.0        # a connection that never introduces itself is dropped
 DURATION_MIN, DURATION_MAX, DURATION_STEP = 60, 900, 30   # match clock, seconds
 WIRE_DURATION_MIN, WIRE_DURATION_MAX = 1.0, 3600.0        # what a peer may send
+
+PICKER_ROWS = 5             # map rows per page in the picker
+CATEGORY_TITLES = {
+    "fixed": "Fixed levels",
+    "random": "Random levels",
+    "custom": "Custom levels",
+    "community": "Community levels",
+}
+# (settings key, label, low, high, step) of the tunable generated-map values.
+RANDOM_PARAMS = (
+    ("sections", "Screens", 1, 3, 1),
+    ("time_limit", "Time limit", 5, 30, 1),
+    ("lives", "Lives", 1, 9, 1),
+    ("target_radius", "Target size", 0.5, 2.0, 0.1),
+)
 
 
 def player_name(session):
@@ -119,6 +143,14 @@ class VersusLobbyScene(Scene):
         self.map_choice = map_with_level(selectable_maps()[0])
         self.map_choices = []
         self.map_index = 0
+        self.map_categories = {}
+        self.map_category = "fixed"
+        self.category_index = {}
+        self.random_settings = None   # tuned generated-map settings
+        self._random_seed = None
+        self.picker_open = False
+        self._picker_page = 0
+        self._picker_hits = []
         self._rebuild_maps()
         self.players = {}             # identity seat -> {"name": str, "ready": bool}
         initial = wire_duration(duration) if duration is not None else None
@@ -166,7 +198,17 @@ class VersusLobbyScene(Scene):
         self.next_map_button = Button((0, 0, px(44), px(40)), "›", style="plain", font_size=18)
         self.time_prev_button = Button((0, 0, px(44), px(40)), "‹", style="plain", font_size=18)
         self.time_next_button = Button((0, 0, px(44), px(40)), "›", style="plain", font_size=18)
+        self.choose_map_button = Button((0, 0, px(220), px(32)), "Choose map",
+                                        style="plain", font_size=14)
+        self.picker_done = Button((cx - px(100), card.bottom - px(56), px(200), px(40)),
+                                  "Done", font_size=16)
+        self.category_buttons = {
+            category: Button((0, 0, px(160), px(30)), t(CATEGORY_TITLES[category]),
+                             style="plain", font_size=14)
+            for category in MAP_CATEGORIES
+        }
         self._place_map_buttons(self.card.y + px(250))
+        self._place_picker_widgets()
         if peer is not None:
             # Back from a finished match: same link, same players, straight
             # to the ready screen so a new map can be picked and readied.
@@ -177,8 +219,12 @@ class VersusLobbyScene(Scene):
             self.nick_input.set_text(self.players[self.seat]["name"])
             if map_choice is not None:
                 self.map_choice = map_choice
+                if map_choice.random_settings is not None:
+                    self.random_settings = dict(map_choice.random_settings)
+                    self._random_seed = map_choice.seed
             self.mode = "ready"
             self._join_sent = True
+            self._rebuild_maps()
 
     # ------------------------------------------------------------------ helpers
     @property
@@ -208,27 +254,91 @@ class VersusLobbyScene(Scene):
         self.time_prev_button.rect = pygame.Rect(self.card.x + px(150), y, px(44), px(40))
         self.time_next_button.rect = pygame.Rect(self.card.right - px(194), y, px(44), px(40))
 
+    def _place_picker_widgets(self):
+        card = self.card
+        gap = px(8)
+        width = (card.w - px(64) - 3 * gap) // 4
+        x = card.x + px(32)
+        for category in MAP_CATEGORIES:
+            self.category_buttons[category].rect = pygame.Rect(
+                x, card.y + px(54), width, px(30))
+            x += width + gap
+
     # ------------------------------------------------------------------ map selection
+    def _tuned_random_choice(self, seed=None):
+        """The generated-map choice carrying the host's tuning."""
+        import random as _random
+
+        if seed is not None:
+            self._random_seed = seed
+        if self._random_seed is None:
+            self._random_seed = _random.SystemRandom().randint(0, 2 ** 31 - 1)
+        settings = (sanitize_random_settings(self.random_settings)
+                    if self.random_settings is not None else None)
+        return MapChoice(RANDOM_LEVEL_ID, seed=self._random_seed, random_settings=settings)
+
     def _rebuild_maps(self):
-        """The list of maps to cycle: built-in ids plus player/community levels."""
-        self.map_choices = selectable_map_choices(self.session, previous=self.map_choice)
-        if self.map_choice not in self.map_choices:
-            self.map_choices.insert(0, self.map_choice)
-        self.map_index = self.map_choices.index(self.map_choice)
+        """Group the selectable maps by category (keeping the current tuning)."""
+        self.map_categories = selectable_map_categories(self.session,
+                                                        previous=self.map_choice)
+        if self.random_settings is not None:
+            choices = self.map_categories.setdefault("random", [])
+            fresh = self._tuned_random_choice(
+                seed=choices[0].seed
+                if choices and choices[0].level_id == RANDOM_LEVEL_ID else None)
+            if choices:
+                choices[0] = fresh
+            else:
+                choices.append(fresh)
+        self.map_choices = list(self.map_categories.get(self.map_category, ()))
+        self.map_index = (self.map_choices.index(self.map_choice)
+                          if self.map_choice in self.map_choices else -1)
+
+    def _select_map_choice(self, choice):
+        if not self._map_fits(choice):
+            self.error = "This map is too big to send"
+            self.audio.play("error")
+            return False
+        self.map_choice = choice
+        choices = self.map_categories.setdefault(self.map_category, [])
+        if choice not in choices:
+            choices.insert(0, choice)
+        self.map_index = choices.index(choice)
+        self.category_index[self.map_category] = self.map_index
+        self._send({"type": "map", "map": choice.to_dict()})
+        self.audio.play("click")
+        return True
+
+    def _select_category(self, category):
+        if category not in MAP_CATEGORIES:
+            return
+        self.map_category = category
+        self._picker_page = 0
+        if category == "random" and self.random_settings is None:
+            self.random_settings = random_settings_defaults(get_preset(RANDOM_LEVEL_ID))
+        self._rebuild_maps()
+        choices = self.map_categories.get(category) or []
+        if not choices:
+            return
+        index = self.category_index.get(category, 0)
+        if self.map_choice in choices:
+            index = choices.index(self.map_choice)
+        index = max(0, min(index, len(choices) - 1))
+        self._select_map_choice(choices[index])
 
     def _cycle_map(self, step):
         if any(info["ready"] for info in self.players.values()):
             return                      # a chosen map is locked once someone is ready
         self._rebuild_maps()
+        choices = self.map_choices
+        if not choices:
+            return
         index = self.map_index
-        for _ in range(len(self.map_choices)):
-            index = (index + step) % len(self.map_choices)
-            choice = self.map_choices[index]
+        for _ in range(len(choices)):
+            index = (index + step) % len(choices)
+            choice = choices[index]
             if self._map_fits(choice):
-                self.map_index = index
-                self.map_choice = choice
-                self._send({"type": "map", "map": choice.to_dict()})
-                self.audio.play("click")
+                self._select_map_choice(choice)
                 return
         self.error = "This map is too big to send"
         self.audio.play("error")
@@ -249,6 +359,96 @@ class VersusLobbyScene(Scene):
         except (TypeError, ValueError):
             return False
         return True
+
+    # ------------------------------------------------------------------ picker
+    def _open_picker(self):
+        if not self.is_host or any(info["ready"] for info in self.players.values()):
+            return
+        self.audio.play("click")
+        self.picker_open = True
+        self.error = ""
+        self._rebuild_maps()
+        choices = self.map_categories.get(self.map_category) or []
+        if self.map_choice in choices:
+            self._picker_page = choices.index(self.map_choice) // PICKER_ROWS
+
+    def _picker_event(self, event):
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+            self.picker_open = False
+            return
+        if self.picker_done.handle_event(event) == "click":
+            self.picker_open = False
+            self.audio.play("click")
+            return
+        for category, button in self.category_buttons.items():
+            if button.handle_event(event) == "click":
+                self._select_category(category)
+                return
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            for action, rect in self._picker_hits:
+                if rect.collidepoint(event.pos):
+                    self._picker_action(action)
+                    return
+        elif event.type == pygame.MOUSEWHEEL:
+            self._turn_picker_page(-1 if event.y > 0 else 1)
+
+    def _picker_action(self, action):
+        kind = action[0]
+        if kind == "select":
+            choices = self.map_categories.get(self.map_category) or []
+            index = action[1]
+            if 0 <= index < len(choices):
+                self._select_map_choice(choices[index])
+        elif kind == "page":
+            self._turn_picker_page(action[1])
+        elif kind == "template":
+            self._toggle_template(action[1])
+        elif kind == "param":
+            self._step_random_param(action[1], action[2])
+
+    def _turn_picker_page(self, step):
+        choices = self.map_categories.get(self.map_category) or []
+        pages = max(1, -(-len(choices) // PICKER_ROWS))
+        page = max(0, min(self._picker_page + step, pages - 1))
+        if page != self._picker_page:
+            self._picker_page = page
+            self.audio.play("click")
+
+    def _toggle_template(self, index):
+        base = get_preset(RANDOM_LEVEL_ID)
+        count = len(base.templates)
+        enabled = set(self.random_settings.get("templates")
+                      or range(count))
+        if index in enabled:
+            if len(enabled) <= 1:
+                self.audio.play("error")
+                return              # at least one template must stay on
+            enabled.discard(index)
+        else:
+            enabled.add(index)
+        self.random_settings["templates"] = sorted(i for i in enabled if i < count)
+        self._apply_random_settings()
+
+    def _step_random_param(self, key, direction):
+        bounds = RANDOM_SETTING_BOUNDS.get(key)
+        if bounds is None:
+            return
+        low, high = bounds
+        step = next((s for k, _l, _lo, _hi, s in RANDOM_PARAMS if k == key), 1)
+        value = float(self.random_settings.get(key, low)) + direction * step
+        value = max(float(low), min(float(high), value))
+        if key in ("sections", "lives"):
+            value = int(round(value))
+        else:
+            value = round(value, 1)
+        self.random_settings[key] = value
+        self._apply_random_settings()
+
+    def _apply_random_settings(self):
+        choice = self._tuned_random_choice()
+        self.map_categories["random"] = [choice]
+        self.map_category = "random"
+        self._select_map_choice(choice)
 
     # ------------------------------------------------------------------ flow
     def _to_menu(self):
@@ -514,6 +714,9 @@ class VersusLobbyScene(Scene):
 
     # ------------------------------------------------------------------ events
     def handle_event(self, event):
+        if self.picker_open:
+            self._picker_event(event)
+            return
         if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
             self._to_menu()
             return
@@ -543,6 +746,9 @@ class VersusLobbyScene(Scene):
             if self.next_map_button.rect.collidepoint(event.pos):
                 self._cycle_map(1)
                 return
+        if self.choose_map_button.handle_event(event) == "click":
+            self._open_picker()
+            return
         if self.cancel_button.handle_event(event) == "click":
             self._to_menu()
 
@@ -571,6 +777,9 @@ class VersusLobbyScene(Scene):
             if self.time_next_button.rect.collidepoint(event.pos):
                 self._cycle_duration(1)
                 return
+        if self.choose_map_button.handle_event(event) == "click":
+            self._open_picker()
+            return
         if self.leave_button.handle_event(event) == "click":
             self._leave_room()
             return
@@ -756,7 +965,9 @@ class VersusLobbyScene(Scene):
                   (config.WINDOW_W // 2, px(118)), 17, config.ACCENT, anchor="center")
         pygame.draw.rect(surface, config.PANEL_BG, self.card, border_radius=px(8))
         pygame.draw.rect(surface, config.PANEL_EDGE, self.card, max(1, px(1)), border_radius=px(8))
-        if self.mode == "choose":
+        if self.picker_open:
+            self._draw_picker(surface)
+        elif self.mode == "choose":
             self._draw_choose(surface)
         elif self.mode == "host":
             self._draw_host(surface)
@@ -798,6 +1009,8 @@ class VersusLobbyScene(Scene):
         self._draw_map_row(surface, self.card.y + px(122))
         self.prev_map_button.draw(surface)
         self.next_map_button.draw(surface)
+        self._place_choose_button(self.card.y + px(186))
+        self.choose_map_button.draw(surface)
         self._draw_players(surface, self.card.y + px(240))
         if len(self.players) < 2:
             status = "Waiting for players…"
@@ -811,6 +1024,10 @@ class VersusLobbyScene(Scene):
             draw_text(surface, self.error, (self.card.centerx, self.card.y + px(426)), 15,
                       config.DANGER, anchor="center")
         self.cancel_button.draw(surface)
+
+    def _place_choose_button(self, y):
+        self.choose_map_button.rect = pygame.Rect(0, 0, px(220), px(32))
+        self.choose_map_button.rect.center = (self.card.centerx, y)
 
     def _draw_map_row(self, surface, y):
         draw_text(surface, "Map", (self.card.centerx, y), 14, config.TEXT_FAINT, anchor="center")
@@ -874,6 +1091,8 @@ class VersusLobbyScene(Scene):
             self._place_map_buttons(self.card.y + px(98))
             self.prev_map_button.draw(surface)
             self.next_map_button.draw(surface)
+            self._place_choose_button(self.card.y + px(150))
+            self.choose_map_button.draw(surface)
         self._draw_time_row(surface, self.card.y + px(196))
         if self.is_host and not any(info["ready"] for info in self.players.values()):
             self._place_time_buttons(self.card.y + px(204))
@@ -906,6 +1125,122 @@ class VersusLobbyScene(Scene):
         draw_text(surface, fmt_match_clock(self.duration),
                   (self.card.centerx, y + px(26)), 20, config.TEXT, kind="bold",
                   anchor="center")
+
+    # --- picker drawing -------------------------------------------------------
+    def _draw_picker(self, surface):
+        card = self.card
+        draw_text(surface, "SELECT MAP", (card.centerx, card.y + px(24)), 22,
+                  config.TEXT, kind="bold", anchor="center")
+        for category, button in self.category_buttons.items():
+            button.style = "primary" if category == self.map_category else "plain"
+            button.draw(surface)
+        self._picker_hits = []
+        choices = self.map_categories.get(self.map_category) or []
+        pages = max(1, -(-len(choices) // PICKER_ROWS))
+        self._picker_page = max(0, min(self._picker_page, pages - 1))
+        top = card.y + px(100)
+        for row in range(PICKER_ROWS):
+            index = self._picker_page * PICKER_ROWS + row
+            rect = pygame.Rect(card.x + px(32), top + row * px(32),
+                               card.w - px(64), px(30))
+            if index < len(choices):
+                choice = choices[index]
+                selected = choice == self.map_choice
+                pygame.draw.rect(surface, (24, 32, 56) if selected else (16, 22, 42),
+                                 rect, border_radius=px(4))
+                pygame.draw.rect(surface, config.ACCENT if selected else config.PANEL_EDGE,
+                                 rect, max(1, px(1)), border_radius=px(4))
+                color = config.TEXT if selected else config.TEXT_DIM
+                draw_text(surface, fit_text(map_label(choice), rect.w - px(120), 15),
+                          (rect.x + px(12), rect.centery), 15, color, anchor="midleft")
+                tag = self._choice_tag(choice)
+                if tag:
+                    draw_text(surface, tag, (rect.right - px(12), rect.centery), 12,
+                              config.TEXT_FAINT, anchor="midright")
+                self._picker_hits.append((("select", index), rect))
+            else:
+                pygame.draw.rect(surface, (12, 16, 30), rect, border_radius=px(4))
+        # Paging.
+        page_y = top + PICKER_ROWS * px(32) + px(6)
+        prev = pygame.Rect(card.x + px(32), page_y, px(34), px(24))
+        nxt = pygame.Rect(card.right - px(66), page_y, px(34), px(24))
+        for rect, glyph in ((prev, "‹"), (nxt, "›")):
+            pygame.draw.rect(surface, (16, 22, 42), rect, border_radius=px(4))
+            draw_text(surface, glyph, rect.center, 16,
+                      config.TEXT_DIM if pages > 1 else config.TEXT_FAINT, anchor="center")
+            self._picker_hits.append((("page", -1 if rect is prev else 1), rect))
+        draw_text(surface, f"{self._picker_page + 1} / {pages}",
+                  (card.centerx, page_y + px(12)), 13, config.TEXT_FAINT, anchor="center")
+        if self.map_category == "random":
+            self._draw_random_panel(surface, page_y + px(36))
+        else:
+            self._draw_map_preview(surface, page_y + px(36))
+        self.picker_done.draw(surface)
+
+    def _choice_tag(self, choice):
+        """A short right-side tag: where a map comes from."""
+        if choice.snapshot is not None:
+            return "Shared"
+        if choice.level_id == RANDOM_LEVEL_ID:
+            return random_summary(choice.random_settings) or "Generated"
+        return "Built-in"
+
+    def _draw_map_preview(self, surface, y):
+        card = self.card
+        choices = self.map_categories.get(self.map_category) or []
+        if not choices:
+            draw_text(surface, "No levels in this category yet",
+                      (card.centerx, y + px(14)), 15, config.TEXT_FAINT, anchor="center")
+            return
+        choice = self.map_choice if self.map_choice in choices else choices[0]
+        draw_text(surface, fit_text(map_label(choice), card.w - px(64), 17),
+                  (card.centerx, y + px(14)), 17, config.TEXT, kind="bold", anchor="center")
+        note = ("This map travels to the other players as level data."
+                if choice.snapshot is not None
+                else "Every player builds this map from the same data.")
+        draw_text(surface, note, (card.centerx, y + px(42)), 13, config.TEXT_DIM,
+                  anchor="center")
+
+    def _draw_random_panel(self, surface, y):
+        card = self.card
+        base = get_preset(RANDOM_LEVEL_ID)
+        draw_text(surface, "Templates", (card.x + px(32), y), 14, config.TEXT_FAINT,
+                  kind="bold")
+        enabled = set(self.random_settings.get("templates", range(len(base.templates))))
+        gap = px(8)
+        width = (card.w - px(64) - 2 * gap) // 3
+        for index, template in enumerate(base.templates):
+            col, row = index % 3, index // 3
+            rect = pygame.Rect(card.x + px(32) + col * (width + gap),
+                               y + px(18) + row * px(32), width, px(28))
+            on = index in enabled
+            pygame.draw.rect(surface, (30, 44, 70) if on else (16, 22, 42),
+                             rect, border_radius=px(4))
+            pygame.draw.rect(surface, config.ACCENT if on else config.PANEL_EDGE,
+                             rect, max(1, px(1)), border_radius=px(4))
+            draw_text(surface, fit_text(template.name, rect.w - px(12), 12),
+                      (rect.x + px(6), rect.centery), 12,
+                      config.TEXT if on else config.TEXT_FAINT, anchor="midleft")
+            self._picker_hits.append((("template", index), rect))
+        params_y = y + px(18) + 2 * px(32) + px(6)
+        col_w = (card.w - px(64)) // 2
+        for index, (key, label, low, high, step) in enumerate(RANDOM_PARAMS):
+            col, row = index % 2, index // 2
+            x = card.x + px(32) + col * col_w
+            row_y = params_y + row * px(30)
+            value = self.random_settings.get(key, low)
+            draw_text(surface, label, (x, row_y + px(12)), 13, config.TEXT_DIM,
+                      anchor="midleft")
+            minus = pygame.Rect(x + col_w - px(96), row_y, px(26), px(24))
+            plus = pygame.Rect(x + col_w - px(58), row_y, px(26), px(24))
+            for rect, glyph, direction in ((minus, "−", -1), (plus, "+", 1)):
+                pygame.draw.rect(surface, (16, 22, 42), rect, border_radius=px(4))
+                draw_text(surface, glyph, rect.center, 15, config.TEXT, anchor="center")
+                self._picker_hits.append((("param", key, direction), rect))
+            shown = (f"{value:.0f} s" if key == "time_limit"
+                     else f"{value:.1f}" if key == "target_radius" else str(int(value)))
+            draw_text(surface, shown, (x + col_w - px(128), row_y + px(12)), 13,
+                      config.TEXT, kind="bold", anchor="midright")
 
     def on_exit(self):
         if self.peer is not None:

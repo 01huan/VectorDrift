@@ -250,11 +250,42 @@ def test_an_oversized_message_is_refused():
 def test_protocol_constants_match_the_config():
     assert vm.MATCH_DURATION == config.VERSUS_MATCH_SECONDS == 300.0
     assert vm.MAX_PLAYERS == config.VERSUS_MAX_PLAYERS
-    assert vm.PROTOCOL_VERSION == 2
+    assert vm.PROTOCOL_VERSION == 3
     assert json.loads(vm.encode_message({"type": "x"}))["type"] == "x"
 
 
 # ---------------------------------------------------- generated-map tuning
+def test_random_settings_are_sanitized_from_the_wire():
+    choice = vm.MapChoice.from_dict({
+        "level_id": 999, "seed": 7,
+        "random": {"templates": [-1, 0, 2, True, "3"],
+                   "sections": 99, "time_limit": float("inf"),
+                   "lives": float("nan"), "target_radius": -4},
+    })
+    assert choice.random_settings == {"templates": [0, 2], "sections": 3,
+                                      "target_radius": 0.5}
+
+
+def test_a_tuned_random_map_builds_the_same_level_on_both_ends():
+    settings = {"templates": [0, 1], "sections": 1, "time_limit": 9.0,
+                "lives": 4, "target_radius": 1.1}
+    choice = vm.MapChoice(999, seed=5, random_settings=settings)
+    back = vm.MapChoice.from_dict(choice.to_dict())
+    assert back == choice
+    level = vm.load_level(back)
+    assert level.time_limit == 9.0
+    assert level.lives == 4
+    assert vm.load_level(choice) == level          # deterministic on every machine
+
+
+def test_a_tuned_random_map_needs_a_seed():
+    with pytest.raises(ValueError):
+        vm.MapChoice.from_dict({"level_id": 999, "seed": None,
+                                "random": {"sections": 1}})
+    with pytest.raises(ValueError):
+        vm.load_level(vm.MapChoice(999, seed=None, random_settings={"sections": 1}))
+
+
 def test_a_generated_map_without_a_seed_is_refused():
     # Without a seed every machine draws a different layout.
     with pytest.raises(ValueError):
@@ -263,6 +294,13 @@ def test_a_generated_map_without_a_seed_is_refused():
         vm.load_level(vm.MapChoice(999, seed=None))
 
 
+def test_the_map_label_summarizes_the_tuning():
+    label = vm.map_label(vm.MapChoice(999, seed=1, random_settings={
+        "sections": 2, "time_limit": 10.0, "lives": 4}))
+    assert label.startswith("Random Drift") and "2×" in label and "10s" in label
+
+
+# ---------------------------------------------------------------- infinity
 def test_fmt_match_clock_survives_infinity():
     assert vm.fmt_match_clock(float("inf")) == "0:00"
     assert vm.fmt_match_clock(float("-inf")) == "0:00"

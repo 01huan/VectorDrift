@@ -9,6 +9,7 @@ many screens a level may have.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field, replace
 
 # The random level's id is its identity in saves (best time, achievements,
@@ -268,6 +269,83 @@ def register_preset(preset):
 
 def is_dynamic_level(level_id):
     return isinstance(PRESETS.get(level_id), RandomPreset)
+
+
+# What a Cloud Match host may tune on a generated map.  The values travel with
+# the map choice, so every machine rebuilds the same preset; the bounds keep a
+# hostile or buggy peer from asking for an unplayable level.
+RANDOM_SETTING_BOUNDS = {
+    "sections": (1, 3),
+    "time_limit": (5.0, 30.0),
+    "lives": (1, 9),
+    "target_radius": (0.5, 2.0),
+}
+
+
+def sanitize_random_settings(data):
+    """Validated random-level settings from the wire (None when empty).
+
+    Every end runs this on the same data, so the sanitized result is what has
+    to be deterministic - unknown keys are dropped, numbers clamped.
+    """
+    if not isinstance(data, dict):
+        return None
+    out = {}
+    templates = data.get("templates")
+    if isinstance(templates, (list, tuple)):
+        indices = sorted({index for index in templates
+                          if isinstance(index, int) and not isinstance(index, bool)
+                          and index >= 0})
+        if indices:
+            out["templates"] = indices
+    for key, (low, high) in RANDOM_SETTING_BOUNDS.items():
+        value = data.get(key)
+        if isinstance(value, bool):
+            continue
+        try:
+            value = float(value)
+        except (TypeError, ValueError, OverflowError):
+            continue
+        if not math.isfinite(value):
+            continue
+        value = max(low, min(high, value))
+        out[key] = int(round(value)) if key in ("sections", "lives") else value
+    return out or None
+
+
+def adjusted_preset(preset, settings):
+    """``preset`` with a host's tuned templates and parameters applied.
+
+    Overrides go on each template (the template is the generation config once
+    the pool picked one), and ``templates`` filters the pool by index.  Both
+    ends of a match call this with the same base preset and settings, so they
+    generate the same level from the same seed.
+    """
+    settings = sanitize_random_settings(settings) or {}
+    overrides = {key: settings[key] for key in ("time_limit", "lives", "target_radius")
+                 if key in settings}
+    max_sections = int(settings.get("sections", preset.max_sections))
+    templates = tuple(getattr(preset, "templates", ()) or ())
+    if not templates:
+        return replace(preset, max_sections=max_sections, **overrides)
+    wanted = settings.get("templates")
+    chosen = (templates if wanted is None
+              else tuple(t for i, t in enumerate(templates) if i in wanted))
+    chosen = chosen or templates
+    if overrides:
+        chosen = tuple(replace(template, **overrides) for template in chosen)
+    return replace(preset, templates=chosen, max_sections=max_sections)
+
+
+def random_settings_defaults(preset):
+    """The settings a picker starts from for ``preset`` (every template)."""
+    return {
+        "templates": list(range(len(getattr(preset, "templates", ()) or ()))),
+        "sections": int(preset.max_sections),
+        "time_limit": float(preset.time_limit),
+        "lives": int(preset.lives),
+        "target_radius": float(preset.target_radius),
+    }
 
 
 def dynamic_ids():
