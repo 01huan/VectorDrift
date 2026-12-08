@@ -274,8 +274,10 @@ def _many_rows(count=30):
 def test_only_the_cards_that_fit_are_drawn(monkeypatch):
     scene = _scene(monkeypatch, rows=_many_rows(30))
     scene._rebuild()
-    assert len(scene.cards) == 12
-    assert scene.page_count() == 3
+    # Two card rows: the bottom strip is kept free for the Back / paging
+    # buttons and the status line.
+    assert len(scene.cards) == 8
+    assert scene.page_count() == 4
 
 
 def test_the_next_button_turns_the_page(monkeypatch):
@@ -288,7 +290,7 @@ def test_the_next_button_turns_the_page(monkeypatch):
     scene._rebuild()
     assert scene.page == 1
     assert scene.prev_page_button.enabled
-    assert scene.cards[0][0]["id"] == "many-12"
+    assert scene.cards[0][0]["id"] == "many-8"
 
 
 def test_the_cards_show_their_own_level_on_every_page(monkeypatch):
@@ -307,7 +309,7 @@ def test_the_page_stops_at_the_last_page(monkeypatch):
     for _ in range(5):
         _click(scene, scene.next_page_button)
     scene._rebuild()
-    assert scene.page == 2
+    assert scene.page == 3
     assert not scene.next_page_button.enabled
 
 

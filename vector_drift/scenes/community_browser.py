@@ -42,8 +42,7 @@ from .base import Scene
 # Toolbar layout (logical pixels).
 _NAME_CAPTION_X = 36
 _NAME_INPUT_X = 74
-_NAME_INPUT_W = 176
-_UPLOADER_CAPTION_X = 258
+_NAME_INPUT_W = 156
 _UPLOADER_INPUT_X = 282
 _UPLOADER_INPUT_W = 150
 _SORT_BUTTON_X = 442
@@ -693,7 +692,9 @@ class CommunityBrowserScene(Scene):
 
     def _visible_count(self) -> int:
         """How many cards fit on the screen (the rest is not drawn)."""
-        space = config.WINDOW_H - px(_CARDS_Y) - px(24)
+        # Leave the bottom strip free for the Back / Prev / Next buttons and
+        # the status line: a card row drawn under them hides both.
+        space = config.WINDOW_H - px(_CARDS_Y) - px(124)
         fit = int((space + px(_CARD_GAP_Y)) // (px(_CARD_H) + px(_CARD_GAP_Y)))
         return max(1, fit) * _COLUMNS
 
@@ -709,11 +710,13 @@ class CommunityBrowserScene(Scene):
     def _draw_toolbar(self, surface):
         """The search bar: two searches, the sort order and the filters."""
         label_color = config.TEXT_DIM
-        draw_text(surface, "Name", (px(_NAME_CAPTION_X), px(_TOOLBAR_Y + 15)), 13,
-                  label_color, anchor="midleft")
+        # Captions are anchored to the field's left edge, not to a fixed x:
+        # a longer translation must never run under the field.
+        draw_text(surface, "Name", (px(_NAME_INPUT_X) - px(8), px(_TOOLBAR_Y + 15)), 13,
+                  label_color, anchor="midright")
         self.name_input.draw(surface)
-        draw_text(surface, "By", (px(_UPLOADER_CAPTION_X), px(_TOOLBAR_Y + 15)), 13,
-                  label_color, anchor="midleft")
+        draw_text(surface, "By", (px(_UPLOADER_INPUT_X) - px(8), px(_TOOLBAR_Y + 15)), 13,
+                  label_color, anchor="midright")
         self.uploader_input.draw(surface)
         self.sort_menu.draw(surface)
         self.sort_dir_button.label = "↓" if self.descending else "↑"
