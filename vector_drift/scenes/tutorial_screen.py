@@ -43,8 +43,9 @@ import pygame
 
 from .. import config
 from ..config import px
+from ..i18n import translate
 from ..tutorial import tutorial
-from ..ui import Button, wrap_text
+from ..ui import Button, fit_text, get_font, wrap_text
 from ..ui_fonts import draw_text
 from . import pickup_effects as pfx
 from .base import Scene
@@ -77,6 +78,33 @@ TRIANGLE = 10
 CLOSE_SIZE = 28
 POPUP_TEXT = 15
 POPUP_FILL = (12, 18, 34)
+
+
+def _two_line(text, size, width, kind="ui"):
+    """``text`` on one line, or split into at most two lines that fit ``width``.
+
+    A translated name can be wider than its row (Japanese
+    "ブラック／ホワイトホール" is 167 px in 116 px of room).  It is first split
+    after a separator so a slash-joined name keeps its words ("ブラック／" and
+    "ホワイトホール"), then wrapped at a smaller size, then shortened with an
+    ellipsis as a last resort.  Returns ``(lines, size)``.
+    """
+    font = get_font(size, kind)
+    if font.size(text)[0] <= width:
+        return [text], size
+    for sep in ("／", " / ", "/", "・"):
+        if sep in text:
+            head, tail = text.split(sep, 1)
+            first = head + (" /" if sep == " / " else sep)
+            second = tail.strip() if sep == " / " else tail
+            if first and second and font.size(first)[0] <= width and font.size(second)[0] <= width:
+                return [first, second], size
+    for smaller in range(size - 1, 10, -1):
+        font = get_font(smaller, kind)
+        lines = wrap_text(text, smaller, width, kind=kind, translate=False)
+        if len(lines) <= 2 and all(font.size(line)[0] <= width for line in lines):
+            return lines, smaller
+    return [fit_text(text, width, size, kind=kind, translate=False)], size
 
 
 class _InnerManager:
@@ -321,8 +349,19 @@ class TutorialScene(Scene):
             pygame.draw.rect(surface, edge, rect, max(2, px(2)) if state == "selected" else max(1, px(1)),
                              border_radius=px(5))
         draw_card_icon(surface, item.icon, (rect.x + px(ICON_X), rect.centery), px(ICON_R), self.t)
-        draw_text(surface, item.name, (rect.x + px(NAME_X), rect.centery), 14,
-                  config.TEXT, kind="bold" if state == "selected" else "ui", anchor="midleft")
+        kind = "bold" if state == "selected" else "ui"
+        x = rect.x + px(NAME_X)
+        lines, size = _two_line(translate(item.name), 14, rect.right - x - px(4), kind)
+        if len(lines) == 1:
+            draw_text(surface, lines[0], (x, rect.centery), size, config.TEXT, kind=kind,
+                      anchor="midleft", translate=False)
+        else:                                   # the name needed two lines: centre them in the row
+            step = px(size + 4)
+            y = rect.centery - (len(lines) - 1) * step // 2
+            for line in lines:
+                draw_text(surface, line, (x, y), size, config.TEXT, kind=kind,
+                          anchor="midleft", translate=False)
+                y += step
 
 
 class DemoPopup:
