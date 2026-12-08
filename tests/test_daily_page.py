@@ -523,10 +523,10 @@ def test_tooltip_rows_for_a_day_played_but_not_cleared():
         ("Coins collected", "0"), ("Answer", "Not used")]
 
 
-def test_tooltip_titles_are_short_english_dates():
+def test_tooltip_titles_are_readable_dates():
     from vector_drift.scenes.daily_page import tooltip_title
-    assert tooltip_title(date(2026, 11, 19)) == "Thu, Nov 19"
-    assert tooltip_title(date(2027, 1, 3)) == "Sun, Jan 3"
+    assert tooltip_title(date(2026, 11, 19)) == "Thursday, November 19"
+    assert tooltip_title(date(2027, 1, 3)) == "Sunday, January 3"
 
 
 def test_hovering_a_played_day_shows_its_record(today, monkeypatch):
@@ -543,7 +543,7 @@ def test_hovering_a_played_day_shows_its_record(today, monkeypatch):
     assert pygame.Rect(0, 0, config.WINDOW_W, config.WINDOW_H).contains(box)
     assert not box.colliderect(cell)
     texts = _texts(page, monkeypatch)
-    for text in ("Thu, Nov 19", "Yes", "12.07 s", "2", "1", "Used"):
+    for text in ("Thursday, November 19", "Yes", "12.07 s", "2", "1", "Used"):
         assert text in texts
 
 

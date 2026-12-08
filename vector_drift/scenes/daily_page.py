@@ -23,6 +23,7 @@ from .. import config, daily_level, daily_records, render
 from ..config import px
 from ..image_assets import COIN_BALANCE
 from ..ui import Button, draw_coins, draw_text, icon_surface
+from ..i18n import t, translate
 from .base import Scene
 from .levels import PageArrow
 from .xp_ui import draw_level_row
@@ -65,12 +66,15 @@ MONTHS = ("January", "February", "March", "April", "May", "June", "July", "Augus
 
 
 def long_date(day):
-    """"Friday, November 20, 2026" (English whatever the system locale)."""
-    return f"{WEEKDAYS[day.weekday()]}, {MONTHS[day.month - 1]} {day.day}, {day.year}"
+    """The date in the interface's language ("Friday, November 20, 2026")."""
+    return t("{weekday}, {month} {day}, {year}",
+             weekday=translate(WEEKDAYS[day.weekday()]),
+             month=translate(MONTHS[day.month - 1]),
+             day=day.day, year=day.year)
 
 
 def month_title(year, month):
-    return f"{MONTHS[month - 1]} {year}"
+    return t("{month} {year}", month=translate(MONTHS[month - 1]), year=year)
 
 
 # state: "cleared" | "failed" (a record, not cleared) | "none" (no record) | "future"
@@ -95,8 +99,10 @@ def month_weeks(year, month):
 
 
 def tooltip_title(day):
-    """"Thu, Nov 19"."""
-    return f"{WEEKDAY_SHORT[(day.weekday() + 1) % 7]}, {MONTHS[day.month - 1][:3]} {day.day}"
+    """The hovered day's date ("Thu, Nov 19"), in the interface's language."""
+    return t("{weekday}, {month} {day}",
+             weekday=translate(WEEKDAYS[day.weekday()]),
+             month=translate(MONTHS[day.month - 1]), day=day.day)
 
 
 def tooltip_rows(record):

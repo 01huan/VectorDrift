@@ -396,9 +396,17 @@ ZH_TW: dict[str, str] = {
     "Sun": "日", "Mon": "一", "Tue": "二", "Wed": "三", "Thu": "四", "Fri": "五", "Sat": "六",
     "Monday": "星期一", "Tuesday": "星期二", "Wednesday": "星期三", "Thursday": "星期四",
     "Friday": "星期五", "Saturday": "星期六", "Sunday": "星期日",
-    "January": "一月", "February": "二月", "March": "三月", "April": "四月", "May": "五月",
-    "June": "六月", "July": "七月", "August": "八月", "September": "九月", "October": "十月",
-    "November": "十一月", "December": "十二月",
+    "January": "1月", "February": "2月", "March": "3月", "April": "4月", "May": "5月",
+    "June": "6月", "July": "7月", "August": "8月", "September": "9月", "October": "10月",
+    "November": "11月", "December": "12月",
+    # Date formats: the parts are translated first, then arranged for the
+    # language (daily_page.py).  English keys keep their own order.
+    "{month} {year}": "{year}年{month}",
+    "{weekday}, {month} {day}, {year}": "{year}年{month}{day}日，{weekday}",
+    "{weekday}, {month} {day}": "{month}{day}日，{weekday}",
+    # account.py: the session status values shown on the account page.
+    "guest": "訪客", "idle": "閒置", "syncing": "同步中",
+    "pending_verification": "待驗證", "authenticated": "已登入", "error": "錯誤",
     "Current": "目前", "Longest": "最長",
     "Cleared": "已通關",
     "Yes": "是",
