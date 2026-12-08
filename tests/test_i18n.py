@@ -206,6 +206,7 @@ def test_dynamic_strings_are_translated_precisely(monkeypatch, tmp_path):
     assert i18n.t("+{coins} coins", coins=10) == "+10 金幣"
     assert i18n.translate("Page 2 / 4") == "第 2 / 4 頁"
     assert i18n.translate("2 lives left · back to start") == "剩餘 2 條生命 · 回到起點"
+    assert i18n.translate("1 life left · back to start") == "剩餘 1 條生命 · 回到起點"
     assert i18n.translate("Streak bonus +10 (3 days)") == "連續獎勵 +10（3 天）"
     assert i18n.translate("uses 5 · users 3") == "使用 5 次 · 玩家 3 人"
 
@@ -231,6 +232,9 @@ def test_japanese_and_korean_dynamic_patterns(monkeypatch, tmp_path, language, l
     assert i18n.translate("Lv 5") == level
     assert i18n.translate("Hint 2 / 4") == hint
     assert i18n.translate("Page 2 / 4") == page
+    # The singular "life" is irregular: it must translate like "lives".
+    assert i18n.translate("1 life left · back to start") != "1 life left · back to start"
+    assert i18n.translate("2 lives left · back to start") != "2 lives left · back to start"
 
 
 @pytest.mark.parametrize("locale, speed, velocity, playback", [
