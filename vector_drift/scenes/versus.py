@@ -1288,8 +1288,12 @@ class VersusScene(Scene):
     def _draw_header(self, surface):
         bar = pygame.Rect(0, 0, config.WINDOW_W, px(HEADER_H))
         pygame.draw.rect(surface, config.PANEL_BG, bar)
-        draw_text(surface, self.level.name, (px(16), px(4)), 17, config.TEXT, kind="bold")
-        draw_text(surface, "Cloud Match", (px(16), px(24)), 12, config.ACCENT, kind="bold")
+        # One line for both labels: stacked, the CJK font's taller line box
+        # makes the two lines overlap even when the glyphs do not.
+        name_rect = draw_text(surface, fit_text(self.level.name, px(320), 17, kind="bold"),
+                              (px(16), px(4)), 17, config.TEXT, kind="bold")
+        draw_text(surface, "Cloud Match", (name_rect.right + px(8), name_rect.centery),
+                  12, config.ACCENT, kind="bold", anchor="midleft")
 
         remaining = self._remaining()
         color = (config.DANGER if remaining <= 30 else
