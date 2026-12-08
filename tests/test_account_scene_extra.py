@@ -38,3 +38,33 @@ def test_account_scene_authenticated_flow():
     scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=scene.delete_local_button.rect.center))
     scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=scene.logout_button.rect.center))
     scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=scene.back_button.rect.center))
+
+
+def test_long_display_name_stays_right_of_its_label(monkeypatch):
+    import vector_drift.scenes.account as module
+
+    am = _account()
+    mgr = SceneManager(SimpleNamespace(play=lambda *a, **k: None, toggle_mute=lambda: None,
+                                      start_loop=lambda *a, **k: None, stop_loop=lambda *a, **k: None),
+                       account_manager=am)
+    scene = AccountScene(mgr)
+    scene.session.display_name = "W" * 32
+    rects = []
+    real = module.draw_text
+
+    def spy(surface, text, pos, *args, **kwargs):
+        rect = real(surface, text, pos, *args, **kwargs)
+        rects.append((str(text), rect))
+        return rect
+
+    monkeypatch.setattr(module, "draw_text", spy)
+    scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
+
+    names = [rect for text, rect in rects if text.startswith("W")]
+    labels = [rect for text, rect in rects if text in ("User", "Display name")]
+    assert names and labels
+    for name in names:
+        assert name.w < config.px(320)
+        for label in labels:
+            if abs(name.centery - label.centery) <= 2:
+                assert name.left >= label.right

@@ -7,7 +7,7 @@ import pygame
 from .. import config, render
 from ..config import px
 from ..image_assets import COIN_BALANCE
-from ..ui import Button, draw_icon_row, draw_text
+from ..ui import Button, draw_icon_row, draw_text, fit_text, get_font
 from .base import Scene
 from .auth import _TextInput
 from ..account import community
@@ -252,8 +252,13 @@ class AccountScene(Scene):
         for label, value in lines:
             if label == COIN_BALANCE:           # the coin picture stands for the word
                 draw_icon_row(surface, [COIN_BALANCE], (cx - px(160), y), 16, anchor="midleft")
+                label_w = px(16)
             else:
                 draw_text(surface, label, (cx - px(160), y), 16, config.TEXT_DIM, anchor="midleft")
+                from ..i18n import translate
+                label_w = get_font(16).size(str(translate(label)))[0]
+            # A long player name must not reach across into its label.
+            value = fit_text(value, px(320) - label_w - px(16), 16)
             draw_text(surface, value, (cx + px(160), y), 16, config.TEXT, anchor="midright")
             y += px(32)
         if self.status:
