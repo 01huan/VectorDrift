@@ -1072,6 +1072,7 @@ JA: dict[str, str] = {
     "The other player picked a map this game version cannot build": "相手がこのバージョンでは組み立てられないマップを選びました",
     "Waiting for a player to reconnect": "プレイヤーの再接続を待っています",
     "Could not start the match": "対戦を開始できませんでした",
+    "Could not start the match for every player": "全員の試合を開始できませんでした",
     "Hide": "非表示",
     "Show": "表示",
     "LAN": "ネットワーク",

@@ -879,6 +879,7 @@ ZH_TW: dict[str, str] = {
     "The other player picked a map this game version cannot build": "對方選了這個版本無法建立的地圖",
     "Waiting for a player to reconnect": "等待玩家重新連線",
     "Could not start the match": "無法開始比賽",
+    "Could not start the match for every player": "無法為所有玩家開始比賽",
     "Hide": "隱藏",
     "Show": "顯示",
     "{seconds}s": "{seconds} 秒",

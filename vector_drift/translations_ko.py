@@ -1042,6 +1042,7 @@ KO: dict[str, str] = {
     "The other player picked a map this game version cannot build": "상대가 이 버전에서 만들 수 없는 맵을 선택했습니다",
     "Waiting for a player to reconnect": "플레이어 재접속을 기다리는 중",
     "Could not start the match": "대전을 시작할 수 없습니다",
+    "Could not start the match for every player": "모든 플레이어의 경기를 시작할 수 없습니다",
     "Hide": "숨기기",
     "Show": "표시",
     "LAN": "네트워크",
