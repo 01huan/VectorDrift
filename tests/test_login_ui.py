@@ -95,3 +95,40 @@ def test_status_is_not_drawn_over_the_delete_button(monkeypatch):
     assert message
     _x, y = message[0]
     assert y > scene.delete_local_button.rect.bottom
+
+
+def test_long_input_text_scrolls_inside_its_box(monkeypatch):
+    import vector_drift.scenes.auth as auth_module
+
+    field = _TextInput((20, 20, 160, 30), "Email")
+    field.text = "a" * 80
+    field.cursor = 80
+    field.active = True
+    inner = field.rect.w - config.px(16)
+    total = field._font().size(field.text)[0]
+    assert field._scroll_offset(field.text, field.cursor) == total - inner
+
+    clips = []
+    real = auth_module.draw_text
+
+    def spy(surface, text, pos, *args, **kwargs):
+        clips.append((text, pos, surface.get_clip()))
+        return real(surface, text, pos, *args, **kwargs)
+
+    monkeypatch.setattr(auth_module, "draw_text", spy)
+    field.draw(pygame.Surface((300, 80)))
+
+    drawn = [(text, pos) for text, pos, _clip in clips if text == field.text]
+    assert drawn
+    _text, (x, _y) = drawn[0]
+    assert x < field.rect.x + config.px(8)          # shifted left, not running out
+    assert all(clip == field.rect for _t, _p, clip in clips)   # clipped while drawing
+
+
+def test_clicking_a_scrolled_field_maps_to_the_end():
+    field = _TextInput((20, 20, 160, 30), "Email")
+    field.text = "a" * 80
+    field.cursor = 80
+    field.active = True
+    field._move_cursor_to_pos(field.rect.right - config.px(8))
+    assert field.cursor == 80

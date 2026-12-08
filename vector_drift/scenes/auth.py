@@ -34,6 +34,18 @@ class _TextInput:
     def _font(self):
         return get_font(16, "ui")
 
+    def _scroll_offset(self, display, cursor):
+        """How far the text shifts left so the cursor stays inside the box."""
+        inner = self.rect.w - px(16)
+        if inner <= 0:
+            return 0
+        font = self._font()
+        total = font.size(display)[0]
+        if total <= inner:
+            return 0
+        caret = font.size(display[:cursor])[0]
+        return max(0, min(caret - inner, total - inner))
+
     def _insert(self, text):
         if not text:
             return
@@ -54,6 +66,7 @@ class _TextInput:
     def _move_cursor_to_pos(self, x):
         font = self._font()
         display = "*" * len(self.text) if self.password else self.text
+        x += self._scroll_offset(display, self.cursor)     # undo the drawn text's shift
         # find nearest cursor index
         best = 0
         best_dist = abs((self.rect.x + px(8)) - x)
@@ -165,19 +178,25 @@ class _TextInput:
         pygame.draw.rect(surface, config.ACCENT if self.active else config.EDITOR_BORDER,
                          self.rect, width=max(1, px(1)), border_radius=px(4))
         display = "*" * len(self.text) if self.password else self.text
-        if not display:
-            draw_text(surface, self.placeholder, (self.rect.x + px(8), self.rect.centery),
-                      16, config.TEXT_FAINT, anchor="midleft")
-        else:
-            # Typed credentials and names are player text: never translate them.
-            draw_text(surface, display, (self.rect.x + px(8), self.rect.centery),
-                      16, config.TEXT, anchor="midleft", translate=False)
-        if self.active:
-            font = self._font()
-            prefix = "*" * self.cursor if self.password else self.text[:self.cursor]
-            cx = self.rect.x + px(8) + font.size(prefix)[0]
-            pygame.draw.line(surface, config.EDITOR_CURSOR,
-                             (cx, self.rect.y + px(6)), (cx, self.rect.bottom - px(6)), max(1, px(1)))
+        offset = self._scroll_offset(display, self.cursor) if display else 0
+        previous_clip = surface.get_clip()
+        surface.set_clip(self.rect)         # long text scrolls; it never leaves the box
+        try:
+            if not display:
+                draw_text(surface, self.placeholder, (self.rect.x + px(8), self.rect.centery),
+                          16, config.TEXT_FAINT, anchor="midleft")
+            else:
+                # Typed credentials and names are player text: never translate them.
+                draw_text(surface, display, (self.rect.x + px(8) - offset, self.rect.centery),
+                          16, config.TEXT, anchor="midleft", translate=False)
+            if self.active:
+                font = self._font()
+                prefix = "*" * self.cursor if self.password else self.text[:self.cursor]
+                cx = self.rect.x + px(8) + font.size(prefix)[0] - offset
+                pygame.draw.line(surface, config.EDITOR_CURSOR,
+                                 (cx, self.rect.y + px(6)), (cx, self.rect.bottom - px(6)), max(1, px(1)))
+        finally:
+            surface.set_clip(previous_clip)
 
 
 class LoginScene(Scene):
