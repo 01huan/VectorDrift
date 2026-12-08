@@ -36,6 +36,7 @@ player.
 from __future__ import annotations
 
 import logging
+import math
 import time
 
 import pygame
@@ -56,6 +57,7 @@ CARD_W, CARD_H = 760, 520
 LIST_ROW_H = 30
 JOIN_TIMEOUT_S = 20.0        # a connection that never introduces itself is dropped
 DURATION_MIN, DURATION_MAX, DURATION_STEP = 60, 900, 30   # match clock, seconds
+WIRE_DURATION_MIN, WIRE_DURATION_MAX = 1.0, 3600.0        # what a peer may send
 
 
 def player_name(session):
@@ -88,6 +90,19 @@ def players_to_message(players):
             for seat, info in sorted(players.items())]
 
 
+def wire_duration(value):
+    """A finite match duration from the wire, or None (Infinity is not one)."""
+    if isinstance(value, bool):
+        return None
+    try:
+        value = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if not math.isfinite(value):
+        return None
+    return max(WIRE_DURATION_MIN, min(WIRE_DURATION_MAX, value))
+
+
 class VersusLobbyScene(Scene):
     music = "menu"
 
@@ -106,7 +121,9 @@ class VersusLobbyScene(Scene):
         self.map_index = 0
         self._rebuild_maps()
         self.players = {}             # identity seat -> {"name": str, "ready": bool}
-        self.duration = float(duration if duration is not None else config.VERSUS_MATCH_SECONDS)
+        initial = wire_duration(duration) if duration is not None else None
+        self.duration = (initial if initial is not None
+                         else float(config.VERSUS_MATCH_SECONDS))
         self._join_sent = False
         self._started = False
         self._start_pending = False   # guest: a start waiting for the end of the poll batch
@@ -638,6 +655,7 @@ class VersusLobbyScene(Scene):
             self._send({"type": "welcome", "protocol": PROTOCOL_VERSION, "seat": identity,
                         "name": self.players.get(HOST_SEAT, {}).get("name", ""),
                         "map": self.map_choice.to_dict(),
+                        "duration": float(self.duration),
                         "players": players_to_message(self.players)}, transport)
             self._broadcast_players()
             self._begin_ready()
@@ -661,6 +679,9 @@ class VersusLobbyScene(Scene):
                 self._refuse_map()
                 return
             self.map_choice = choice
+            duration = wire_duration(message.get("duration"))
+            if duration is not None:
+                self.duration = duration
             self._begin_ready()
         elif kind == "players" and not self.is_host:
             # The host owns the roster: a guest never rewrites the host's list.
@@ -670,11 +691,8 @@ class VersusLobbyScene(Scene):
             if self.mode == "ready":
                 self._maybe_start()
         elif kind == "duration" and not self.is_host:
-            try:
-                duration = float(message.get("duration"))
-            except (TypeError, ValueError):
-                return
-            if DURATION_MIN <= duration <= DURATION_MAX:
+            duration = wire_duration(message.get("duration"))
+            if duration is not None:
                 self.duration = duration
         elif kind == "map" and not self.is_host:
             choice = self._accept_map(message.get("map"))
@@ -694,11 +712,8 @@ class VersusLobbyScene(Scene):
                 self._refuse_map()
                 return
             self.map_choice = choice
-            try:
-                duration = float(message.get("duration"))
-            except (TypeError, ValueError):
-                duration = None
-            if duration is not None and 1.0 <= duration <= 3600.0:
+            duration = wire_duration(message.get("duration"))
+            if duration is not None:
                 self.duration = duration
             players = players_from_message(message.get("players"))
             if players:
@@ -768,7 +783,8 @@ class VersusLobbyScene(Scene):
         self.join_button.draw(surface)
         self.back_button.draw(surface)
         if self.error:
-            draw_text(surface, self.error, (self.card.centerx, self.card.bottom - px(28)), 14,
+            # Above the buttons, never over them.
+            draw_text(surface, self.error, (self.card.centerx, self.card.y + px(300)), 14,
                       config.DANGER, anchor="center")
 
     def _draw_host(self, surface):
@@ -792,7 +808,7 @@ class VersusLobbyScene(Scene):
         draw_text(surface, status, (self.card.centerx, self.card.y + px(404)), 17,
                   config.ACCENT, anchor="center")
         if self.error:
-            draw_text(surface, self.error, (self.card.centerx, self.card.y + px(446)), 15,
+            draw_text(surface, self.error, (self.card.centerx, self.card.y + px(426)), 15,
                       config.DANGER, anchor="center")
         self.cancel_button.draw(surface)
 
@@ -858,23 +874,25 @@ class VersusLobbyScene(Scene):
             self._place_map_buttons(self.card.y + px(98))
             self.prev_map_button.draw(surface)
             self.next_map_button.draw(surface)
-        self._draw_time_row(surface, self.card.y + px(140))
+        self._draw_time_row(surface, self.card.y + px(196))
         if self.is_host and not any(info["ready"] for info in self.players.values()):
-            self._place_time_buttons(self.card.y + px(156))
+            self._place_time_buttons(self.card.y + px(204))
             self.time_prev_button.draw(surface)
             self.time_next_button.draw(surface)
-        self._draw_players(surface, self.card.y + px(200))
+        self._draw_players(surface, self.card.y + px(250), row_h=24)
         if len(self.players) < 2:
             hint = "Waiting for another player…"
         elif self.is_host and not all(info["ready"] for info in self.players.values()):
             hint = "Waiting for everyone to be ready…"
         else:
             hint = ""
-        if hint:
-            draw_text(surface, hint, (self.card.centerx, self.card.y + px(352)), 15,
+        if hint and not self.error:
+            draw_text(surface, hint, (self.card.centerx, self.card.y + px(370)), 15,
                       config.TEXT_DIM, anchor="center")
         if self.error:
-            draw_text(surface, self.error, (self.card.centerx, self.card.y + px(375)), 15,
+            # One line (about 21 px at this size), fully above the Ready
+            # button whose top is bottom - 118.
+            draw_text(surface, self.error, (self.card.centerx, self.card.y + px(374)), 15,
                       config.DANGER, anchor="center")
         mine = self.players.get(self.seat, {})
         self.ready_button.label = "Cancel Ready" if mine.get("ready") else "Ready"
@@ -895,4 +913,5 @@ class VersusLobbyScene(Scene):
             self.peer = None
 
 
-__all__ = ["VersusLobbyScene", "player_name", "players_from_message", "players_to_message"]
+__all__ = ["VersusLobbyScene", "player_name", "players_from_message", "players_to_message",
+           "wire_duration"]

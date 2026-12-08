@@ -464,3 +464,35 @@ def test_a_lobby_message_before_the_welcome_is_ignored():
     scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
 
 
+def test_the_ready_screen_leaves_room_for_the_error_and_the_button():
+    from vector_drift.config import px
+
+    scene = make_lobby("ready")
+    scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
+    assert scene.time_prev_button.rect.bottom <= scene.card.y + px(250)
+    # A 15 px line is about 21 px tall: the whole line stays above the button.
+    assert scene.card.y + px(374) + px(21) < scene.ready_button.rect.top
+
+
+# ---------------------------------------------------------------- match time
+def test_the_welcome_carries_the_match_time():
+    scene = make_lobby("host")
+    scene.duration = 123.0
+    scene._on_message({"type": "join", "protocol": PROTOCOL_VERSION,
+                       "name": "Bob"}, seat=1)
+    welcome = next(m for target, m in scene.peer.sent
+                   if target == 1 and m.get("type") == "welcome")
+    assert welcome["duration"] == 123.0
+
+
+@pytest.mark.parametrize("value", [float("inf"), float("nan"), "soon", None])
+def test_a_bad_match_time_from_the_wire_is_ignored(value):
+    scene = make_lobby("join")
+    scene._join_sent = True
+    before = scene.duration
+    scene._on_message({"type": "welcome", "protocol": PROTOCOL_VERSION, "seat": 2,
+                       "map": {"level_id": 1}, "duration": value,
+                       "players": [{"seat": 0, "name": "Alice", "ready": False}]})
+    assert scene.duration == before
+
+
