@@ -15,7 +15,7 @@ import pygame
 
 from .. import config
 from ..config import px
-from ..ui import Button, draw_text, wrap_text
+from ..ui import Button, draw_text, fit_text, get_font, wrap_text
 
 CARD_W = 620
 CARD_H = {"confirm": 280, "short": 200, "answer": 280}
@@ -24,6 +24,9 @@ TEXT_SIZE = 17
 NOTE_SIZE = 15
 LINE_H = 26
 BUTTON_W, BUTTON_H = 120, 40
+ANSWER_TEXT_SIZE = 16    # mono
+ANSWER_LINE_H = 20      # a formula too long for one line puts Fy on a second line
+ANSWER_GAP = 12         # least room between the formulas and the Apply button
 
 COST_NOTE = ("Paying is the only cost: coins you collect and the clear reward still count. "
              "You pay once per day; today's answer stays free after that.")
@@ -87,6 +90,17 @@ class DailyAnswerPopup:
     def answer_text(self):
         return f"Fx = {self.fx}    Fy = {self.fy}"
 
+    def answer_lines(self):
+        """The formula on one line, or Fx / Fy when it would run under Apply."""
+        one_line = self.answer_text()
+        room = self.answer_row.w - px(12 + 4) - self.apply_button.rect.w - px(ANSWER_GAP)
+        font = get_font(ANSWER_TEXT_SIZE, "mono")
+        if font.size(one_line)[0] <= room:
+            return [one_line]
+        lines = [f"Fx = {self.fx}", f"Fy = {self.fy}"]
+        return [line if font.size(line)[0] <= room
+                else fit_text(line, room, ANSWER_TEXT_SIZE, kind="mono") for line in lines]
+
     # ------------------------------------------------------------------ input
     def buttons(self):
         """(button, action) pairs that take input in the current mode."""
@@ -142,5 +156,9 @@ class DailyAnswerPopup:
         self._draw_paragraph(surface, ANSWER_NOTE, y)
         row = self.answer_row
         pygame.draw.rect(surface, config.BG, row, border_radius=px(4))
-        draw_text(surface, self.answer_text(), (row.x + px(12), row.centery), 16, config.TEXT,
-                  kind="mono", anchor="midleft")
+        lines = self.answer_lines()
+        line_y = row.centery - (len(lines) - 1) * px(ANSWER_LINE_H) // 2
+        for line in lines:
+            draw_text(surface, line, (row.x + px(12), line_y), ANSWER_TEXT_SIZE, config.TEXT,
+                      kind="mono", anchor="midleft")
+            line_y += px(ANSWER_LINE_H)

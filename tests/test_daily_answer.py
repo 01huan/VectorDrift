@@ -211,6 +211,32 @@ def test_the_answer_shows_the_day_s_reference_formulas():
     _draw(scene)
 
 
+def test_a_long_answer_stays_clear_of_the_apply_button(monkeypatch):
+    from vector_drift.scenes import daily_answer_popup as module
+    from vector_drift.scenes.daily_answer_popup import DailyAnswerPopup
+
+    popup = DailyAnswerPopup(
+        "math.sin(x*0.125) + 0.5*math.cos(y*3.25) - math.sqrt(x**2 + y**2)/17.5",
+        "math.cos(y*0.125) - 0.5*math.sin(x*3.25) + math.sqrt(x**2 + y**2)/17.5")
+    popup.show_answer()
+    drawn = []
+    real = module.draw_text
+
+    def spy(surface, text, pos, *args, **kwargs):
+        rect = real(surface, text, pos, *args, **kwargs)
+        drawn.append((str(text), rect))
+        return rect
+
+    monkeypatch.setattr(module, "draw_text", spy)
+    popup.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
+
+    formulas = [(text, rect) for text, rect in drawn if text.startswith(("Fx", "Fy"))]
+    assert formulas
+    for text, rect in formulas:
+        assert rect.right < popup.apply_button.rect.left, text
+        assert popup.answer_row.contains(rect), text
+
+
 def test_showing_the_answer_resets_the_map_but_keeps_the_lives():
     from vector_drift.scenes.game import SETUP
     scene = _daily()
