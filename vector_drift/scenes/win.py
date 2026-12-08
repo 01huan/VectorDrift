@@ -44,7 +44,9 @@ class WinScene(Scene):
     def _place_buttons(self):
         """Four buttons in one centred row inside the card's bottom area."""
         y = config.WINDOW_H // 2 + px(CARD_H // 2 - BUTTONS_UP)
-        w, h, gap = px(116), px(46), px(10)
+        # 124 px: the longest translated label (Japanese "メインメニュー") needs
+        # 117; 4 x 124 + 3 x 6 = 514 still fits the 520 px card.
+        w, h, gap = px(124), px(46), px(6)
         left = config.WINDOW_W // 2 - (4 * w + 3 * gap) // 2
         for i, button in enumerate((self.play_again_button, self.levels_button,
                                     self.menu_button, self.save_function_button)):
