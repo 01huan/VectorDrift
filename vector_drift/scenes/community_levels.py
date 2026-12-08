@@ -228,7 +228,7 @@ class CommunityLevelsScene(CommunityBrowserScene):
         size, pitch = px(12), px(15)
         total = pitch * 4 + size
         x = rect.right - px(10) - total
-        y = rect.y + px(148)
+        y = rect.bottom - px(20)
         return [pygame.Rect(x + index * pitch, y, size, px(16)) for index in range(5)]
 
     def _import_action(self, row):
@@ -505,11 +505,8 @@ class CommunityLevelsScene(CommunityBrowserScene):
                   config.TEXT_FAINT, anchor="topright")
 
         # Line A: the layout facts on the left, the engagement summary right.
-        layout = t("{time}s · {obstacles} obstacles · {pickups} pickups",
-                   time=f"{info.time_limit:g}", obstacles=info.obstacle_count,
-                   pickups=info.pickup_count)
-        draw_text(surface, fit_text(layout, rect.w - px(120), 10),
-                  (rect.x + px(10), rect.y + px(136)), 10, config.TEXT_DIM)
+        # The summary is measured first so the facts use exactly the space
+        # that is left: a fixed guess let the facts run under it.
         rating_count = info.rating_count
         avg = info.average_rating
         if rating_count:
@@ -529,6 +526,12 @@ class CommunityLevelsScene(CommunityBrowserScene):
         fav_w = font10.size(fav_text)[0]
         total_w = rating_w + fav_w + px(10) * 2 + px(8) + px(8)
         cursor_x = rect.right - px(10) - total_w
+        layout = t("{time}s · {obstacles} obstacles · {pickups} pickups",
+                   time=f"{info.time_limit:g}", obstacles=info.obstacle_count,
+                   pickups=info.pickup_count)
+        layout_w = max(px(60), cursor_x - (rect.x + px(10)) - px(6))
+        draw_text(surface, fit_text(layout, layout_w, 10),
+                  (rect.x + px(10), rect.y + px(136)), 10, config.TEXT_DIM)
         surface.blit(star_icon, star_icon.get_rect(midleft=(cursor_x, rect.y + px(136) + px(5))))
         draw_text(surface, rating_text, (cursor_x + px(12), rect.y + px(136)), 10,
                   summary_color)
@@ -537,11 +540,12 @@ class CommunityLevelsScene(CommunityBrowserScene):
         draw_text(surface, fav_text, (heart_x + px(12), rect.y + px(136)), 10,
                   config.TEXT_FAINT if not info.favorite_count else config.TEXT_DIM)
 
-        # Line B: the counters on the left, the interactive rating stars right.
+        # Line B: the counters across the card; the rating stars sit in the
+        # extra strip below, so the counters never run under them.
         stats = t("plays {plays} · clears {clears} · players {players}",
                   plays=info.play_count, clears=info.clear_count,
                   players=info.clear_player_count)
-        draw_text(surface, fit_text(stats, rect.w - px(84), 10),
+        draw_text(surface, fit_text(stats, rect.w - px(20), 10),
                   (rect.x + px(10), rect.y + px(150)), 10, config.TEXT_DIM)
         if stars:
             filled = round_half_up(avg) if rating_count else 0

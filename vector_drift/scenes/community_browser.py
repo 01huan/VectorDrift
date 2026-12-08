@@ -65,7 +65,7 @@ _TOOLBAR_Y = 80
 _FILTER_Y = 116
 _CARDS_Y = 150
 _CARD_W = 240
-_CARD_H = 170
+_CARD_H = 184
 _CARD_GAP_X = 20
 _CARD_GAP_Y = 14
 _CARDS_X = 60
@@ -736,7 +736,7 @@ class CommunityBrowserScene(Scene):
             summary = f"{shown} of {total} {self.content_label} · page {self.page + 1}/{pages}"
         else:
             summary = f"no {self.content_label}"
-        if self.name_input.text or self.uploader_input.text:
+        if shown and (self.name_input.text or self.uploader_input.text):
             # Translate the parts: the composed line is not itself a catalog
             # key, and appending English made the page suffix swallow it.
             summary = translate(summary) + translate(" · closest match first")
