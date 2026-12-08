@@ -232,7 +232,7 @@ def test_the_level_row_names_the_section(monkeypatch):
                         lambda surface, text, *a, **k: (texts.append(text), real(surface, text, *a, **k))[1])
     scene = _replay(_record(8, section_index=1), _record(1))
     scene.draw(_surface())
-    assert "8 · section 2/2" in texts
+    assert "8 · Section 2 / 2" in texts
 
     texts.clear()
     scene._load(1)
