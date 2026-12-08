@@ -117,7 +117,10 @@ class GameSectionRenderMixin:
                           vp.length(self.ship.length), self.ship)
 
     def _draw_plot_labels(self, surface, plot):
-        x, y = plot.x + px(14), plot.y + px(12)
+        # Below the hover coordinate badge, which the plot helper always draws
+        # in the top-left corner (coordinate_readout.MARGIN/PAD_Y/SIZE): the
+        # status label must not run over it while the mouse is on the map.
+        x, y = plot.x + px(14), plot.y + px(40)
         if self.state in (FLIGHT, ARRIVED):
             draw_text(surface, "FIELD LOCKED", (x, y), 13, config.ACCENT, kind="bold")
             ly = plot.bottom - px(28)
