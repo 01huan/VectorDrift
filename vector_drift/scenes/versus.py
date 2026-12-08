@@ -99,7 +99,9 @@ class VersusScene(Scene):
                 continue
         self.names.setdefault(self.seat, "Player")
         self.seats = tuple(sorted(self.names))
-        self.duration = float(duration if duration is not None else config.VERSUS_MATCH_SECONDS)
+        duration = _number(duration)
+        self.duration = (duration if duration is not None and duration > 0
+                         else float(config.VERSUS_MATCH_SECONDS))
         self.now = now
         # The level is built first: a slow generated map must not eat match time.
         self.level = load_level(map_choice)
@@ -894,10 +896,9 @@ class VersusScene(Scene):
         self.seats = tuple(sorted(self.names))
         self.others = {s: OpponentView(self.level) for s in self.seats if s != 0}
         self._heard = {}
-        try:
-            self.duration = float(state.get("duration")) or self.duration
-        except (TypeError, ValueError):
-            pass
+        duration = _number(state.get("duration"))
+        if duration is not None and duration > 0:
+            self.duration = max(1.0, min(3600.0, duration))
         remaining = _number(state.get("remaining"))
         self.clock = MatchClock(self.duration, now=self.now)
         self.clock.start(max(0.0, min(self.duration, remaining
@@ -1010,10 +1011,9 @@ class VersusScene(Scene):
         self.seats = tuple(sorted(self.names))
         self.others = {s: OpponentView(self.level) for s in self.seats if s != seat}
         self._heard = {}
-        try:
-            self.duration = float(message.get("duration")) or self.duration
-        except (TypeError, ValueError):
-            pass
+        duration = _number(message.get("duration"))
+        if duration is not None and duration > 0:
+            self.duration = max(1.0, min(3600.0, duration))
         remaining = _number(message.get("remaining"))
         self._clock_sync = (self.now(), max(0.0, min(self.duration, remaining
                                                      if remaining is not None else self.duration)))
@@ -1456,8 +1456,9 @@ class VersusScene(Scene):
     def _draw_lives(self, surface, right, lives, y):
         from .. import sprites
 
-        lives = max(0, int(lives))
-        max_lives = max(lives, int(self.level.lives))
+        value = _number(lives)
+        lives = 0 if value is None else max(0, int(value))
+        max_lives = max(lives, int(_number(getattr(self.level, "lives", 0)) or 0))
         shown = min(max_lives, 8)
         size = px(15)
         for index in range(shown):
@@ -1487,7 +1488,7 @@ class VersusScene(Scene):
             color = config.WARNING
             track = pygame.Rect(left, y + px(18), panel.w, px(4))
             pygame.draw.rect(surface, config.GRID_MAJOR, track, border_radius=px(2))
-            limit = max(1e-6, float(view.level.time_limit))
+            limit = max(1e-6, _number(getattr(view.level, "time_limit", None)) or 1e-6)
             fill = track.copy()
             fill.w = round(track.w * max(0.0, min(1.0, view.time_left / limit)))
             pygame.draw.rect(surface, config.WARNING, fill, border_radius=px(2))

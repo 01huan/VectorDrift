@@ -204,7 +204,8 @@ def test_snapshot_clamps_hostile_values():
         "time_left": float("inf"), "fx": "a" * 99999, "match_left": float("inf"),
     })
     assert snap.phase == vm.SETUP
-    assert (snap.x, snap.y, snap.heading, snap.time_left, snap.match_left) == (0.0, 0.0, 0.0, 0.0, 0.0)
+    assert (snap.x, snap.y, snap.heading, snap.time_left) == (0.0, 0.0, 0.0, 0.0)
+    assert snap.match_left is None        # Infinity is not a remaining time
     assert snap.lives == 0 and snap.section == 0 and snap.attempts == 0
     assert len(snap.fx) == config.MAX_EXPR_TEXT_LEN
 
@@ -254,3 +255,31 @@ def test_protocol_constants_match_the_config():
 
 
 # ---------------------------------------------------- generated-map tuning
+def test_a_generated_map_without_a_seed_is_refused():
+    # Without a seed every machine draws a different layout.
+    with pytest.raises(ValueError):
+        vm.MapChoice.from_dict({"level_id": 999, "seed": None})
+    with pytest.raises(ValueError):
+        vm.load_level(vm.MapChoice(999, seed=None))
+
+
+def test_fmt_match_clock_survives_infinity():
+    assert vm.fmt_match_clock(float("inf")) == "0:00"
+    assert vm.fmt_match_clock(float("-inf")) == "0:00"
+    assert vm.fmt_match_clock(float("nan")) == "0:00"
+    assert vm.fmt_match_clock(10 ** 400) == "0:00"   # float() itself would overflow
+
+
+def test_a_clock_never_takes_an_infinite_duration():
+    clock = vm.MatchClock(float("inf"))
+    assert clock.duration == config.VERSUS_MATCH_SECONDS
+    clock.start(float("inf"))
+    assert 0.0 <= clock.remaining() <= clock.duration
+
+
+def test_the_ranking_survives_infinite_lives():
+    ranking = vm.rank_entries((0, 1), {0: "Alice", 1: "Bob"},
+                              lives={0: float("inf"), 1: 2})
+    assert ranking[0].lives == 2 and ranking[1].lives == 0
+    entry = vm.RankEntry.from_dict({"rank": 1, "seat": 0, "lives": float("inf")})
+    assert entry.lives == 0

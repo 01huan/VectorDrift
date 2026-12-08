@@ -92,6 +92,11 @@ class MapChoice:
         seed = data.get("seed")
         if seed is not None and (isinstance(seed, bool) or not isinstance(seed, int)):
             raise ValueError("map.seed must be an integer or null")
+        if seed is None:
+            from .level_presets import is_dynamic_level
+            if is_dynamic_level(level_id):
+                # A generated map without its seed differs on every machine.
+                raise ValueError("map.seed is required for a generated level")
         day = data.get("daily_day")
         if day is not None and not isinstance(day, str):
             raise ValueError("map.daily_day must be a string or null")
@@ -118,7 +123,10 @@ def load_level(choice):
     """
     from . import daily_level
     from .data import get_level
+    from .level_presets import is_dynamic_level
 
+    if is_dynamic_level(choice.level_id) and choice.seed is None:
+        raise ValueError("a generated level needs a seed")
     if choice.snapshot is not None:
         from dataclasses import replace
 
@@ -290,7 +298,8 @@ class MatchClock:
     """
 
     def __init__(self, duration=MATCH_DURATION, now=time.monotonic):
-        self.duration = float(duration)
+        self.duration = _finite(duration, float(MATCH_DURATION))
+        self.duration = max(1.0, self.duration)
         self._now = now
         self._deadline = None
 
@@ -300,7 +309,7 @@ class MatchClock:
 
     def start(self, remaining=None):
         """Start (or restart) with ``remaining`` seconds left (default: full)."""
-        left = self.duration if remaining is None else float(remaining)
+        left = self.duration if remaining is None else _finite(remaining, 0.0)
         left = max(0.0, min(self.duration, left))
         self._deadline = self._now() + left
         return left
@@ -325,10 +334,9 @@ def fmt_match_clock(remaining):
 
     e.g. 299.4 -> '5:00', 299.0 -> '4:59', 0.2 -> '0:01'.
     """
-    try:
-        value = max(0.0, float(remaining))
-    except (TypeError, ValueError):
-        value = 0.0
+    # _finite also survives a huge int (float(10**400) raises OverflowError)
+    # and Infinity/NaN, which would break int(math.ceil(...)).
+    value = max(0.0, _finite(remaining, 0.0))
     total = int(math.ceil(value - 1e-9))
     return f"{total // 60}:{total % 60:02d}"
 
@@ -362,7 +370,7 @@ class RankEntry:
             status = PLAYING
         return cls(rank=rank, seat=seat, name=str(data.get("name") or "Player")[:24],
                    status=status, clear_time=_finite_or_none(data.get("clear_time")),
-                   lives=max(0, int(_finite(data.get("lives")))))
+                   lives=_safe_count(data.get("lives")))
 
 
 def rank_entries(seats, names, cleared=None, eliminated=(), left=(), lives=None):
@@ -388,7 +396,7 @@ def rank_entries(seats, names, cleared=None, eliminated=(), left=(), lives=None)
         else:
             status = PLAYING
         rows.append((seat, str(names.get(seat) or "Player")[:24], status,
-                     cleared.get(seat), max(0, int(lives.get(seat, 0) or 0))))
+                     cleared.get(seat), _safe_count(lives.get(seat, 0))))
     rows.sort(key=lambda row: (0 if row[2] == CLEARED else 1,
                                row[3] if row[3] is not None else 0.0,
                                -row[4], row[0]))
@@ -481,6 +489,11 @@ def _finite_or_none(value):
     return value if math.isfinite(value) else None
 
 
+def _safe_count(value):
+    """A non-negative int from the wire: Infinity/NaN/garbage become 0."""
+    return max(0, int(_finite(value, 0.0)))
+
+
 def _point_list(value, limit=32):
     """Wire points ([[x, y], ...]) as a tuple of finite (x, y) pairs."""
     points = []
@@ -551,8 +564,8 @@ class Snapshot:
         section = int(section) if isinstance(section, int) and not isinstance(section, bool) else 0
         attempts = data.get("attempts")
         attempts = int(attempts) if isinstance(attempts, int) and not isinstance(attempts, bool) else 0
-        match_left = data.get("match_left")
-        match_left = None if match_left is None else max(0.0, _finite(match_left))
+        match_left = _finite_or_none(data.get("match_left"))
+        match_left = None if match_left is None else max(0.0, match_left)
         return cls(
             seat=seat, fx=_short_text(data.get("fx")), fy=_short_text(data.get("fy")),
             phase=phase, x=_finite(data.get("x")), y=_finite(data.get("y")),
