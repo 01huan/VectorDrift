@@ -109,6 +109,7 @@ class VersusLobbyScene(Scene):
         self.duration = float(duration if duration is not None else config.VERSUS_MATCH_SECONDS)
         self._join_sent = False
         self._started = False
+        self._start_pending = False   # guest: a start waiting for the end of the poll batch
         self._pending = {}            # transport seat -> when it connected (before its join)
         self._ip = None               # cached LAN address for the room display
         self.seat_map = dict(seat_map or {})   # transport -> identity
@@ -394,6 +395,7 @@ class VersusLobbyScene(Scene):
         return choice
 
     def _refuse_map(self):
+        self._start_pending = False     # a refused start must not open a match later
         self.error = self.error or "The other player picked a map this game version does not have"
         if self.peer is not None:
             self.peer.close()
@@ -441,17 +443,39 @@ class VersusLobbyScene(Scene):
     def _host_start(self):
         if self._started:
             return
-        self._started = True
+        targets = []
+        for identity in sorted(self.players):
+            if identity == self.seat:
+                continue
+            transport = self._transport_of(identity)
+            if transport is None or self.peer is None or not self.peer.connected(transport):
+                # Never start for half a room: the others would open a match
+                # this host does not join.
+                self.error = "Waiting for a player to reconnect"
+                return
+            targets.append(transport)
+        # Connections that never introduced themselves are not part of the
+        # room: refuse them now, so no half-welcomed player is left hanging
+        # on a link the match scene takes over.
+        for transport in list(self.peer.seats()):
+            if transport not in targets:
+                self._send({"type": "error", "error": "started"}, transport)
+                self._forget_transport(transport)
         message = {"type": "start", "map": self.map_choice.to_dict(),
                    "duration": float(self.duration),
                    "players": players_to_message(self.players)}
-        needed = len(self.peer.seats()) if getattr(self.peer, "role", "") == "host" else 1
-        if self._send(message) < needed:
-            # The map did not fit the wire (or a link died): stay in the lobby.
+        self._started = True
+        sent = [transport for transport in targets if self._send(message, transport)]
+        if len(sent) < len(targets) or not self._open_match():
+            # The start went out (or failed halfway) but no match opened here:
+            # send the started players back to the lobby so nobody is
+            # stranded in a half-started match.
+            for transport in sent:
+                self._send({"type": "lobby",
+                            "players": players_to_message(self.players)}, transport)
             self._started = False
-            self.error = "The map is too big to send"
+            self.error = self.error or "Could not start the match for every player"
             return
-        self._open_match()
 
     def _open_match(self):
         peer = self.peer
@@ -467,8 +491,9 @@ class VersusLobbyScene(Scene):
             self.peer = peer
             self.error = "Could not start the match"
             self._started = False
-            return
+            return False
         self.manager.switch(scene)
+        return True
 
     # ------------------------------------------------------------------ events
     def handle_event(self, event):
@@ -679,7 +704,18 @@ class VersusLobbyScene(Scene):
             if players:
                 self.players = players
                 self.players.setdefault(self.seat, {"name": self._nickname(), "ready": False})
-            self._open_match()
+            # Open at the end of this poll batch: a "lobby" message that
+            # follows a rolled-back start must be able to cancel it.
+            self._start_pending = True
+        elif kind == "lobby" and not self.is_host:
+            if self.seat is None:
+                return                  # not welcomed yet: there is no roster row for me
+            self._start_pending = False
+            players = players_from_message(message.get("players"))
+            if players:
+                self.players = players
+                self.players.setdefault(self.seat, {"name": self._nickname(), "ready": False})
+            self._begin_ready()
         elif kind == "error":
             self.error = ("The other player runs a different game version"
                           if message.get("error") == "protocol"
@@ -690,6 +726,11 @@ class VersusLobbyScene(Scene):
 
     def update(self, dt):
         self._poll_network()
+        if self._start_pending and self.peer is not None:
+            self._start_pending = False
+            self._open_match()
+        else:
+            self._start_pending = False
 
     # ------------------------------------------------------------------ draw
     def draw(self, surface):

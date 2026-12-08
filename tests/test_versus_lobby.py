@@ -325,6 +325,93 @@ def test_an_unclaimed_connection_leaving_does_not_remove_a_player():
 
 
 # ---------------------------------------------------------------- start
+class FlakyServerLink(FakeServerLink):
+    def __init__(self, seats=(1,), failing=()):
+        super().__init__(seats)
+        self.failing = set(failing)
+
+    def send(self, seat, message):
+        if seat in self.failing:
+            return False
+        return super().send(seat, message)
+
+
+def test_a_partial_start_is_rolled_back():
+    scene = make_lobby("host")
+    scene.players = {0: {"name": "Alice", "ready": True},
+                     1: {"name": "Bob", "ready": True},
+                     2: {"name": "Cara", "ready": True}}
+    scene.peer = FlakyServerLink(seats=(1, 2), failing={2})
+    scene._host_start()
+    assert scene.manager.scene is scene          # no half-started match
+    assert scene.error
+    assert not scene._started
+    to_bob = [m for target, m in scene.peer.sent if target == 1]
+    assert to_bob[0]["type"] == "start"
+    assert to_bob[-1]["type"] == "lobby"          # told to come back
+
+
+def test_a_start_refuses_connections_that_never_joined():
+    scene = make_lobby("host")
+    scene.players = {0: {"name": "Alice", "ready": True},
+                     1: {"name": "Bob", "ready": True}}
+    peer = scene.peer
+    peer._seats[2] = True                  # connected, but it never introduced itself
+    scene._pending[2] = 0.0
+    scene._host_start()
+    assert 2 not in peer.seats()           # refused before the match opened
+    assert scene.manager.scene.__class__.__name__ == "VersusScene"
+
+
+def test_a_guest_waits_one_poll_batch_before_opening_the_match():
+    scene = make_lobby("ready")
+    scene._on_message({"type": "start", "map": {"level_id": 1}, "duration": 300,
+                       "players": [{"seat": 0, "name": "Alice", "ready": True},
+                                   {"seat": 1, "name": "Alice", "ready": True}]})
+    assert scene._start_pending
+    scene.update(1 / 60)
+    assert scene.manager.scene.__class__.__name__ == "VersusScene"
+
+
+def test_a_refused_start_cancels_the_pending_one():
+    scene = make_lobby("ready")
+    players = [{"seat": 0, "name": "Alice", "ready": True},
+               {"seat": 1, "name": "Alice", "ready": True}]
+    scene._on_message({"type": "start", "map": {"level_id": 1}, "duration": 300,
+                       "players": players})
+    assert scene._start_pending
+    scene._on_message({"type": "start", "map": {"level_id": 987654}, "duration": 300})
+    assert not scene._start_pending
+    scene.update(1 / 60)
+    assert scene.manager.scene is scene
+    assert scene.error
+
+
+def test_a_rolled_back_start_keeps_the_guest_in_the_lobby():
+    scene = make_lobby("ready")
+    scene._on_message({"type": "start", "map": {"level_id": 1}, "duration": 300,
+                       "players": [{"seat": 0, "name": "Alice", "ready": True},
+                                   {"seat": 1, "name": "Alice", "ready": True}]})
+    scene._on_message({"type": "lobby",
+                       "players": [{"seat": 0, "name": "Alice", "ready": False},
+                                   {"seat": 1, "name": "Alice", "ready": False}]})
+    scene.update(1 / 60)
+    assert scene.manager.scene is scene
+    assert scene.mode == "ready"
+    assert not scene._start_pending
+
+
+def test_a_start_waits_for_a_reconnecting_player():
+    scene = make_lobby("host")
+    scene.players = {0: {"name": "Alice", "ready": True},
+                     1: {"name": "Bob", "ready": True}}
+    scene.peer = FakeServerLink(seats=())         # Bob has no connection
+    scene._host_start()
+    assert scene.manager.scene is scene
+    assert scene.error
+    assert not scene._started
+
+
 def test_a_silent_connection_never_removes_a_migrated_player():
     scene = make_lobby("host")
     scene.seat_map = {2: 1}                 # transport 2 is Bob (identity 1)
@@ -347,6 +434,25 @@ def test_an_unclaimed_connection_cannot_ready_a_player():
     assert scene.players[2]["ready"] is False
     scene._on_message({"type": "ready", "ready": True}, seat=3)   # transport 3 is Bob
     assert scene.players[1]["ready"] is True
+
+
+def test_a_failed_match_open_sends_the_guests_back(monkeypatch):
+    from vector_drift.scenes import versus as versus_module
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(versus_module, "VersusScene", boom)
+    scene = make_lobby("host")
+    scene.players = {0: {"name": "Alice", "ready": True},
+                     1: {"name": "Bob", "ready": True}}
+    scene._host_start()
+    assert scene.manager.scene is scene
+    assert scene.peer is not None
+    assert not scene._started
+    to_bob = [m for target, m in scene.peer.sent if target == 1]
+    assert to_bob[0]["type"] == "start"
+    assert to_bob[-1]["type"] == "lobby"      # told to come back
 
 
 def test_a_lobby_message_before_the_welcome_is_ignored():
