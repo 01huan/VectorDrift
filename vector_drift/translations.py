@@ -518,6 +518,9 @@ ZH_TW: dict[str, str] = {
     "Upload failed: {error}": "上傳失敗：{error}",
     "New function. Write Fx and Fy, then save it.": "新增函數。寫好 Fx 與 Fy 後儲存。",
     "Loaded “{name}”{origin}. Change it and save to update.": "已載入「{name}」{origin}。修改後儲存即可更新。",
+    "Loaded “{name}”. Change it and save to update.": "已載入「{name}」。修改後儲存即可更新。",
+    "Loaded “{name}” from the community. Change it and save to update.":
+        "已載入「{name}」（來自社群）。修改後儲存即可更新。",
     " from the community": "（來自社群）",
     "Imported “{name}”. It is now used in the levels.": "已匯入「{name}」，現在關卡中會用到這個函數。",
     "Deleted “{name}”.": "已刪除「{name}」。",

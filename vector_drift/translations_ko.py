@@ -518,6 +518,9 @@ KO: dict[str, str] = {
     "Upload failed: {error}": "업로드 실패: {error}",
     "New function. Write Fx and Fy, then save it.": "새 함수입니다. Fx와 Fy를 작성한 뒤 저장하세요.",
     "Loaded “{name}”{origin}. Change it and save to update.": "“{name}”{origin} 불러오기를 완료했습니다. 수정한 뒤 저장하면 업데이트됩니다.",
+    "Loaded “{name}”. Change it and save to update.": "“{name}” 불러오기를 완료했습니다. 수정한 뒤 저장하면 업데이트됩니다.",
+    "Loaded “{name}” from the community. Change it and save to update.":
+        "“{name}” 커뮤니티에서 불러오기를 완료했습니다. 수정한 뒤 저장하면 업데이트됩니다.",
     " from the community": " (커뮤니티에서)",
     "Imported “{name}”. It is now used in the levels.": "“{name}” 가져오기를 완료했습니다. 이제 단계에서 사용됩니다.",
     "Deleted “{name}”.": "“{name}” 삭제를 완료했습니다.",

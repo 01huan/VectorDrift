@@ -26,7 +26,7 @@ from ..config import px
 from ..coordinate_readout import draw_coordinate_readout
 from ..coords import Viewport
 from ..expr_parser import diagnose_expression
-from ..i18n import translate
+from ..i18n import t, translate
 from ..function_library import (
     MAX_FUNCTIONS,
     MAX_NAME_LEN,
@@ -532,9 +532,12 @@ class FunctionLabScene(Scene):
         self.desc_input.set_text(getattr(function, "description", "") or "")
         self.tags_input.set_text(tags_to_text(getattr(function, "tags", ()) or ()))
         self.editing_id = function.id
-        origin = " from the community" if getattr(function, "community_id", None) else ""
-        self._say(f"Loaded “{function.name}”{origin}. Change it and save to update.",
-                  config.TEXT_DIM)
+        if getattr(function, "community_id", None):
+            message = t("Loaded “{name}” from the community. Change it and save to update.",
+                        name=function.name)
+        else:
+            message = t("Loaded “{name}”. Change it and save to update.", name=function.name)
+        self._say(message, config.TEXT_DIM)
 
     def _import(self, function):
         """Make this the function the normal levels use."""
