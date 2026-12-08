@@ -21,6 +21,7 @@ import pygame
 
 from .. import config
 from ..config import px
+from ..i18n import translate
 from ..tutorial import tutorial
 from ..ui import Button
 from ..ui_fonts import draw_text
@@ -200,8 +201,8 @@ class BasicsScene(TutorialGameScene):
         box = pygame.Rect(plot.x + px(40), plot.y + px(56), width, height)
         self._draw_box(surface, box)
         x, y = box.x + px(BOX_PAD), box.y + px(BOX_PAD)
-        draw_text(surface, f"{self.counter_text}   {self.step.title}", (x, y), 15, config.TEXT_DIM,
-                  kind="bold")
+        draw_text(surface, f"{self.counter_text}   {translate(self.step.title)}", (x, y), 15,
+                  config.TEXT_DIM, kind="bold")
         y += px(24)
         y += draw_rich(surface, body, (x, y), text_w, TEXT_SIZE)
         if success:
@@ -254,8 +255,8 @@ class BasicsScene(TutorialGameScene):
         box.center = plot.center
         self._draw_box(surface, box)
         x, y = box.x + px(BOX_PAD + 6), box.y + px(BOX_PAD)
-        draw_text(surface, f"{self.counter_text}   {self.step.title}", (x, y), 15, config.TEXT_DIM,
-                  kind="bold")
+        draw_text(surface, f"{self.counter_text}   {translate(self.step.title)}", (x, y), 15,
+                  config.TEXT_DIM, kind="bold")
         draw_rich(surface, self.step.text, (x, y + px(28)), text_w, TEXT_SIZE)
         self.card_button.rect.midbottom = (box.centerx, box.bottom - px(BOX_PAD))
         self.card_button.draw(surface)
