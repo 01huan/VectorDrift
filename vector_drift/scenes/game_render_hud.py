@@ -66,7 +66,9 @@ def _ability_slot_surface(ability, rect, count, label):
     draw_panel_box(slot, local, fill=config.BG)
     draw_ability_icon(slot, ability.id, local.center, px(ABILITY_ICON))
     _outlined(slot, label, (px(3), px(1)), 9, config.TEXT, "topleft")
-    _outlined(slot, str(count), (local.right - px(3), local.bottom), 11,
+    # One pixel above the bottom edge: the outline draws 1 px around the text,
+    # so anchoring on local.bottom would clip its lowest row.
+    _outlined(slot, str(count), (local.right - px(3), local.bottom - px(1)), 11,
               config.TEXT if count else config.TEXT_DIM, "bottomright")
     if count <= 0:
         slot.set_alpha(ABILITY_EMPTY_ALPHA)
