@@ -17,13 +17,20 @@ Messages in the lobby (see versus_match for the shared wire helpers)::
 
     guest -> host  {"type": "join", "protocol": 2, "name": "..."}
     host  -> guest {"type": "welcome", "protocol": 2, "seat": 1, "name": "...",
-                    "map": {...}, "players": [...]}
+                    "map": {...}, "duration": 300.0, "players": [...]}
     host  -> all   {"type": "players", "players": [...]}
     host  -> all   {"type": "map", "map": {...}}
+    host  -> all   {"type": "duration", "duration": 300.0}
     either -> host {"type": "ready", "ready": true}
     host  -> all   {"type": "start", "map": {...}, "duration": 300.0,
                     "players": [...]}
-    host  -> guest {"type": "error", "error": "protocol" | "full"}
+    host  -> guest {"type": "error", "error": "protocol" | "full" | "started"}
+
+The roster is keyed by *identity* seat (what the player is called on every
+screen); the TCP connection is a *transport* seat that may differ after a host
+migration.  ``seat_map`` (transport -> identity) is the only bridge between
+them: a connection that never introduced itself is never renamed into a
+player.
 """
 
 from __future__ import annotations
@@ -37,9 +44,9 @@ from .. import config, render
 from ..config import px
 from ..i18n import t, verbatim
 from ..ui import Button, TextInput, draw_text, fit_text
-from ..versus_match import (HOST_SEAT, MAX_PLAYERS, PROTOCOL_VERSION, MapChoice, fmt_match_clock,
-                            load_level, map_label, map_with_level, selectable_map_choices,
-                            selectable_maps)
+from ..versus_match import (HOST_SEAT, MAX_PLAYERS, PROTOCOL_VERSION,
+                            MapChoice, fmt_match_clock, load_level, map_label,
+                            map_with_level, selectable_map_choices, selectable_maps)
 from ..versus_net import VersusGuest, VersusServer, local_ip, parse_address
 from .base import Scene
 
@@ -69,6 +76,8 @@ def players_from_message(data):
         seat = item.get("seat")
         if isinstance(seat, bool) or not isinstance(seat, int) or not 0 <= seat < MAX_PLAYERS:
             continue
+        if seat in players:
+            continue                # the first entry for a seat wins
         players[seat] = {"name": str(item.get("name") or "Player")[:24],
                          "ready": bool(item.get("ready"))}
     return players
@@ -83,7 +92,7 @@ class VersusLobbyScene(Scene):
     music = "menu"
 
     def __init__(self, manager, peer=None, seat=None, names=None, map_choice=None,
-                 duration=None, seat_map=None):
+                 duration=None, seat_map=None, renumbered=None):
         super().__init__(manager)
         self.background = render.make_space_background(
             (config.WINDOW_W, config.WINDOW_H), seed=9, star_count=240)
@@ -96,13 +105,21 @@ class VersusLobbyScene(Scene):
         self.map_choices = []
         self.map_index = 0
         self._rebuild_maps()
-        self.players = {}             # seat -> {"name": str, "ready": bool}
+        self.players = {}             # identity seat -> {"name": str, "ready": bool}
         self.duration = float(duration if duration is not None else config.VERSUS_MATCH_SECONDS)
         self._join_sent = False
         self._started = False
-        self._pending = {}            # seat -> when it connected (before its join)
+        self._pending = {}            # transport seat -> when it connected (before its join)
         self._ip = None               # cached LAN address for the room display
-        self.seat_map = dict(seat_map or {})   # transport -> identity after a migration
+        self.seat_map = dict(seat_map or {})   # transport -> identity
+        self._identity_map = {identity: transport
+                              for transport, identity in self.seat_map.items()}
+        # A room that came back from a migrated match has two numbering
+        # schemes: from then on only an introduced connection owns a player.
+        # The caller knows the handover happened even when no resume arrived
+        # yet (an empty seat map), so it can say so explicitly.
+        self._renumbered = (bool(self.seat_map) if renumbered is None
+                            else bool(renumbered))
 
         card = pygame.Rect(0, 0, px(CARD_W), px(CARD_H))
         card.center = (config.WINDOW_W // 2, config.WINDOW_H // 2 + px(10))
@@ -173,6 +190,48 @@ class VersusLobbyScene(Scene):
         self.time_prev_button.rect = pygame.Rect(self.card.x + px(150), y, px(44), px(40))
         self.time_next_button.rect = pygame.Rect(self.card.right - px(194), y, px(44), px(40))
 
+    # ------------------------------------------------------------------ map selection
+    def _rebuild_maps(self):
+        """The list of maps to cycle: built-in ids plus player/community levels."""
+        self.map_choices = selectable_map_choices(self.session, previous=self.map_choice)
+        if self.map_choice not in self.map_choices:
+            self.map_choices.insert(0, self.map_choice)
+        self.map_index = self.map_choices.index(self.map_choice)
+
+    def _cycle_map(self, step):
+        if any(info["ready"] for info in self.players.values()):
+            return                      # a chosen map is locked once someone is ready
+        self._rebuild_maps()
+        index = self.map_index
+        for _ in range(len(self.map_choices)):
+            index = (index + step) % len(self.map_choices)
+            choice = self.map_choices[index]
+            if self._map_fits(choice):
+                self.map_index = index
+                self.map_choice = choice
+                self._send({"type": "map", "map": choice.to_dict()})
+                self.audio.play("click")
+                return
+        self.error = "This map is too big to send"
+        self.audio.play("error")
+
+    def _cycle_duration(self, step):
+        if not self.is_host or any(info["ready"] for info in self.players.values()):
+            return                      # locked once someone is ready
+        self.duration = max(DURATION_MIN, min(DURATION_MAX,
+                                             self.duration + step * DURATION_STEP))
+        self._send({"type": "duration", "duration": float(self.duration)})
+        self.audio.play("click")
+
+    def _map_fits(self, choice):
+        """Whether a map's message fits the wire (a huge custom level may not)."""
+        from ..versus_match import encode_message
+        try:
+            encode_message({"type": "map", "map": choice.to_dict()})
+        except (TypeError, ValueError):
+            return False
+        return True
+
     # ------------------------------------------------------------------ flow
     def _to_menu(self):
         self.audio.play("click")
@@ -195,6 +254,8 @@ class VersusLobbyScene(Scene):
         self._started = False
         self.players = {HOST_SEAT: {"name": nickname, "ready": False}}
         self.seat_map = {}
+        self._identity_map = {}
+        self._pending = {}
         self.peer = VersusServer()
         if self.peer.error:
             self.error = self.peer.error
@@ -245,6 +306,73 @@ class VersusLobbyScene(Scene):
         self.status = ""
         self.error = ""
 
+    # --- transport vs identity ------------------------------------------------
+    def _identity_of(self, transport):
+        """The player identity behind a connection, or None.
+
+        A connection only owns a player once it introduced itself (its
+        ``seat_map`` entry).  In a renumbered room - a rematch after a host
+        migration - a bare TCP connection must never be renamed into a
+        player just because its seat number matches one.
+        """
+        if transport is None:
+            return None
+        mapped = self.seat_map.get(transport)
+        if mapped is not None:
+            return mapped
+        if self._renumbered or transport in self._pending:
+            return None
+        return transport
+
+    def _free_identity(self):
+        for identity in range(1, MAX_PLAYERS):
+            if identity not in self.players and identity not in self._identity_map:
+                return identity
+        return None
+
+    def _forget_transport(self, transport):
+        """Drop one connection and the roster entry it owned (if any).
+
+        A transport that was still pending (it never introduced itself) owns
+        nobody: it is never renamed into a player by its seat number.  The
+        ``transport == identity`` fallback only applies when no other
+        connection already owns that identity.
+        """
+        pending = self._pending.pop(transport, None)
+        identity = self.seat_map.get(transport)
+        if (identity is None and pending is None and transport in self.players
+                and not self._renumbered
+                and transport not in self._identity_map
+                and transport not in self.seat_map.values()):
+            identity = transport        # pre-migration: the seat is the player
+        if identity is not None:
+            self._drop_identity(identity)
+        if self.peer is not None and getattr(self.peer, "role", "") == "host":
+            self.peer.drop(transport)
+        return identity
+
+    def _drop_identity(self, identity):
+        """Remove a player and every mapping that points at it (no stale seats)."""
+        self._identity_map.pop(identity, None)
+        for transport, mapped in list(self.seat_map.items()):
+            if mapped != identity:
+                continue
+            self.seat_map.pop(transport, None)
+            self._pending.pop(transport, None)
+            if self.peer is not None and getattr(self.peer, "role", "") == "host":
+                self.peer.drop(transport)
+        self.players.pop(identity, None)
+
+    def _transport_of(self, identity):
+        """The connection of an identity, falling back to the same number."""
+        transport = self._identity_map.get(identity)
+        if (transport is None and not self._renumbered
+                and self.peer is not None and self.peer.connected(identity)):
+            transport = identity
+            self.seat_map[identity] = identity
+            self._identity_map[identity] = identity
+        return transport
+
     def _accept_map(self, data):
         """A map from the wire, or None when it is malformed or unknown here."""
         try:
@@ -271,38 +399,6 @@ class VersusLobbyScene(Scene):
             self.peer.close()
         self.mode = "join" if not self.is_host else "choose"
 
-    def _rebuild_maps(self):
-        """The list of maps to cycle: built-in ids plus player/community levels."""
-        self.map_choices = selectable_map_choices(self.session, previous=self.map_choice)
-        if self.map_choice not in self.map_choices:
-            self.map_choices.insert(0, self.map_choice)
-        self.map_index = self.map_choices.index(self.map_choice)
-
-    def _cycle_map(self, step):
-        if any(info["ready"] for info in self.players.values()):
-            return                      # a chosen map is locked once someone is ready
-        self._rebuild_maps()
-        index = self.map_index
-        for _ in range(len(self.map_choices)):
-            index = (index + step) % len(self.map_choices)
-            choice = self.map_choices[index]
-            if self._map_fits(choice):
-                self.map_index = index
-                self.map_choice = choice
-                self._send({"type": "map", "map": choice.to_dict()})
-                self.audio.play("click")
-                return
-        self.error = "This map is too big to send"
-        self.audio.play("error")
-
-    def _cycle_duration(self, step):
-        if not self.is_host or any(info["ready"] for info in self.players.values()):
-            return                      # locked once someone is ready
-        self.duration = max(DURATION_MIN, min(DURATION_MAX,
-                                             self.duration + step * DURATION_STEP))
-        self._send({"type": "duration", "duration": float(self.duration)})
-        self.audio.play("click")
-
     def _leave_room(self):
         """Leave the room but stay in the Cloud Match screens."""
         self.audio.play("click")
@@ -312,6 +408,7 @@ class VersusLobbyScene(Scene):
         self.players = {}
         self._pending = {}
         self.seat_map = {}
+        self._identity_map = {}
         self._started = False
         self._join_sent = False
         self.error = ""
@@ -355,15 +452,6 @@ class VersusLobbyScene(Scene):
             self.error = "The map is too big to send"
             return
         self._open_match()
-
-    def _map_fits(self, choice):
-        """Whether a map's message fits the wire (a huge custom level may not)."""
-        from ..versus_match import encode_message
-        try:
-            encode_message({"type": "map", "map": choice.to_dict()})
-        except (TypeError, ValueError):
-            return False
-        return True
 
     def _open_match(self):
         peer = self.peer
@@ -465,11 +553,10 @@ class VersusLobbyScene(Scene):
                     self._pending.pop(seat, None)
                 elif time.monotonic() - self._pending[seat] > JOIN_TIMEOUT_S:
                     self._pending.pop(seat, None)
-                    peer.drop(seat)      # silent seat: free it for someone real
+                    self._forget_transport(seat)   # silent seat: free it for someone real
             for seat in list(peer.seats()):
                 if not peer.connected(seat):
-                    peer.drop(seat)
-                    if self.players.pop(seat, None) is not None:
+                    if self._forget_transport(seat) is not None:
                         self._broadcast_players()
                         self._maybe_start()
             if peer.error and not peer.seats():
@@ -504,26 +591,29 @@ class VersusLobbyScene(Scene):
             self.mode = "choose"
 
     def _on_message(self, message, seat=None):
-        transport = seat
-        if self.is_host and seat is not None:
-            # After a host migration a player's link seat differs from the
-            # seat it kept in the match: speak identity for the roster, but
-            # always address/drop the transport seat.
-            seat = self.seat_map.get(seat, seat)
         kind = message.get("type")
         if kind == "join" and self.is_host and seat is not None:
+            transport = seat
             if message.get("protocol") != PROTOCOL_VERSION:
-                self._send({"type": "error", "error": "protocol"}, seat)
-                self.peer.drop(seat)
-                self.players.pop(seat, None)
+                self._send({"type": "error", "error": "protocol"}, transport)
+                self._forget_transport(transport)
                 return
-            self._pending.pop(seat, None)
+            identity = self.seat_map.get(transport)
+            if identity is None:
+                identity = self._free_identity()
+                if identity is None:
+                    self._send({"type": "error", "error": "full"}, transport)
+                    self._forget_transport(transport)
+                    return
+                self.seat_map[transport] = identity
+                self._identity_map[identity] = transport
+            self._pending.pop(transport, None)
             name = str(message.get("name") or "Player")[:24]
-            self.players[seat] = {"name": name, "ready": False}
-            self._send({"type": "welcome", "protocol": PROTOCOL_VERSION, "seat": seat,
+            self.players[identity] = {"name": name, "ready": False}
+            self._send({"type": "welcome", "protocol": PROTOCOL_VERSION, "seat": identity,
                         "name": self.players.get(HOST_SEAT, {}).get("name", ""),
                         "map": self.map_choice.to_dict(),
-                        "players": players_to_message(self.players)}, seat)
+                        "players": players_to_message(self.players)}, transport)
             self._broadcast_players()
             self._begin_ready()
         elif kind == "welcome" and not self.is_host:
@@ -566,8 +656,9 @@ class VersusLobbyScene(Scene):
             if choice is not None:
                 self.map_choice = choice
         elif kind == "ready" and self.is_host and seat is not None:
-            if seat in self.players:
-                self.players[seat]["ready"] = bool(message.get("ready"))
+            identity = self._identity_of(seat)
+            if identity is not None and identity in self.players:
+                self.players[identity]["ready"] = bool(message.get("ready"))
                 self._broadcast_players()
                 self._maybe_start()
         elif kind == "start" and not self.is_host:
@@ -646,18 +737,18 @@ class VersusLobbyScene(Scene):
                   (self.card.centerx, self.card.y + px(66)), 16, config.TEXT_DIM, anchor="center")
         draw_text(surface, verbatim(self._address()), (self.card.centerx, self.card.y + px(96)),
                   28, config.TEXT, kind="mono", anchor="center")
-        self._place_map_buttons(self.card.y + px(150))
-        self._draw_map_row(surface, self.card.y + px(136))
+        self._place_map_buttons(self.card.y + px(136))
+        self._draw_map_row(surface, self.card.y + px(122))
         self.prev_map_button.draw(surface)
         self.next_map_button.draw(surface)
-        self._draw_players(surface, self.card.y + px(270))
+        self._draw_players(surface, self.card.y + px(240))
         if len(self.players) < 2:
             status = "Waiting for players…"
         elif self.peer is not None:
             status = "Players connected"
         else:
             status = ""
-        draw_text(surface, status, (self.card.centerx, self.card.y + px(420)), 17,
+        draw_text(surface, status, (self.card.centerx, self.card.y + px(404)), 17,
                   config.ACCENT, anchor="center")
         if self.error:
             draw_text(surface, self.error, (self.card.centerx, self.card.y + px(446)), 15,
@@ -669,7 +760,7 @@ class VersusLobbyScene(Scene):
         draw_text(surface, fit_text(map_label(self.map_choice), self.card.w - px(520), 18),
                   (self.card.centerx, y + px(26)), 18, config.TEXT, kind="bold", anchor="center")
 
-    def _draw_players(self, surface, top, marks=True):
+    def _draw_players(self, surface, top, marks=True, row_h=LIST_ROW_H):
         left = self.card.x + px(120)
         right = self.card.right - px(120)
         draw_text(surface, "PLAYERS", (left, top), 13, config.TEXT_FAINT, kind="bold")
@@ -677,23 +768,24 @@ class VersusLobbyScene(Scene):
         for seat in sorted(self.players):
             info = self.players[seat]
             you = seat == self.seat
-            color = config.TEXT if you else config.TEXT_DIM
+            color = config.ACCENT if you and row_h < LIST_ROW_H else (
+                config.TEXT if you else config.TEXT_DIM)
             name = fit_text(verbatim(info["name"] or "…"), right - left - px(200), 16)
             draw_text(surface, f"{seat + 1}", (left, y), 14, config.TEXT_FAINT, kind="mono")
             draw_text(surface, name, (left + px(28), y), 16, color)
-            if you:
+            if you and row_h >= LIST_ROW_H:
                 draw_text(surface, "(you)", (left + px(28), y + px(16)), 11, config.ACCENT)
             if marks:
                 mark = "Ready" if info["ready"] else "Not ready"
                 draw_text(surface, mark, (right, y), 14,
                           config.SUCCESS if info["ready"] else config.TEXT_DIM, anchor="topright")
-            y += LIST_ROW_H
+            y += row_h
         for seat in range(MAX_PLAYERS):
             if seat in self.players:
                 continue
             draw_text(surface, f"{seat + 1}", (left, y), 14, config.TEXT_FAINT, kind="mono")
             draw_text(surface, "Free seat", (left + px(28), y), 14, config.TEXT_FAINT)
-            y += LIST_ROW_H
+            y += row_h
 
     def _draw_join(self, surface):
         draw_text(surface, "JOIN A MATCH", (self.card.centerx, self.card.y + px(34)), 24,

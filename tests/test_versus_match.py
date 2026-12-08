@@ -251,3 +251,6 @@ def test_protocol_constants_match_the_config():
     assert vm.MAX_PLAYERS == config.VERSUS_MAX_PLAYERS
     assert vm.PROTOCOL_VERSION == 2
     assert json.loads(vm.encode_message({"type": "x"}))["type"] == "x"
+
+
+# ---------------------------------------------------- generated-map tuning

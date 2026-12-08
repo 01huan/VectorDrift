@@ -59,6 +59,8 @@ PHASE_COLORS = {
 }
 DRAG_REBUILD_S = 0.08        # rebuild the panes at most this often while dragging
 WATCHDOG_S = 12.0           # link silence longer than this means it is dead
+RESUME_TIMEOUT_S = 10.0     # after a migration a player must claim its seat by then
+UNCLAIMED_TIMEOUT_S = 8.0   # a TCP connection that never introduces itself
 
 
 def _is_server(link):
@@ -111,7 +113,14 @@ class VersusScene(Scene):
         self._t = 0.0
         self._state_timer = 0.0
         self._last_heard = self.now()
-        self._heard = {s: self.now() for s in self.seats}
+        # Transport seat -> last message time (the host's link watchdog).
+        # Identity seats never go in here: they are not connection numbers.
+        # Existing connections are seeded now, so a peer that never sends
+        # anything is still timed out; later ones are seeded when first seen.
+        seats = link.seats() if _is_server(link) else ()
+        self._heard = {seat: self.now() for seat in seats}
+        self._unclaimed = {}            # transport seat -> connected since (no resume yet)
+        self._claim_deadline = None     # migration: unclaimed identities time out then
         self._link_alive = link is not None
         self._connection_lost = False
         self._zero_since = None
@@ -134,6 +143,10 @@ class VersusScene(Scene):
         self._migration_map = {}        # old seat -> new seat after a migration
         self._seat_map = dict(seat_map or {})   # transport seat -> identity seat
         self._identity_map = {v: k for k, v in self._seat_map.items()}
+        # A non-empty seat map means the transport numbering no longer matches
+        # the identity numbering (a rematch after a host migration): an
+        # unmapped connection must never be treated as a player.
+        self._renumbered = bool(self._seat_map)
         self._claimed = set()           # identity seats whose owner reconnected
         self.departed = set()
         # What each player has done so far, mirrored from the events: the
@@ -224,6 +237,21 @@ class VersusScene(Scene):
         index = candidates.index(self.watched) if self.watched in candidates else -1
         self.watched = candidates[(index + step) % len(candidates)]
 
+    def _identity_of(self, transport):
+        """The identity seat behind a transport connection, or None.
+
+        Before a migration the transport seat is the identity (the host's
+        listener hands seats out in join order).  After one, only a connection
+        that sent a valid resume has an identity: an unclaimed TCP connection
+        must never be mistaken for a player.
+        """
+        if transport is None:
+            return None
+        mapped = self._seat_map.get(transport)
+        if mapped is not None:
+            return mapped
+        return None if self._renumbered else transport
+
     def _remaining(self):
         """Seconds on the match clock (host authority, guest interpolated)."""
         if self.finished and self._frozen_remaining is not None:
@@ -309,18 +337,21 @@ class VersusScene(Scene):
         if self._resuming is not None:
             return                      # the reconnect poll owns the link
         if self.is_host:
+            now = self.now()
             for seat, message in link.poll():
-                self._heard[seat] = self.now()
+                self._heard[seat] = now
                 try:
                     self._on_message(message, seat)
                 except Exception:   # noqa: BLE001 - one bad message is dropped
                     log.exception("versus message dropped: %r", message)
                 if self._returned:
                     return
+            for seat in link.seats():
+                self._heard.setdefault(seat, now)   # a new connection starts its clock
             for seat in list(link.seats()):
                 if not link.connected(seat):
                     self._on_seat_gone(seat)
-                elif self.now() - self._heard.get(seat, self.now()) > WATCHDOG_S:
+                elif now - self._heard.get(seat, now) > WATCHDOG_S:
                     self._on_seat_gone(seat)
             self._link_alive = True
         else:
@@ -345,7 +376,9 @@ class VersusScene(Scene):
             return
         if kind == "state":
             if from_seat is not None:
-                seat = self._seat_map.get(from_seat, from_seat)
+                seat = self._identity_of(from_seat)
+                if seat is None:
+                    return                 # an unclaimed connection owns no player
                 message = dict(message, seat=seat)         # trust the transport seat
             try:
                 snapshot = Snapshot.from_dict(message)
@@ -391,7 +424,8 @@ class VersusScene(Scene):
 
     def _on_remote_event(self, message, from_seat=None):
         if from_seat is not None:
-            seat = self._seat_map.get(from_seat, from_seat)
+            self._heard[from_seat] = self.now()
+            seat = self._identity_of(from_seat)
         else:
             seat = message.get("seat")
         if isinstance(seat, bool) or not isinstance(seat, int):
@@ -399,7 +433,6 @@ class VersusScene(Scene):
         if seat == self.seat:
             return
         kind = message.get("kind")
-        self._heard[seat] = self.now()
         if kind == "left":
             self.departed.add(seat)
             self._standing["left"].add(seat)
@@ -433,24 +466,84 @@ class VersusScene(Scene):
             self._relay(message, exclude=from_seat)
 
     def _on_seat_gone(self, transport):
-        """Host: one guest's link is gone (closed or silent)."""
-        identity = self._seat_map.pop(transport, transport)
-        self._identity_map.pop(identity, None)
+        """Host: one guest's link is gone (closed or silent).
+
+        Only a connection that claimed an identity can blame a player: an
+        unclaimed TCP connection is dropped silently, never renamed into
+        somebody else's seat.
+        """
+        self._unclaimed.pop(transport, None)
+        self._heard.pop(transport, None)
+        identity = self._seat_map.get(transport)
+        if identity is None:
+            if not self._renumbered and transport in self.seats:
+                identity = transport   # before a migration the seat IS the player
+            else:
+                # An unclaimed connection after a migration: nobody to blame.
+                if _is_server(self.link):
+                    self.link.drop(transport)
+                return
+        if self._identity_map.get(identity) != transport and _is_server(self.link):
+            self.link.drop(transport)      # no mapping will clean this seat up
+        self._mark_left(identity)
+
+    def _mark_left(self, identity):
+        """Host: a player is gone for good (left, lost, or never reconnected)."""
         if identity in self.departed:
-            if _is_server(self.link):
-                self.link.drop(transport)
+            self._forget_transport(identity)
             return
         self.departed.add(identity)
-        if _is_server(self.link):
-            self.link.drop(transport)
-        self._heard.pop(transport, None)
+        self._standing["left"].add(identity)
+        self._forget_transport(identity)
         if self.others.pop(identity, None) is not None:
             self._pick_watched(force=True)
         if self.match is not None:
             self.match.declare_left(identity)
-            self._relay({"type": "event", "seat": identity, "kind": "left"})
-            if self._match_should_end():
-                self._finish_match()
+        self._relay({"type": "event", "seat": identity, "kind": "left"})
+        if self._match_should_end():
+            self._finish_match()
+
+    def _forget_transport(self, identity):
+        """Drop the connection that belongs to ``identity`` (if any)."""
+        transport = self._identity_map.pop(identity, None)
+        if transport is None:
+            return
+        self._seat_map.pop(transport, None)
+        self._heard.pop(transport, None)
+        self._unclaimed.pop(transport, None)
+        if _is_server(self.link):
+            self.link.drop(transport)
+
+    def _update_identity_watchdog(self):
+        """After a migration: claim unclaimed connections, expire silent seats.
+
+        A TCP connection that connected but never sent its resume is not a
+        player: it is dropped after a short grace period.  A player who never
+        reconnects is declared left once the migration deadline passes, so the
+        match can still end and the host role stays with the connected.
+        """
+        if not self.is_host:
+            return
+        now = self.now()
+        transports = set(self.link.seats()) if _is_server(self.link) else set()
+        for transport in list(self._unclaimed):
+            if transport not in transports:
+                self._unclaimed.pop(transport, None)
+            elif now - self._unclaimed[transport] > UNCLAIMED_TIMEOUT_S:
+                self._unclaimed.pop(transport, None)
+                if _is_server(self.link):
+                    self.link.drop(transport)
+        if self._claim_deadline is None:
+            return
+        if now < self._claim_deadline:
+            return
+        self._claim_deadline = None
+        for identity in sorted(set(self._migration_map.values())):
+            if identity == 0 or identity in self._claimed or identity in self.departed:
+                continue
+            if self.match is not None and identity in self.match.left:
+                continue
+            self._mark_left(identity)
 
     def _match_should_end(self):
         """Host: the clock is out, or no active player but me is left.
@@ -573,12 +666,16 @@ class VersusScene(Scene):
                         transport = self._identity_map.get(seat)
                         if transport is not None and transport in link.seats():
                             seat_names[seat] = name
-                    elif seat in link.seats():
+                    elif not self._renumbered and seat in link.seats():
+                        # Before a migration the numbers agree; after one an
+                        # identity is only present through its mapped
+                        # connection, never because a raw seat matches.
                         seat_names[seat] = name
         lobby = VersusLobbyScene(self.manager, peer=link, seat=self.seat,
                                  names=seat_names, map_choice=self.map_choice,
                                  duration=self.duration,
-                                 seat_map=dict(self._seat_map))
+                                 seat_map=dict(self._seat_map),
+                                 renumbered=self._renumbered)
         if self.is_host and _is_server(link):
             # Tell the guests to come back too, carrying the real roster, and
             # list only the seats that are still connected.
@@ -614,9 +711,16 @@ class VersusScene(Scene):
 
     # ---------------------------------------------------------------- migration
     def _other_active_seats(self):
-        """The seats still playing beside me (the ones a host role can go to)."""
-        return [s for s in self.seats
-                if s != self.seat and s in self.others and s not in self.departed]
+        """The seats still playing beside me (the ones a host role can go to).
+
+        After a migration only a player that claimed its seat has a live
+        connection: electing an unclaimed one would never be answered.
+        """
+        candidates = [s for s in self.seats
+                      if s != self.seat and s in self.others and s not in self.departed]
+        if self._claimed:
+            return [s for s in candidates if s in self._claimed]
+        return candidates
 
     def _start_migration(self):
         """Host is leaving: ask a random player to take the referee role."""
@@ -624,8 +728,24 @@ class VersusScene(Scene):
 
         new_host = random.choice(self._other_active_seats())
         self._migration = {"seat": new_host, "deadline": self.now() + 4.0,
-                           "address": None}
+                           "address": None, "tried": set()}
         self._send({"type": "migrate_probe", "seat": new_host})
+
+    def _retry_migration(self):
+        """Try another successor when the first one never answered."""
+        if self._migration.get("address"):
+            return False                # this one answered: nothing to retry
+        tried = self._migration.setdefault("tried", set())
+        tried.add(self._migration.get("seat"))
+        candidates = [s for s in self._other_active_seats() if s not in tried]
+        if not candidates:
+            return False
+        import random
+
+        self._migration.update(seat=random.choice(candidates),
+                               deadline=self.now() + 4.0, address=None)
+        self._send({"type": "migrate_probe", "seat": self._migration["seat"]})
+        return True
 
     def _migration_state(self):
         """Everything the new host needs to continue the match."""
@@ -684,6 +804,8 @@ class VersusScene(Scene):
     def _on_migrate(self, message):
         if self.is_host:
             return                      # a host only ever hands over, never takes
+        if self._resuming is not None:
+            return                      # already reconnecting: one handover at a time
         host_seat = message.get("host")
         address = str(message.get("address") or "")
         state = message.get("state")
@@ -715,6 +837,12 @@ class VersusScene(Scene):
             self._on_link_lost()
             return
         for message in link.poll():
+            if message.get("type") == "resume_denied":
+                # The new host no longer has this seat (it may have timed out):
+                # stop waiting and show the neutral lost-connection card.
+                self._resuming = None
+                self._on_link_lost()
+                return
             if message.get("type") == "resume_ok":
                 try:
                     self._apply_resume(message)
@@ -765,8 +893,7 @@ class VersusScene(Scene):
         self.names.setdefault(0, "Player")
         self.seats = tuple(sorted(self.names))
         self.others = {s: OpponentView(self.level) for s in self.seats if s != 0}
-        self._pick_watched(force=True)
-        self._heard = {s: self.now() for s in self.seats}
+        self._heard = {}
         try:
             self.duration = float(state.get("duration")) or self.duration
         except (TypeError, ValueError):
@@ -795,12 +922,17 @@ class VersusScene(Scene):
             "eliminated": {mapping[s] for s in self._standing["eliminated"] if s in mapping},
             "left": {mapping[s] for s in self._standing["left"] if s in mapping},
         }
+        # Watched last: the old host just left and must not be the one shown.
+        self._pick_watched(force=True)
         self._migrated = True
+        self._renumbered = True         # seats were renumbered around the new host
         self._connection_lost = False
         self._zero_since = None
         self._resuming = None
         self._migration = None
-        self._claimed = set()
+        self._claimed = {0}             # identity seats whose owner reconnected
+        self._unclaimed = {}            # transport seat -> connected since
+        self._claim_deadline = self.now() + RESUME_TIMEOUT_S
         self._seat_map = {}
         self._identity_map = {}
         for entry in players:
@@ -818,26 +950,49 @@ class VersusScene(Scene):
             old_link.close()
 
     def _on_resume(self, transport_seat, message):
-        """New host: a player reconnected - give them their renamed seat back."""
-        seat_was = message.get("seat_was")
-        new = self._migration_map.get(seat_was)
-        if (new is None or new == 0 or transport_seat is None
-                or seat_was in self._claimed or transport_seat in self._seat_map
-                or new in self.match.left or new in self.departed):
+        """New host: a player reconnected - give them their renamed seat back.
+
+        A resume is accepted at most once per identity and never for a seat
+        that was already marked gone: a departed player must not come back as
+        a ghost on the roster.  A refused resume is answered at once, so the
+        player does not sit in "reconnecting" until its deadline.
+        """
+        if transport_seat is None or not isinstance(message, dict):
             return
-        self._claimed.add(seat_was)
+        if transport_seat in self._seat_map:
+            return                      # this connection already has a player
+        seat_was = message.get("seat_was")
+        if isinstance(seat_was, bool) or not isinstance(seat_was, int):
+            self._deny_resume(transport_seat)
+            return
+        new = self._migration_map.get(seat_was)
+        if (new is None or new == 0
+                or new in self._claimed or new in self.departed
+                or (self.match is not None and new in self.match.left)):
+            self._deny_resume(transport_seat)
+            return
+        self._claimed.add(new)
+        if set(self._migration_map.values()) - {0} <= self._claimed:
+            self._claim_deadline = None     # everybody is back: no expiry needed
         self._seat_map[transport_seat] = new
         self._identity_map[new] = transport_seat
+        self._unclaimed.pop(transport_seat, None)
         self.names.setdefault(new, str(message.get("name") or "Player")[:24])
         self._heard[transport_seat] = self.now()
-        self._seat_map[transport_seat] = new
+        standing = {"cleared": {}, "eliminated": [], "left": []}
+        if self.match is not None:
+            standing = {"cleared": {str(s): t for s, t in self.match.cleared.items()},
+                        "eliminated": sorted(self.match.eliminated),
+                        "left": sorted(self.match.left)}
         self._send({"type": "resume_ok", "seat": new,
                     "players": [{"seat": s, "name": self._name_of(s)} for s in self.seats],
                     "duration": self.duration, "remaining": self._remaining(),
-                    "standing": {"cleared": {str(s): t for s, t in self.match.cleared.items()},
-                                 "eliminated": sorted(self.match.eliminated),
-                                 "left": sorted(self.match.left)}},
+                    "standing": standing},
                    transport_seat)
+
+    def _deny_resume(self, transport_seat):
+        """New host: tell a reconnecting player its seat is gone."""
+        self._send({"type": "resume_denied"}, transport_seat)
 
     def _apply_resume(self, message):
         seat = message.get("seat")
@@ -854,8 +1009,7 @@ class VersusScene(Scene):
         self.names.setdefault(seat, "Player")
         self.seats = tuple(sorted(self.names))
         self.others = {s: OpponentView(self.level) for s in self.seats if s != seat}
-        self._pick_watched(force=True)
-        self._heard = {s: self.now() for s in self.seats}
+        self._heard = {}
         try:
             self.duration = float(message.get("duration")) or self.duration
         except (TypeError, ValueError):
@@ -881,18 +1035,29 @@ class VersusScene(Scene):
                         if isinstance(seat_left, int) and not isinstance(seat_left, bool):
                             self._standing[key].add(seat_left)
         self.departed = set(self._standing["left"]) - {self.seat}
+        if self.seat in self._standing["left"]:
+            # The host says this seat is already gone: never resume a ghost.
+            self._resuming = None
+            self._on_link_lost()
+            return
+        self._pick_watched(force=True)  # after departed is known
         self._connection_lost = False
         self._zero_since = None
         self._resuming = None
         self._migration = None
         self._migrated = False
+        # The old host's transport numbering means nothing on the new one.
+        self._seat_map = {}
+        self._identity_map = {}
+        self._renumbered = False
         self._last_heard = self.now()
         self._link_alive = True
 
     def _update_migration(self):
         """Drive a handover (leaving host, new host or reconnecting player)."""
         if self._migration is not None and self.now() > self._migration["deadline"]:
-            self._finish_leave()
+            if not self._retry_migration():
+                self._finish_leave()
             return
         if self._resuming is not None:
             self._poll_resume()
@@ -900,6 +1065,10 @@ class VersusScene(Scene):
             link = self.link
             if link is not None and _is_server(link):
                 link.take_joins()        # players are known by their resume message
+                for transport in link.seats():
+                    if transport not in self._seat_map:
+                        self._unclaimed.setdefault(transport, self.now())
+            self._update_identity_watchdog()
 
     # ------------------------------------------------------------------ input
     def handle_event(self, event):

@@ -290,3 +290,71 @@ def test_the_lobby_draws_every_mode():
         scene.draw(surface)
         scene.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=(10, 10)))
         scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_TAB))
+
+
+# ---------------------------------------------------------------- identities
+def test_a_new_connection_never_overwrites_a_migrated_player():
+    scene = make_lobby("host")
+    scene.seat_map = {2: 1}                 # transport 2 is Bob (identity 1)
+    scene._identity_map = {1: 2}
+    scene.players = {0: {"name": "Alice", "ready": False},
+                     1: {"name": "Bob", "ready": False}}
+    scene.peer._seats.update({1: True, 2: True})
+    scene._on_message({"type": "join", "protocol": PROTOCOL_VERSION,
+                       "name": "Cara"}, seat=1)       # a new TCP connection
+    assert scene.players[1]["name"] == "Bob"          # Bob keeps his seat
+    assert scene.players[2]["name"] == "Cara"         # Cara gets a free one
+    welcomes = [m for target, m in scene.peer.sent
+                if target == 1 and m.get("type") == "welcome"]
+    assert welcomes and welcomes[0]["seat"] == 2
+    # Now Bob's connection drops: only Bob is removed (Cara and Alice stay).
+    scene.peer._seats[2] = False
+    scene.update(1 / 60)
+    assert 1 not in scene.players
+    assert 0 in scene.players and 2 in scene.players
+
+
+def test_an_unclaimed_connection_leaving_does_not_remove_a_player():
+    scene = make_lobby("host")
+    scene.players = {0: {"name": "Alice", "ready": False},
+                     1: {"name": "Bob", "ready": False}}
+    scene._pending[2] = 0.0               # connected, never introduced itself
+    scene.peer._seats[2] = False
+    scene.update(1 / 60)
+    assert 1 in scene.players
+
+
+# ---------------------------------------------------------------- start
+def test_a_silent_connection_never_removes_a_migrated_player():
+    scene = make_lobby("host")
+    scene.seat_map = {2: 1}                 # transport 2 is Bob (identity 1)
+    scene._identity_map = {1: 2}
+    scene.players = {0: {"name": "Alice", "ready": False},
+                     1: {"name": "Bob", "ready": False}}
+    scene.peer._seats.update({1: True, 2: True})
+    scene._pending[1] = 0.0                 # an old silent connection
+    scene.update(1 / 60)                   # its join timeout fires
+    assert 1 in scene.players              # Bob is not renamed into it
+    assert scene.seat_map == {2: 1}
+    assert scene._identity_map == {1: 2}
+
+
+def test_an_unclaimed_connection_cannot_ready_a_player():
+    scene = VersusLobbyScene(manager(), peer=FakeServerLink(seats=(1, 2, 3)),
+                             seat=0, names={0: "Alice", 1: "Bob", 2: "Cara"},
+                             seat_map={1: 2, 3: 1})
+    scene._on_message({"type": "ready", "ready": True}, seat=2)   # transport 2 owns nobody
+    assert scene.players[2]["ready"] is False
+    scene._on_message({"type": "ready", "ready": True}, seat=3)   # transport 3 is Bob
+    assert scene.players[1]["ready"] is True
+
+
+def test_a_lobby_message_before_the_welcome_is_ignored():
+    scene = make_lobby("join")             # seat is None
+    scene._on_message({"type": "lobby", "players": [{"seat": 0, "name": "Alice"}]})
+    assert scene.seat is None
+    assert None not in scene.players
+    assert scene.mode == "join"
+    scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
+
+
