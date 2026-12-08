@@ -590,17 +590,19 @@ class CommunityFunctionsScene(CommunityBrowserScene):
         pygame.draw.rect(surface, config.PANEL_BG, panel, border_radius=px(8))
         pygame.draw.rect(surface, config.PANEL_EDGE, panel, width=max(1, px(1)), border_radius=px(8))
 
-        from ..i18n import verbatim_or
+        from ..i18n import t, verbatim_or
         name = fit_text(verbatim_or(info.name, "Untitled"), panel.w - px(150), 20, kind="bold")
         draw_text(surface, name, (panel.x + px(24), panel.y + px(18)), 20, config.TEXT,
                   kind="bold")
         who = info.uploader or "—"
         date = info.detail_date()
-        subtitle = f"uploaded by {who}"
+        # Translate the prefix on its own: with the date appended the whole
+        # line no longer matches the catalog template and would stay English.
+        subtitle = t("uploaded by {who}", who=who)
         if date:
             subtitle += f" · {date}"
         if owner:
-            subtitle += " · yours"
+            subtitle += t(" · yours")
         draw_text(surface, fit_text(subtitle, panel.w - px(80), 12),
                   (panel.x + px(24), panel.y + px(46)), 12, config.TEXT_DIM)
 

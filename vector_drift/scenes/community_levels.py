@@ -493,7 +493,7 @@ class CommunityLevelsScene(CommunityBrowserScene):
         row_id = str(lvl.get("id") or "") if isinstance(lvl, dict) else ""
         self._draw_preview(surface, lvl, rect)
 
-        from ..i18n import verbatim_or
+        from ..i18n import t, verbatim_or
         owner = self._is_owner(lvl)
         name_w = rect.w - px(160) if owner else rect.w - px(100)
         name = fit_text(verbatim_or(info.name, "Community"), max(60, name_w), 14, kind="bold")
@@ -505,8 +505,9 @@ class CommunityLevelsScene(CommunityBrowserScene):
                   config.TEXT_FAINT, anchor="topright")
 
         # Line A: the layout facts on the left, the engagement summary right.
-        layout = (f"{info.time_limit:g}s · {info.obstacle_count} obstacles"
-                  f" · {info.pickup_count} pickups")
+        layout = t("{time}s · {obstacles} obstacles · {pickups} pickups",
+                   time=f"{info.time_limit:g}", obstacles=info.obstacle_count,
+                   pickups=info.pickup_count)
         draw_text(surface, fit_text(layout, rect.w - px(120), 10),
                   (rect.x + px(10), rect.y + px(136)), 10, config.TEXT_DIM)
         rating_count = info.rating_count
@@ -537,7 +538,6 @@ class CommunityLevelsScene(CommunityBrowserScene):
                   config.TEXT_FAINT if not info.favorite_count else config.TEXT_DIM)
 
         # Line B: the counters on the left, the interactive rating stars right.
-        from ..i18n import t
         stats = t("plays {plays} · clears {clears} · players {players}",
                   plays=info.play_count, clears=info.clear_count,
                   players=info.clear_player_count)

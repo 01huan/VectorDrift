@@ -290,13 +290,15 @@ def random_summary(settings):
     """A compact description of tuned random-level settings ('' when none)."""
     if not isinstance(settings, dict) or not settings:
         return ""
+    from .i18n import t
+
     parts = []
     if settings.get("sections"):
         parts.append(f"{int(settings['sections'])}×")
     if settings.get("time_limit"):
-        parts.append(f"{float(settings['time_limit']):.0f}s")
+        parts.append(t("{seconds}s", seconds=f"{float(settings['time_limit']):.0f}"))
     if settings.get("lives"):
-        parts.append(f"{int(settings['lives'])} lives")
+        parts.append(t("{count} lives", count=int(settings["lives"])))
     return " · ".join(parts)
 
 
@@ -304,20 +306,22 @@ def map_label(choice):
     """Short name of the map for the lobby (never generates a random layout)."""
     from . import daily_level
     from .data import all_levels
+    from .i18n import t
 
     if choice.label:
         return choice.label
     if choice.snapshot is not None:
         name = choice.snapshot.get("name")
-        return str(name) if name else "Custom level"
+        return str(name) if name else t("Custom level")
     if choice.level_id == config.DAILY_LEVEL_ID:
         day = choice.daily_day or daily_level.daily_today().isoformat()
         return f"Daily {day}"
     for level in all_levels():
         if level.id == choice.level_id:
             summary = random_summary(choice.random_settings)
-            return f"{level.name} · {summary}" if summary else level.name
-    return f"Level {choice.level_id}"
+            name = t(level.name)
+            return f"{name} · {summary}" if summary else name
+    return t("Campaign level {level}", level=choice.level_id)
 
 
 def map_with_level(level_id, previous=None):
