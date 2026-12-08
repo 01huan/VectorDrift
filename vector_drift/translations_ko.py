@@ -489,7 +489,7 @@ KO: dict[str, str] = {
     "TELEMETRY": "원격 측정",
     "PARAMETERS": "매개변수",
     "Name this function": "함수 이름 입력",
-    "New": "새로 만들기",
+    "New": "신규",
     "Public Functions": "공개 함수",
     "Describe this function (shown in the community)": "함수 설명 입력(커뮤니티에 표시됩니다)",
     "tags, comma separated": "태그(쉼표로 구분)",

@@ -170,7 +170,7 @@ class FunctionLabScene(Scene):
         self.tags_input = TextInput((px(LEFT_X), px(TAGS_Y), px(LEFT_W), px(30)),
                                     "tags, comma separated", font_size=13,
                                     max_length=MAX_TAG_LEN * (MAX_TAGS + 1))
-        self.back_button = Button((px(40), config.WINDOW_H - px(86), px(180), px(46)), "Levels",
+        self.back_button = Button((px(40), config.WINDOW_H - px(56), px(180), px(46)), "Levels",
                                   style="plain", font_size=17)
         self.community_button = Button((px(LEFT_X + 80), px(NEW_Y), px(160), px(30)), "Public Functions",
                                        style="plain", font_size=14)
@@ -816,7 +816,14 @@ class FunctionLabScene(Scene):
                 "Import a function to use it in the normal levels: the editor "
                 "starts with it, and the game screen's Lab button loads any "
                 "saved function.")
-        for i, line in enumerate(wrap_text(hint, 13, px(LEFT_W))[:6]):
+        hint_lines = wrap_text(hint, 13, px(LEFT_W))
+        # Only the lines that stay above the back button are drawn: a longer
+        # translation must not run under it.
+        max_lines = max(1, (self.back_button.rect.top - px(4) - px(HINT_Y)) // px(18))
+        if len(hint_lines) > max_lines:
+            hint_lines = hint_lines[:max_lines]
+            hint_lines[-1] += "…"
+        for i, line in enumerate(hint_lines):
             draw_text(surface, line, (px(LEFT_X), px(HINT_Y + i * 18)), 13, config.TEXT_FAINT)
 
 
