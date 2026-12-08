@@ -45,7 +45,7 @@ from ..community_function_browse import (
     MAX_TAGS,
 )
 from ..physics import ForceField
-from ..ui import Button, CodeEditor, TextInput, draw_text, fit_text, wrap_text
+from ..ui import Button, CodeEditor, TextInput, draw_text, fit_text, get_font, wrap_text
 from .base import Scene
 
 # --- layout (logical pixels, the 1280x720 base canvas) --------------------------
@@ -731,9 +731,13 @@ class FunctionLabScene(Scene):
                              rect, border_radius=px(4))
             from ..i18n import verbatim, verbatim_or
             name_color = config.ACCENT if function.id == imported else config.TEXT
+            name_w = px(NAME_COL_W - 8)
+            if function.id == imported:
+                # The "in use" badge is right-aligned in the same column: keep
+                # the fitted name clear of it instead of letting it run under.
+                name_w -= get_font(11).size(str(translate("in use")))[0] + px(8)
             # Library names and formulas are player-authored: show them as typed.
-            draw_text(surface, fit_text(verbatim(function.name),
-                                        px(NAME_COL_W - 8), 15, "bold"),
+            draw_text(surface, fit_text(verbatim(function.name), name_w, 15, "bold"),
                       (px(NAME_COL_X) + px(6), rect.centery), 15, name_color,
                       kind="bold", anchor="midleft")
             if function.id == imported:
