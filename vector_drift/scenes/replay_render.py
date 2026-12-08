@@ -34,6 +34,27 @@ def _ship_label(ship_id):
     return ship.name if ship is not None else str(ship_id)
 
 
+def _outcome_label(value):
+    """The recorded outcome in the interface's language ("Outcome.REACHED" -> "ARRIVED").
+
+    Older records stored ``str(Outcome.REACHED)`` ("Outcome.REACHED"), newer
+    ones the member's own spelling; both resolve through the same table the
+    flight screen uses, and an unknown value stays as recorded.
+    """
+    from ..i18n import translate
+    from ..physics_core import Outcome
+    from .game_layout import OUTCOME_TEXT
+
+    text = str(value or "")
+    token = text.rsplit(".", 1)[-1].lower()
+    for member in Outcome:
+        if token in (member.name.lower(), member.value):
+            label = OUTCOME_TEXT.get(member) or ("ARRIVED" if member is Outcome.REACHED
+                                                else member.name)
+            return translate(label)
+    return text
+
+
 class ReplayRenderMixin:
 
     def _current_frame(self):
@@ -99,7 +120,9 @@ class ReplayRenderMixin:
         except (TypeError, ValueError):
             label = str(level_id)
         if self._section_total > 1:
-            label += f" · section {self._section_index + 1}/{self._section_total}"
+            from ..i18n import translate
+            label += " · " + str(translate(
+                f"Section {self._section_index + 1} / {self._section_total}"))
         return label
 
     @staticmethod
@@ -342,7 +365,7 @@ class ReplayRenderMixin:
             ("Record", f"{self.index + 1} / {len(self.records)}"),
             ("Level", self._level_label(rec)),
             ("Ship", _ship_label(rec.get("ship_id"))),
-            ("Outcome", str(rec.get("outcome"))),
+            ("Outcome", _outcome_label(rec.get("outcome"))),
             ("Playback speed", f"{self.player.speed:.1f}x"),
         ]
         y = px(70)
