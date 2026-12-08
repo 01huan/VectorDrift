@@ -713,6 +713,9 @@ JA: dict[str, str] = {
     "Upload failed: {error}": "アップロード失敗：{error}",
     "New function. Write Fx and Fy, then save it.": "新しい関数です。Fx と Fy を書いて保存してください。",
     "Loaded “{name}”{origin}. Change it and save to update.": "「{name}」を{origin}読み込みました。変更して保存すると更新されます。",
+    "Loaded “{name}”. Change it and save to update.": "「{name}」を読み込みました。変更して保存すると更新されます。",
+    "Loaded “{name}” from the community. Change it and save to update.":
+        "「{name}」をコミュニティから読み込みました。変更して保存すると更新されます。",
     " from the community": "コミュニティから",
     "Imported “{name}”. It is now used in the levels.": "「{name}」をインポートしました。ステージで使用されるようになります。",
     "Deleted “{name}”.": "「{name}」を削除しました。",
@@ -1074,7 +1077,7 @@ JA: dict[str, str] = {
     "LAN": "ネットワーク",
     "{seconds}s": "{seconds} 秒",
     "{count} lives": "{count} 機",
-    "{time}s · {obstacles} obstacles · {pickups} pickups": "{time} 秒 · 障害物 {obstacles} · 拾取物 {pickups}",
+    "{time}s · {obstacles} obstacles · {pickups} pickups": "{time} 秒 · 障害物 {obstacles} · アイテム {pickups}",
     "Fixed levels": "固定ステージ",
     "Random levels": "ランダムステージ",
     "Custom levels": "カスタムステージ",
