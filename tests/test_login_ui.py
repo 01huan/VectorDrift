@@ -132,3 +132,38 @@ def test_clicking_a_scrolled_field_maps_to_the_end():
     field.active = True
     field._move_cursor_to_pos(field.rect.right - config.px(8))
     assert field.cursor == 80
+
+
+def _drawn_texts(monkeypatch, module, scene):
+    rects = []
+    real = module.draw_text
+
+    def spy(surface, text, pos, *args, **kwargs):
+        rect = real(surface, text, pos, *args, **kwargs)
+        rects.append((str(text), rect))
+        return rect
+
+    monkeypatch.setattr(module, "draw_text", spy)
+    scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
+    return rects
+
+
+def test_field_labels_sit_in_the_gap_below_the_input_above(monkeypatch):
+    import vector_drift.scenes.auth as auth_module
+    from vector_drift.scenes.auth import RegisterScene
+
+    manager = _manager()
+    for scene, pairs in (
+        (LoginScene(manager), (("Email", None, "email_input"), ("Password", "email_input", "password_input"))),
+        (RegisterScene(manager), (("Email", None, "email_input"), ("Name / ID", "email_input", "name_input"),
+                                  ("Password", "name_input", "password_input"),
+                                  ("Confirm", "password_input", "confirm_input"))),
+    ):
+        manager.switch(scene)
+        rects = _drawn_texts(monkeypatch, auth_module, scene)
+        for label, above, field in pairs:
+            own = getattr(scene, field).rect
+            labels = [rect for text, rect in rects if text == label and rect.bottom <= own.top]
+            assert labels, label
+            if above is not None:
+                assert labels[0].centery > getattr(scene, above).rect.bottom, label

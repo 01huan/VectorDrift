@@ -380,8 +380,10 @@ class LoginScene(Scene):
         cx = config.WINDOW_W // 2
         draw_text(surface, "LOGIN", (cx, px(120)), 40, config.TEXT, kind="bold", anchor="center")
         if self._conflict is None:
-            draw_text(surface, "Email", (cx - px(180), px(196)), 14, config.TEXT_DIM, anchor="midleft")
-            draw_text(surface, "Password", (cx - px(180), px(256)), 14, config.TEXT_DIM, anchor="midleft")
+            draw_text(surface, "Email", (cx - px(180), px(220) - px(4)), 14, config.TEXT_DIM,
+                      anchor="bottomleft")
+            draw_text(surface, "Password", (cx - px(180), px(280) - px(4)), 14, config.TEXT_DIM,
+                      anchor="bottomleft")
             self.email_input.draw(surface)
             self.password_input.draw(surface)
             self.login_button.draw(surface)
@@ -513,10 +515,14 @@ class RegisterScene(Scene):
         surface.blit(self.background, (0, 0))
         cx = config.WINDOW_W // 2
         draw_text(surface, "REGISTER", (cx, px(120)), 40, config.TEXT, kind="bold", anchor="center")
-        draw_text(surface, "Email", (cx - px(180), px(176)), 14, config.TEXT_DIM, anchor="midleft")
-        draw_text(surface, "Name / ID", (cx - px(180), px(236)), 14, config.TEXT_DIM, anchor="midleft")
-        draw_text(surface, "Password", (cx - px(180), px(296)), 14, config.TEXT_DIM, anchor="midleft")
-        draw_text(surface, "Confirm", (cx - px(180), px(356)), 14, config.TEXT_DIM, anchor="midleft")
+        draw_text(surface, "Email", (cx - px(180), px(200) - px(4)), 14, config.TEXT_DIM,
+                  anchor="bottomleft")
+        draw_text(surface, "Name / ID", (cx - px(180), px(260) - px(4)), 14, config.TEXT_DIM,
+                  anchor="bottomleft")
+        draw_text(surface, "Password", (cx - px(180), px(320) - px(4)), 14, config.TEXT_DIM,
+                  anchor="bottomleft")
+        draw_text(surface, "Confirm", (cx - px(180), px(380) - px(4)), 14, config.TEXT_DIM,
+                  anchor="bottomleft")
         self.email_input.draw(surface)
         self.name_input.draw(surface)
         self.password_input.draw(surface)
