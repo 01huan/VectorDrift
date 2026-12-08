@@ -172,7 +172,9 @@ class VersusLobbyScene(Scene):
                             else bool(renumbered))
 
         card = pygame.Rect(0, 0, px(CARD_W), px(CARD_H))
-        card.center = (config.WINDOW_W // 2, config.WINDOW_H // 2 + px(10))
+        # Slightly below centre: the header (title + subtitle) above it must
+        # not run into the in-card titles of the ready / picker screens.
+        card.center = (config.WINDOW_W // 2, config.WINDOW_H // 2 + px(30))
         self.card = card
         cx = card.centerx
         self.nick_input = TextInput((cx - px(200), card.y + px(92), px(400), px(40)),
@@ -1046,9 +1048,12 @@ class VersusLobbyScene(Scene):
                 config.TEXT if you else config.TEXT_DIM)
             name = fit_text(verbatim(info["name"] or "…"), right - left - px(200), 16)
             draw_text(surface, f"{seat + 1}", (left, y), 14, config.TEXT_FAINT, kind="mono")
-            draw_text(surface, name, (left + px(28), y), 16, color)
+            name_rect = draw_text(surface, name, (left + px(28), y), 16, color)
             if you and row_h >= LIST_ROW_H:
-                draw_text(surface, "(you)", (left + px(28), y + px(16)), 11, config.ACCENT)
+                # Beside the name, never on a second line: the row is only
+                # one text line taller than the name itself.
+                draw_text(surface, t("(you)"), (name_rect.right + px(6), name_rect.centery),
+                          11, config.ACCENT, anchor="midleft")
             if marks:
                 mark = "Ready" if info["ready"] else "Not ready"
                 draw_text(surface, mark, (right, y), 14,
@@ -1237,7 +1242,7 @@ class VersusLobbyScene(Scene):
                 pygame.draw.rect(surface, (16, 22, 42), rect, border_radius=px(4))
                 draw_text(surface, glyph, rect.center, 15, config.TEXT, anchor="center")
                 self._picker_hits.append((("param", key, direction), rect))
-            shown = (f"{value:.0f} s" if key == "time_limit"
+            shown = (t("{seconds}s", seconds=f"{value:.0f}") if key == "time_limit"
                      else f"{value:.1f}" if key == "target_radius" else str(int(value)))
             draw_text(surface, shown, (x + col_w - px(128), row_y + px(12)), 13,
                       config.TEXT, kind="bold", anchor="midright")
