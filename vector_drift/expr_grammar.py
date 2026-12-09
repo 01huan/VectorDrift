@@ -3,6 +3,10 @@
 Produces the tuple node tree evaluated by :mod:`vector_drift.expr_evaluator`.
 """
 
+from __future__ import annotations
+
+import math
+from collections.abc import Mapping
 from functools import lru_cache
 
 from .expr_errors import ParseError
@@ -26,7 +30,16 @@ class Parser:
         self.tokens = tokenize(text)
         self.i = 0
         # Formula parameters (the game's sliders): name -> value.
-        self.params = dict(params or {})
+        # Never ask params for its truth value: a numpy array, for one,
+        # refuses to answer that (and Parser is public too).
+        if params is None:
+            self.params = {}
+        else:
+            try:
+                self.params = dict(params)
+            except (TypeError, ValueError) as exc:
+                raise ParseError(
+                    "Formula parameters must be a mapping", 0) from exc
 
     def peek(self):
         return self.tokens[self.i]
@@ -125,7 +138,19 @@ class Parser:
                 return ("num", CONSTANTS[name])
 
             if name in self.params:
-                return ("num", float(self.params[name]))
+                try:
+                    value = float(self.params[name])
+                except (TypeError, ValueError, OverflowError) as exc:
+                    raise ParseError(
+                        f"Formula parameter '{name}' must be a finite number",
+                        token.pos,
+                    ) from exc
+                if not math.isfinite(value):
+                    raise ParseError(
+                        f"Formula parameter '{name}' must be a finite number",
+                        token.pos,
+                    )
+                return ("num", value)
 
             if name not in FUNCTIONS:
                 old = self._old_inverse(token)
@@ -250,6 +275,51 @@ class Parser:
         return ("call", name, tuple(args))
 
 
+def _param_position(text, name):
+    """Where ``name`` first appears as a token in ``text`` (0 when unknown)."""
+    try:
+        for token in tokenize(text):
+            if token.kind == "ident" and token.value == name:
+                return token.pos
+    except ParseError:
+        pass
+    return 0
+
+
+def _param_cache_key(text, params):
+    """The validated parameters as a hashable, sorted (name, value) tuple.
+
+    Parameters read as literal numbers, so a name must be text and a value
+    must convert to a finite float; anything else is a ParseError pointing at
+    the name in ``text``.
+    """
+    if params is None:
+        return ()
+    if not isinstance(params, Mapping):
+        raise ParseError("Formula parameters must be a mapping", 0)
+    try:
+        items = list(params.items())
+    except (TypeError, ValueError) as exc:
+        raise ParseError("Formula parameters must be a mapping", 0) from exc
+    key = []
+    for name, value in items:
+        if not isinstance(name, str):
+            raise ParseError(f"Formula parameter name {name!r} must be text", 0)
+        pos = _param_position(text, name)
+        try:
+            number = float(value)
+        except (TypeError, ValueError, OverflowError):
+            number = None
+        if number is None or not math.isfinite(number):
+            raise ParseError(
+                f"Formula parameter '{name}' must be a finite number", pos)
+        key.append((name, number))
+    try:
+        return tuple(sorted(key))
+    except TypeError as exc:  # defensive: names are text and values floats
+        raise ParseError("Formula parameters must be hashable", 0) from exc
+
+
 @lru_cache(maxsize=1024)
 def _parse_expression_cached(text: str, params: tuple = ()):
     if len(text) > MAX_TEXT_LEN:
@@ -269,7 +339,7 @@ def parse_expression(text, params=None):
     """
     if not isinstance(text, str):
         raise ParseError("Expression must be text", 0)
-    key = tuple(sorted((params or {}).items()))
+    key = _param_cache_key(text, params)
     try:
         return _parse_expression_cached(text, key)
     except RecursionError as exc:

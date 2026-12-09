@@ -1,6 +1,7 @@
 
 import math
 
+import numpy as np
 import pytest
 
 import vector_drift.expr_parser as ep
@@ -745,3 +746,87 @@ def test_a_name_added_later_is_read_whole():
         assert parse_expression("xcube(x)").evaluate(2, 0) == pytest.approx(16)
     finally:
         ep.FUNCTIONS.pop("cube", None)
+
+
+# ============================================================
+# Formula parameters are validated before they reach the cache
+# ============================================================
+
+@pytest.mark.parametrize(
+    "value",
+    ["zzz", [1], {"n": 1}, None, float("nan"), float("inf"), float("-inf"), 10 ** 400],
+)
+def test_a_parameter_value_that_is_not_a_finite_number_is_a_parse_error(value):
+    with pytest.raises(ParseError) as exc_info:
+        parse_expression("a*x", {"a": value})
+
+    assert "a" in exc_info.value.message
+
+
+@pytest.mark.parametrize("name", [1, None, ("a",)])
+def test_a_parameter_name_that_is_not_text_is_a_parse_error(name):
+    with pytest.raises(ParseError):
+        parse_expression("a*x", {name: 1})
+
+
+def test_parameters_must_be_a_mapping():
+    with pytest.raises(ParseError):
+        parse_expression("x", "ab")
+
+
+def test_a_parameter_error_points_at_the_name_in_the_text():
+    with pytest.raises(ParseError) as exc_info:
+        parse_expression("x + b", {"b": "zzz"})
+
+    assert exc_info.value.pos == 4
+
+
+def test_diagnose_expression_reports_a_parameter_error_instead_of_raising():
+    expr, error, pos = diagnose_expression("a*x", {"a": "zzz"})
+
+    assert expr is None
+    assert "a" in error
+    assert pos == 0
+
+
+def test_numeric_parameter_values_still_parse():
+    for value in (2, 2.5, "2"):
+        expected = float(value) * 3
+        assert parse_expression("a*x", {"a": value}).evaluate(3, 0) == pytest.approx(expected)
+
+
+def test_the_parser_reports_a_bad_parameter_value():
+    with pytest.raises(ParseError):
+        ep.Parser("a*x", {"a": [1]}).parse()
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        np.array([1, 2]),      # multi-element: its truth value is ambiguous
+        np.array(1.5),         # 0-d
+        np.array([1.5]),       # one element
+        object(),              # not a mapping at all
+    ],
+)
+def test_params_that_are_not_mappings_are_parse_errors(params):
+    with pytest.raises(ParseError):
+        parse_expression("x", params)
+
+    expr, error, pos = diagnose_expression("x", params)
+    assert expr is None
+    assert error == "Formula parameters must be a mapping"
+    assert pos == 0
+
+
+def test_params_is_never_asked_for_its_truth_value():
+    class LoudMapping(dict):
+        def __bool__(self):
+            raise ValueError("the truth value is ambiguous")
+
+    assert parse_expression("a*x", LoudMapping({"a": 2})).evaluate(3, 0) == pytest.approx(6)
+
+
+def test_a_multi_element_array_parameter_value_is_a_parse_error():
+    with pytest.raises(ParseError):
+        parse_expression("a*x", {"a": np.array([1, 2])})
