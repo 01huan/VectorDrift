@@ -102,3 +102,39 @@ def test_import_of_a_broken_row_does_not_touch_custom_levels(monkeypatch):
     scene._import_action({"id": "broken", "level_data": {"id": "bad"}})
     assert session.custom_levels == []
     assert "Invalid level data" in scene.status
+
+
+def test_someone_elses_card_has_no_owner_hit_boxes(monkeypatch):
+    """The delete / edit buttons only exist on the player's own cards."""
+    scene = _scene(monkeypatch)
+    scene._rebuild()
+    assert scene.delete_rects[0] is None
+    assert scene.manage_rects[0] is None
+
+
+def test_the_import_button_of_someone_elses_card_imports(monkeypatch):
+    """The ↓ button must import, not be swallowed by the edit hit box."""
+    scene = _scene(monkeypatch)
+    scene._rebuild()
+    ev = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=scene.import_rects[0].center)
+    scene.handle_event(ev)
+    assert "Imported" in scene.status
+    assert len(scene.manager.session.custom_levels) == 1
+
+
+def test_the_heart_of_someone_elses_card_is_a_favorite_not_a_delete(monkeypatch):
+    """The ♥ button must favorite, not be swallowed by the delete hit box."""
+    scene = _scene(monkeypatch)
+    calls = []
+
+    def favorite(level_id, wanted, account, on_success=None, on_error=None):
+        calls.append((level_id, wanted))
+        if on_success:
+            on_success()
+
+    monkeypatch.setattr(community_module, "set_level_favorite", favorite)
+    scene._rebuild()
+    ev = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=scene.favorite_rects[0].center)
+    scene.handle_event(ev)
+    assert calls == [("l-remote-1", True)]
+    assert "delete" not in scene.status.lower()

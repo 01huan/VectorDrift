@@ -657,8 +657,13 @@ class CommunityBrowserScene(Scene):
             rect = pygame.Rect(x + (index % _COLUMNS) * step_x, y + (index // _COLUMNS) * step_y,
                                px(_CARD_W), px(_CARD_H))
             self.cards.append((row, rect))
-            self.delete_rects.append(self._delete_rect(rect))
-            self.manage_rects.append(self._manage_rect(rect))
+            # The delete / edit buttons exist only on the player's own cards.
+            # Keeping their (invisible) hit boxes on somebody else's card made
+            # a click on the heart or the import button count as a delete /
+            # edit attempt instead: no rect, no interception.
+            owner = self._is_owner(row)
+            self.delete_rects.append(self._delete_rect(rect) if owner else None)
+            self.manage_rects.append(self._manage_rect(rect) if owner else None)
             self.favorite_rects.append(self._favorite_rect(rect, row))
             self.import_rects.append(self._import_rect(rect, row))
             self.star_rects.append(self._card_star_rects(rect))
