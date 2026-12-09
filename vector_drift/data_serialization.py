@@ -4,11 +4,68 @@ Kept separate from the models so the value objects stay dependency-free and
 the replay/community code can reuse the same conversion rules.
 """
 
+import math
+
 from .data_models import HoleSpec, LevelSpec, ObstacleSpec, PickupSpec, SectionSpec
+from .data_public import (
+    PUBLIC_LEVEL_MAX_COORD, PUBLIC_LEVEL_MAX_LIVES, PUBLIC_LEVEL_MAX_RADIUS,
+    PUBLIC_LEVEL_MAX_TIME_LIMIT, PUBLIC_LEVEL_MIN_LIVES, PUBLIC_LEVEL_MIN_RADIUS,
+    PUBLIC_LEVEL_MIN_TIME_LIMIT,
+)
 
 
 def _list_or_empty(value):
     return value or ()
+
+
+# Untrusted level data (a stored row or a peer's snapshot) is validated here
+# before it becomes a LevelSpec. The bounds are the same contract as
+# data_public: generous for real designs, strict about shape, finite numbers
+# and values that the physics could not survive.
+def _number(value, field):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{field} must be a number")
+    value = float(value)
+    if not math.isfinite(value):
+        raise ValueError(f"{field} must be a finite number")
+    return value
+
+
+def _point(value, field):
+    if not isinstance(value, (list, tuple)) or len(value) != 2:
+        raise ValueError(f"{field} must be a pair of two numbers")
+    x = _number(value[0], f"{field}[0]")
+    y = _number(value[1], f"{field}[1]")
+    if abs(x) > PUBLIC_LEVEL_MAX_COORD or abs(y) > PUBLIC_LEVEL_MAX_COORD:
+        raise ValueError(f"{field} must stay within +/-{PUBLIC_LEVEL_MAX_COORD:g} m")
+    return (x, y)
+
+
+def _radius(value, field):
+    radius = _number(value, field)
+    if not PUBLIC_LEVEL_MIN_RADIUS <= radius <= PUBLIC_LEVEL_MAX_RADIUS:
+        raise ValueError(f"{field} must be between {PUBLIC_LEVEL_MIN_RADIUS:g} "
+                         f"and {PUBLIC_LEVEL_MAX_RADIUS:g} m")
+    return radius
+
+
+def _time_limit(value, field):
+    limit = _number(value, field)
+    if not PUBLIC_LEVEL_MIN_TIME_LIMIT <= limit <= PUBLIC_LEVEL_MAX_TIME_LIMIT:
+        raise ValueError(f"{field} must be between {PUBLIC_LEVEL_MIN_TIME_LIMIT:g} "
+                         f"and {PUBLIC_LEVEL_MAX_TIME_LIMIT:g} s")
+    return limit
+
+
+def _lives(value):
+    if isinstance(value, float) and math.isfinite(value) and value.is_integer():
+        value = int(value)
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError("lives must be an integer")
+    if not PUBLIC_LEVEL_MIN_LIVES <= value <= PUBLIC_LEVEL_MAX_LIVES:
+        raise ValueError(f"lives must be between {PUBLIC_LEVEL_MIN_LIVES} "
+                         f"and {PUBLIC_LEVEL_MAX_LIVES}")
+    return value
 
 
 def _obstacles_to_rows(obstacles):
@@ -21,8 +78,8 @@ def _obstacles_to_rows(obstacles):
 
 def _obstacle_from_row(item):
     return ObstacleSpec(
-        center=tuple(item["center"]),
-        radius=float(item["radius"]),
+        center=_point(item["center"], "obstacle.center"),
+        radius=_radius(item["radius"], "obstacle.radius"),
         restitution=float(item.get("restitution", 1.0)),
         kind=str(item.get("kind", "bumper")),
     )
@@ -41,8 +98,8 @@ def _pickups_to_rows(pickups):
 
 def _pickup_from_row(item):
     return PickupSpec(
-        center=tuple(item["center"]),
-        radius=float(item.get("radius", 0.45)),
+        center=_point(item["center"], "pickup.center"),
+        radius=_radius(item.get("radius", 0.45), "pickup.radius"),
         kind=str(item.get("kind", "shockwave")),
     )
 
@@ -60,10 +117,14 @@ def _holes_to_rows(holes):
 
 
 def _hole_from_row(item):
+    if not isinstance(item, dict):
+        raise ValueError("hole must be an object")
     return HoleSpec(
-        black_center=tuple(item.get("black_center", item.get("black", (0.0, 0.0)))),
-        white_center=tuple(item.get("white_center", item.get("white", (0.0, 0.0)))),
-        radius=float(item.get("radius", 0.5)),
+        black_center=_point(item.get("black_center", item.get("black", (0.0, 0.0))),
+                            "hole.black_center"),
+        white_center=_point(item.get("white_center", item.get("white", (0.0, 0.0))),
+                            "hole.white_center"),
+        radius=_radius(item.get("radius", 0.5), "hole.radius"),
     )
 
 
@@ -88,15 +149,15 @@ def _section_from_row(item):
         return None
     try:
         return SectionSpec(
-            start=tuple(item["start"]),
-            target_center=tuple(item["target_center"]),
-            target_radius=float(item.get("target_radius", 1.0)),
-            time_limit=float(item.get("time_limit", 10.0)),
+            start=_point(item["start"], "section.start"),
+            target_center=_point(item["target_center"], "section.target_center"),
+            target_radius=_radius(item.get("target_radius", 1.0), "section.target_radius"),
+            time_limit=_time_limit(item.get("time_limit", 10.0), "section.time_limit"),
             obstacles=_obstacles_from_rows(item.get("obstacles", ()) or ()),
             pickups=_pickups_from_rows(item.get("pickups", ()) or ()),
             holes=_holes_from_rows(item.get("holes", ()) or ()),
         )
-    except (KeyError, TypeError, ValueError, OverflowError, AttributeError):
+    except (KeyError, TypeError, ValueError, OverflowError, AttributeError, IndexError):
         return None
 
 
@@ -143,18 +204,18 @@ def _level_spec_from_row(row):
         return LevelSpec(
             id=int(row["id"]),
             name=str(row["name"]),
-            start=tuple(row["start"]),
-            target_center=tuple(row["target_center"]),
-            target_radius=float(row["target_radius"]),
+            start=_point(row["start"], "start"),
+            target_center=_point(row["target_center"], "target_center"),
+            target_radius=_radius(row["target_radius"], "target_radius"),
             ship_id=str(row.get("ship_id", "ship01")),
-            time_limit=float(row.get("time_limit", 10.0)),
-            lives=int(row.get("lives", 5)),
+            time_limit=_time_limit(row.get("time_limit", 10.0), "time_limit"),
+            lives=_lives(row.get("lives", 5)),
             obstacles=_obstacles_from_rows(row.get("obstacles", ()) or ()),
             pickups=_pickups_from_rows(row.get("pickups", ()) or ()),
             holes=_holes_from_rows(row.get("holes", ()) or ()),
             sections=sections,
         )
-    except (KeyError, TypeError, ValueError, OverflowError, AttributeError):
+    except (KeyError, TypeError, ValueError, OverflowError, AttributeError, IndexError):
         return None
 
 
@@ -186,18 +247,18 @@ def _level_spec_from_snapshot(snapshot):
         return LevelSpec(
             id=int(snapshot["id"]),
             name=str(snapshot["name"]),
-            start=tuple(snapshot["start"]),
-            target_center=tuple(snapshot["target_center"]),
-            target_radius=float(snapshot["target_radius"]),
+            start=_point(snapshot["start"], "start"),
+            target_center=_point(snapshot["target_center"], "target_center"),
+            target_radius=_radius(snapshot["target_radius"], "target_radius"),
             ship_id=str(snapshot.get("ship_id", "ship01")),
-            time_limit=float(snapshot.get("time_limit", 10.0)),
-            lives=int(snapshot.get("lives", 5)),
+            time_limit=_time_limit(snapshot.get("time_limit", 10.0), "time_limit"),
+            lives=_lives(snapshot.get("lives", 5)),
             obstacles=_obstacles_from_rows(snapshot.get("obstacles", ())),
             pickups=_pickups_from_rows(snapshot.get("pickups", ())),
             holes=_holes_from_rows(snapshot.get("holes", ())),
             sections=sections,
         )
-    except (KeyError, TypeError, ValueError, OverflowError, AttributeError) as exc:
+    except (KeyError, TypeError, ValueError, OverflowError, AttributeError, IndexError) as exc:
         raise ValueError(f"Invalid custom level snapshot: {exc}") from exc
 
 

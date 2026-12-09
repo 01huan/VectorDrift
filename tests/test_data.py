@@ -80,3 +80,16 @@ def test_hole_spec_parsing():
     # ...and an unknown argument is an error, not silently ignored.
     with pytest.raises(TypeError):
         HoleSpec(unknown=1)
+
+
+def test_hole_spec_rejects_malformed_parameters_readably():
+    with pytest.raises(ValueError, match="black_center"):
+        HoleSpec(black_center=())
+    with pytest.raises(ValueError, match="white_center"):
+        HoleSpec(white_center=(1.0,))
+    with pytest.raises(ValueError, match="finite"):
+        HoleSpec(black_center=(float("nan"), 0.0))
+    with pytest.raises(TypeError, match="numbers"):
+        HoleSpec(black_center=("x", 0.0))
+    with pytest.raises(ValueError, match="radius"):
+        HoleSpec(radius=float("inf"))

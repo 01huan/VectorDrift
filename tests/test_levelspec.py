@@ -82,3 +82,51 @@ def test_a_malformed_snapshot_is_a_value_error():
                "target_radius": 1}
     with pytest.raises(ValueError):
         custom_level_from_snapshot(dict(minimal, sections=[{"start": [0, 0]}]))
+
+
+def _row(**extra):
+    row = {"id": 1, "name": "row", "start": [0.0, 0.0],
+           "target_center": [5.0, 0.0], "target_radius": 1.0}
+    row.update(extra)
+    return row
+
+
+def test_a_bad_hole_center_makes_the_row_invalid():
+    assert LevelSpec.from_row(_row(holes=[{"black_center": []}])) is None
+
+
+def test_a_bad_hole_center_in_a_section_makes_the_row_invalid():
+    section = {"start": [0.0, 0.0], "target_center": [5.0, 0.0],
+               "target_radius": 1.0, "holes": [{"black_center": []}]}
+    assert LevelSpec.from_row(_row(sections=[section])) is None
+
+
+def test_a_bad_hole_center_is_a_value_error_in_a_snapshot():
+    with pytest.raises(ValueError):
+        custom_level_from_snapshot(_row(holes=[{"black_center": []}]))
+    section = {"start": [0.0, 0.0], "target_center": [5.0, 0.0],
+               "target_radius": 1.0, "holes": [{"black_center": []}]}
+    with pytest.raises(ValueError):
+        custom_level_from_snapshot(_row(sections=[section]))
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf")])
+def test_a_non_finite_time_limit_is_rejected(bad):
+    row = _row(time_limit=bad)
+    assert LevelSpec.from_row(row) is None
+    with pytest.raises(ValueError):
+        custom_level_from_snapshot(row)
+    section = {"start": [0.0, 0.0], "target_center": [5.0, 0.0],
+               "target_radius": 1.0, "time_limit": bad}
+    assert LevelSpec.from_row(_row(sections=[section])) is None
+    with pytest.raises(ValueError):
+        custom_level_from_snapshot(_row(sections=[section]))
+
+
+@pytest.mark.parametrize("field", ["start", "target_center"])
+@pytest.mark.parametrize("bad", [float("nan"), float("inf")])
+def test_a_non_finite_point_is_rejected(field, bad):
+    row = _row(**{field: [bad, 0.0]})
+    assert LevelSpec.from_row(row) is None
+    with pytest.raises(ValueError):
+        custom_level_from_snapshot(row)

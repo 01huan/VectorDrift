@@ -7,6 +7,7 @@ in :mod:`vector_drift.data_levels`; registry/routing lives in
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, replace
 
 from .accessors import owned_ship_ids as _owned_ship_ids
@@ -219,6 +220,35 @@ def default_ship_id(level_id=None, session=None):
 
 
 # Black/white hole (wormhole) spec.
+def _hole_center(value, field):
+    """A finite ``(x, y)`` pair for HoleSpec, or a readable error."""
+    if isinstance(value, (str, bytes, bytearray)):
+        raise TypeError(f"HoleSpec {field} must be an (x, y) pair of numbers")
+    try:
+        length = len(value)
+    except TypeError:
+        raise TypeError(f"HoleSpec {field} must be an (x, y) pair of numbers") from None
+    if length != 2:
+        raise ValueError(f"HoleSpec {field} must have exactly 2 coordinates, got {length}")
+    try:
+        x, y = float(value[0]), float(value[1])
+    except (TypeError, ValueError, IndexError, KeyError):
+        raise TypeError(f"HoleSpec {field} coordinates must be numbers") from None
+    if not (math.isfinite(x) and math.isfinite(y)):
+        raise ValueError(f"HoleSpec {field} coordinates must be finite")
+    return (x, y)
+
+
+def _hole_radius(value):
+    try:
+        radius = float(value)
+    except (TypeError, ValueError):
+        raise TypeError("HoleSpec radius must be a number") from None
+    if not math.isfinite(radius) or radius <= 0.0:
+        raise ValueError("HoleSpec radius must be a positive, finite number")
+    return radius
+
+
 @dataclass(frozen=True)
 class HoleSpec:
     black_center: tuple = (0.0, 0.0)
@@ -244,11 +274,11 @@ class HoleSpec:
         if args or kwargs:
             raise TypeError("HoleSpec() takes at most 3 positional arguments "
                             "and black_center, white_center, black, white, radius")
-        bc = (0.0, 0.0) if bc is None else bc
-        wc = (0.0, 0.0) if wc is None else wc
-        object.__setattr__(self, "black_center", (float(bc[0]), float(bc[1])))
-        object.__setattr__(self, "white_center", (float(wc[0]), float(wc[1])))
-        object.__setattr__(self, "radius", float(radius))
+        bc = (0.0, 0.0) if bc is None else _hole_center(bc, "black_center")
+        wc = (0.0, 0.0) if wc is None else _hole_center(wc, "white_center")
+        object.__setattr__(self, "black_center", bc)
+        object.__setattr__(self, "white_center", wc)
+        object.__setattr__(self, "radius", _hole_radius(radius))
 
     @classmethod
     def from_centers(cls, black_center, white_center, radius=0.5):
