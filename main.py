@@ -171,8 +171,13 @@ def main():
     audio = SoundBank()
     audio.apply_preferences(preferences)
 
-    from vector_drift.account import AccountManager
-    account_manager = AccountManager()
+    try:
+        from vector_drift.account import AccountManager
+        account_manager = AccountManager()
+    except Exception:  # noqa: BLE001 - the account subsystem is optional
+        # Missing cloud packages must not stop the game: run as a guest.
+        log.warning("account subsystem unavailable; running in guest mode", exc_info=True)
+        account_manager = None
     manager = SceneManager(audio, account_manager=account_manager, preferences=preferences)
     manager.screen = game_display.canvas
     manager.map_display_point = game_display.point
@@ -195,7 +200,7 @@ def main():
     except Exception:
         pass
 
-    if account_manager.is_configured():
+    if account_manager is not None and account_manager.is_configured():
         def _on_restored(_user):
             profile = account_manager.profile
             if profile is not None and account_manager.current_user is not None:
