@@ -17,7 +17,7 @@ This is not a demo of a programming exercise. It is a complete, playable game bu
 | **Genre** | Physics puzzle / "program the level" sandbox |
 | **You do** | Write force-field formulas; the ship obeys them exactly |
 | **Goal** | Guide the ship from its launch pad to the target planet before time runs out |
-| **Built with** | Python 3.11+, pygame, NumPy; optional Supabase cloud backend |
+| **Built with** | Python 3.11–3.14, pygame (pygame-ce on 3.14), NumPy; optional Supabase cloud backend |
 | **Platforms** | Windows, macOS, Linux — one-click launchers included |
 | **Languages** | English, 繁體中文, 日本語, 한국어 |
 | **Scale** | 14 campaign levels + endless generated maps + a new daily map every day |
@@ -357,8 +357,8 @@ There is also a field guide popup with live demos of every object, so you never 
 
 ### Requirements
 
-- Python **3.11 or newer** (3.11, 3.12, 3.13 all work).
-- Dependencies: `pygame>=2.5`, `numpy>=1.24`, `supabase>=2.0`, `python-dotenv>=1.0`. The cloud packages are optional in practice — the game runs as a guest without them. `pytest` (and `pytest-xdist`) are development-only: install `requirements-dev.txt` to run the tests.
+- Python **3.11–3.14** (3.11, 3.12, 3.13 and 3.14 are supported; CI covers 3.11–3.14 on Linux and 3.11/3.14 on Windows).
+- Dependencies: `pygame>=2.5` (on Python 3.14 this resolves to `pygame-ce>=2.5`, an API-compatible fork with cp314 wheels), `numpy>=1.24`, `supabase>=2.0`, `python-dotenv>=1.0`. The cloud packages are optional in practice — the game runs as a guest without them. `pytest` (and `pytest-xdist`) are development-only: install `requirements-dev.txt` to run the tests.
 
 ### Quick start
 
@@ -494,7 +494,7 @@ VectorDrift/
 │   ├── make_music.py           Synthesizes the music tracks
 │   ├── make_sounds.py          Synthesizes the sound effects
 │   └── check_daily.py          Checks the daily generator
-├── tests/                      215 test modules + conftest, 3,967 collected tests
+├── tests/                      215 test modules + conftest, 4,121 collected tests
 └── vector_drift/
     ├── config.py               Layout, physics, economy and daily constants
     ├── expr_lexer/parser/grammar/evaluator/registry.py   The formula language
@@ -525,7 +525,7 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The suite contains 215 test modules plus a shared conftest; `pytest` collects 3,967 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`).
+The suite contains 215 test modules plus a shared conftest; `pytest` collects 4,121 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`).
 
 To extend the game: add fixed levels to `data_levels.py`; add a random difficulty in `level_presets.py`; add a pickup with one effect function, one renderer and one placement rule; add a solver template to `solver/templates.py`; add a translation in `translations.py` (and the Japanese/Korean catalogues); add art or audio to `assets/` using the slot names documented in the asset READMEs. Each of these is designed as a registry or a data table, so new content does not require rewriting the game loop.
 
