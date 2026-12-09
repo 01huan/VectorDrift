@@ -586,6 +586,265 @@ def test_the_map_picker_draws_and_lists_clicks(monkeypatch):
         scene.draw(surface)
 
 
+def _capture_map_cards(monkeypatch):
+    """Every draw_level_card call made by the picker, as (info, spec, kwargs)."""
+    from vector_drift.scenes import community_browser as browser_module
+
+    captured = []
+    original = browser_module.draw_level_card
+
+    def spy(surface, rect, info, spec, **kwargs):
+        captured.append((info, spec, kwargs))
+        return original(surface, rect, info, spec, **kwargs)
+
+    monkeypatch.setattr(browser_module, "draw_level_card", spy)
+    return captured
+
+
+def _open_picker_offline(scene, monkeypatch):
+    """Open the picker with the community refresh answered by no one."""
+    from vector_drift.account import community as community_module
+
+    monkeypatch.setattr(community_module, "fetch_community_levels",
+                        lambda on_success=None, on_error=None: None)
+    scene._open_picker()
+
+
+def test_the_map_picker_shows_community_cards_with_their_row_data(monkeypatch):
+    """A community map is drawn as the same card as on the Community page."""
+    from dataclasses import replace
+
+    from vector_drift import data
+    from vector_drift.data import get_level
+
+    level = replace(get_level(1), id=-77, name="Theirs")
+    monkeypatch.setattr(data, "COMMUNITY_LEVELS", {-77: level})
+    monkeypatch.setattr(data, "COMMUNITY_ROWS", {-77: {
+        "id": "row-77", "user_id": "u2", "uploader_name": "Bob",
+        "level_name": "Theirs", "created_at": "2026-12-01T10:00:00Z",
+        "level_data": data.custom_level_to_snapshot(level),
+        "play_count": 7, "clear_count": 2, "clear_players": ["a", "b"],
+        "favorite_count": 4, "rating_count": 2, "rating_total": 9}})
+    captured = _capture_map_cards(monkeypatch)
+    scene = make_lobby("host")
+    scene.players = {}
+    _open_picker_offline(scene, monkeypatch)
+    scene._select_category("community")
+    scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
+    info, spec, kwargs = captured[0]
+    assert info.uploader == "Bob"
+    assert info.play_count == 7 and info.favorite_count == 4
+    assert kwargs["show_engagement"] is True
+    assert spec is not None             # the thumbnail is built from the map
+
+
+def test_a_fixed_map_card_has_no_engagement_counters(monkeypatch):
+    captured = _capture_map_cards(monkeypatch)
+    scene = make_lobby("host")
+    scene.players = {}
+    _open_picker_offline(scene, monkeypatch)
+    scene._select_category("fixed")
+    scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
+    info, spec, kwargs = captured[0]
+    assert kwargs["show_engagement"] is False
+    assert spec is not None             # fixed levels preview at once
+
+
+def test_clicking_a_map_card_selects_that_map(monkeypatch):
+    from dataclasses import replace
+
+    from vector_drift import data
+    from vector_drift.data import get_level
+
+    levels = {-(77 + index): replace(get_level(1 + index), id=-(77 + index),
+                                    name=f"Theirs {index}")
+              for index in range(2)}
+    monkeypatch.setattr(data, "COMMUNITY_LEVELS", levels)
+    scene = make_lobby("host")
+    scene.players = {}
+    _open_picker_offline(scene, monkeypatch)
+    scene._select_category("community")
+    surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
+    scene.draw(surface)
+    cards = [rect for action, rect in scene._picker_hits if action[0] == "select"]
+    assert len(cards) == 2
+    target = scene.map_categories["community"][1]
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1,
+                                         pos=cards[1].center))
+    assert scene.map_choice == target
+    sent = [message for _seat, message in scene.peer.sent if message.get("type") == "map"]
+    assert sent and sent[-1]["map"]["level_id"] == target.level_id
+
+
+def test_the_picker_layout_keeps_cards_clear_of_the_controls(monkeypatch):
+    from dataclasses import replace
+
+    from vector_drift import data
+    from vector_drift.data import get_level
+
+    monkeypatch.setattr(data, "COMMUNITY_LEVELS",
+                        {-77: replace(get_level(2), id=-77, name="Theirs")})
+    scene = make_lobby("host")
+    scene.players = {}
+    scene.session.custom_levels = [replace(get_level(1), id=1000, name="Mine")]
+    _open_picker_offline(scene, monkeypatch)
+    surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
+    for category in ("fixed", "random", "custom", "community"):
+        scene._select_category(category)
+        scene.draw(surface)
+        cards = [rect for action, rect in scene._picker_hits if action[0] == "select"]
+        assert cards, category
+        for rect in cards:
+            assert scene.picker_card.contains(rect)
+            assert not rect.colliderect(scene.picker_done.rect)
+        for index, first in enumerate(cards):
+            for second in cards[index + 1:]:
+                assert not first.colliderect(second)
+
+
+def test_the_picker_card_geometry_matches_the_community_page():
+    """The shared card renderer assumes exactly the Community card size."""
+    from vector_drift.scenes import community_browser as browser_module
+    from vector_drift.scenes import versus_lobby as vl
+
+    assert (vl.PICKER_CARD_W, vl.PICKER_CARD_H) == (browser_module._CARD_W,
+                                                   browser_module._CARD_H)
+
+
+def test_the_picker_pages_through_community_cards(monkeypatch):
+    from dataclasses import replace
+
+    from vector_drift import data
+    from vector_drift.data import get_level
+
+    levels = {-(200 + index): replace(get_level(1 + index % 12), id=-(200 + index),
+                                     name=f"Theirs {index}")
+              for index in range(9)}
+    monkeypatch.setattr(data, "COMMUNITY_LEVELS", levels)
+    scene = make_lobby("host")
+    scene.players = {}
+    _open_picker_offline(scene, monkeypatch)
+    scene._select_category("community")
+    surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
+    scene.draw(surface)
+    # The next-page arrow turns the page...
+    next_rect = next(rect for action, rect in scene._picker_hits if action == ("page", 1))
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1,
+                                         pos=next_rect.center))
+    assert scene._picker_page == 1
+    # ...and so does the wheel (back, then forward again).
+    scene.handle_event(pygame.event.Event(pygame.MOUSEWHEEL, y=1))
+    assert scene._picker_page == 0
+    scene.handle_event(pygame.event.Event(pygame.MOUSEWHEEL, y=-1))
+    scene.draw(surface)
+    assert scene._picker_page == 1
+    rect = next(rect for action, rect in scene._picker_hits
+                if action == ("select", 8))
+    target = scene.map_categories["community"][8]
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1,
+                                         pos=rect.center))
+    assert scene.map_choice == target
+    # Switching away and back keeps the selected map's page in view.
+    scene._select_category("fixed")
+    scene._select_category("community")
+    assert scene._picker_page == 1
+
+
+def test_daily_and_random_cards_hide_the_layout_line(monkeypatch):
+    captured = _capture_map_cards(monkeypatch)
+    scene = make_lobby("host")
+    scene.players = {}
+    _open_picker_offline(scene, monkeypatch)
+    surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
+    scene._select_category("random")
+    scene.draw(surface)
+    assert captured[0][2]["show_layout"] is False
+    captured.clear()
+    scene._select_category("fixed")
+    choices = scene.map_categories["fixed"]
+    daily_index = next(index for index, choice in enumerate(choices)
+                       if choice.level_id == config.DAILY_LEVEL_ID)
+    scene._picker_page = daily_index // scene._picker_per_page
+    scene.draw(surface)
+    daily = [entry for entry in captured if str(entry[0].name).startswith("Daily")]
+    assert daily and daily[0][2]["show_layout"] is False
+
+
+def test_the_map_labels_are_translated(monkeypatch, tmp_path):
+    from vector_drift import i18n
+    from vector_drift.versus_match import MapChoice
+
+    prefs = i18n.LanguagePreferences(tmp_path / "settings.json",
+                                     system_locale=lambda: "zh_TW")
+    monkeypatch.setattr(i18n, "_preferences", prefs)
+    scene = make_lobby("host")
+    assert scene._map_uploader(MapChoice(1)) == i18n.t("Built-in")
+    assert scene._map_uploader(MapChoice(1)) != "Built-in"
+    daily = MapChoice(config.DAILY_LEVEL_ID, daily_day="2026-12-09")
+    expected = i18n.translate("Daily 2026-12-09")
+    assert expected != "Daily 2026-12-09"      # the pattern really translates it
+    assert scene._map_card_info(daily, None).name == expected
+
+
+def test_tuning_a_random_map_refreshes_its_card(monkeypatch):
+    captured = _capture_map_cards(monkeypatch)
+    scene = make_lobby("host")
+    scene.players = {}
+    _open_picker_offline(scene, monkeypatch)
+    surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
+    scene._select_category("random")
+    scene.draw(surface)
+    before = captured[-1][0].name
+    value = float(scene.random_settings["time_limit"])
+    captured.clear()
+    scene._step_random_param("time_limit", 1)
+    scene.draw(surface)
+    after = captured[-1][0].name
+    assert before != after
+    assert f"{value:.0f}" in before and f"{value + 1:.0f}" in after
+
+
+def test_map_spec_counts_sum_over_sections():
+    from vector_drift.data import LevelSpec, ObstacleSpec, PickupSpec, SectionSpec
+
+    section = SectionSpec(
+        start=(-7.0, 0.0), target_center=(7.0, 0.0), target_radius=1.0, time_limit=9.0,
+        obstacles=(ObstacleSpec(center=(0.0, 0.0), radius=0.5),),
+        pickups=(PickupSpec(center=(1.0, 0.0), radius=0.45, kind="life"),))
+    spec = LevelSpec(id=1000, name="Multi", start=(-7.0, 0.0), target_center=(7.0, 0.0),
+                     target_radius=1.0, ship_id="ship01", time_limit=10.0,
+                     sections=(section, section))
+    assert VersusLobbyScene._spec_counts(spec) == (9.0, 2, 2)
+    assert VersusLobbyScene._spec_counts(None) == (0.0, 0, 0)
+
+
+def test_a_cloud_refresh_keeps_the_page_on_the_selected_map(monkeypatch):
+    from vector_drift import data
+
+    monkeypatch.setattr(data, "COMMUNITY_LEVELS", {})
+    rows = [{"id": f"refresh-{index}", "user_id": "u2", "uploader_name": "Bob",
+             "level_name": f"Fresh {index}", "created_at": "2026-01-01T00:00:00Z",
+             "level_data": {"name": f"Fresh {index}", "start": [-7.0, 0.0],
+                            "target_center": [7.0, 0.0], "target_radius": 1.0,
+                            "time_limit": 10.0}}
+            for index in range(9)]
+    scene = make_lobby("host")
+    scene.players = {}
+    _open_picker_offline(scene, monkeypatch)
+    data.register_downloaded_community_levels(rows)
+    scene.map_category = "community"
+    scene._rebuild_maps()
+    scene.map_choice = scene.map_categories["community"][8]
+    scene._picker_page = 0
+    scene._picker_hits = [("stale", pygame.Rect(0, 0, 1, 1))]
+    scene._community_rows = rows
+    scene._community_fetch = "loaded"
+    scene._apply_community_rows()
+    choices = scene.map_categories["community"]
+    assert scene._picker_page == choices.index(scene.map_choice) // scene._picker_per_page
+    assert scene._picker_hits == []
+
+
 def test_opening_the_picker_refreshes_community_levels_from_the_cloud(monkeypatch):
     """Cloud Match refreshes the community maps instead of trusting the cache."""
     from vector_drift import data

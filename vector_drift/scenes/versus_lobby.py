@@ -52,13 +52,13 @@ import pygame
 
 from .. import config, render
 from ..config import px
-from ..i18n import t, verbatim
+from ..i18n import t, translate, verbatim
 from ..level_presets import (RANDOM_LEVEL_ID, RANDOM_SETTING_BOUNDS, get_preset,
                              random_settings_defaults, sanitize_random_settings)
 from ..ui import Button, TextInput, draw_text, fit_text
 from ..versus_match import (HOST_SEAT, MAP_CATEGORIES, MAX_PLAYERS, PROTOCOL_VERSION,
                             MapChoice, fmt_match_clock, load_level, map_label,
-                            map_with_level, random_summary, selectable_map_categories,
+                            map_with_level, selectable_map_categories,
                             selectable_maps)
 from ..versus_net import VersusGuest, VersusServer, local_ip, parse_address
 from .base import Scene
@@ -71,7 +71,10 @@ JOIN_TIMEOUT_S = 20.0        # a connection that never introduces itself is drop
 DURATION_MIN, DURATION_MAX, DURATION_STEP = 60, 900, 30   # match clock, seconds
 WIRE_DURATION_MIN, WIRE_DURATION_MAX = 1.0, 3600.0        # what a peer may send
 
-PICKER_ROWS = 5             # map rows per page in the picker
+PICKER_W, PICKER_H = 1120, 620      # the map picker panel (bigger than the lobby card)
+PICKER_COLS, PICKER_ROWS = 4, 2     # level cards per page in the picker
+PICKER_CARD_W, PICKER_CARD_H = 240, 184   # same card as the Community page
+PICKER_GAP_X, PICKER_GAP_Y = 32, 14
 CATEGORY_TITLES = {
     "fixed": "Fixed levels",
     "random": "Random levels",
@@ -156,6 +159,7 @@ class VersusLobbyScene(Scene):
         self._picker_hits = []
         self._community_fetch = None  # None | loading | loaded | done | failed
         self._community_rows = None   # fetched rows waiting for the main thread
+        self._map_card_cache = {}     # (level id, seed, day) -> (spec, card info)
         self._rebuild_maps()
         self.players = {}             # identity seat -> {"name": str, "ready": bool}
         initial = wire_duration(duration) if duration is not None else None
@@ -181,6 +185,11 @@ class VersusLobbyScene(Scene):
         # not run into the in-card titles of the ready / picker screens.
         card.center = (config.WINDOW_W // 2, config.WINDOW_H // 2 + px(30))
         self.card = card
+        # The map picker is its own, bigger panel: a grid of level cards like
+        # the Community page needs more room than the lobby card.
+        picker = pygame.Rect(0, 0, px(PICKER_W), px(PICKER_H))
+        picker.center = (config.WINDOW_W // 2, config.WINDOW_H // 2)
+        self.picker_card = picker
         cx = card.centerx
         self.nick_input = TextInput((cx - px(200), card.y + px(92), px(400), px(40)),
                                     "Your nickname", font_size=16, max_length=24)
@@ -207,7 +216,7 @@ class VersusLobbyScene(Scene):
         self.time_next_button = Button((0, 0, px(44), px(40)), "›", style="plain", font_size=18)
         self.choose_map_button = Button((0, 0, px(220), px(32)), "Choose map",
                                         style="plain", font_size=14)
-        self.picker_done = Button((cx - px(100), card.bottom - px(56), px(200), px(40)),
+        self.picker_done = Button((cx - px(100), picker.bottom - px(52), px(200), px(40)),
                                   "Done", font_size=16)
         self.category_buttons = {
             category: Button((0, 0, px(160), px(30)), t(CATEGORY_TITLES[category]),
@@ -262,7 +271,7 @@ class VersusLobbyScene(Scene):
         self.time_next_button.rect = pygame.Rect(self.card.right - px(194), y, px(44), px(40))
 
     def _place_picker_widgets(self):
-        card = self.card
+        card = self.picker_card
         gap = px(8)
         width = (card.w - px(64) - 3 * gap) // 4
         x = card.x + px(32)
@@ -286,6 +295,7 @@ class VersusLobbyScene(Scene):
 
     def _rebuild_maps(self):
         """Group the selectable maps by category (keeping the current tuning)."""
+        self._map_card_cache.clear()   # the choices (and their data) may have changed
         self.map_categories = selectable_map_categories(self.session,
                                                         previous=self.map_choice)
         if self.random_settings is not None:
@@ -320,17 +330,19 @@ class VersusLobbyScene(Scene):
         if category not in MAP_CATEGORIES:
             return
         self.map_category = category
-        self._picker_page = 0
         if category == "random" and self.random_settings is None:
             self.random_settings = random_settings_defaults(get_preset(RANDOM_LEVEL_ID))
         self._rebuild_maps()
         choices = self.map_categories.get(category) or []
         if not choices:
+            self._picker_page = 0
             return
         index = self.category_index.get(category, 0)
         if self.map_choice in choices:
             index = choices.index(self.map_choice)
         index = max(0, min(index, len(choices) - 1))
+        # Show the page that holds the map about to be selected.
+        self._picker_page = index // self._picker_per_page
         self._select_map_choice(choices[index])
 
     def _cycle_map(self, step):
@@ -408,7 +420,15 @@ class VersusLobbyScene(Scene):
             self._community_fetch = "failed"
             return
         self._community_fetch = "done"
+        self._map_card_cache.clear()     # new rows: rebuild the cards from them
         self._rebuild_maps()
+        # The list may have grown: keep the page on the selected map and
+        # forget the old hit rects so a click cannot resolve against the
+        # list that is no longer shown.
+        choices = self.map_categories.get(self.map_category) or []
+        if self.map_choice in choices:
+            self._picker_page = choices.index(self.map_choice) // self._picker_per_page
+        self._picker_hits = []
 
     def _open_picker(self):
         if not self.is_host or any(info["ready"] for info in self.players.values()):
@@ -416,13 +436,29 @@ class VersusLobbyScene(Scene):
         self.audio.play("click")
         self.picker_open = True
         self.error = ""
+        self._picker_hits = []          # nothing from a previous page can be clicked
         # The community list is cloud data: refresh it instead of trusting
         # whatever the local cache happens to hold.
         self._refresh_community_maps()
         self._rebuild_maps()
         choices = self.map_categories.get(self.map_category) or []
         if self.map_choice in choices:
-            self._picker_page = choices.index(self.map_choice) // PICKER_ROWS
+            self._picker_page = choices.index(self.map_choice) // self._picker_per_page
+
+    @property
+    def _picker_per_page(self):
+        """Cards on one picker page: one row for random (the tuning needs room)."""
+        return PICKER_COLS if self.map_category == "random" else PICKER_COLS * PICKER_ROWS
+
+    def _picker_card_rect(self, slot: int) -> pygame.Rect:
+        """The rect of card ``slot`` on the picker page."""
+        row, col = divmod(slot, PICKER_COLS)
+        total_w = PICKER_COLS * px(PICKER_CARD_W) + (PICKER_COLS - 1) * px(PICKER_GAP_X)
+        x0 = self.picker_card.centerx - total_w // 2
+        y0 = self.picker_card.y + px(96)
+        return pygame.Rect(x0 + col * px(PICKER_CARD_W + PICKER_GAP_X),
+                           y0 + row * px(PICKER_CARD_H + PICKER_GAP_Y),
+                           px(PICKER_CARD_W), px(PICKER_CARD_H))
 
     def _picker_event(self, event):
         if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
@@ -460,10 +496,11 @@ class VersusLobbyScene(Scene):
 
     def _turn_picker_page(self, step):
         choices = self.map_categories.get(self.map_category) or []
-        pages = max(1, -(-len(choices) // PICKER_ROWS))
+        pages = max(1, -(-len(choices) // self._picker_per_page))
         page = max(0, min(self._picker_page + step, pages - 1))
         if page != self._picker_page:
             self._picker_page = page
+            self._picker_hits = []     # the old page's rects must not resolve
             self.audio.play("click")
 
     def _toggle_template(self, index):
@@ -500,6 +537,7 @@ class VersusLobbyScene(Scene):
         choice = self._tuned_random_choice()
         self.map_categories["random"] = [choice]
         self.map_category = "random"
+        self._map_card_cache.clear()    # the label carries the new tuning
         self._select_map_choice(choice)
 
     # ------------------------------------------------------------------ flow
@@ -1012,15 +1050,16 @@ class VersusLobbyScene(Scene):
     # ------------------------------------------------------------------ draw
     def draw(self, surface):
         surface.blit(self.background, (0, 0))
+        if self.picker_open:
+            self._draw_picker(surface)
+            return
         draw_text(surface, "Cloud Match", (config.WINDOW_W // 2, px(70)), 46, config.TEXT,
                   kind="bold", anchor="center")
         draw_text(surface, "Two to four players · one map · one clock: 5 minutes to solve it",
                   (config.WINDOW_W // 2, px(118)), 17, config.ACCENT, anchor="center")
         pygame.draw.rect(surface, config.PANEL_BG, self.card, border_radius=px(8))
         pygame.draw.rect(surface, config.PANEL_EDGE, self.card, max(1, px(1)), border_radius=px(8))
-        if self.picker_open:
-            self._draw_picker(surface)
-        elif self.mode == "choose":
+        if self.mode == "choose":
             self._draw_choose(surface)
         elif self.mode == "host":
             self._draw_host(surface)
@@ -1184,7 +1223,9 @@ class VersusLobbyScene(Scene):
 
     # --- picker drawing -------------------------------------------------------
     def _draw_picker(self, surface):
-        card = self.card
+        card = self.picker_card
+        pygame.draw.rect(surface, config.PANEL_BG, card, border_radius=px(8))
+        pygame.draw.rect(surface, config.PANEL_EDGE, card, max(1, px(1)), border_radius=px(8))
         draw_text(surface, "SELECT MAP", (card.centerx, card.y + px(24)), 22,
                   config.TEXT, kind="bold", anchor="center")
         for category, button in self.category_buttons.items():
@@ -1192,32 +1233,24 @@ class VersusLobbyScene(Scene):
             button.draw(surface)
         self._picker_hits = []
         choices = self.map_categories.get(self.map_category) or []
-        pages = max(1, -(-len(choices) // PICKER_ROWS))
+        per_page = self._picker_per_page
+        pages = max(1, -(-len(choices) // per_page))
         self._picker_page = max(0, min(self._picker_page, pages - 1))
-        top = card.y + px(100)
-        for row in range(PICKER_ROWS):
-            index = self._picker_page * PICKER_ROWS + row
-            rect = pygame.Rect(card.x + px(32), top + row * px(32),
-                               card.w - px(64), px(30))
-            if index < len(choices):
-                choice = choices[index]
-                selected = choice == self.map_choice
-                pygame.draw.rect(surface, (24, 32, 56) if selected else (16, 22, 42),
-                                 rect, border_radius=px(4))
-                pygame.draw.rect(surface, config.ACCENT if selected else config.PANEL_EDGE,
-                                 rect, max(1, px(1)), border_radius=px(4))
-                color = config.TEXT if selected else config.TEXT_DIM
-                draw_text(surface, fit_text(map_label(choice), rect.w - px(120), 15),
-                          (rect.x + px(12), rect.centery), 15, color, anchor="midleft")
-                tag = self._choice_tag(choice)
-                if tag:
-                    draw_text(surface, tag, (rect.right - px(12), rect.centery), 12,
-                              config.TEXT_FAINT, anchor="midright")
-                self._picker_hits.append((("select", index), rect))
-            else:
-                pygame.draw.rect(surface, (12, 16, 30), rect, border_radius=px(4))
+        if not choices:
+            draw_text(surface, self._community_status_text() or "No levels in this category yet",
+                      (card.centerx, card.y + px(240)), 16, config.TEXT_FAINT,
+                      anchor="center")
+        for slot in range(per_page if choices else 0):
+            index = self._picker_page * per_page + slot
+            if index >= len(choices):
+                break
+            rect = self._picker_card_rect(slot)
+            choice = choices[index]
+            self._draw_picker_card(surface, choice, rect,
+                                   selected=choice == self.map_choice)
+            self._picker_hits.append((("select", index), rect))
         # Paging.
-        page_y = top + PICKER_ROWS * px(32) + px(6)
+        page_y = card.y + px(490)
         prev = pygame.Rect(card.x + px(32), page_y, px(34), px(24))
         nxt = pygame.Rect(card.right - px(66), page_y, px(34), px(24))
         for rect, glyph in ((prev, "‹"), (nxt, "›")):
@@ -1228,18 +1261,107 @@ class VersusLobbyScene(Scene):
         draw_text(surface, f"{self._picker_page + 1} / {pages}",
                   (card.centerx, page_y + px(12)), 13, config.TEXT_FAINT, anchor="center")
         if self.map_category == "random":
-            self._draw_random_panel(surface, page_y + px(36))
-        else:
-            self._draw_map_preview(surface, page_y + px(36))
+            self._draw_random_panel(surface, card.y + px(296))
+        status = self._community_status_text()
+        if status and choices:
+            draw_text(surface, status, (card.centerx, card.y + px(540)), 12,
+                      config.TEXT_FAINT, anchor="center")
         self.picker_done.draw(surface)
 
-    def _choice_tag(self, choice):
-        """A short right-side tag: where a map comes from."""
+    def _draw_picker_card(self, surface, choice, rect, selected=False):
+        """One map card: the Community page card, filled from the map's data."""
+        from .community_browser import draw_level_card, level_star_rects
+
+        spec, info = self._map_card_data(choice)
+        engagement = self.map_category == "community"
+        stars = level_star_rects(rect) if engagement else None
+        draw_level_card(surface, rect, info, spec, stars=stars,
+                        show_engagement=engagement, show_layout=spec is not None)
+        if selected:
+            pygame.draw.rect(surface, config.ACCENT, rect, max(2, px(2)),
+                             border_radius=px(6))
+
+    def _map_card_data(self, choice):
+        """(spec, info) of one map card, parsed once per map instead of per frame."""
+        key = (choice.level_id, choice.seed, choice.daily_day)
+        cached = self._map_card_cache.get(key)
+        if cached is None:
+            spec = self._map_preview_spec(choice)
+            cached = (spec, self._map_card_info(choice, spec))
+            self._map_card_cache[key] = cached
+        return cached
+
+    def _map_card_info(self, choice, spec):
+        """The card text of one map choice (a community row when we have it)."""
+        from ..community_browse import CommunityLevelInfo, level_info
+
+        if self.map_category == "community":
+            row = self._community_row(choice)
+            if row is not None:
+                return level_info(row)
+        name = map_label(choice)
+        if choice.level_id == config.DAILY_LEVEL_ID:
+            # "Daily YYYY-MM-DD" is a pattern translation; the card renders
+            # names verbatim, so translate it here.
+            name = translate(name)
+        time_limit, obstacles, pickups = self._spec_counts(spec)
+        return CommunityLevelInfo(
+            row_id=str(choice.level_id),
+            name=name,
+            uploader=self._map_uploader(choice),
+            time_limit=time_limit,
+            obstacle_count=obstacles,
+            pickup_count=pickups,
+        )
+
+    @staticmethod
+    def _spec_counts(spec):
+        """(time limit, obstacles, pickups), summed over the sections like the browser."""
+        if spec is None:
+            return 0.0, 0, 0
+        sections = getattr(spec, "sections", ()) or ()
+        if sections:
+            return (float(getattr(sections[0], "time_limit", 0.0) or 0.0),
+                    sum(len(getattr(s, "obstacles", ()) or ()) for s in sections),
+                    sum(len(getattr(s, "pickups", ()) or ()) for s in sections))
+        return (float(getattr(spec, "time_limit", 0.0) or 0.0),
+                len(getattr(spec, "obstacles", ()) or ()),
+                len(getattr(spec, "pickups", ()) or ()))
+
+    def _map_uploader(self, choice):
+        """The uploader line of a map without a public row (translated UI labels)."""
         if choice.snapshot is not None:
-            return "Shared"
+            return t("Shared") if self.map_category == "community" else t("Custom level")
         if choice.level_id == RANDOM_LEVEL_ID:
-            return random_summary(choice.random_settings) or "Generated"
-        return "Built-in"
+            return t("Generated")
+        return t("Built-in")
+
+    def _community_row(self, choice):
+        from .. import data
+
+        try:
+            return data.COMMUNITY_ROWS.get(int(choice.level_id))
+        except (TypeError, ValueError, OverflowError):
+            return None
+
+    def _map_preview_spec(self, choice):
+        """The level drawn in a map card (None when building it is too costly)."""
+        if choice.snapshot is not None:
+            try:
+                from ..data_serialization import custom_level_from_snapshot
+                return custom_level_from_snapshot(choice.snapshot)
+            except (ValueError, TypeError, KeyError, OverflowError):
+                return None
+        if choice.level_id == config.DAILY_LEVEL_ID:
+            return None                 # generating the day's map while drawing is too slow
+        from ..level_presets import is_dynamic_level
+        if is_dynamic_level(choice.level_id):
+            return None                 # a random layout is generated when the match starts
+        try:
+            from .. import data
+            return data.get_level(choice.level_id)
+        except Exception:  # noqa: BLE001 - an unknown map just has no thumbnail
+            return None
 
     def _community_status_text(self):
         """The refresh state line shown in the picker ('' when nothing to say)."""
@@ -1251,28 +1373,8 @@ class VersusLobbyScene(Scene):
             return "Could not refresh community levels"
         return ""
 
-    def _draw_map_preview(self, surface, y):
-        card = self.card
-        choices = self.map_categories.get(self.map_category) or []
-        status = self._community_status_text()
-        if not choices:
-            draw_text(surface, status or "No levels in this category yet",
-                      (card.centerx, y + px(14)), 15, config.TEXT_FAINT, anchor="center")
-            return
-        choice = self.map_choice if self.map_choice in choices else choices[0]
-        draw_text(surface, fit_text(map_label(choice), card.w - px(64), 17),
-                  (card.centerx, y + px(14)), 17, config.TEXT, kind="bold", anchor="center")
-        note = ("This map travels to the other players as level data."
-                if choice.snapshot is not None
-                else "Every player builds this map from the same data.")
-        draw_text(surface, note, (card.centerx, y + px(42)), 13, config.TEXT_DIM,
-                  anchor="center")
-        if status:
-            draw_text(surface, status, (card.centerx, y + px(64)), 12,
-                      config.TEXT_FAINT, anchor="center")
-
     def _draw_random_panel(self, surface, y):
-        card = self.card
+        card = self.picker_card
         base = get_preset(RANDOM_LEVEL_ID)
         draw_text(surface, "Templates", (card.x + px(32), y), 14, config.TEXT_FAINT,
                   kind="bold")
