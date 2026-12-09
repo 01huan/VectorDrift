@@ -2,11 +2,24 @@ import math
 from dataclasses import replace
 from types import SimpleNamespace
 
-from vector_drift.solver import PSOSolver, PSOConfig
+import pytest
+
+from vector_drift.solver import PSOSolver, PSOConfig, SolverError
 from vector_drift.solver.data import SimulationOutcome
 from vector_drift.data import PickupSpec, get_level
 
 LEVEL = get_level(1)
+
+
+def test_invalid_config_raises_solver_error_instead_of_hanging():
+    # n_particles=0 used to spin forever: an empty swarm never runs a
+    # simulation, so the max_simulations cap could never be reached.
+    with pytest.raises(SolverError):
+        PSOSolver(PSOConfig(n_particles=0, max_simulations=5, seed=1)).solve(
+            LEVEL, rng_seed=1)
+    with pytest.raises(SolverError):
+        PSOSolver(PSOConfig(n_particles=4, velocity_scale=-0.5,
+                            max_simulations=5, seed=1)).solve(LEVEL, rng_seed=1)
 
 
 def test_pso_tiny_budget():

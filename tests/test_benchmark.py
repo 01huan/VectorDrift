@@ -43,6 +43,45 @@ def test_generate_benchmark_levels_invalid():
         raise AssertionError("expected ValueError")
 
 
+def test_generate_benchmark_levels_defaults_to_the_random_level():
+    # The old default (level_id=8) was not a dynamic level, so a plain
+    # generate_benchmark_levels() call always raised ValueError.
+    cases = generate_benchmark_levels(n=1)
+    assert len(cases) == 1
+    assert cases[0].level_id == RANDOM_LEVEL_ID
+
+
+class RecordingFakeSolver(FakeSolver):
+    def __init__(self):
+        self.calls = []
+
+    def solve(self, level, *, time_budget_s=None, simulation_budget=None, rng_seed=None):
+        self.calls.append(time_budget_s)
+        return super().solve(level, time_budget_s=time_budget_s,
+                             simulation_budget=simulation_budget, rng_seed=rng_seed)
+
+
+def test_benchmark_is_reproducible_without_a_time_budget():
+    cases = generate_benchmark_levels(n=2, level_id=RANDOM_LEVEL_ID)
+    solver_a = RecordingFakeSolver()
+    first = run_benchmark(solver_a, cases, simulation_budget=5)
+    second = run_benchmark(RecordingFakeSolver(), cases, simulation_budget=5)
+    # No wall-clock budget reaches the solver by default...
+    assert solver_a.calls == [None, None]
+    # ...so the same seeds produce identical per-case results.
+    assert first.per_case == second.per_case
+    assert first.to_dict()["time_budget_s"] is None
+    assert first.to_dict()["comparable"] is True
+
+
+def test_benchmark_marks_a_time_budget_as_not_comparable():
+    cases = generate_benchmark_levels(n=1, level_id=RANDOM_LEVEL_ID)
+    res = run_benchmark(FakeSolver(), cases, time_budget_s=1.0, simulation_budget=5)
+    d = res.to_dict()
+    assert d["time_budget_s"] == 1.0
+    assert d["comparable"] is False
+
+
 def test_run_benchmark_and_result(tmp_path):
     cases = generate_benchmark_levels(n=2, level_id=RANDOM_LEVEL_ID)
     res = run_benchmark(FakeSolver(), cases, time_budget_s=1.0, simulation_budget=5)

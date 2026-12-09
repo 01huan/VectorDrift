@@ -86,6 +86,30 @@ class _Cancelled(Exception):
 _MAX_KEPT_SIMULATIONS = 200
 
 
+def _validate_config(cfg: PSOConfig) -> None:
+    """Fail fast on hyper-parameters that make the search ill-defined.
+
+    An empty swarm (``n_particles=0``) used to loop forever: no simulation
+    was ever run, so the ``max_simulations`` cap could never be reached.
+    """
+    if cfg.n_particles <= 0:
+        raise SolverError(
+            f"n_particles must be positive, got {cfg.n_particles!r}")
+    if not math.isfinite(cfg.velocity_scale) or cfg.velocity_scale < 0:
+        raise SolverError(
+            "velocity_scale must be a finite non-negative number, "
+            f"got {cfg.velocity_scale!r}")
+    for field_name in ("inertia", "cognitive", "social"):
+        value = getattr(cfg, field_name)
+        if not math.isfinite(value) or value < 0:
+            raise SolverError(
+                f"{field_name} must be a finite non-negative number, "
+                f"got {value!r}")
+    if cfg.stall_limit < 0:
+        raise SolverError(
+            f"stall_limit must be non-negative, got {cfg.stall_limit!r}")
+
+
 def _watch_parent(is_alive, exit_fn=os._exit, interval_s: float = 1.0):
     """Block until ``is_alive()`` turns false, then call ``exit_fn(0)``."""
     while is_alive():
@@ -134,6 +158,7 @@ class PSOSolver(Solver):
         cancel_event: threading.Event | None = None,
     ) -> SolveResult:
         cfg = self._config
+        _validate_config(cfg)
 
         def _check_cancel():
             if cancel_event is not None and cancel_event.is_set():
