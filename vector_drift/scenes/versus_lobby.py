@@ -18,6 +18,9 @@ generated (Random Drift) levels, the player's own levels and the community
 levels downloaded this session - and the generated ones can be tuned
 (templates on/off, screens, time limit, lives, target size).  The tuning
 travels with the map choice, so every machine builds the same layout.
+Opening the picker refreshes the community category from the public table
+(the Cloud Match itself still needs no account, internet or Supabase: when
+the refresh fails, the levels already downloaded stay selectable).
 
 Messages in the lobby (see versus_match for the shared wire helpers)::
 
@@ -151,6 +154,8 @@ class VersusLobbyScene(Scene):
         self.picker_open = False
         self._picker_page = 0
         self._picker_hits = []
+        self._community_fetch = None  # None | loading | loaded | done | failed
+        self._community_rows = None   # fetched rows waiting for the main thread
         self._rebuild_maps()
         self.players = {}             # identity seat -> {"name": str, "ready": bool}
         initial = wire_duration(duration) if duration is not None else None
@@ -363,12 +368,57 @@ class VersusLobbyScene(Scene):
         return True
 
     # ------------------------------------------------------------------ picker
+    def _refresh_community_maps(self):
+        """Ask the cloud for the Community map list, in the background.
+
+        The lobby must not trust the local cache alone: a player who opens
+        the game and goes straight to Cloud Match has downloaded nothing yet,
+        so every picker open asks the public table again.  The callback only
+        stores the rows: they are registered and the categories rebuilt in
+        :meth:`update` on the main thread, never on the fetch thread (the
+        registries are read while drawing).  On failure the levels already
+        known this session stay selectable.
+        """
+        if self._community_fetch == "loading":
+            return
+        self._community_fetch = "loading"
+
+        def on_ok(rows):
+            self._community_rows = rows
+            self._community_fetch = "loaded"
+
+        def on_err(_exc):
+            self._community_fetch = "failed"
+
+        try:
+            from ..account import community as community_module
+            community_module.fetch_community_levels(on_success=on_ok, on_error=on_err)
+        except Exception:  # noqa: BLE001 - offline / unconfigured keeps the cache
+            self._community_fetch = "failed"
+
+    def _apply_community_rows(self):
+        """Main thread: register the fetched rows and rebuild the map list."""
+        if self._community_fetch != "loaded":
+            return
+        rows, self._community_rows = self._community_rows, None
+        try:
+            from .. import data
+            data.register_downloaded_community_levels(rows)
+        except Exception:  # noqa: BLE001 - a broken refresh never breaks the lobby
+            self._community_fetch = "failed"
+            return
+        self._community_fetch = "done"
+        self._rebuild_maps()
+
     def _open_picker(self):
         if not self.is_host or any(info["ready"] for info in self.players.values()):
             return
         self.audio.play("click")
         self.picker_open = True
         self.error = ""
+        # The community list is cloud data: refresh it instead of trusting
+        # whatever the local cache happens to hold.
+        self._refresh_community_maps()
         self._rebuild_maps()
         choices = self.map_categories.get(self.map_category) or []
         if self.map_choice in choices:
@@ -952,6 +1002,7 @@ class VersusLobbyScene(Scene):
 
     def update(self, dt):
         self._poll_network()
+        self._apply_community_rows()
         if self._start_pending and self.peer is not None:
             self._start_pending = False
             self._open_match()
@@ -1190,11 +1241,22 @@ class VersusLobbyScene(Scene):
             return random_summary(choice.random_settings) or "Generated"
         return "Built-in"
 
+    def _community_status_text(self):
+        """The refresh state line shown in the picker ('' when nothing to say)."""
+        if self.map_category != "community":
+            return ""
+        if self._community_fetch in ("loading", "loaded"):
+            return "Refreshing community levels…"
+        if self._community_fetch == "failed":
+            return "Could not refresh community levels"
+        return ""
+
     def _draw_map_preview(self, surface, y):
         card = self.card
         choices = self.map_categories.get(self.map_category) or []
+        status = self._community_status_text()
         if not choices:
-            draw_text(surface, "No levels in this category yet",
+            draw_text(surface, status or "No levels in this category yet",
                       (card.centerx, y + px(14)), 15, config.TEXT_FAINT, anchor="center")
             return
         choice = self.map_choice if self.map_choice in choices else choices[0]
@@ -1205,6 +1267,9 @@ class VersusLobbyScene(Scene):
                 else "Every player builds this map from the same data.")
         draw_text(surface, note, (card.centerx, y + px(42)), 13, config.TEXT_DIM,
                   anchor="center")
+        if status:
+            draw_text(surface, status, (card.centerx, y + px(64)), 12,
+                      config.TEXT_FAINT, anchor="center")
 
     def _draw_random_panel(self, surface, y):
         card = self.card

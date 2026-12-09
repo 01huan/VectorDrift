@@ -1071,6 +1071,8 @@ JA: dict[str, str] = {
     "Lives": "残機",
     "Target size": "目標サイズ",
     "No levels in this category yet": "このカテゴリにはまだステージがありません",
+    "Refreshing community levels…": "コミュニティステージを更新中…",
+    "Could not refresh community levels": "コミュニティステージを更新できませんでした",
     "This map is too big to send": "このマップは大きすぎて送信できません",
     "This map travels to the other players as level data.": "このマップはステージデータとして他のプレイヤーに送られます。",
     "Every player builds this map from the same data.": "全員が同じデータからこのマップを組み立てます。",

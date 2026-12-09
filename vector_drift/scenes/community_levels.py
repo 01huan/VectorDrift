@@ -184,6 +184,23 @@ class CommunityLevelsScene(CommunityBrowserScene):
     def _fetch_rows(self, on_success, on_error):
         community.fetch_community_levels(on_success=on_success, on_error=on_error)
 
+    def _on_loaded(self, rows):
+        super()._on_loaded(rows)
+        # A downloaded community level stays available for the rest of the
+        # session (Cloud Match can pick it as a map), not only once it is
+        # opened for play.  The fetch callback runs on a background thread, so
+        # it only hands the rows over: update() registers them on the main
+        # thread, which is the one reading the registry while drawing.
+        self._pending_community_rows = list(self.levels)
+
+    def update(self, dt):
+        super().update(dt)
+        rows = getattr(self, "_pending_community_rows", None)
+        if rows is None:
+            return
+        self._pending_community_rows = None
+        data.register_downloaded_community_levels(rows)
+
     def _delete_row(self, row_id, account, on_success, on_error):
         community.delete_community_level(row_id, account, on_success=on_success, on_error=on_error)
 

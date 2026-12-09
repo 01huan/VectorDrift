@@ -878,6 +878,8 @@ ZH_TW: dict[str, str] = {
     "Lives": "生命數",
     "Target size": "目標大小",
     "No levels in this category yet": "此分類尚無關卡",
+    "Refreshing community levels…": "正在從雲端更新社群關卡…",
+    "Could not refresh community levels": "無法從雲端更新社群關卡",
     "This map is too big to send": "此地圖太大，無法傳送",
     "This map travels to the other players as level data.": "此地圖會以關卡資料傳送給其他玩家。",
     "Every player builds this map from the same data.": "每位玩家都會用相同資料建出此地圖。",

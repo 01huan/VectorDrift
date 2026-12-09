@@ -545,7 +545,33 @@ def test_the_map_categories_group_every_source(monkeypatch):
     assert any(choice.level_id == 999 for choice in scene.map_categories["random"])
 
 
-def test_the_map_picker_draws_and_lists_clicks():
+def test_a_community_level_can_be_selected_as_the_map(monkeypatch):
+    """The Community category is a real map source, not just a label."""
+    from dataclasses import replace
+
+    from vector_drift import data
+    from vector_drift.data import get_level
+    from vector_drift.versus_match import load_level
+
+    scene = make_lobby("host")
+    scene.players = {}
+    community = replace(get_level(1), id=-77, name="Theirs")
+    monkeypatch.setattr(data, "COMMUNITY_LEVELS", {-77: community})
+    scene._rebuild_maps()
+    scene._select_category("community")
+    assert scene.map_choice.level_id == -77
+    assert scene.map_choice.snapshot is not None
+    # Everyone rebuilds the map from the snapshot that travels with it.
+    assert load_level(scene.map_choice).name == "Theirs"
+
+
+def test_the_map_picker_draws_and_lists_clicks(monkeypatch):
+    from vector_drift.account import community as community_module
+
+    # The picker refreshes the community category from the cloud; keep the
+    # test offline with an empty answer.
+    monkeypatch.setattr(community_module, "fetch_community_levels",
+                        lambda on_success=None, on_error=None: on_success([]))
     surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
     scene = make_lobby("host")
     scene.players = {0: {"name": "Alice", "ready": False}}
@@ -558,3 +584,69 @@ def test_the_map_picker_draws_and_lists_clicks():
     for category in ("fixed", "custom", "community"):
         scene._select_category(category)
         scene.draw(surface)
+
+
+def test_opening_the_picker_refreshes_community_levels_from_the_cloud(monkeypatch):
+    """Cloud Match refreshes the community maps instead of trusting the cache."""
+    from vector_drift import data
+    from vector_drift.account import community as community_module
+
+    monkeypatch.setattr(data, "COMMUNITY_LEVELS", {})
+    row = {"id": "remote-fresh-1", "user_id": "u2", "uploader_name": "Bob",
+           "level_name": "Fresh", "created_at": "2026-01-01T00:00:00Z",
+           "level_data": {"name": "Fresh", "start": [-7.0, 0.0],
+                          "target_center": [7.0, 0.0], "target_radius": 1.0,
+                          "time_limit": 10.0}}
+    calls = []
+
+    def fetch(on_success=None, on_error=None):
+        calls.append(True)
+        if on_success:
+            on_success([row])
+
+    monkeypatch.setattr(community_module, "fetch_community_levels", fetch)
+    scene = make_lobby("host")
+    scene.players = {0: {"name": "Alice", "ready": False}}
+    scene._open_picker()
+    assert calls                        # the cloud was asked, cache or not
+    level_id = data.community_level_id("remote-fresh-1")
+    # The callback only stashes the rows; the main thread applies them.
+    assert level_id not in data.COMMUNITY_LEVELS
+    scene.update(1 / 60)
+    assert any(choice.level_id == level_id
+               for choice in scene.map_categories["community"])
+    # A later open refreshes again instead of reusing the first answer.
+    scene._open_picker()
+    assert len(calls) == 2
+
+
+def test_the_picker_shows_while_community_levels_load(monkeypatch):
+    from vector_drift.account import community as community_module
+
+    calls = []
+    monkeypatch.setattr(community_module, "fetch_community_levels",
+                        lambda on_success=None, on_error=None: calls.append(True))
+    scene = make_lobby("host")
+    scene.players = {0: {"name": "Alice", "ready": False}}
+    scene._open_picker()
+    scene.map_category = "community"
+    assert scene._community_status_text() == "Refreshing community levels…"
+    scene._open_picker()                # still in flight: no second request
+    assert calls == [True]
+
+
+def test_a_failed_cloud_refresh_keeps_the_downloaded_community_levels(monkeypatch):
+    from vector_drift import data
+    from vector_drift.account import community as community_module
+    from vector_drift.data import get_level
+
+    cached = get_level(1)
+    monkeypatch.setattr(data, "COMMUNITY_LEVELS", {-77: cached})
+    monkeypatch.setattr(community_module, "fetch_community_levels",
+                        lambda on_success=None, on_error=None: on_error(RuntimeError("offline")))
+    scene = make_lobby("host")
+    scene.players = {0: {"name": "Alice", "ready": False}}
+    scene._open_picker()
+    scene.map_category = "community"
+    assert any(choice.level_id == -77 for choice in scene.map_categories["community"])
+    assert scene._community_status_text() == "Could not refresh community levels"

@@ -363,6 +363,35 @@ def test_rebuild(monkeypatch):
     assert len(scene.delete_rects) == 2
 
 
+def test_browsed_community_levels_are_selectable_in_cloud_match(monkeypatch):
+    """Downloading a level (browsing) is enough for the Cloud Match picker."""
+    from vector_drift.versus_match import selectable_map_categories
+
+    row = {"id": "cloud-row", "user_id": "u2", "uploader_name": "Bob",
+           "level_name": "Cloudy", "created_at": "2026-01-01T00:00:00Z",
+           "level_data": {"name": "Cloudy", "start": [-7.0, 0.0],
+                          "target_center": [7.0, 0.0], "target_radius": 1.0,
+                          "time_limit": 10.0}}
+    _sync_fetch(monkeypatch, rows=[row])
+    scene = CommunityLevelsScene(_manager())
+    level_id = data.community_level_id("cloud-row")
+    # The fetch callback runs on a background thread: it never touches the
+    # registry itself, the scene applies the rows on the main thread.
+    assert level_id not in data.COMMUNITY_LEVELS
+    scene.update(1 / 60)
+    assert level_id in data.COMMUNITY_LEVELS
+    categories = selectable_map_categories(scene.manager.session)
+    assert any(choice.level_id == level_id for choice in categories["community"])
+
+
+def test_a_broken_community_row_is_not_registered(monkeypatch):
+    _sync_fetch(monkeypatch, rows=[{"id": "broken-row", "level_data": {"id": "bad"}},
+                                  {"id": "no-data"}])
+    scene = CommunityLevelsScene(_manager())
+    scene.update(1 / 60)
+    assert data.COMMUNITY_LEVELS == {}
+
+
 def test_handle_event_other(monkeypatch):
     def fetch(on_success=None, on_error=None):
         if on_success:

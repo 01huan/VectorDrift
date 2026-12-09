@@ -99,10 +99,11 @@ def next_campaign_level_id(level_id):
 # Custom (player-created) levels registry.
 CUSTOM_LEVELS: dict[int, "LevelSpec"] = {}
 
-# Community levels that were downloaded and are being played.  They live in
-# their own registry: a community level belongs to another player, so playing
-# one must never add it to the player's own custom levels (which are saved
-# with the profile).  The registry is runtime-only -- it is never saved.
+# Community levels that were downloaded this session (browsed or played).
+# They live in their own registry: a community level belongs to another
+# player, so playing one must never add it to the player's own custom levels
+# (which are saved with the profile).  The registry is runtime-only -- it is
+# never saved.
 COMMUNITY_LEVELS: dict[int, "LevelSpec"] = {}
 
 # Community levels come from a public, untrusted table. Their local ids are
@@ -214,6 +215,32 @@ def register_community_level(spec):
     return spec
 
 
+def register_downloaded_community_levels(rows) -> int:
+    """Register every valid downloaded community level for this session.
+
+    The Community page and the Cloud Match map picker both hand the rows
+    they fetched from the public table to this one place, so a community
+    level is registered the same way however it was downloaded.  Rows that
+    do not validate are skipped: one broken upload never hides the rest.
+    Returns how many rows were registered.
+    """
+    count = 0
+    for row in rows or ():
+        if not isinstance(row, dict) or row.get("id") in (None, ""):
+            continue
+        level_data = row.get("level_data")
+        if not isinstance(level_data, dict):
+            continue
+        try:
+            level_id = community_level_id(row["id"])
+            spec = level_spec_from_public(level_data, level_id)
+        except (ValueError, TypeError, OverflowError):
+            continue
+        register_community_level(spec)
+        count += 1
+    return count
+
+
 def is_community_level(level_id):
     """True for a community level that was downloaded in this session."""
     return level_id in COMMUNITY_LEVELS
@@ -285,7 +312,8 @@ __all__ = [
     "all_levels", "get_level", "level_number", "next_campaign_level_id",
     "register_custom_level", "is_custom_level", "community_level_id",
     "clean_level_name", "unique_level_name",
-    "register_community_level", "is_community_level", "is_custom_map",
+    "register_community_level", "register_downloaded_community_levels",
+    "is_community_level", "is_custom_map",
     "level_ship_id", "DEFAULT_SHIP_ID",
     "community_remote_id", "COMMUNITY_ID_SPACE", "COMMUNITY_REMOTE_IDS",
     "section_count", "section_level", "section_shift", "multi_section_level",

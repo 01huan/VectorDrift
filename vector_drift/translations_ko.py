@@ -1041,6 +1041,8 @@ KO: dict[str, str] = {
     "Lives": "목숨",
     "Target size": "목표 크기",
     "No levels in this category yet": "이 카테고리에는 아직 스테이지가 없습니다",
+    "Refreshing community levels…": "커뮤니티 스테이지를 새로 고치는 중…",
+    "Could not refresh community levels": "커뮤니티 스테이지를 새로 고치지 못했습니다",
     "This map is too big to send": "이 맵은 너무 커서 전송할 수 없습니다",
     "This map travels to the other players as level data.": "이 맵은 스테이지 데이터로 다른 플레이어에게 전송됩니다.",
     "Every player builds this map from the same data.": "모든 플레이어가 같은 데이터로 이 맵을 만듭니다.",
