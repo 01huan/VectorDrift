@@ -87,6 +87,94 @@ def test_a_failed_copy_does_not_block_the_load(tmp_path, monkeypatch):
     assert LocalProfileManager(path).load() is None
 
 
+def test_an_unreadable_save_is_quarantined_before_it_is_overwritten(tmp_path, monkeypatch):
+    path = tmp_path / "p.json"
+    content = b'{"money": 7}'
+    path.write_bytes(content)
+
+    def deny(self, *args, **kwargs):
+        raise PermissionError("denied")
+    monkeypatch.setattr(type(path), "read_text", deny)
+
+    mgr = LocalProfileManager(path)
+    assert mgr.load() is None
+    assert mgr.load() is None                   # loading again adds no second copy
+    copies = list(tmp_path.glob("p.json.unreadable-*"))
+    assert len(copies) == 1 and copies[0].read_bytes() == content
+
+    # the player can still save, and the unreadable data survives
+    mgr.save(PlayerProfile(user_id="g", money=3))
+    assert json.loads(path.read_bytes())["money"] == 3
+    assert copies[0].read_bytes() == content
+
+
+def test_a_missing_save_starts_a_new_profile(tmp_path):
+    path = tmp_path / "p.json"
+    mgr = LocalProfileManager(path)
+    assert mgr.load() is None
+    assert list(tmp_path.glob("p.json.unreadable-*")) == []
+    mgr.save(PlayerProfile(user_id="g", money=2))
+    assert mgr.load().money == 2
+
+
+def test_a_readable_save_roundtrips_without_quarantine(tmp_path):
+    path = tmp_path / "p.json"
+    mgr = LocalProfileManager(path)
+    mgr.save(PlayerProfile(user_id="g", money=4))
+    assert mgr.load().money == 4
+    assert list(tmp_path.glob("p.json.unreadable-*")) == []
+
+
+def test_save_refuses_to_overwrite_when_the_unreadable_copy_cannot_be_kept(tmp_path, monkeypatch):
+    from vector_drift.account.errors import ProfileError
+
+    path = tmp_path / "p.json"
+    content = b'{"money": 7}'
+    path.write_bytes(content)
+
+    def deny(self, *args, **kwargs):
+        raise PermissionError("denied")
+    monkeypatch.setattr(type(path), "read_text", deny)
+    monkeypatch.setattr(type(path), "read_bytes", deny)
+    monkeypatch.setattr(type(path), "rename", deny)
+
+    mgr = LocalProfileManager(path)
+    assert mgr.load() is None
+    with pytest.raises(ProfileError, match="Refusing to overwrite"):
+        mgr.save(PlayerProfile(user_id="g", money=3))
+    with open(path, "rb") as handle:            # the only copy is untouched
+        assert handle.read() == content
+
+
+def test_a_save_that_becomes_readable_is_not_quarantined(tmp_path, monkeypatch):
+    path = tmp_path / "p.json"
+    path.write_text(json.dumps({"money": 7}), encoding="utf-8")
+
+    real = {name: getattr(type(path), name)
+            for name in ("read_text", "read_bytes", "rename")}
+    state = {"denied": True}
+
+    def make(name):
+        def method(self, *args, **kwargs):
+            if state["denied"]:
+                raise PermissionError("denied")
+            return real[name](self, *args, **kwargs)
+        return method
+
+    for name in real:
+        monkeypatch.setattr(type(path), name, make(name))
+
+    mgr = LocalProfileManager(path)
+    assert mgr.load() is None                   # unreadable, nothing to keep
+    assert list(tmp_path.glob("p.json.unreadable-*")) == []
+
+    state["denied"] = False
+    assert mgr.load().money == 7                # readable again
+    mgr.save(PlayerProfile(user_id="g", money=8))
+    assert list(tmp_path.glob("p.json.unreadable-*")) == []
+    assert json.loads(path.read_text(encoding="utf-8"))["money"] == 8
+
+
 def test_local_profile_manager_coerce_and_session_save(tmp_path, monkeypatch):
     from vector_drift.account import integration as integ
 

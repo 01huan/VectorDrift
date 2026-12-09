@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 
@@ -17,6 +18,12 @@ from .persistence import atomic_write_text, default_dir
 # it.  A string cannot be mutated by a caller after the save, unlike the
 # profile object it came from.
 _last_written: dict = {}
+
+# Paths holding a save that could not be read and could not be moved or
+# copied aside.  save() must never overwrite one of them: the file may be the
+# only copy of the player's progress.  Entries clear as soon as a quarantine
+# succeeds.
+_unsafe_to_overwrite: set = set()
 
 log = logging.getLogger(__name__)
 
@@ -50,6 +57,12 @@ class LocalProfileManager:
         profile = self._coerce(profile_or_session)
         if profile is None:
             return
+        if self.path in _unsafe_to_overwrite:
+            # Last chance to keep the only copy of an unreadable save.
+            self._quarantine_unreadable()
+            if self.path in _unsafe_to_overwrite:
+                raise ProfileError(
+                    f"Refusing to overwrite the unreadable local profile: {self.path}")
         row = profile.to_row()
         fingerprint = _fingerprint(row)
         if _last_written.get(self.path) == fingerprint:
@@ -73,12 +86,22 @@ class LocalProfileManager:
         self.save(profile)
 
     def load(self) -> Optional[PlayerProfile]:
-        if not self.path.exists():
-            return None
         try:
-            data = json.loads(self.path.read_text(encoding="utf-8"))
-        except OSError:
+            text = self.path.read_text(encoding="utf-8")
+        except FileNotFoundError:       # new player: nothing saved yet
             return None
+        except OSError as exc:           # the save exists but cannot be read
+            log.warning("could not read the guest save %s: %s", self.path, exc)
+            self._quarantine_unreadable()
+            return None
+        except ValueError:              # bad UTF-8
+            self._keep_unreadable()
+            return None
+        # The file is readable again: a later save must not quarantine it.
+        # (A parse failure below re-adds the mark if the copy also fails.)
+        _unsafe_to_overwrite.discard(self.path)
+        try:
+            data = json.loads(text)
         except ValueError:              # bad JSON or bad UTF-8
             self._keep_unreadable()
             return None
@@ -106,8 +129,53 @@ class LocalProfileManager:
             if not backup.exists():
                 backup.write_bytes(raw)
                 log.warning("unreadable guest save kept as %s", backup)
+            _unsafe_to_overwrite.discard(self.path)
         except OSError as exc:
             log.warning("could not keep the unreadable guest save: %s", exc)
+            _unsafe_to_overwrite.add(self.path)
+
+    def _quarantine_unreadable(self) -> Optional[Path]:
+        """Move a save that cannot be read aside before it can be replaced.
+
+        The game continues as a new guest and its next save writes a fresh
+        file, so the unreadable one must be preserved first.  A rename is
+        preferred: it needs no read permission on the file and leaves nothing
+        at the original path for the next save to overwrite.  If the rename is
+        refused, a copy is kept instead.  If neither works the path is
+        remembered so save() refuses to destroy the only copy.
+        """
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%f")
+        backup = self.path.with_name(f"{self.path.name}.unreadable-{stamp}")
+        try:
+            self.path.rename(backup)
+        except FileNotFoundError:       # gone already: nothing to protect
+            _unsafe_to_overwrite.discard(self.path)
+            return None
+        except OSError as move_exc:
+            try:
+                raw = self.path.read_bytes()
+            except FileNotFoundError:
+                _unsafe_to_overwrite.discard(self.path)
+                return None
+            except OSError as read_exc:
+                log.warning("could not keep the unreadable guest save %s: %s (%s)",
+                            self.path, move_exc, read_exc)
+                _unsafe_to_overwrite.add(self.path)
+                return None
+            backup = self.path.with_name(
+                f"{self.path.name}.unreadable-{hashlib.sha256(raw).hexdigest()[:8]}")
+            try:
+                if not backup.exists():
+                    backup.write_bytes(raw)
+            except OSError as exc:
+                log.warning("could not keep the unreadable guest save %s: %s",
+                            self.path, exc)
+                _unsafe_to_overwrite.add(self.path)
+                return None
+        _unsafe_to_overwrite.discard(self.path)
+        _last_written.pop(self.path, None)   # the next save must write again
+        log.warning("unreadable guest save kept as %s", backup)
+        return backup
 
     def clear(self) -> None:
         try:
@@ -116,6 +184,7 @@ class LocalProfileManager:
         except OSError:
             pass
         _last_written.pop(self.path, None)
+        _unsafe_to_overwrite.discard(self.path)
 
     def delete_profile(self) -> None:
         self.clear()
