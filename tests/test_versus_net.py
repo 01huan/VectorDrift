@@ -1,5 +1,6 @@
 """Cloud Match transport: real loopback sockets, seats, clean shutdown, bad input."""
 
+import socket
 import time
 
 import pytest
@@ -152,3 +153,39 @@ def test_a_full_server_tells_the_extra_player():
         first.close()
         second.close()
         server.close()
+
+
+def test_a_flooded_inbox_is_bounded_and_fails_the_link(monkeypatch):
+    from vector_drift.versus_match import encode_message
+
+    monkeypatch.setattr(versus_net.LineLink, "INBOX_LIMIT", 3)
+    ours, theirs = socket.socketpair()
+    link = versus_net.LineLink(ours)
+    try:
+        for i in range(50):
+            try:
+                theirs.sendall(encode_message({"type": "spam", "n": i}))
+            except OSError:
+                break           # the link already failed and closed its side
+        assert wait_until(lambda: not link.connected)
+        assert link.error is not None
+        assert link._inbox.qsize() <= 3
+    finally:
+        link.close()
+        theirs.close()
+
+
+def test_a_small_inbox_still_carries_polled_traffic(monkeypatch):
+    from vector_drift.versus_match import encode_message
+
+    monkeypatch.setattr(versus_net.LineLink, "INBOX_LIMIT", 4)
+    ours, theirs = socket.socketpair()
+    link = versus_net.LineLink(ours)
+    try:
+        for i in range(10):
+            theirs.sendall(encode_message({"type": "tick", "n": i}))
+            assert drain(link.poll) == [{"type": "tick", "n": i}]
+        assert link.connected
+    finally:
+        link.close()
+        theirs.close()

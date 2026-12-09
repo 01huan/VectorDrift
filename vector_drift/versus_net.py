@@ -117,10 +117,11 @@ class LineLink:
     """
 
     OUTBOX_LIMIT = 512          # queued messages; a peer this far behind is dead
+    INBOX_LIMIT = 512           # queued messages; a peer this far ahead is flooding
 
     def __init__(self, sock):
         self._sock = sock
-        self._inbox = queue.Queue()
+        self._inbox = queue.Queue(maxsize=self.INBOX_LIMIT)
         self._outbox = queue.Queue(maxsize=self.OUTBOX_LIMIT)
         self._closed = threading.Event()
         self.error = None
@@ -216,7 +217,11 @@ class LineLink:
                         return
                     message = decode_message(line)
                     if message is not None:
-                        self._inbox.put(message)
+                        try:
+                            self._inbox.put_nowait(message)
+                        except queue.Full:
+                            self._fail("Protocol error: too many queued messages")
+                            return
                 if len(buffer) > MAX_MESSAGE_BYTES:
                     self._fail("Protocol error: message too long")
                     break
