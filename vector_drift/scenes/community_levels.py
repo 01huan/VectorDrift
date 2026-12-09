@@ -347,6 +347,7 @@ class CommunityLevelsScene(CommunityBrowserScene):
         # custom levels, so playing it does not put it into the level editor
         # list (and does not save it with the profile).
         data.register_community_level(spec)
+        data.remember_community_row(spec.id, lvl)
         self.session.level_id = spec.id
         self.session.fx_text = self.session.fy_text = ""
         self.session.random_seed = None

@@ -23,15 +23,19 @@ def reset_custom_level_registries():
 
     previous_levels = list(data_module.LEVELS)
     previous_custom = dict(data_module.CUSTOM_LEVELS)
+    previous_rows = dict(data_module.COMMUNITY_ROWS)
     data_module.LEVELS[:] = list(_BASE_LEVELS)
     data_module.CUSTOM_LEVELS.clear()
     data_module.CUSTOM_LEVELS.update(_BASE_CUSTOM_LEVELS)
+    data_module.COMMUNITY_ROWS.clear()
 
     yield
 
     data_module.LEVELS[:] = previous_levels
     data_module.CUSTOM_LEVELS.clear()
     data_module.CUSTOM_LEVELS.update(previous_custom)
+    data_module.COMMUNITY_ROWS.clear()
+    data_module.COMMUNITY_ROWS.update(previous_rows)
 
 
 @pytest.fixture(autouse=True)

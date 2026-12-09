@@ -64,9 +64,11 @@ def _account(authenticated=True, user_id="u1"):
 def _clean_custom_levels():
     data.CUSTOM_LEVELS.clear()
     data.COMMUNITY_LEVELS.clear()
+    data.COMMUNITY_ROWS.clear()
     yield
     data.CUSTOM_LEVELS.clear()
     data.COMMUNITY_LEVELS.clear()
+    data.COMMUNITY_ROWS.clear()
 
 
 def test_delete_non_owner(monkeypatch):
@@ -380,6 +382,7 @@ def test_browsed_community_levels_are_selectable_in_cloud_match(monkeypatch):
     assert level_id not in data.COMMUNITY_LEVELS
     scene.update(1 / 60)
     assert level_id in data.COMMUNITY_LEVELS
+    assert data.COMMUNITY_ROWS[level_id]["id"] == "cloud-row"
     categories = selectable_map_categories(scene.manager.session)
     assert any(choice.level_id == level_id for choice in categories["community"])
 

@@ -106,6 +106,11 @@ CUSTOM_LEVELS: dict[int, "LevelSpec"] = {}
 # never saved.
 COMMUNITY_LEVELS: dict[int, "LevelSpec"] = {}
 
+# The public row behind each downloaded community level (uploader, date,
+# play / clear / favorite / rating counters), kept for the cards that show
+# them.  Runtime-only like the specs.
+COMMUNITY_ROWS: dict[int, dict] = {}
+
 # Community levels come from a public, untrusted table. Their local ids are
 # generated here from the remote row UUID and live in a dedicated negative
 # namespace, so they can never collide with a built-in level (positive id) or
@@ -237,8 +242,19 @@ def register_downloaded_community_levels(rows) -> int:
         except (ValueError, TypeError, OverflowError):
             continue
         register_community_level(spec)
+        remember_community_row(spec.id, row)
         count += 1
     return count
+
+
+def remember_community_row(level_id, row) -> None:
+    """Keep the public row behind a community level, for its cards."""
+    try:
+        level_id = int(level_id)
+    except (TypeError, ValueError, OverflowError):
+        return
+    if isinstance(row, dict):
+        COMMUNITY_ROWS[level_id] = row
 
 
 def is_community_level(level_id):
@@ -308,11 +324,12 @@ def get_level(level_id, seed=None):
 
 __all__ = [
     "ShipSpec", "ObstacleSpec", "PickupSpec", "LevelSpec", "SectionSpec",
-    "HoleSpec", "SHIPS", "LEVELS", "CUSTOM_LEVELS", "COMMUNITY_LEVELS",
+    "HoleSpec", "SHIPS", "LEVELS", "CUSTOM_LEVELS", "COMMUNITY_LEVELS", "COMMUNITY_ROWS",
     "all_levels", "get_level", "level_number", "next_campaign_level_id",
     "register_custom_level", "is_custom_level", "community_level_id",
     "clean_level_name", "unique_level_name",
     "register_community_level", "register_downloaded_community_levels",
+    "remember_community_row",
     "is_community_level", "is_custom_map",
     "level_ship_id", "DEFAULT_SHIP_ID",
     "community_remote_id", "COMMUNITY_ID_SPACE", "COMMUNITY_REMOTE_IDS",
