@@ -797,7 +797,7 @@ class Flight:
             distance = float(distance)
         except (TypeError, ValueError):
             return False
-        if distance <= 0.0:
+        if not math.isfinite(distance) or distance <= 0.0:
             return False
         speed = math.hypot(self.vx, self.vy)
         if speed > 1e-9:

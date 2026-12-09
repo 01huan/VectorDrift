@@ -763,3 +763,44 @@ def test_flight_starting_inside_a_bumper_coasts_out_without_bouncing():
     assert flight.bounces == 0
     assert (flight.vx, flight.vy) == (2.0, 0.0)
     assert len(flight.trail) == flight.steps + 1
+
+
+# ---------------------------------------------------------------------------
+# Ability parameter validation
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize(
+    "distance",
+    [float("nan"), float("inf"), float("-inf"), 0.0, -1.0],
+)
+def test_blink_rejects_non_finite_or_non_positive_distance(distance):
+    flight = Flight(ForceField(), SHIP, LEVEL)
+    flight.set_ability_charges({"ability_blink": 2})
+    flight.vx, flight.vy = 3.0, -4.0
+    before = (flight.x, flight.y, flight.vx, flight.vy, flight.blink_charges,
+              len(flight.trail), flight.teleports)
+
+    assert flight.blink(distance) is False
+
+    assert (flight.x, flight.y, flight.vx, flight.vy, flight.blink_charges,
+            len(flight.trail), flight.teleports) == before
+    assert flight.outcome is Outcome.RUNNING
+
+
+def test_ability_calls_never_leave_non_finite_state():
+    flight = Flight(ForceField(), SHIP, LEVEL)
+    flight.set_ability_charges({
+        "ability_boost": 1, "ability_magnet": 1, "ability_time_freeze": 1,
+        "ability_phase": 1, "ability_brake": 1, "ability_blink": 1,
+    })
+    bad = float("nan")
+
+    flight.boost(bad)
+    flight.magnet_pulse(duration=bad, force=bad)
+    flight.time_freeze(bad)
+    flight.phase_shift(bad)
+    flight.retro_burn(bad)
+    flight.blink(bad)
+
+    for value in (flight.x, flight.y, flight.vx, flight.vy):
+        assert math.isfinite(value)
