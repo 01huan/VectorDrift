@@ -414,7 +414,6 @@ KO: dict[str, str] = {
     "{weekday}, {month} {day}": "{month} {day}일 {weekday}",
     "guest": "게스트", "idle": "대기 중", "syncing": "동기화 중",
     "pending_verification": "인증 대기", "authenticated": "로그인됨", "error": "오류",
-    "Current": "현재", "Longest": "최장",
     "Cleared": "클리어",
     "Yes": "예",
     "No": "아니요",
@@ -812,7 +811,6 @@ KO: dict[str, str] = {
     "XP earned": "획득 XP",
     "Price": "가격",
     "Owned": "보유 중",
-    "Owned ×{count}": "보유 ×{count}",
     "No launch records saved yet.": "저장된 발사 기록이 없습니다.",
     "slow down": "감속",
     "speed up": "가속",
@@ -925,7 +923,6 @@ KO: dict[str, str] = {
     "plays {plays} · clears {clears} · players {players}": "플레이 {plays}회 · 클리어 {clears}회 · 플레이어 {players}명",
 
     # scenes — buttons and labels that had no catalog entry
-    "Done": "완료",
     "Lab": "실험실",
     "Reveal": "정답 보기",
     "Save function": "함수 저장",

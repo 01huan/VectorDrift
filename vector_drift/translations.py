@@ -407,7 +407,6 @@ ZH_TW: dict[str, str] = {
     # account.py: the session status values shown on the account page.
     "guest": "訪客", "idle": "閒置", "syncing": "同步中",
     "pending_verification": "待驗證", "authenticated": "已登入", "error": "錯誤",
-    "Current": "目前", "Longest": "最長",
     "Cleared": "已通關",
     "Yes": "是",
     "No": "否",
@@ -761,7 +760,6 @@ ZH_TW: dict[str, str] = {
     "Tab / Enter": "Tab / Enter 套用",
 
     # scenes — buttons and labels that had no catalog entry
-    "Done": "完成",
     "Lab": "實驗室",
     "Reveal": "顯示答案",
     "Save function": "儲存函數",

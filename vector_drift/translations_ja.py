@@ -603,7 +603,6 @@ JA: dict[str, str] = {
     "{weekday}, {month} {day}": "{month}{day}日（{weekday}）",
     "guest": "ゲスト", "idle": "待機中", "syncing": "同期中",
     "pending_verification": "認証待ち", "authenticated": "ログイン済み", "error": "エラー",
-    "Current": "現在", "Longest": "最長",
     "Cleared": "クリア済み",
     "Yes": "はい",
     "No": "いいえ",
@@ -955,7 +954,6 @@ JA: dict[str, str] = {
     "Tab / Enter": "Tab / Enter で決定",
 
     # scenes — buttons and labels that had no catalog entry
-    "Done": "完了",
     "Lab": "ラボ",
     "Reveal": "解答を表示",
     "Save function": "関数を保存",
