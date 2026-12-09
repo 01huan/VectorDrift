@@ -250,3 +250,62 @@ def test_bomb_level_needs_blastable_ring():
                        generator="bomb", seed=5)
     assert report.ok
     assert "path_opens_after_blast" not in [c.name for c in report.errors]
+
+
+# --- require_solver really requires a confirmed solution --------------------
+
+def _open_level():
+    return LevelSpec(
+        id=995, name="Open", start=(-7.0, 0.0), target_center=(7.0, 0.0),
+        target_radius=1.0, ship_id="ship01", time_limit=10.0, lives=3,
+        obstacles=(),
+    )
+
+
+def _stub_solver(best):
+    """A PSOSolver stand-in: no search, just the given best candidate."""
+    from types import SimpleNamespace
+
+    class StubSolver:
+        def __init__(self, config):
+            self.config = config
+
+        def solve(self, level, simulation_budget=None, rng_seed=None):
+            return SimpleNamespace(best=best, total_simulations=1)
+
+    return StubSolver
+
+
+def _solver_check(report):
+    return next(c for c in report.checks if c.name == "solver_confirms")
+
+
+@pytest.mark.parametrize("require", [True, False])
+def test_an_unconfirmed_solver_probe_only_rejects_when_required(monkeypatch, require):
+    monkeypatch.setattr("vector_drift.solver.PSOSolver", _stub_solver(None))
+    report = validate_level(_open_level(), run_solver=True, require_solver=require)
+    check = _solver_check(report)
+    assert check.passed is (not require)
+    assert check.severity == ("error" if require else "info")
+    assert report.ok is (not require)
+
+
+def test_a_confirmed_solution_satisfies_require_solver(monkeypatch):
+    from types import SimpleNamespace
+
+    best = SimpleNamespace(fx_text="1", fy_text="0")   # flies straight at the target
+    monkeypatch.setattr("vector_drift.solver.PSOSolver", _stub_solver(best))
+    report = validate_level(_open_level(), run_solver=True, require_solver=True)
+    check = _solver_check(report)
+    assert check.passed
+    assert check.severity == "info"
+    assert report.solver_confirmed is True
+    assert report.ok
+
+
+def test_require_solver_with_the_probe_disabled_is_an_error():
+    report = validate_level(_open_level(), run_solver=False, require_solver=True)
+    check = _solver_check(report)
+    assert not check.passed
+    assert check.severity == "error"
+    assert not report.ok
