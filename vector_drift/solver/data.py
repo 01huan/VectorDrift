@@ -101,12 +101,10 @@ class SimulationRecord:
 
     # -----------------------------------------------------------------
     def to_dict(self, include_trajectory: bool = True) -> dict[str, Any]:
+        # asdict already converts TrajectoryPoint dataclasses to plain dicts.
         d = asdict(self)
-        traj = d.pop("trajectory", None)
-        # asdict already converts TrajectoryPoint dataclasses to dicts.
-        if traj is not None and not include_trajectory:
+        if not include_trajectory:
             d["trajectory"] = None
-        # else keep the converted list of dicts as-is.
         for key in ("start", "target_center", "final_pos", "final_vel"):
             val = d.get(key)
             if isinstance(val, tuple):
@@ -163,8 +161,17 @@ def record_from_flight(
     particle_id: int | None = None,
     swarm_best_score: float = 0.0,
     timestamp: str | None = None,
+    dt: float | None = None,
 ) -> SimulationRecord:
-    """Factory: build a :class:`SimulationRecord` from a finished :class:`Flight`."""
+    """Factory: build a :class:`SimulationRecord` from a finished :class:`Flight`.
+
+    ``dt`` is the simulation timestep in seconds.  When the caller provides
+    it, ``record.time`` is exactly ``steps * dt``.  When it is omitted the
+    factory cannot know the timestep, so ``record.time`` is the neutral value
+    ``0.0`` -- never an estimate derived from unrelated level fields.  Callers
+    that own the flight should pass ``dt`` (or overwrite ``record.time`` with
+    the flight's exact ``time``).
+    """
     return SimulationRecord(
         record_id=record_id,
         run_id=run_id,
@@ -185,9 +192,7 @@ def record_from_flight(
         params=dict(params),
         outcome=outcome.value,
         steps=steps,
-        time=steps * (level.time_limit / max(level.target_radius, 1e-6))
-        if steps
-        else 0.0,
+        time=steps * dt if dt is not None else 0.0,
         final_pos=tuple(final_pos),
         final_vel=tuple(final_vel),
         min_dist_to_target=float(min_dist_to_target),

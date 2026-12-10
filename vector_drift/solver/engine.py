@@ -32,7 +32,7 @@ class EvalConfig:
     """Controls how a candidate is simulated and scored."""
 
     dt: float | None = None          # None -> config.DT
-    max_steps: int | None = None     # None -> level time_limit / dt
+    max_steps: int | None = None     # None -> level time_limit / dt; else a CAP on it
     record_trajectory: bool = True   # full trace (memory cost)
     ship_id: str | None = None       # None -> the level's own ship
 
@@ -117,18 +117,20 @@ def evaluate_candidate(
     if dt is None:
         from .. import config as _cfg
         dt = _cfg.DT
-    max_steps = cfg.max_steps
-    if max_steps is None:
-        max_steps = round(level.time_limit / dt)
-
     flight = Flight(
         field=field,
         ship=ship,
         level=level,
         dt=dt,
     )
-    # Cap steps manually so long runs stay bounded even if time_limit is large.
-    flight.max_steps = max_steps
+    # Flight starts at the level's own limit (round(time_limit / dt)).
+    # EvalConfig.max_steps is a cap on that limit, never an extension: a
+    # validator probe must not "confirm" a solution that times out under the
+    # real game rules. Extratime pickups still extend it mid-flight exactly
+    # as Flight does.
+    level_steps = flight.max_steps
+    if cfg.max_steps is not None:
+        flight.max_steps = min(level_steps, cfg.max_steps)
 
     trajectory: list[TrajectoryPoint] = []
     min_dist = math.inf
@@ -156,8 +158,9 @@ def evaluate_candidate(
         if e.get("kind") == "money"
     )
 
+    # Scoring ranks against the level's real time budget, not the eval cap.
     score = _score(flight.outcome, flight.steps,
-                   _time_budget_steps(level, max_steps, dt), min_dist,
+                   _time_budget_steps(level, level_steps, dt), min_dist,
                    money_collected)
 
     record = record_from_flight(
@@ -171,6 +174,7 @@ def evaluate_candidate(
         params=dict(params),
         outcome=flight.outcome,
         steps=flight.steps,
+        dt=dt,
         final_pos=(flight.x, flight.y),
         final_vel=(flight.vx, flight.vy),
         min_dist_to_target=min_dist,
