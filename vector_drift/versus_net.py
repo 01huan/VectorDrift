@@ -294,10 +294,13 @@ class VersusServer:
                 if not self._closed.is_set():
                     self.error = f"Could not accept a connection ({exc})"
                 return
-            if self._closed.is_set():
-                _close_socket(sock)
-                return
             with self._lock:
+                if self._closed.is_set():
+                    # close() may have run between accept() and this lock:
+                    # re-check under it, so the link is never inserted after
+                    # close() already cleared the table.
+                    _close_socket(sock)
+                    return
                 free = [s for s in range(1, self.max_players) if s not in self._links]
                 if not free:
                     # Tell the extra player why, then refuse.

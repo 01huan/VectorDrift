@@ -1,6 +1,7 @@
 """Cloud Match transport: real loopback sockets, seats, clean shutdown, bad input."""
 
 import socket
+import threading
 import time
 
 import pytest
@@ -152,6 +153,64 @@ def test_a_full_server_tells_the_extra_player():
     finally:
         first.close()
         second.close()
+        server.close()
+
+
+class _GatedLock:
+    """A lock wrapper that parks one thread at its next acquire.
+
+    Used to force the exact interleaving "accept() returned, close() ran,
+    only then the accept loop takes the lock" without any sleeps.
+    """
+
+    def __init__(self, inner, thread):
+        self._inner = inner
+        self._thread = thread
+        self.reached = threading.Event()
+        self.released = threading.Event()
+
+    def acquire(self, *args):
+        if threading.current_thread() is self._thread and not self.reached.is_set():
+            self.reached.set()
+            self.released.wait(5.0)
+        return self._inner.acquire(*args)
+
+    def release(self):
+        return self._inner.release()
+
+    def __enter__(self):
+        self.acquire()
+        return self
+
+    def __exit__(self, *exc_info):
+        self.release()
+
+
+def test_a_connection_accepted_while_closing_is_closed_not_leaked():
+    server = VersusServer(port=0, max_players=4)
+    gate = _GatedLock(server._lock, server._thread)
+    server._lock = gate
+    client = socket.create_connection(("127.0.0.1", server.port), timeout=5.0)
+    try:
+        # The accept loop accepted the connection and is about to take the
+        # lock; keep it parked there while close() finishes.
+        assert gate.reached.wait(5.0), "the accept loop never reached the lock"
+        server.close()
+        gate.released.set()
+        server._thread.join(5.0)
+        assert not server._thread.is_alive()
+
+        # No link may survive the close, and the accepted socket is closed.
+        assert server.seats() == ()
+        client.settimeout(5.0)
+        try:
+            data = client.recv(1)
+        except ConnectionResetError:
+            data = b""              # a reset also means the server closed its side
+        assert data == b""
+    finally:
+        gate.released.set()
+        client.close()
         server.close()
 
 
