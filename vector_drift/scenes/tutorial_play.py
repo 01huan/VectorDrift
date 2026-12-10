@@ -44,6 +44,7 @@ class TutorialGameScene(GameScene):
     show_assists = False
     show_level_row = False
     show_abilities = False              # abilities do nothing here
+    show_preview = False                # no trajectory preview in the tutorial or the lesson
     counts_for_progress = False         # achievements ignore this screen
     leave_to = None                     # () -> the scene leaving goes to; None: level select
 

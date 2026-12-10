@@ -164,6 +164,7 @@ WORLD_HALF_H = 7.5
 # --- Physics -------------------------------------------------------------
 DT = 1.0 / 120.0                    # fixed simulation step (s)
 MAX_FRAME_DT = 0.25                 # clamp for long frames (s)
+PREVIEW_SECONDS = 1.5               # trajectory preview: the first this many seconds of flight
 
 # --- Safety limits (layered defense, see docs) --------------------------------
 # Parser(1e12) -> Physics(1e6) -> Render(10000px / 4000px) -> Scene(swallow).

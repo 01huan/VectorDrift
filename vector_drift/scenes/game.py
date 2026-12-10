@@ -21,12 +21,13 @@ from .game_layout import (
 from .game_core import GameCoreMixin
 from .game_flight import GameFlightMixin
 from .game_pickups import GamePickupMixin
+from .game_preview import GamePreviewMixin
 from .game_update import GameUpdateMixin
 from .game_ui import GameUIMixin
 from .game_render import GameRenderMixin
 
 
-class GameScene(GameCoreMixin, GameFlightMixin, GamePickupMixin,
+class GameScene(GameCoreMixin, GameFlightMixin, GamePickupMixin, GamePreviewMixin,
                GameUpdateMixin, GameUIMixin, GameRenderMixin, Scene):
     @property
     def music(self):

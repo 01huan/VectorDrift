@@ -18,6 +18,7 @@ class GameUpdateMixin:
         if getattr(self, "_params_dirty", False):
             self._params_dirty = False
             self._validate()                # a slider was dragged since the last frame
+        self._guarded("trajectory preview", self._update_preview)
         if not self.hint_mode:
             self._guarded("ai update", self._update_ai)
             self._guarded("ai-answer note", self._note_ai_answer_shown)
