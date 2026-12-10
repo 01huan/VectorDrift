@@ -13,7 +13,7 @@ jobs:
   test:
     name: ${{ matrix.os }} / Python ${{ matrix.python-version }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -50,4 +50,5 @@ jobs:
       - name: Pyflakes
         run: python -m pyflakes main.py vector_drift tools
       - name: Tests
-        run: python -m pytest -q
+        # pytest-xdist (requirements-dev.txt): one worker per runner core.
+        run: python -m pytest -q -n auto
