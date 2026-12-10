@@ -44,16 +44,19 @@ echo.
 rem ---------------------------------------------------------------------------
 rem  1. Locate a Python interpreter (3.11 or newer)
 rem     PY_EXE   = first usable interpreter
-rem     PY_READY = first usable interpreter that already has every dependency
+rem     PY_READY = first usable interpreter that can already start the game
+rem                (pygame and numpy - the cloud packages are optional)
 rem ---------------------------------------------------------------------------
 set "PY_EXE="
 set "PY_READY="
 call :try_python py -3
 if not defined PY_READY call :try_python python
 if not defined PY_READY call :try_python python3
+if not defined PY_READY call :try_python python3.14
 if not defined PY_READY call :try_python python3.13
 if not defined PY_READY call :try_python python3.12
 if not defined PY_READY call :try_python python3.11
+if not defined PY_READY call :try_python py -3.14
 if not defined PY_READY call :try_python py -3.13
 if not defined PY_READY call :try_python py -3.12
 if not defined PY_READY call :try_python py -3.11
@@ -96,9 +99,14 @@ goto :deps
 :use_system
 set "PY_RUN=%PY_READY%"
 echo [setup] Using the system Python: %PY_RUN%
-echo [setup] All dependencies are already installed.
-rem Everything the game needs is installed, so pip is not required at all.
-goto :run
+"%PY_RUN%" -c "import pygame, numpy, supabase, dotenv" >nul 2>&1
+if not errorlevel 1 (
+    echo [setup] All dependencies are already installed.
+    rem Everything is installed, so pip is not required at all.
+    goto :run
+)
+rem Something is missing (the cloud packages are installed here too): fall
+rem through to the dependency step below.
 
 rem ---------------------------------------------------------------------------
 rem  3. Dependencies
@@ -108,7 +116,14 @@ rem ---------------------------------------------------------------------------
 if not errorlevel 1 goto :deps_install
 echo [setup] pip is missing - bootstrapping it with ensurepip ...
 "%PY_RUN%" -m ensurepip --upgrade >nul 2>&1
+if not errorlevel 1 goto :deps_install
+rem pip could not be bootstrapped: pygame and numpy are required to start
+rem the game, the cloud packages are optional - without pip only guest mode
+rem is left.
+"%PY_RUN%" -c "import pygame, numpy" >nul 2>&1
 if errorlevel 1 goto :no_pip
+echo [setup] pip is not available - skipping the optional cloud packages.
+goto :deps_check
 
 :deps_install
 "%PY_RUN%" -c "import pygame, numpy, supabase, dotenv" >nul 2>&1
@@ -129,8 +144,13 @@ if not defined IN_VENV goto :deps_check
 "%PY_RUN%" -c "import pytest" >nul 2>&1
 if errorlevel 1 call :pip_install --only-binary=:all: pytest
 :deps_check
-"%PY_RUN%" -c "import pygame, numpy, supabase, dotenv" >nul 2>&1
+rem Only pygame and numpy are required: without the cloud packages the
+rem game still starts in guest mode.
+"%PY_RUN%" -c "import pygame, numpy" >nul 2>&1
 if errorlevel 1 goto :deps_failed
+"%PY_RUN%" -c "import supabase, dotenv" >nul 2>&1
+if not errorlevel 1 goto :run
+echo [setup] The optional cloud packages are not available - starting in guest mode.
 
 rem ---------------------------------------------------------------------------
 rem  4. Start the game
@@ -183,7 +203,9 @@ if errorlevel 1 goto :eof
 if defined PY_EXE goto :try_python_deps
 for /f "delims=" %%P in ('call %* -c "import sys; print(sys.executable)" 2^>nul') do set "PY_EXE=%%P"
 :try_python_deps
-call %* -c "import pygame, numpy, supabase, dotenv" >nul 2>&1
+rem The game only needs pygame and numpy: supabase and dotenv are optional
+rem (the game falls back to guest mode without them).
+call %* -c "import pygame, numpy" >nul 2>&1
 if errorlevel 1 goto :eof
 if defined PY_READY goto :eof
 for /f "delims=" %%P in ('call %* -c "import sys; print(sys.executable)" 2^>nul') do set "PY_READY=%%P"
@@ -280,10 +302,11 @@ goto :finish
 :deps_failed
 echo.
 echo [ERROR] Could not install the dependencies.
+echo         pygame and numpy are required to start the game.
 echo         Check the internet connection and run this file again.
 echo         If your Python is managed by the system (Debian and Ubuntu mark
 echo         it EXTERNALLY-MANAGED), install the packages by hand with
-echo         "pip install --user -r requirements.txt", or remove that marker,
+echo         "pip install --user pygame numpy", or remove that marker,
 echo         then run this file again.
 pause
 set "EXIT_CODE=1"

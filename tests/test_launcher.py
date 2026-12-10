@@ -111,3 +111,20 @@ def test_launcher_does_not_need_pip_when_the_dependencies_are_installed():
     block = _text().split("\n:use_system", 1)[1].split("\n:", 1)[0]
     assert "goto :run" in block
     assert "goto :deps" not in block
+
+
+def test_launcher_only_takes_the_fast_path_when_every_dependency_imports():
+    # A system Python that is missing the cloud packages still goes through
+    # the dependency step, so supabase/python-dotenv are installed there too.
+    block = _text().split("\n:use_system", 1)[1].split("\n:", 1)[0]
+    check = 'import pygame, numpy, supabase, dotenv'
+    assert check in block
+    assert block.index(check) < block.index("goto :run")
+
+
+def test_launcher_continues_without_pip_when_pygame_and_numpy_import():
+    # pip is only needed to install something: a Python that can already run
+    # the game continues in guest mode instead of aborting.
+    block = _text().split("\n:deps", 1)[1].split("\n:", 1)[0]
+    assert "ensurepip" in block
+    assert block.index('import pygame, numpy') < block.index("goto :no_pip")

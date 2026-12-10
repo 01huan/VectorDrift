@@ -81,7 +81,9 @@ try_python() {
     if [ -z "$PY_EXE" ]; then
         PY_EXE=$found_exe
     fi
-    "$@" -c "import pygame, numpy, supabase, dotenv" >/dev/null 2>&1 || return 0
+    # The game only needs pygame and numpy: supabase and dotenv are optional
+    # (the game falls back to guest mode without them).
+    "$@" -c "import pygame, numpy" >/dev/null 2>&1 || return 0
     if [ -z "$PY_READY" ]; then
         PY_READY=$found_exe
     fi
@@ -125,9 +127,9 @@ echo ""
 # ---------------------------------------------------------------------------
 # 1. Locate a Python interpreter (3.11 or newer)
 #    PY_EXE   = first usable interpreter
-#    PY_READY = first usable interpreter that already has every dependency
+#    PY_READY = first usable interpreter that can already start the game
 # ---------------------------------------------------------------------------
-for cmd in python3 python python3.13 python3.12 python3.11; do
+for cmd in python3 python python3.14 python3.13 python3.12 python3.11; do
     try_python "$cmd"
     if [ -n "$PY_READY" ]; then
         break
@@ -192,41 +194,51 @@ else
     if ! "$PY_RUN" -m pip --version >/dev/null 2>&1; then
         echo "[setup] pip is missing - bootstrapping it with ensurepip ..."
         if ! "$PY_RUN" -m ensurepip --upgrade >/dev/null 2>&1; then
-            echo ""
-            echo "[ERROR] pip is not available for this Python installation."
-            echo "        Reinstall Python with the \"pip\" option ticked, or install pip"
-            echo "        manually, then run this file again."
-            pause
-            exit 1
+            # pygame and numpy are required; the cloud packages are optional.
+            if ! "$PY_RUN" -c "import pygame, numpy" >/dev/null 2>&1; then
+                echo ""
+                echo "[ERROR] pip is not available for this Python installation."
+                echo "        Reinstall Python with the \"pip\" option ticked, or install pip"
+                echo "        manually, then run this file again."
+                pause
+                exit 1
+            fi
+            echo "[setup] pip is not available - skipping the optional cloud packages."
         fi
     fi
 
-    echo "[setup] Installing the dependencies from requirements.txt ..."
-    # Wheels only: building pygame from source takes minutes and fails on the
-    # newest Pythons, so the packages are installed one by one further down.
-    pip_install --only-binary=:all: -r requirements.txt
-    # The pinned set can fail when one package has no wheel, so every module
-    # that is still missing is installed on its own.
-    need_pygame
-    need_package numpy numpy
-    need_package supabase supabase
-    need_package dotenv python-dotenv
-    # pytest is only needed for the test suite - never block the game on it,
-    # and never install it into the user's own Python.
-    if [ -n "$IN_VENV" ] && ! "$PY_RUN" -c "import pytest" >/dev/null 2>&1; then
-        pip_install --only-binary=:all: pytest
+    if "$PY_RUN" -m pip --version >/dev/null 2>&1; then
+        echo "[setup] Installing the dependencies from requirements.txt ..."
+        # Wheels only: building pygame from source takes minutes and fails on the
+        # newest Pythons, so the packages are installed one by one further down.
+        pip_install --only-binary=:all: -r requirements.txt
+        # The pinned set can fail when one package has no wheel, so every module
+        # that is still missing is installed on its own.
+        need_pygame
+        need_package numpy numpy
+        need_package supabase supabase
+        need_package dotenv python-dotenv
+        # pytest is only needed for the test suite - never block the game on it,
+        # and never install it into the user's own Python.
+        if [ -n "$IN_VENV" ] && ! "$PY_RUN" -c "import pytest" >/dev/null 2>&1; then
+            pip_install --only-binary=:all: pytest
+        fi
     fi
 
-    if ! "$PY_RUN" -c "import pygame, numpy, supabase, dotenv" >/dev/null 2>&1; then
+    if ! "$PY_RUN" -c "import pygame, numpy" >/dev/null 2>&1; then
         echo ""
         echo "[ERROR] Could not install the dependencies."
+        echo "        pygame and numpy are required to start the game."
         echo "        Check the internet connection and run this file again."
         echo "        If your Python is managed by the system (Debian and Ubuntu"
         echo "        mark it EXTERNALLY-MANAGED), install the packages by hand"
-        echo "        with 'pip install --user -r requirements.txt', or remove that"
+        echo "        with 'pip install --user pygame numpy', or remove that"
         echo "        marker, then run this file again."
         pause
         exit 1
+    fi
+    if ! "$PY_RUN" -c "import supabase, dotenv" >/dev/null 2>&1; then
+        echo "[setup] The optional cloud packages are not available - starting in guest mode."
     fi
 fi
 

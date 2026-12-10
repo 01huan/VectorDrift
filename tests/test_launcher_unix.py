@@ -44,7 +44,7 @@ def test_mac_launcher_runs_the_shell_launcher():
 
 def test_launcher_probes_the_common_python_commands():
     text = _text()
-    assert "for cmd in python3 python python3.13 python3.12 python3.11; do" in text
+    assert "for cmd in python3 python python3.14 python3.13 python3.12 python3.11; do" in text
 
 
 def test_launcher_requires_python_311_or_newer():
