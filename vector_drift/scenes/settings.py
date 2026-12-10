@@ -72,6 +72,8 @@ class SettingsScene(Scene):
             self.volume_rows.append((name, label, slider, toggle))
         self.mode_buttons = self._row_buttons(MODE_LABELS, top + px(31), 42)
         self.size_buttons = self._row_buttons([f"{value}%" for value in DISPLAY_SIZES], top + px(126), 42)
+        self.preview_button = Button((self.left, top + px(221), px(160), px(42)), "",
+                                     style="plain", font_size=16)
         actions = [(LAUNCH, "Launch", pygame.K_RETURN), (PAUSE, "Pause", pygame.K_ESCAPE)]
         actions.extend((ability.id, ability.name, ability.key_code) for ability in all_abilities())
         self.key_buttons = [
@@ -166,6 +168,12 @@ class SettingsScene(Scene):
 
     def _display_event(self, event):
         settings = self.preferences
+        if self.preview_button.handle_event(event) == "click":
+            settings.trajectory_preview = not settings.trajectory_preview
+            self.message = ""
+            self._save()
+            self.audio.play("click")
+            return
         for mode, button in zip(DISPLAY_MODES, self.mode_buttons):
             if button.handle_event(event) == "click":
                 self._set_display(mode, settings.display_size)
@@ -276,6 +284,17 @@ class SettingsScene(Scene):
         self._draw_choices(surface, DISPLAY_MODES, self.mode_buttons, self.preferences.display_mode)
         draw_text(surface, "Game size", (self.left, second.top - px(30)), 19, config.TEXT, kind="bold")
         self._draw_choices(surface, DISPLAY_SIZES, self.size_buttons, self.preferences.display_size)
+        button = self.preview_button
+        on = self.preferences.trajectory_preview
+        draw_text(surface, "Trajectory preview", (self.left, button.rect.top - px(30)), 19, config.TEXT,
+                  kind="bold")
+        button.label = "Preview: On" if on else "Preview: Off"
+        button.style = "primary" if on else "plain"
+        button.draw(surface)
+        note = fit_text("Shows the first 1.5 s of the next launch.",
+                        self.right - button.rect.right - px(16), 15)
+        draw_text(surface, note, (button.rect.right + px(16), button.rect.centery), 15,
+                  config.TEXT_DIM, anchor="midleft")
 
     def _draw_controls(self, surface):
         draw_text(surface, "Select an action to change its key.", (self.left, self.card.y + px(SUBTITLE_Y)),

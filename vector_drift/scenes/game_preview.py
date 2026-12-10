@@ -17,7 +17,12 @@ flight, so how close the dots sit shows where the ship is slow and where it
 speeds up. Above the field arrows and the map's objects, under the ship. No
 mark for how the flight ends: the preview shows the path, not the result.
 
-Tutorial screens and the lesson's pages have no preview (show_preview).
+Settings > Display > Trajectory preview turns it off (preferences
+trajectory_preview); off means nothing is computed at all, and a change made
+in the pause menu's settings takes effect on the next frame. Tutorial screens
+and the lesson's pages have no preview (show_preview). LAN Match never has
+one, whatever the setting: its screen (versus.py) is not a GameScene and has
+no preview code, so every player plays with the same help.
 """
 
 import copy
@@ -44,8 +49,13 @@ class GamePreviewMixin:
 
     def _preview_wanted(self):
         """Whether this frame shows a preview at all (nothing is computed otherwise)."""
-        return bool(self.show_preview and self.state == SETUP and self.valid
-                    and not getattr(self, "_params_dirty", False))
+        return bool(self.show_preview and self._preview_setting_on() and self.state == SETUP
+                    and self.valid and not getattr(self, "_params_dirty", False))
+
+    def _preview_setting_on(self):
+        """The player's setting (on when there are no saved preferences)."""
+        preferences = getattr(getattr(self, "manager", None), "preferences", None)
+        return getattr(preferences, "trajectory_preview", True) is not False
 
     def _preview_inputs(self):
         """Everything the previewed flight depends on, as a hashable key."""

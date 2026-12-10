@@ -1093,4 +1093,8 @@ JA: dict[str, str] = {
     "The host can start a rematch": "ホストが再戦を開始できます",
     "The host left": "ホストが退出しました",
     "Stuck? Hint can walk you through it.": "行き詰まったら、ヒントが順を追って案内します。",
+    "Trajectory preview": "軌道プレビュー",
+    "Preview: On": "プレビュー：オン",
+    "Preview: Off": "プレビュー：オフ",
+    "Shows the first 1.5 s of the next launch.": "次の発射の最初の 1.5 秒を表示します。",
 }

@@ -74,15 +74,12 @@ def test_the_preview_is_drawn_above_the_map_objects_and_under_the_ship(monkeypat
     assert order.index("section") < order.index("preview") < order.index("ship")
 
 
-def test_nothing_is_drawn_in_flight(monkeypatch):
+def test_nothing_is_drawn_in_flight():
     scene = _scene()
     scene._try_launch()
     assert scene.state == FLIGHT
-    blits = []
-    screen = _screen()
     scene.preview = SimpleNamespace(sampled=lambda every: pytest.fail("drew a preview in flight"))
-    scene._draw_preview(screen)
-    assert blits == []
+    scene._draw_preview(_screen())
 
 
 def test_the_dots_are_drawn_once_per_preview(monkeypatch):

@@ -55,6 +55,9 @@ class GamePreferences:
         mode, size = data.get("display_mode"), data.get("display_size")
         self.display_mode = mode if mode in DISPLAY_MODES else "auto"
         self.display_size = size if type(size) is int and size in DISPLAY_SIZES else 100
+        # The setup screen's trajectory preview: on unless saved as False
+        # (an older file without the key keeps it on).
+        self.trajectory_preview = data.get("trajectory_preview") is not False
         # LAN Match layout habit: where the floating opponent window sat,
         # how wide it was and whether it was shown. The match scene validates
         # and clamps it against the real screen.

@@ -899,4 +899,8 @@ ZH_TW: dict[str, str] = {
     "The host can start a rematch": "主機可以開始再來一場",
     "The host left": "主機已離開",
     "Stuck? Hint can walk you through it.": "卡住了嗎？提示可以一步步帶你過關。",
+    "Trajectory preview": "軌跡預覽",
+    "Preview: On": "預覽：開",
+    "Preview: Off": "預覽：關",
+    "Shows the first 1.5 s of the next launch.": "顯示下一次發射前 1.5 秒的軌跡。",
 }
