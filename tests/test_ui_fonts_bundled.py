@@ -51,7 +51,9 @@ def test_the_bundled_font_and_its_license_are_shipped():
 
 def test_the_bundled_font_is_a_single_loadable_face(bundled_font):
     assert bundled_font.get_height() > 0
-    assert bundled_font.name             # one face, opened by pygame directly
+    # One face, opened by pygame directly: it draws real CJK glyphs instead of
+    # .notdef.  (pygame-ce also exposes Font.name; classic pygame does not.)
+    assert ui_fonts._has_glyph(bundled_font, "漢")
 
 
 # --- glyph coverage ---------------------------------------------------------

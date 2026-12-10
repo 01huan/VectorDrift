@@ -63,7 +63,9 @@ def test_win_screen_size_reports_the_primary_display(monkeypatch):
         def GetSystemMetrics(index):
             return {0: 1920, 1: 1080}[index]
     import ctypes
-    monkeypatch.setattr(ctypes, "windll", type("W", (), {"user32": _User32})())
+    # ctypes.windll only exists on Windows; the test fakes it everywhere else.
+    monkeypatch.setattr(ctypes, "windll",
+                        type("W", (), {"user32": _User32})(), raising=False)
     assert config._win_screen_size() == (1920, 1080)
 
 
@@ -86,7 +88,8 @@ def _fake_dpi_api(monkeypatch, shcore_result):
     monkeypatch.setattr(sys, "platform", "win32")
     import ctypes
     monkeypatch.setattr(ctypes, "windll",
-                        type("W", (), {"shcore": _Shcore, "user32": _User32})())
+                        type("W", (), {"shcore": _Shcore, "user32": _User32})(),
+                        raising=False)
     return calls
 
 
