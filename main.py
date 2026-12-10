@@ -137,6 +137,41 @@ class GameDisplay:
         pygame.display.flip()
 
 
+def run_loop(manager, game_display, clock, fps):
+    """Run frames until the game quits.
+
+    A QUIT event already quit the scene (SceneManager.quit runs save_progress
+    and the scene's on_exit), so the rest of that frame must not touch the
+    scene again: an error there would run the whole quit path a second time.
+    """
+    import pygame
+    from vector_drift.desktop import disable_ime
+
+    while manager.running:
+        try:
+            dt = clock.tick(fps) / 1000.0
+            for event in pygame.event.get():
+                if event.type == pygame.WINDOWFOCUSGAINED:
+                    disable_ime()          # keep the IME detached after alt-tab
+                manager.handle_event(game_display.event(event))
+                if not manager.running:
+                    break
+            if not manager.running:
+                break
+            manager.update(dt)
+            manager.draw(game_display.canvas)
+            game_display.present()
+        except Exception:
+            # A scene bug must not kill the game: log it and quit cleanly
+            # (save_progress runs as part of the quit path).
+            log.exception("game loop stopped by an unexpected error")
+            try:
+                manager.quit()
+            except Exception:
+                pass
+            break
+
+
 def main():
     import pygame
     from vector_drift import config
@@ -233,28 +268,7 @@ def main():
         account_manager.restore_session_async(on_success=_on_restored, on_error=lambda _e: None)
 
     manager.switch(MenuScene(manager))
-
-    while manager.running:
-        try:
-            dt = clock.tick(config.FPS) / 1000.0
-            for event in pygame.event.get():
-                if event.type == pygame.WINDOWFOCUSGAINED:
-                    disable_ime()          # keep the IME detached after alt-tab
-                manager.handle_event(game_display.event(event))
-                if not manager.running:
-                    break
-            manager.update(dt)
-            manager.draw(game_display.canvas)
-            game_display.present()
-        except Exception:
-            # A scene bug must not kill the game: log it and quit cleanly
-            # (save_progress runs as part of the quit path).
-            log.exception("game loop stopped by an unexpected error")
-            try:
-                manager.quit()
-            except Exception:
-                pass
-            break
+    run_loop(manager, game_display, clock, config.FPS)
     pygame.quit()
     return 0
 
