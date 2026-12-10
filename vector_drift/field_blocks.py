@@ -294,6 +294,32 @@ class Block:
     def __hash__(self):
         return hash((self.kind, tuple(self.options.items()), tuple(self.params.items())))
 
+    # --- saving and restoring (the Builder keeps a half-built field) --------------------
+    def to_dict(self):
+        """Plain JSON data: {"kind": ..., "options": {...}, "params": {...}}."""
+        return {"kind": self.kind, "options": dict(self.options), "params": dict(self.params)}
+
+    @classmethod
+    def from_dict(cls, data):
+        """The Block ``to_dict`` saved.
+
+        Missing options and params take their defaults, numbers are clamped
+        and snapped as usual; an unknown kind, option or option value, or data
+        of the wrong shape, raises BlockError.
+        """
+        if not isinstance(data, dict):
+            raise BlockError(f"a saved block must be a table, not {data!r}")
+        if "kind" not in data:
+            raise BlockError("a saved block needs a 'kind'")
+        kind = data["kind"]
+        unknown = set(data) - {"kind", "options", "params"}
+        if unknown:
+            raise BlockError(f"{kind}: unknown keys {sorted(unknown)}")
+        for key in ("options", "params"):
+            if not isinstance(data.get(key, {}), dict):
+                raise BlockError(f"{kind}: {key!r} must be a table")
+        return cls(kind, options=data.get("options"), params=data.get("params"))
+
 
 __all__ = [
     "BLOCKS_PATH", "BLOCK_IDS", "BLOCK_PARAMS", "BLOCK_OPTIONS",

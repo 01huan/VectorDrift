@@ -1,6 +1,7 @@
 """Field blocks: the five blocks of field_blocks.toml, Block instances and their formulas."""
 
 import copy
+import json
 import subprocess
 import sys
 import tomllib
@@ -229,3 +230,51 @@ def test_blocks_with_the_same_values_are_equal():
     assert Block("pull", params={"k": 2}) == Block("pull", params={"k": 2.0}, options={"axis": "y"})
     assert Block("pull", params={"k": 2}) != Block("pull", params={"k": 3})
     assert len({Block("swirl"), Block("swirl", params={"sx": 1})}) == 1      # usable in sets
+
+
+# --- 3. saving and restoring blocks ---------------------------------------------------------------
+
+def test_to_dict_is_plain_json_data():
+    data = Block("switch", options={"side": "below"}, params={"c": 3, "k": -10}).to_dict()
+    assert data == {"kind": "switch",
+                    "options": {"target": "fx", "var": "x", "side": "below"},
+                    "params": {"c": 3.0, "k": -10.0}}
+    assert json.loads(json.dumps(data)) == data
+    assert type(data["options"]) is dict and type(data["params"]) is dict
+
+
+@pytest.mark.parametrize("block", [
+    Block("push", params={"fx": -2.5, "fy": 7}),
+    Block("pull", options={"axis": "x"}, params={"c": 4, "m": 0.5, "k": 0.25}),
+    Block("swirl", options={"direction": "cw"}, params={"a": -6.7, "b": 2.5, "sx": 2, "sy": 0.5}),
+    Block("ramp", options={"target": "fy", "var": "y"}, params={"c": -7, "k": -0.5}),
+    Block("switch", options={"target": "fy", "var": "y", "side": "below"}, params={"c": -1, "k": 10}),
+], ids=lambda b: b.kind)
+def test_a_block_survives_a_round_trip(block):
+    assert Block.from_dict(block.to_dict()) == block
+    assert Block.from_dict(json.loads(json.dumps(block.to_dict()))) == block
+
+
+def test_from_dict_fills_missing_params_and_options_with_defaults():
+    assert Block.from_dict({"kind": "pull", "params": {"k": 2}}) == Block("pull", params={"k": 2})
+    assert Block.from_dict({"kind": "swirl"}) == Block("swirl")
+
+
+def test_from_dict_clamps_and_snaps_like_a_new_block():
+    assert Block.from_dict({"kind": "push", "params": {"fx": 99, "fy": 1.234}}).params == \
+        {"fx": 10.0, "fy": 1.2}
+
+
+@pytest.mark.parametrize("data, message", [
+    ({"kind": "magnet"}, "unknown block kind 'magnet'"),
+    ({"kind": "swirl", "options": {"direction": "up"}}, "swirl option direction: 'up' is not one of"),
+    ({"kind": "swirl", "options": {"spin": "cw"}}, "swirl has no option 'spin'"),
+    ({"params": {}}, "a saved block needs a 'kind'"),
+    ({"kind": "push", "options": ["x"]}, "push: 'options' must be a table"),
+    ({"kind": "push", "params": 3}, "push: 'params' must be a table"),
+    ({"kind": "push", "colour": "red"}, "push: unknown keys"),
+    ("push", "a saved block must be a table"),
+])
+def test_from_dict_rejects_unknown_kinds_options_and_bad_shapes(data, message):
+    with pytest.raises(BlockError, match=message):
+        Block.from_dict(data)
