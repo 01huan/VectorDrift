@@ -271,6 +271,51 @@ def s_unbound(rng):
     return mix(click, clunk, rise)[:int(RATE * d)], -6
 
 
+def s_boost(rng):
+    """Boost ability: a short ignition crack, then a bright rising roar."""
+    d = 0.5
+    crack = highpass(noise(0.03, rng), 2000) * decay(0.03, 0.006)
+    roar = bandpass(noise(d, rng), 300, sweep(900, 5000, d)) * adsr(d, 0.01, 0.3)
+    surge = tone(sweep(180, 720, d), d, "triangle") * decay(d, 0.22)
+    return mix(0.8 * crack, 1.3 * roar, 0.6 * surge), -5
+
+
+def s_retro_burn(rng):
+    """Retro Burn ability: forward jets fire against the motion, the pitch falls."""
+    d = 0.55
+    hiss = bandpass(noise(d, rng), sweep(3000, 500, d), sweep(6000, 1500, d)) * adsr(d, 0.01, 0.35)
+    drop = tone(sweep(520, 140, d), d, "soft_square") * decay(d, 0.2)
+    return mix(1.2 * hiss, 0.45 * lowpass(drop, 2000)), -7
+
+
+def s_time_freeze(rng):
+    """Time Freeze ability: a glassy chord that rings on, with a slow tick under it."""
+    d = 1.0
+    chord = mix(*(0.5 * bell(midi(n), d, 0.6) for n in (81, 84, 88)))       # A5 C6 E6
+    ticks = mix(*(at(0.25 * i, 0.4 * tone(1800, 0.012) * decay(0.012, 0.003)) for i in range(4)))
+    frost = highpass(noise(d, rng), 5000) * adsr(d, 0.2, 0.6) * 0.15
+    return mix(chord, ticks, frost)[:int(RATE * d)], -8
+
+
+def s_phase(rng):
+    """Phase Shift ability: the hull goes out of tune, a hollow wavering drone."""
+    d = 0.8
+    pitch = 240 * (1 + 0.04 * tone(6, d))
+    a = tone(pitch, d, "triangle")
+    b = tone(pitch * 1.5 * (1 + 0.02 * tone(4.3, d)), d)          # a detuned fifth beats
+    hollow = bandpass(noise(d, rng), 600, 1200) * 0.3
+    return lowpass(a + 0.7 * b + hollow, 3000) * adsr(d, 0.08, 0.35), -8
+
+
+def s_blink(rng):
+    """Blink ability: a zip out and a pop back in, 2.5 m further on."""
+    zip_ = tone(sweep(400, 3200, 0.08), 0.08) * adsr(0.08, 0.003, 0.02)
+    gap = 0.1
+    pop = tone(sweep(2600, 600, 0.12), 0.12) * decay(0.12, 0.04)
+    sparkle = highpass(noise(0.05, rng), 4000) * decay(0.05, 0.015)
+    return mix(0.8 * zip_, at(gap, pop), at(gap, 0.4 * sparkle)), -7
+
+
 SOUNDS = {name[2:]: fn for name, fn in globals().items() if name.startswith("s_")}
 
 

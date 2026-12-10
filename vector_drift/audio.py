@@ -12,7 +12,8 @@ from . import config
 
 SOUND_SLOTS = ["click", "error", "launch", "thruster_loop", "life_lost", "win", "game_over",
                "shield_break", "shockwave", "extratime", "shield", "life", "money",
-               "bounce", "warp", "blip", "purchase", "unbound", "achievement", "magnet"]
+               "bounce", "warp", "blip", "purchase", "unbound", "achievement", "magnet",
+               "boost", "retro_burn", "time_freeze", "phase", "blink"]
 # Music tracks (assets/music) and whether each one loops.
 MUSIC_SLOTS = {"menu": True, "opening": False, "level": True,
                "level_advanced": True, "challenge": True}

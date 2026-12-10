@@ -27,6 +27,11 @@ Each slot tries `.ogg`, then `.wav`, then `.mp3`.
 | `achievement` | An achievement is unlocked (the popup chime) | Kenney *Music Jingles* |
 | `purchase` | Something is bought in the shop | Kenney *Interface Sounds* |
 | `magnet` | The Magnet ability is used (a rising electric hum) | Kenney *Sci-fi Sounds* |
+| `boost` | The Boost ability is used (an ignition crack and a rising roar) | Kenney *Sci-fi Sounds* |
+| `retro_burn` | The Retro Burn ability is used (a falling hiss of braking jets) | Kenney *Sci-fi Sounds* |
+| `time_freeze` | The Time Freeze ability is used (a glassy ringing chord over slow ticks) | Kenney *Sci-fi Sounds* |
+| `phase` | The Phase Shift ability is used (a hollow, wavering drone) | Kenney *Sci-fi Sounds* |
+| `blink` | The Blink ability is used (a zip out and a pop back in) | Kenney *Sci-fi Sounds* |
 | `blip` | Short interface tick (reserved: generated but not played yet) | Kenney *Interface Sounds* |
 
 ## Music: `assets/music/`
