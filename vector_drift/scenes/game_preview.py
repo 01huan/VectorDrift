@@ -12,14 +12,26 @@ the pickups and rocks left, and the section on screen. One computation takes
 about 2 ms on level 14 (Boomerang), so it runs on the frame of the change,
 without a delay.
 
+Drawn as small half-transparent white dots, one every DOT_EVERY_S seconds of
+flight, so how close the dots sit shows where the ship is slow and where it
+speeds up. Above the field arrows and the map's objects, under the ship. No
+mark for how the flight ends: the preview shows the path, not the result.
+
 Tutorial screens and the lesson's pages have no preview (show_preview).
 """
 
 import copy
 import logging
 
+import pygame
+
+from ..config import px
 from ..trajectory_preview import compute_preview
 from .game_layout import SETUP
+
+DOT_EVERY_S = 0.1               # one dot per this many seconds of flight
+DOT_RADIUS = 2.5                # logical px
+DOT_COLOR = (255, 255, 255, 150)
 
 log = logging.getLogger(__name__)
 
@@ -55,6 +67,29 @@ class GamePreviewMixin:
             return
         self._preview_key = key
         self.preview = self._compute_preview()
+
+    # --- drawing ----------------------------------------------------------------------
+    def _draw_preview(self, surface):
+        """The preview's dots on the plot (drawn once per preview, then blitted)."""
+        preview = self.preview
+        if preview is None or self.state != SETUP:
+            return
+        vp = self.camera
+        plot = pygame.Rect(vp.rect)
+        key = (id(preview), plot.size, vp.zoom)
+        cached = getattr(self, "_preview_layer", None)
+        if cached is None or cached[0] != key or cached[1] is not preview:
+            layer = pygame.Surface(plot.size, pygame.SRCALPHA)
+            radius = max(1, px(DOT_RADIUS))
+            for x, y in preview.sampled(DOT_EVERY_S)[1:]:      # the ship covers the first
+                try:
+                    sx, sy = vp.to_screen(x, y)
+                    pygame.draw.circle(layer, DOT_COLOR, (round(sx) - plot.x, round(sy) - plot.y),
+                                       radius)
+                except (TypeError, ValueError, OverflowError):
+                    continue                # far off the map (Unbound): nothing to draw
+            cached = self._preview_layer = (key, preview, layer)
+        surface.blit(cached[2], plot.topleft)
 
     def _compute_preview(self):
         """Fly the next launch ahead of time on copies of the pickups; None if that fails."""

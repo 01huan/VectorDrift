@@ -332,6 +332,7 @@ class GameWorldRenderMixin:
                     self._draw_world_trails(surface, plot, current=True)
                 else:
                     self.trail.draw(surface, plot.topleft)
+            self._draw_preview(surface)     # above arrows and objects, under the ship
 
             x, y, vx, vy, fx, fy = self._ship_state()
             for v in (x, y, vx, vy, fx, fy):
