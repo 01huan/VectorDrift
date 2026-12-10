@@ -78,7 +78,9 @@ def test_the_file_id_is_ignored_like_a_community_upload():
     (None, "text"),
     ("not json", "JSON"),
     ("[1, 2]", "object"),
-    ("[" * 20000 + "]" * 20000, "JSON"),        # nested too deeply
+    # Nested too deeply: older json raises RecursionError (reported as JSON),
+    # Python 3.14's parser reads it and the shape check rejects the list.
+    ("[" * 20000 + "]" * 20000, "JSON|object"),
 ], ids=["not-text", "not-json", "not-object", "too-deep"])
 def test_malformed_documents_are_rejected(text, message):
     with pytest.raises(ValueError, match=message):

@@ -96,7 +96,9 @@ def test_bundled_font_resolves_for_every_language(monkeypatch, pygame_display, l
     assert ui_fonts._has_glyph(font, sample)
 
 
-def test_bundled_face_wins_over_system_fonts(monkeypatch, tmp_path):
+def test_bundled_face_wins_over_system_fonts(monkeypatch, tmp_path, pygame_display):
+    # pygame_display: the probe opens the face with pygame.font, which must be
+    # initialised; without it the result depended on which test ran first.
     system_font = tmp_path / "system.ttc"
     system_font.write_bytes(b"placeholder, never opened")
     monkeypatch.setattr(ui_fonts, "_CJK_FONT_FILES", {"linux": (system_font,)})
