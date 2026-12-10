@@ -206,7 +206,7 @@ The editor shows syntax colours, underlines the first error, and limits typed in
 
 ## Hints and the AI Solver
 
-Learning is part of the design. On fixed campaign levels, **Hint** opens a step-by-step walkthrough: one idea per page, then a final page that explains the answer and offers one or more complete formulas. The walkthrough teaches *why* a field works, not just what to copy. Applying a revealed answer resets the current section to its start or checkpoint while keeping your lives, best time, coins and clear reward — **Reveal** (10 coins) is the only cost. The answer pages for levels 1 and 2 (and level 8) are free, so a complete beginner is never stuck behind a price tag. So that nobody misses it, the first life you lose on a level with a hint makes the Hint button pulse for a few seconds with the note *"Stuck? Hint can walk you through it."* — once each time you enter the level, and not at all if you have already opened Hint.
+Learning is part of the design. On fixed campaign levels, **Hint** opens a step-by-step walkthrough: one idea per page, then a final page that explains the answer and offers one or more complete formulas. The walkthrough teaches *why* a field works, not just what to copy. Applying a revealed answer resets the current section to its start or checkpoint while keeping your lives, best time, coins and clear reward — **Reveal** (10 coins) is the only cost. The answer pages for levels 1 and 2 (and level 8) are free, so a complete beginner is never stuck behind a price tag.
 
 Random and custom levels have no hand-written hint. Instead they get **Reveal (10 coins)**, an *offline AI Solver* that searches for a working field using **particle-swarm optimization**. It tries a family of parameterized force-field templates (seven of them, from simple attraction to a 37-parameter combined field), moves 150 candidate particles through the search space, simulates each candidate with the **same physics engine the game uses**, and keeps improving the best candidate until the target is reached or a budget of up to 100,000 simulations is spent. It uses all available CPU cores, is deterministic for a given seed, and never contacts a server — the "AI" runs entirely on your machine. The answer it finds is guaranteed to work because success is decided by the real flight simulation, not by a guess.
 
@@ -501,7 +501,7 @@ VectorDrift/
 │   ├── make_music.py           Synthesizes the music tracks
 │   ├── make_sounds.py          Synthesizes the sound effects
 │   └── check_daily.py          Checks the daily generator
-├── tests/                      235 test modules + conftest, 4,377 collected tests
+├── tests/                      235 test modules + conftest, 4,367 collected tests
 └── vector_drift/
     ├── config.py               Layout, physics, economy and daily constants
     ├── expr_lexer/parser/grammar/evaluator/registry.py   The formula language
@@ -533,7 +533,7 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The suite contains 235 test modules plus a shared conftest; `pytest` collects 4,377 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`), which is how CI runs the suite.
+The suite contains 235 test modules plus a shared conftest; `pytest` collects 4,367 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`), which is how CI runs the suite.
 
 To extend the game: add fixed levels to `data_levels.py`; add a random difficulty in `level_presets.py`; add a pickup with one effect function, one renderer and one placement rule; add a solver template to `solver/templates.py`; add a translation in `translations.py` (and the Japanese/Korean catalogues); add art or audio to `assets/` using the slot names documented in the asset READMEs. Each of these is designed as a registry or a data table, so new content does not require rewriting the game loop.
 
