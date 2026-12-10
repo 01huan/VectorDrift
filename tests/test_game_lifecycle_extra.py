@@ -6,6 +6,7 @@ import pytest
 from types import SimpleNamespace
 
 from vector_drift import config
+from vector_drift.physics import Outcome
 from vector_drift.scenes.base import SceneManager
 from vector_drift.scenes.game import GameScene, SETUP, FLIGHT, ARRIVED
 
@@ -105,6 +106,43 @@ def test_replay_records_each_fixed_physics_step():
     assert len(scene._replay_frames) == 3
     assert [frame["t"] for frame in scene._replay_frames] == pytest.approx(
         [0.0, 1 / 120, 2 / 120])
+
+
+def _long_flight_frames(n):
+    return [{"t": i / 120, "x": float(i), "y": 0.0, "vx": 0.0, "vy": 0.0,
+             "fx": 0.0, "fy": 0.0} for i in range(n)]
+
+
+def test_a_long_flight_stores_at_most_the_frame_cap(monkeypatch):
+    from vector_drift import replay
+
+    monkeypatch.setattr(replay, "MAX_REPLAY_FRAMES", 5)
+    scene, mgr = _scene(1, fx="0", fy="0")
+    frames = _long_flight_frames(500)
+    scene._replay_frames = frames
+
+    scene._store_replay(Outcome.TIMEOUT)
+
+    (rec,) = mgr.session.replays
+    assert 0 < len(rec["frames"]) <= 5
+    assert rec["frames"][0] == frames[0]                # launch point kept
+    assert rec["frames"][-1] == frames[-1]              # arrival kept
+    assert [f["t"] for f in rec["frames"]] == sorted(f["t"] for f in rec["frames"])
+
+
+def test_the_in_flight_recording_stays_bounded(monkeypatch):
+    from vector_drift import replay
+
+    monkeypatch.setattr(replay, "MAX_REPLAY_FRAMES", 5)
+    scene, _mgr = _scene(1, fx="0", fy="0")
+    scene._try_launch()
+
+    for _ in range(40):
+        if scene.state != FLIGHT:
+            break
+        scene.update(1 / 60)
+
+    assert len(scene._replay_frames) <= 2 * 5
 
 
 def test_game_ship_cannot_be_switched():

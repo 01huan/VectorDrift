@@ -390,14 +390,14 @@ class GameFlightMixin:
     def _store_replay(self, outcome):
         """Keep this launch in the session's replays."""
         try:
-            from vector_drift.replay import normalize_records
+            from vector_drift.replay import cap_frames, normalize_records
             rec = {
                 "level_id": self.level.id,
                 "ship_id": getattr(self.ship, "id", None),
                 "fx_text": self._typed_formulas()[0],
                 "fy_text": self._typed_formulas()[1],
                 "outcome": str(outcome),
-                "frames": list(self._replay_frames),
+                "frames": cap_frames(self._replay_frames),
                 # 隨機關卡必須連同 seed 一起紀錄...
                 "seed": self.session.random_seed,
                 # Level state at launch: pickups already consumed in previous

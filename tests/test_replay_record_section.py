@@ -4,7 +4,8 @@ import math
 
 import pytest
 
-from vector_drift.replay import ReplayRecord, normalize_records
+from vector_drift import replay
+from vector_drift.replay import ReplayRecord, cap_frames, normalize_records
 
 FRAMES = [{"t": 0.0, "x": -7.0, "y": 0.0, "vx": 0.0, "vy": 0.0, "fx": 5.0, "fy": 0.0}]
 
@@ -57,3 +58,72 @@ def test_a_non_finite_created_at_is_replaced(value):
 def test_text_fields_are_always_read_as_strings():
     rec = ReplayRecord.from_dict(_record(fx_text=None, fy_text=12, outcome=None, ship_id=7))
     assert (rec.fx_text, rec.fy_text, rec.outcome, rec.ship_id) == ("", "12", "", "7")
+
+
+# --- the per-replay frame cap ----------------------------------------------------------
+
+def _many(n, warp_at=()):
+    return [{"t": i / 120, "x": float(i), "y": 0.0, "vx": 1.0, "vy": 0.0,
+             "fx": 0.0, "fy": 0.0, **({"warp": True} if i in warp_at else {})}
+            for i in range(n)]
+
+
+def test_a_short_frame_list_is_untouched():
+    frames = _many(5)
+    assert cap_frames(frames, limit=5) == frames
+
+
+def test_the_frame_cap_keeps_the_first_and_last_frames_in_order():
+    frames = _many(100)
+    kept = cap_frames(frames, limit=10)
+
+    assert len(kept) == 10
+    assert kept[0] is frames[0] and kept[-1] is frames[-1]
+    positions = [frames.index(f) for f in kept]        # a subsequence, in order
+    assert positions == sorted(set(positions))
+    times = [f["t"] for f in kept]
+    assert times == sorted(times)
+
+
+def test_the_frame_cap_never_moves_a_warp_marker():
+    frames = _many(1000, warp_at={317})
+    kept = cap_frames(frames, limit=10)
+
+    (warped,) = [f for f in kept if f.get("warp")]
+    assert warped is frames[317]                       # the marker stayed on its own frame
+    assert sum(1 for f in frames if f.get("warp")) == 1
+
+
+def test_the_frame_cap_still_works_when_every_sample_is_a_warp():
+    frames = _many(100, warp_at=set(range(100)))
+    kept = cap_frames(frames, limit=10)
+
+    assert len(kept) == 10
+    assert kept[0] is frames[0] and kept[-1] is frames[-1]
+    assert all(f.get("warp") for f in kept)
+
+
+def test_an_old_record_with_too_many_frames_loads_capped(monkeypatch):
+    monkeypatch.setattr(replay, "MAX_REPLAY_FRAMES", 5)
+    old = _record(frames=_many(50))
+
+    rec = ReplayRecord.from_dict(old)
+
+    assert len(rec.frames) == 5
+    assert rec.frames[0].x == 0.0 and rec.frames[-1].x == 49.0
+    assert len(rec.to_dict()["frames"]) == 5
+
+
+def test_a_capped_record_round_trips(monkeypatch):
+    monkeypatch.setattr(replay, "MAX_REPLAY_FRAMES", 7)
+    rec = ReplayRecord.from_dict(_record(frames=_many(40, warp_at={20})))
+
+    once = rec.to_dict()
+    twice = ReplayRecord.from_dict(once).to_dict()
+
+    assert once == twice
+    assert len(once["frames"]) == 7
+    assert once["frames"][-1]["x"] == 39.0
+    assert [f for f in once["frames"] if f.get("warp")] == [{"t": 20 / 120, "x": 20.0, "y": 0.0,
+                                                             "vx": 1.0, "vy": 0.0, "fx": 0.0,
+                                                             "fy": 0.0, "warp": True}]

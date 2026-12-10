@@ -9,6 +9,11 @@ from dataclasses import dataclass, field
 from typing import List, Optional
 
 MAX_REPLAYS = 10
+# One launch records a frame per fixed physics step (120 Hz): a two-minute
+# flight is 14,400 frames (~11 MB), and ten of those records sit in the
+# session and are written into the profile on every save. Records are thinned
+# out beyond this many frames, and old saves are capped when they are loaded.
+MAX_REPLAY_FRAMES = 3600
 
 
 
@@ -48,6 +53,48 @@ class ReplayFrame:
         warp = isinstance(data, dict) and data.get("warp") is True
         return ReplayFrame(t=_f("t"), x=_f("x"), y=_f("y"),
                           vx=_f("vx"), vy=_f("vy"), fx=_f("fx"), fy=_f("fy"), warp=warp)
+
+
+def _is_warp(frame):
+    """Whether this recorded frame starts a new stroke after a teleport."""
+    if isinstance(frame, dict):
+        return frame.get("warp") is True
+    return bool(getattr(frame, "warp", False))
+
+
+def cap_frames(frames, limit=None):
+    """Bound the frames kept for one launch.
+
+    The first and last frames are always kept (the launch point and the
+    arrival), and the frames between are sampled evenly, so a capped replay
+    still spans the whole flight. It is a pure subsequence of the original:
+    a kept frame keeps its own values, and a warp flag is never moved onto a
+    neighbouring frame. Teleport frames are sampled in preference to
+    ordinary ones so a kept warp marker stays where it happened.
+    """
+    frames = list(frames or [])
+    limit = MAX_REPLAY_FRAMES if limit is None else limit
+    try:
+        limit = int(limit)
+    except (TypeError, ValueError, OverflowError):
+        limit = MAX_REPLAY_FRAMES
+    limit = max(2, limit)
+    if len(frames) <= limit:
+        return frames
+    step = (len(frames) - 1) / (limit - 1)
+    kept = {round(i * step) for i in range(limit)}
+    for index, frame in enumerate(frames):
+        if index in kept or not _is_warp(frame):
+            continue
+        # Swap this teleport frame in for the nearest ordinary sampled one;
+        # the first and last frames are never swapped out.
+        nearest = min((k for k in kept
+                       if 0 < k < len(frames) - 1 and not _is_warp(frames[k])),
+                      key=lambda k: abs(k - index), default=None)
+        if nearest is not None:
+            kept.discard(nearest)
+            kept.add(index)
+    return [frames[i] for i in sorted(kept)]
 
 
 def section_index_from(value):
@@ -125,7 +172,8 @@ class ReplayRecord:
             "fx_text": str(self.fx_text or ""),
             "fy_text": str(self.fy_text or ""),
             "outcome": str(self.outcome or ""),
-            "frames": [f.to_dict() if hasattr(f, "to_dict") else f for f in (self.frames or [])],
+            "frames": [f.to_dict() if hasattr(f, "to_dict") else f
+                       for f in cap_frames(self.frames or [])],
             "created_at": float(self.created_at),
             "seed": self.seed,
             "consumed_pickups": [list(c) for c in (self.consumed_pickups or [])],
@@ -149,11 +197,11 @@ class ReplayRecord:
         frames_raw = data.get("frames") if isinstance(data, dict) else None
         if not isinstance(frames_raw, (list, tuple)):
             frames_raw = []
-        frames = [
+        frames = cap_frames([
             ReplayFrame.from_dict(f)
             for f in frames_raw
             if isinstance(f, dict)
-        ]
+        ])
         try:
             level_id = int(data.get("level_id", 0)) if isinstance(data, dict) else 0
         except (TypeError, ValueError, OverflowError):
@@ -294,7 +342,7 @@ def record_launch(frames, level_id=0, ship_id=None, fx_text="", fy_text="",
                  outcome="", seed=None, capacity=MAX_REPLAYS, existing=None):
     rec = ReplayRecord(level_id=level_id, ship_id=ship_id, fx_text=fx_text,
                        fy_text=fy_text, outcome=str(outcome),
-                       frames=list(frames or []), seed=seed)
+                       frames=cap_frames(frames), seed=seed)
     if isinstance(existing, ReplayBuffer):
         existing.add(rec)
         return existing

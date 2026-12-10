@@ -184,10 +184,22 @@ class GameUpdateMixin:
                 frame["warp"] = True
                 self._replay_teleports = teleports
             self._replay_frames.append(frame)
+            self._trim_replay_frames()
         except Exception:  # noqa: BLE001 - a broken replay frame must not stop the flight
             if not getattr(self, "_replay_record_error_logged", False):
                 self._replay_record_error_logged = True
                 log.exception("could not record a replay frame")
+
+    def _trim_replay_frames(self):
+        """Keep the in-flight recording bounded on a long flight.
+
+        One frame per 120 Hz step adds up, so once the list is twice the cap
+        it is sampled back down to it: the replay keeps the whole flight
+        instead of stopping early (see replay.cap_frames).
+        """
+        from ..replay import MAX_REPLAY_FRAMES, cap_frames
+        if len(self._replay_frames) > 2 * MAX_REPLAY_FRAMES:
+            self._replay_frames = cap_frames(self._replay_frames, MAX_REPLAY_FRAMES)
 
     # ------------------------------------------------------------------ draw
 
