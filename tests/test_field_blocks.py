@@ -318,3 +318,94 @@ def test_from_dict_rejects_unknown_kinds_options_and_bad_shapes(data, message):
 def test_describe_reads_as_one_line_of_english(block, text):
     assert describe(block) == text
     assert "\n" not in text
+
+
+# --- 5. each block's own Fx and Fy terms ---------------------------------------------------------
+
+def swirl(a=0, b=0, sx=1, sy=1, direction="ccw"):
+    return Block("swirl", options={"direction": direction}, params={"a": a, "b": b, "sx": sx, "sy": sy})
+
+
+def push(fx, fy):
+    return Block("push", params={"fx": fx, "fy": fy})
+
+
+def pull(axis, c, m, k):
+    return Block("pull", options={"axis": axis}, params={"c": c, "m": m, "k": k})
+
+
+def ramp(target, var, c, k):
+    return Block("ramp", options={"target": target, "var": var}, params={"c": c, "k": k})
+
+
+def switch(target, var, side, c, k):
+    return Block("switch", options={"target": target, "var": var, "side": side},
+                 params={"c": c, "k": k})
+
+
+@pytest.mark.parametrize("value, text", [
+    (0.5, "0.5"), (0.50, "0.5"), (6.70, "6.7"), (2.00, "2"), (2, "2"), (-3, "-3"), (0.25, "0.25"),
+    (-0.0, "0"), (0.0, "0"), (-0.001, "0"), (1.005, "1"), (10, "10"), (-6.7, "-6.7"), (0.125, "0.12"),
+])
+def test_rule_1_numbers_have_at_most_two_decimals_and_no_minus_zero(value, text):
+    assert fb.fmt_number(value) == text
+
+
+@pytest.mark.parametrize("block, fx, fy", [
+    # rule 2: coefficient 1 left out, -1 only a minus
+    (swirl(), "-y", "x"),
+    (swirl(direction="cw"), "y", "-x"),
+    (ramp("fx", "x", 0, 1), "x", None),
+    (ramp("fy", "y", 0, -1), None, "-y"),
+    # rule 3: shifts are variable first, constant second
+    (swirl(a=-6), "-y", "x + 6"),
+    (swirl(a=3), "-y", "x - 3"),
+    (ramp("fx", "y", -7, 1), "y + 7", None),
+    # rule 4: pull is constant, other variable, its own variable
+    (pull("y", 0.5, -0.25, 1), None, "0.5 - 0.25x - y"),
+    (pull("y", 6, 0, 1), None, "6 - y"),
+    (pull("x", 4, 0, 1), "4 - x", None),
+    (pull("x", 0, 0.5, 1), "0.5y - x", None),
+    # rule 5: a coefficient goes into a one-term expression, else in front of brackets
+    (pull("x", 0, 0, 0.25), "-0.25x", None),
+    (swirl(a=-6.7, direction="cw"), "y", "-(x + 6.7)"),
+    (pull("y", 0, -0.5, 2), None, "2(-0.5x - y)"),
+    (ramp("fy", "x", 3, -0.5), None, "-0.5(x - 3)"),
+    (swirl(sx=2), "-2y", "x"),
+    # push: a zero component writes no term
+    (push(5, 0), "5", None),
+    (push(0, -1.5), None, "-1.5"),
+    (push(0, 0), None, None),
+    # a zero strength writes no term
+    (ramp("fx", "x", 2, 0), None, None),
+    (switch("fy", "y", "above", 1, 0), None, None),
+    # switch
+    (switch("fx", "x", "below", 0, 1), "-x + abs(x)", None),
+    (switch("fy", "x", "above", 0, -10), None, "-10(x + abs(x))"),
+    (switch("fx", "x", "above", -2, 1), "(x + 2) + abs(x + 2)", None),
+    (switch("fx", "y", "below", -1, -1), "-(-(y + 1) + abs(y + 1))", None),
+])
+def test_each_block_writes_its_own_terms(block, fx, fy):
+    assert fb.block_terms(block) == (fx, fy)
+
+
+# The standard answer table: rows with a single block (sx = sy = 1 unless given).
+SINGLE_BLOCK_GOLDEN = [
+    ("1", [push(5, 0)], "5", "0"),
+    ("2", [swirl(a=-6, b=0)], "-y", "x + 6"),
+    ("5 down", [swirl(a=-6.7, b=0, sx=2, sy=1)], "-2y", "x + 6.7"),
+    ("5 up", [swirl(a=-6.7, b=0, sx=2, sy=1, direction="cw")], "2y", "-(x + 6.7)"),
+    ("7 up", [swirl(a=6, b=0)], "-y", "x - 6"),
+    ("7 down", [swirl(a=6, b=0, direction="cw")], "y", "-(x - 6)"),
+    ("9 (1)", [swirl(a=0, b=-4.5)], "-(y + 4.5)", "x"),
+    ("9 (1) left", [swirl(a=0, b=-4.5, direction="cw")], "y + 4.5", "-x"),
+    ("10 (2)", [swirl(a=-6, b=-2.5)], "-(y + 2.5)", "x + 6"),
+    ("13 (3)", [swirl(a=-7, b=2.5, direction="cw")], "y - 2.5", "-(x + 7)"),
+]
+
+
+@pytest.mark.parametrize("name, blocks, fx, fy", SINGLE_BLOCK_GOLDEN, ids=[r[0] for r in SINGLE_BLOCK_GOLDEN])
+def test_single_block_golden_answers(name, blocks, fx, fy):
+    (block,) = blocks
+    got_fx, got_fy = fb.block_terms(block)
+    assert (got_fx or "0", got_fy or "0") == (fx, fy)

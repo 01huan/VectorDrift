@@ -353,6 +353,83 @@ def _sum(terms):
     return out or "0"
 
 
+# --- each block's own terms --------------------------------------------------------------------------
+#
+# An expression is a list of monomials (coefficient, body), written in order:
+# body "" is a constant, otherwise a variable ("x") or a bracketed or
+# function part ("(x - 3)", "abs(x - 3)"). Keeping each block's expression
+# as its own group (never expanding or collecting like terms) lets players
+# see which block wrote what.
+
+def _monomial(coef, body):
+    """One monomial as text: 5, -0.25x, y, -(x + 6.7), abs(x)."""
+    if not body:
+        return fmt_number(coef)
+    return _times(coef, body)
+
+
+def _render(expr):
+    return _sum([_monomial(coef, body) for coef, body in expr])
+
+
+def _scale(expr, k):
+    """``k`` times ``expr`` (rule 5).
+
+    Into a one-term expression the coefficient is multiplied (0.25 * -x is
+    -0.25x, -1 * (x + 6.7) stays one bracket: -(x + 6.7)); a longer one is
+    bracketed with the coefficient in front, 1 left out and -1 a bare minus:
+    2(-0.5x - y), -(x + 6.7), -10((x - 3) + abs(x - 3)). Zero writes nothing.
+    """
+    if k == 0 or not expr:
+        return []
+    if len(expr) == 1:
+        coef, body = expr[0]
+        return [(round(coef * k, 10), body)]
+    if k == 1:
+        return list(expr)
+    return [(k, f"({_render(expr)})")]
+
+
+def _shift(var, center):
+    """var - center, variable first (rule 3): x + 6, x - 3, or just x."""
+    return [(1.0, var)] + ([(-center, "")] if center else [])
+
+
+def _block_exprs(block):
+    """{"fx": expr, "fy": expr}: what ``block`` adds to each component (empty: nothing)."""
+    p, o = block.params, block.options
+    out = {"fx": [], "fy": []}
+    kind = block.kind
+    if kind == "push":
+        out["fx"] = [(p["fx"], "")] if p["fx"] else []
+        out["fy"] = [(p["fy"], "")] if p["fy"] else []
+    elif kind == "pull":
+        # k(c + m*other - self): the target position minus where the ship is (rule 4).
+        own = o["axis"]
+        other = "y" if own == "x" else "x"
+        inner = ([(p["c"], "")] if p["c"] else []) + ([(p["m"], other)] if p["m"] else []) + [(-1.0, own)]
+        out["f" + own] = _scale(inner, p["k"])
+    elif kind == "swirl":
+        d = 1.0 if o["direction"] == "ccw" else -1.0
+        out["fx"] = _scale(_shift("y", p["b"]), -d * p["sx"])
+        out["fy"] = _scale(_shift("x", p["a"]), d * p["sy"])
+    elif kind == "ramp":
+        out[o["target"]] = _scale(_shift(o["var"], p["c"]), p["k"])
+    else:                               # switch
+        shifted = _shift(o["var"], p["c"])
+        body = _render(shifted) if len(shifted) == 1 else f"({_render(shifted)})"
+        sign = 1.0 if o["side"] == "above" else -1.0
+        inner = [(sign, body), (1.0, f"abs({_render(shifted)})")]
+        out[o["target"]] = _scale(inner, p["k"])
+    return out
+
+
+def block_terms(block):
+    """(Fx text, Fy text) this one block adds; None for a component it does not touch."""
+    exprs = _block_exprs(block)
+    return tuple(_render(exprs[c]) if exprs[c] else None for c in ("fx", "fy"))
+
+
 # --- one-line descriptions -------------------------------------------------------------------------
 
 def _line(c, m, var):
@@ -409,5 +486,5 @@ __all__ = [
     "BLOCKS_PATH", "BLOCK_IDS", "BLOCK_PARAMS", "BLOCK_OPTIONS",
     "FieldBlockFormatError", "ParamSpec", "OptionSpec", "BlockSpec",
     "parse_blocks", "load_blocks", "blocks", "block_spec",
-    "BlockError", "Block", "snap", "fmt_number", "describe",
+    "BlockError", "Block", "snap", "fmt_number", "describe", "block_terms",
 ]
