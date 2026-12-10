@@ -2,6 +2,7 @@
 
 import copy
 import json
+import random
 import subprocess
 import sys
 import tomllib
@@ -11,8 +12,10 @@ from pathlib import Path
 import pytest
 
 from vector_drift import field_blocks as fb
+from vector_drift.expr_parser import diagnose_expression, parse_expression
 from vector_drift.field_blocks import (Block, BlockError, FieldBlockFormatError, describe,
                                        load_blocks, parse_blocks)
+from vector_drift.physics_core import ForceField
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -409,3 +412,120 @@ def test_single_block_golden_answers(name, blocks, fx, fy):
     (block,) = blocks
     got_fx, got_fy = fb.block_terms(block)
     assert (got_fx or "0", got_fy or "0") == (fx, fy)
+
+
+# --- 6. joining several blocks into one formula ----------------------------------------------------
+
+def _force(fx_text, fy_text):
+    return ForceField.from_exprs(parse_expression(fx_text), parse_expression(fy_text))
+
+
+# The standard answer table: rows with several blocks, then the three mixed examples.
+MULTI_BLOCK_GOLDEN = [
+    ("3 top", [push(3, 0), pull("y", 0, -0.5, 2)], "3", "2(-0.5x - y)"),
+    ("3 bottom", [push(3, 0), pull("y", 0, 0.5, 2)], "3", "2(0.5x - y)"),
+    ("4 first", [push(2, 0), pull("y", 0.5, -0.25, 2)], "2", "2(0.5 - 0.25x - y)"),
+    ("4 second", [push(3, 0), pull("y", 0.5, -0.25, 3)], "3", "3(0.5 - 0.25x - y)"),
+    ("6 down", [pull("x", 0, 0, 0.25), pull("y", -6, 0, 1)], "-0.25x", "-6 - y"),
+    ("6 up", [pull("x", 0, 0, 0.25), pull("y", 6, 0, 1)], "-0.25x", "6 - y"),
+    ("9 (2)", [pull("x", 0, 0.5, 2), push(0, 2)], "2(0.5y - x)", "2"),
+    ("10 (1)", [push(2, 0), pull("y", 0, -0.5, 3)], "2", "3(-0.5x - y)"),
+    ("11 (3)", [pull("x", 0, 0, 0.5), pull("y", 6, 0, 1)], "-0.5x", "6 - y"),
+    ("12 (1)", [switch("fx", "x", "below", 0, 1), switch("fy", "x", "above", 0, -10)],
+     "-x + abs(x)", "-10(x + abs(x))"),
+    ("12 (2)", [switch("fx", "x", "below", 3, 1), switch("fy", "x", "above", 3, -10)],
+     "-(x - 3) + abs(x - 3)", "-10((x - 3) + abs(x - 3))"),
+    ("13 (1)", [switch("fx", "y", "above", 0, -4), switch("fy", "y", "below", 0, 1)],
+     "-4(y + abs(y))", "-y + abs(y)"),
+    ("13 (2)", [switch("fx", "y", "above", -1, 10), switch("fy", "y", "below", -1, 1)],
+     "10((y + 1) + abs(y + 1))", "-(y + 1) + abs(y + 1)"),
+    ("14 (1)", [pull("x", 4, 0, 1), switch("fy", "x", "above", 10, 0.25)],
+     "4 - x", "0.25((x - 10) + abs(x - 10))"),
+    ("14 (2)", [ramp("fx", "y", -7, 1), push(0, 2)], "y + 7", "2"),
+    ("14 (3)", [switch("fx", "x", "above", -2, 1), push(0, 3)], "(x + 2) + abs(x + 2)", "3"),
+    ("mixed: minus, several terms", [push(2, 0), switch("fx", "y", "below", -1, 1)],
+     "2 + (-(y + 1) + abs(y + 1))", "0"),
+    ("mixed: minus, one term", [pull("x", 0, 0, 0.25), swirl(a=1, b=2, sx=1, sy=0.5),
+                                ramp("fy", "x", 3, -0.5)],
+     "-0.25x - (y - 2)", "0.5(x - 1) - 0.5(x - 3)"),
+    ("mixed: plus, several terms", [push(-3, -1.5), ramp("fy", "y", 2, 1)], "-3", "-1.5 + y - 2"),
+]
+GOLDEN = SINGLE_BLOCK_GOLDEN + MULTI_BLOCK_GOLDEN
+
+
+@pytest.mark.parametrize("name, blocks, fx, fy", GOLDEN, ids=[r[0] for r in GOLDEN])
+def test_compose_writes_the_standard_answers_exactly(name, blocks, fx, fy):
+    assert fb.compose(blocks) == (fx, fy)
+
+
+@pytest.mark.parametrize("name, blocks, fx, fy", GOLDEN, ids=[r[0] for r in GOLDEN])
+def test_rule_7_every_standard_answer_parses_without_problems(name, blocks, fx, fy):
+    for text in fb.compose(blocks):
+        parse_expression(text)
+        _expr, error, _pos = diagnose_expression(text)
+        assert error is None, (text, error)
+
+
+def test_no_blocks_or_no_terms_write_zero():
+    assert fb.compose([]) == ("0", "0")
+    assert fb.compose([push(0, 0)]) == ("0", "0")
+    assert fb.compose([push(4, 0)]) == ("4", "0")
+
+
+def test_rule_6_joins_terms_in_block_order():
+    assert fb.compose([push(1, 0), ramp("fx", "x", 0, 1)]) == ("1 + x", "0")
+    assert fb.compose([ramp("fx", "x", 0, 1), push(1, 0)]) == ("x + 1", "0")
+    assert fb.compose([push(1, 0), push(-2, 0)]) == ("1 - 2", "0")        # never merged
+
+
+def _spec_force(block, x, y):
+    """The force table of the spec, written out directly."""
+    p, o = block.params, block.options
+    fx = fy = 0.0
+    if block.kind == "push":
+        fx, fy = p["fx"], p["fy"]
+    elif block.kind == "pull":
+        if o["axis"] == "x":
+            fx = p["k"] * (p["c"] + p["m"] * y - x)
+        else:
+            fy = p["k"] * (p["c"] + p["m"] * x - y)
+    elif block.kind == "swirl":
+        d = 1 if o["direction"] == "ccw" else -1
+        fx, fy = -d * p["sx"] * (y - p["b"]), d * p["sy"] * (x - p["a"])
+    else:
+        v = x if o["var"] == "x" else y
+        u = v - p["c"]
+        if block.kind == "ramp":
+            value = p["k"] * u
+        elif o["side"] == "above":
+            value = p["k"] * (u + abs(u))
+        else:
+            value = p["k"] * (-u + abs(u))
+        fx, fy = (value, 0.0) if o["target"] == "fx" else (0.0, value)
+    return fx, fy
+
+
+def _random_block(rng):
+    kind = rng.choice(fb.BLOCK_IDS)
+    spec = fb.block_spec(kind)
+    options = {o.name: rng.choice([v for v, _label in o.values]) for o in spec.options}
+    params = {}
+    for p in spec.params:
+        n = round((p.max - p.min) / p.step)
+        params[p.name] = rng.choice([p.min, p.max, 0.0 if p.min <= 0 <= p.max else p.min,
+                                     p.min + rng.randint(0, n) * p.step])
+    return Block(kind, options=options, params=params)
+
+
+@pytest.mark.parametrize("seed", range(60))
+def test_any_composed_formula_parses_and_is_the_sum_of_its_blocks(seed):
+    rng = random.Random(seed)
+    blocks = [_random_block(rng) for _ in range(rng.randint(1, 4))]
+    fx_text, fy_text = fb.compose(blocks)
+    for text in (fx_text, fy_text):
+        assert diagnose_expression(text)[1] is None, text
+    field = _force(fx_text, fy_text)
+    for _ in range(20):
+        x, y = rng.uniform(-10, 10), rng.uniform(-7.5, 7.5)
+        want = [sum(f) for f in zip(*(_spec_force(b, x, y) for b in blocks))]
+        assert field.at(x, y) == pytest.approx(want, abs=1e-9), (blocks, fx_text, fy_text)

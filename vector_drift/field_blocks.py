@@ -430,6 +430,40 @@ def block_terms(block):
     return tuple(_render(exprs[c]) if exprs[c] else None for c in ("fx", "fy"))
 
 
+# --- joining blocks into one formula ----------------------------------------------------------------
+
+def _join(exprs):
+    """Several blocks' expressions on one component (rule 6), each kept as its own group.
+
+    The first goes as it is. A later one is joined with " + ", or, when it
+    starts with a minus, with " - " if it is one term (-0.25x - (y - 2)) and
+    bracketed after " + " if it has several (2 + (-(y + 1) + abs(y + 1))).
+    """
+    out = ""
+    for expr in exprs:
+        text = _render(expr)
+        if not out:
+            out = text
+        elif not text.startswith("-"):
+            out += f" + {text}"
+        elif len(expr) == 1:
+            out += f" - {text[1:]}"
+        else:
+            out += f" + ({text})"
+    return out or "0"
+
+
+def compose(blocks):
+    """(Fx text, Fy text) of ``blocks`` together, in their order; "0" for a component with no term.
+
+    Every block keeps its own group (nothing is expanded or collected), so
+    the formula shows how each block is written. The texts always parse
+    (expr_parser.parse_expression) without problems.
+    """
+    parts = [_block_exprs(block) for block in blocks]
+    return tuple(_join([p[c] for p in parts if p[c]]) for c in ("fx", "fy"))
+
+
 # --- one-line descriptions -------------------------------------------------------------------------
 
 def _line(c, m, var):
@@ -486,5 +520,5 @@ __all__ = [
     "BLOCKS_PATH", "BLOCK_IDS", "BLOCK_PARAMS", "BLOCK_OPTIONS",
     "FieldBlockFormatError", "ParamSpec", "OptionSpec", "BlockSpec",
     "parse_blocks", "load_blocks", "blocks", "block_spec",
-    "BlockError", "Block", "snap", "fmt_number", "describe", "block_terms",
+    "BlockError", "Block", "snap", "fmt_number", "describe", "block_terms", "compose",
 ]
