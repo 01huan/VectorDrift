@@ -43,13 +43,39 @@ Regenerate the bundled tracks with `python tools/make_music.py`. Pass slot names
 to regenerate only those tracks. If an advanced or challenge track is absent,
 the game plays `level` for that mode.
 
-## Fonts: `assets/fonts/` (optional)
+## Fonts: `assets/fonts/`
+
+The game ships with **Noto Sans CJK TC Regular** as its default face for all
+text - Latin, Traditional Chinese, Japanese kana and Korean Hangul - so every
+language renders the same on Windows, macOS and Linux with no system fonts
+installed.
+
+| File | Details |
+|---|---|
+| `NotoSansCJKtc-Regular.otf` | 16,435,884 bytes, sha256 `DCE08BD4FD91AA8AA76ED8FEA4B694C2DFB8550F67871E326843212DDBEB88B4` |
+| `OFL.txt` | SIL Open Font License 1.1 for the font above |
+
+Source: <https://github.com/notofonts/noto-cjk/raw/main/Sans/OTF/TraditionalChinese/NotoSansCJKtc-Regular.otf>
+(project: <https://github.com/notofonts/noto-cjk>). Keep `OFL.txt` next to the
+font whenever it is redistributed.
+
+Optional overrides - a file with one of these names wins over the bundled
+face for its kind:
 
 | File name | Used for | Fallback |
 |---|---|---|
-| `ui.ttf` | Labels and body text | Segoe UI / Arial |
-| `ui_bold.ttf` | Titles and buttons | Segoe UI Semibold |
-| `mono.ttf` | Formula boxes and numbers | Consolas |
+| `ui.ttf` | Labels and body text | Noto Sans CJK TC, then Segoe UI / Arial |
+| `ui_bold.ttf` | Titles and buttons | Noto Sans CJK TC (synthetic bold), then Segoe UI Semibold |
+| `mono.ttf` | Formula boxes and numbers | System monospace (Consolas, ...); CJK text uses Noto Sans CJK TC |
+
+Any other `*.ttf`, `*.otf` or `*.ttc` file placed here is also used for CJK
+text when it actually contains the needed glyphs (verified by rendering, so
+a Latin-only file is skipped) - it wins over the bundled face. Without a
+usable file the game looks for installed CJK fonts (Noto Sans CJK, Source
+Han Sans, WenQuanYi, Droid Sans Fallback, AR PL UMing/UKai, PingFang,
+Hiragino Sans, Apple SD Gothic Neo, STHeiti, Microsoft JhengHei/YaHei,
+MS Gothic, Meiryo, Malgun Gothic, ...) and finally falls back to pygame's
+built-in face.
 
 ## Where to get them
 

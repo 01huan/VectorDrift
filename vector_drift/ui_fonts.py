@@ -1,7 +1,11 @@
 """Fonts and basic widgets: Button, CodeEditor."""
 
+import os
 import re
+import sys
 import warnings
+from functools import lru_cache
+from pathlib import Path
 
 import pygame
 
@@ -14,6 +18,7 @@ _FONT_CHOICES = {
     # kind: (asset file, system font fallbacks)
     # The fallbacks are tried in order, so Windows keeps its own fonts first;
     # macOS and Linux add theirs (Helvetica/Menlo, DejaVu/Liberation/Noto).
+    # They only run when the bundled pan-CJK face (below) is missing.
     "ui": ("ui.ttf", "segoeui,arial,helvetica,helveticaneue,liberationsans,"
                     "notosans,ubuntu,dejavusans"),
     "bold": ("ui_bold.ttf", "segoeuisemibold,segoeuibold,segoeui,arial,helvetica,"
@@ -21,6 +26,343 @@ _FONT_CHOICES = {
     "mono": ("mono.ttf", "consolas,couriernew,dejavusansmono,liberationmono,"
                          "notosansmono,menlo,monaco,courier"),
 }
+
+# --- Bundled default face ----------------------------------------------------
+# One single-face pan-CJK OFL font ships in assets/fonts and is the default
+# face for every kind of text.  Latin, kana, Hangul and Han glyphs then always
+# come from the same design instead of switching faces mid-sentence (which
+# looked inconsistent) and no text depends on a system CJK font being
+# installed.  The full licence text sits next to the font (assets/fonts/OFL.txt).
+BUNDLED_FONT_FILE = "NotoSansCJKtc-Regular.otf"
+BUNDLED_FONT_LICENSE = "OFL.txt"
+_BUNDLED_FONT_NAMES = frozenset({BUNDLED_FONT_FILE.lower()})
+
+# --- CJK font discovery -----------------------------------------------------
+# SysFont name matching is unreliable for CJK: a Noto/Hiragino/PingFang file
+# is often installed under a name pygame does not know, and SDL_ttf then
+# silently draws tofu boxes.  Instead of trusting names, look for actual font
+# files, verify that they draw the script's glyphs, and cache the winner.
+
+_FONT_SUFFIXES = (".ttf", ".otf", ".ttc")
+_PROBE_SIZE = 16              # fixed size used only to test glyph coverage
+_MAX_FONT_PROBES = 40         # font files opened per script at most
+_MAX_FONT_DIR_DEPTH = 5       # directory levels walked below a font root
+_MAX_FONT_FILES_SEEN = 6000   # entries visited by one directory scan
+
+# Characters that must be drawable for each script.  "漢" alone is not enough
+# for Japanese (kana) or Korean (Hangul), which some Chinese faces lack.
+_SCRIPT_SAMPLES = {"zh": "漢", "ja": "漢あ", "ko": "한", None: "漢"}
+# Private-use code point: no real font maps it, so SDL_ttf draws its .notdef
+# box there - the same box it draws for a missing character.
+_MISSING_GLYPH = "\ue000"
+
+_WINDOWS_FONTS = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"
+_HOME = Path.home()
+
+# Exact font files per platform, tried before any directory scan.  Paths that
+# do not exist are skipped cheaply; the list is only a head start, coverage is
+# still verified.
+_CJK_FONT_FILES = {
+    "win32": (
+        _WINDOWS_FONTS / "msjh.ttc",       # Microsoft JhengHei (Traditional Chinese)
+        _WINDOWS_FONTS / "msyh.ttc",       # Microsoft YaHei (Simplified Chinese)
+        _WINDOWS_FONTS / "msgothic.ttc",   # MS Gothic (Japanese)
+        _WINDOWS_FONTS / "YuGothM.ttc",    # Yu Gothic (Japanese)
+        _WINDOWS_FONTS / "meiryo.ttc",     # Meiryo (Japanese)
+        _WINDOWS_FONTS / "malgun.ttf",     # Malgun Gothic (Korean)
+        _WINDOWS_FONTS / "gulim.ttc",      # Gulim (Korean)
+        _WINDOWS_FONTS / "simsun.ttc",     # SimSun
+        _WINDOWS_FONTS / "simhei.ttf",     # SimHei
+        _WINDOWS_FONTS / "NotoSansCJK-Regular.ttc",
+    ),
+    "darwin": (
+        Path("/System/Library/Fonts/PingFang.ttc"),
+        Path("/System/Library/Fonts/Hiragino Sans GB.ttc"),
+        Path("/System/Library/Fonts/ヒラギノ角ゴシック W3.ttc"),
+        Path("/System/Library/Fonts/ヒラギノ角ゴシック W6.ttc"),
+        Path("/System/Library/Fonts/AppleSDGothicNeo.ttc"),
+        Path("/System/Library/Fonts/STHeiti Light.ttc"),
+        Path("/System/Library/Fonts/STHeiti Medium.ttc"),
+        Path("/System/Library/Fonts/Supplemental/Heiti TC.ttc"),
+        Path("/System/Library/Fonts/Supplemental/Songti.ttc"),
+        Path("/Library/Fonts/Arial Unicode.ttf"),
+        _HOME / "Library/Fonts/NotoSansCJK-Regular.ttc",
+    ),
+    "linux": (
+        Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"),
+        Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"),
+        Path("/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc"),
+        Path("/usr/share/fonts/google-noto-cjk/NotoSansCJK-Regular.ttc"),
+        Path("/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc"),
+        Path("/usr/share/fonts/opentype/noto/NotoSansCJKtc-Regular.otf"),
+        Path("/usr/share/fonts/opentype/noto/NotoSansCJKjp-Regular.otf"),
+        Path("/usr/share/fonts/opentype/noto/NotoSansCJKkr-Regular.otf"),
+        Path("/usr/share/fonts/opentype/noto/NotoSansCJKsc-Regular.otf"),
+        Path("/usr/share/fonts/opentype/source-han-sans/SourceHanSansTC-Regular.otf"),
+        Path("/usr/share/fonts/opentype/source-han-sans/SourceHanSansJP-Regular.otf"),
+        Path("/usr/share/fonts/opentype/source-han-sans/SourceHanSansKR-Regular.otf"),
+        Path("/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc"),
+        Path("/usr/share/fonts/truetype/wqy/wqy-microhei.ttc"),
+        Path("/usr/share/fonts/wenquanyi/wqy-zenhei/wqy-zenhei.ttc"),
+        Path("/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf"),
+        Path("/usr/share/fonts/truetype/droid/DroidSansFallback.ttf"),
+        Path("/usr/share/fonts/truetype/arphic/uming.ttc"),
+        Path("/usr/share/fonts/truetype/arphic/ukai.ttc"),
+        Path("/run/host/fonts/NotoSansCJK-Regular.ttc"),
+    ),
+}
+
+# Directories scanned when no exact path matched.  Covers distro packages,
+# user-installed fonts, and the host font roots exposed inside Flatpak.
+_CJK_FONT_DIRS = {
+    "win32": (_WINDOWS_FONTS,),
+    "darwin": (
+        Path("/System/Library/Fonts"),
+        Path("/System/Library/Fonts/Supplemental"),
+        Path("/Library/Fonts"),
+        _HOME / "Library/Fonts",
+    ),
+    "linux": (
+        Path("/usr/share/fonts"),
+        Path("/usr/local/share/fonts"),
+        _HOME / ".fonts",
+        _HOME / ".local/share/fonts",
+        Path("/run/host/fonts"),
+        Path("/run/host/user-fonts"),
+        Path("/var/lib/flatpak/exports/share/fonts"),
+        _HOME / ".local/share/flatpak/exports/share/fonts",
+    ),
+}
+
+# Filename fragments that suggest a CJK-capable face, most specific first.
+# They only order candidates; coverage is always verified by rendering.
+_CJK_NAME_HINTS = (
+    "notosanscjk", "sourcehansans", "sourcehan", "notosanstc", "notosanssc",
+    "notosansjp", "notosanskr", "notosans", "wenquanyi", "wqy", "droid",
+    "uming", "ukai", "pingfang", "hiragino", "stheiti", "heiti", "songti",
+    "jhenghei", "yahei", "malgun", "meiryo", "yugoth", "msgothic", "simhei",
+    "simsun", "nanum", "gulim", "batang", "cjk", "hans", "hant", "han",
+    "hei", "ming", "kai", "gothic", "mincho",
+)
+# Per-script hints, checked before the generic ones, so zh-TW gets a TC face,
+# Japanese a JP face and Korean a KR face when several are installed.
+_SCRIPT_HINTS = {
+    "zh": ("tc", "tw", "hant", "pingfang", "jhenghei", "yahei", "simsun",
+           "uming", "ukai", "hei", "ming", "kai", "song"),
+    "ja": ("jp", "japan", "hiragino", "meiryo", "yugoth", "msgothic",
+           "gothic", "mincho"),
+    "ko": ("kr", "korea", "malgun", "gothicneo", "nanum", "gulim", "batang"),
+}
+
+# script -> verified font path (or None); filled once per script per process.
+_CJK_FONT_PATHS = {}
+
+
+def _platform_key():
+    """Which candidate table applies: "win32", "darwin" or "linux" (all Unix)."""
+    if sys.platform == "win32":
+        return "win32"
+    if sys.platform == "darwin":
+        return "darwin"
+    return "linux"
+
+
+def _name_rank(name, script=None):
+    """Sort key for a font file name: script-specific matches first.
+
+    A TC face is preferred for Chinese, a JP face for Japanese and a KR face
+    for Korean; unmarked CJK names (NotoSansCJK-Regular.ttc) come next.  The
+    rank is only a hint - every candidate still has its coverage verified.
+    """
+    lowered = name.lower()
+    for rank, hint in enumerate(_SCRIPT_HINTS.get(script or "", ())):
+        if hint in lowered:
+            return (0, rank)
+    for rank, hint in enumerate(_CJK_NAME_HINTS):
+        if hint in lowered:
+            return (1, rank)
+    return (1, len(_CJK_NAME_HINTS))
+
+
+@lru_cache(maxsize=1)
+def _bundled_font_file():
+    """The bundled pan-CJK face, or None when assets/fonts does not ship it.
+
+    Cached: this is a filesystem lookup consulted for every uncached font
+    configuration, never per frame.  Tests that move ``config.ASSETS_DIR``
+    clear the cache.
+    """
+    path = Path(config.ASSETS_DIR) / "fonts" / BUNDLED_FONT_FILE
+    try:
+        return path if path.is_file() else None
+    except OSError:
+        return None
+
+
+def _asset_rank(name, script=None):
+    """Sort key for a drop-in font file: the bundled default goes last.
+
+    assets/fonts holds both the shipped face and anything the user drops in.
+    Ranking the bundled file last means a user-supplied font always wins the
+    CJK probe, whatever its name.
+    """
+    if name.lower() in _BUNDLED_FONT_NAMES:
+        return (2, 0)
+    return _name_rank(name, script)
+
+
+def _asset_font_files(script=None):
+    """User-supplied font files in assets/fonts, best CJK candidate first.
+
+    Any *.ttf/*.otf/*.ttc is eligible, so a user can drop in Noto Sans CJK
+    under any name; CJK-looking names are merely probed first.  The bundled
+    default face is ranked last so it never shadows a user's own font.
+    """
+    folder = Path(config.ASSETS_DIR) / "fonts"
+    try:
+        entries = [entry for entry in folder.iterdir()
+                   if entry.is_file() and entry.suffix.lower() in _FONT_SUFFIXES]
+    except OSError:
+        return ()
+    entries.sort(key=lambda path: (_asset_rank(path.name, script), path.name.lower()))
+    return tuple(entries)
+
+
+def _known_font_files(script=None):
+    """Exact font paths for this platform, best script match first."""
+    paths = _CJK_FONT_FILES.get(_platform_key(), ())
+    return tuple(sorted(paths, key=lambda path: _name_rank(path.name, script)))
+
+
+def _font_dirs():
+    """Font roots scanned on this platform, including bundle locations."""
+    dirs = list(_CJK_FONT_DIRS.get(_platform_key(), ()))
+    if _platform_key() == "linux":
+        # Snap and Flatpak apps keep fonts outside the host's /usr/share.
+        for pattern in ("*/current/usr/share/fonts", "*/*/usr/share/fonts"):
+            dirs.extend(Path("/snap").glob(pattern))
+    return tuple(dirs)
+
+
+@lru_cache(maxsize=1)
+def _scanned_font_files():
+    """Font files found under the standard font directories (cached).
+
+    Bounded by depth and entry count so a huge or looping font tree cannot
+    stall startup, and cached so the walk runs at most once per process.
+    """
+    found = []
+    seen = 0
+    for root in _font_dirs():
+        root = Path(root)
+        if not root.is_dir():
+            continue
+        base_depth = len(root.parts)
+        for folder, dirs, names in os.walk(root):
+            if len(Path(folder).parts) - base_depth >= _MAX_FONT_DIR_DEPTH:
+                dirs[:] = []       # stop descending, still collect this folder
+            for name in names:
+                seen += 1
+                if seen > _MAX_FONT_FILES_SEEN:
+                    return tuple(found)
+                if Path(name).suffix.lower() in _FONT_SUFFIXES:
+                    found.append(Path(folder) / name)
+    return tuple(found)
+
+
+def _candidate_files(script=None):
+    """Every font file worth probing for ``script``, best candidate first."""
+    seen = set()
+
+    def fresh(paths):
+        for path in paths:
+            key = str(path).lower()
+            if key not in seen:
+                seen.add(key)
+                yield path
+
+    # Assets and exact paths are cheap; the directory walk is deferred until
+    # the caller actually asks for more candidates (i.e. those all failed).
+    yield from fresh(_asset_font_files(script))
+    yield from fresh(_known_font_files(script))
+    scanned = sorted(_scanned_font_files(),
+                     key=lambda path: (_name_rank(path.name, script), str(path).lower()))
+    yield from fresh(scanned)
+
+
+def _surface_bytes(surface):
+    """Raw RGBA pixels of ``surface`` (tobytes replaced the old tostring)."""
+    to_bytes = getattr(pygame.image, "tobytes", None)
+    return to_bytes(surface, "RGBA") if to_bytes else pygame.image.tostring(surface, "RGBA")
+
+
+def _glyph_signature(font, char):
+    """Size and pixels of one rendered glyph, or None if it cannot render."""
+    try:
+        surface = font.render(char, True, (255, 255, 255))
+    except (pygame.error, ValueError):
+        return None
+    return surface.get_size(), _surface_bytes(surface)
+
+
+def _has_glyph(font, char):
+    """Whether ``font`` draws ``char`` instead of SDL_ttf's .notdef tofu box.
+
+    SDL_ttf reports metrics even for missing characters and silently draws the
+    box, so metrics() cannot be trusted; compare the rendered pixels with a
+    private-use code point no real font maps.
+    """
+    missing = _glyph_signature(font, _MISSING_GLYPH)
+    if missing is None:
+        return False
+    return _glyph_signature(font, char) != missing
+
+
+def _font_covers(path, script=None):
+    """Whether the font file at ``path`` loads and draws the script's glyphs.
+
+    Every failure mode means "not usable": a missing or truncated file, an
+    unsupported format, a collection SDL_ttf cannot open, or a face without
+    the script's characters.  Callers then try the next candidate.
+    """
+    try:
+        font = pygame.font.Font(str(path), _PROBE_SIZE)
+    except (OSError, pygame.error, ValueError):
+        return False
+    sample = _SCRIPT_SAMPLES.get(script, _SCRIPT_SAMPLES[None])
+    return all(_has_glyph(font, char) for char in sample)
+
+
+def _discover_cjk_font(script=None):
+    """A verified CJK-capable font file for ``script``, or None.
+
+    The answer is cached for the process: each probe opens and renders a font
+    file, so this must never repeat per frame or per draw call.  ``None`` is a
+    valid cached answer (no font installed) and leads to the SysFont stack.
+    """
+    if script in _CJK_FONT_PATHS:
+        return _CJK_FONT_PATHS[script]
+    found = None
+    probes = 0
+    for path in _candidate_files(script):
+        if not path.is_file():
+            continue
+        if probes >= _MAX_FONT_PROBES:
+            break
+        probes += 1
+        if _font_covers(path, script):
+            found = path
+            break
+    _CJK_FONT_PATHS[script] = found
+    return found
+
+
+def _font_from_file(path, size, bold=False):
+    """Load one font file; synthetic bold keeps ``kind="bold"`` looking right."""
+    font = pygame.font.Font(str(path), size)
+    if bold:
+        font.set_bold(True)
+    return font
 
 
 def _system_font(names, size, bold):
@@ -52,8 +394,85 @@ def _cjk_script(text):
 
 
 def _needs_cjk_font(text):
-    """Whether ``text`` contains glyphs the bundled Latin face cannot draw."""
+    """Whether ``text`` contains CJK glyphs and needs pan-CJK face routing."""
     return _cjk_script(text) is not None
+
+
+def _drop_in_font(kind):
+    """The user-supplied face for ``kind`` in assets/fonts, or None."""
+    path = Path(config.ASSETS_DIR) / "fonts" / _FONT_CHOICES[kind][0]
+    try:
+        return path if path.is_file() else None
+    except OSError:
+        return None
+
+
+def _mono_system_path(names):
+    """The first installed monospace family in ``names``, or None."""
+    for name in names.split(","):
+        try:
+            path = pygame.font.match_font(name.strip())
+        except pygame.error:
+            return None
+        if path:
+            return path
+    return None
+
+
+def _load_font(kind, size, use_cjk, script, language):
+    """Open the best face for one cache entry (never called per frame).
+
+    Precedence: user drop-in -> glyph-verified CJK file (which includes the
+    bundled face and any other file in assets/fonts) -> bundled default face
+    -> system stack.  The system stack is therefore only reached when the
+    bundled face is missing or cannot be opened.
+    """
+    from .i18n import CJK_FALLBACK_FONTS, CJK_FONTS
+
+    pixel_size = px(size)          # pygame font sizes are pixels: scale once
+    bold = kind == "bold"
+    drop_in = _drop_in_font(kind)
+    if drop_in is not None and not use_cjk:
+        # A user face for this kind wins for ordinary text.  CJK text still
+        # goes through glyph-verified discovery first: a Latin-only drop-in
+        # must never reintroduce tofu.
+        try:
+            return pygame.font.Font(str(drop_in), pixel_size)
+        except (OSError, pygame.error, ValueError):
+            pass                   # a broken drop-in must not hide the default
+    if use_cjk:
+        # A verified font file draws CJK reliably; SysFont's name matching
+        # misses many Linux/macOS installs and leaves tofu boxes.
+        cjk_path = _discover_cjk_font(script)
+        if cjk_path is not None:
+            try:
+                return _font_from_file(cjk_path, pixel_size, bold=bold)
+            except (OSError, pygame.error, ValueError):
+                # Verified at probe size, but an extreme size or a racing
+                # file change must never crash the game: use the stack.
+                pass
+    _, sys_names = _FONT_CHOICES[kind]
+    if kind == "mono" and not use_cjk and _mono_system_path(sys_names) is not None:
+        # Formulas and the code editor align by column, so Latin mono text
+        # keeps a real monospace face.  CJK mono text was already routed to
+        # the pan-CJK face above, so no string is left glyphless.
+        return _system_font(sys_names, pixel_size, bold=bold)
+    bundled = _bundled_font_file()
+    if bundled is not None:
+        try:
+            return _font_from_file(bundled, pixel_size, bold=bold)
+        except (OSError, pygame.error, ValueError):
+            pass
+    if use_cjk:
+        # Script-specific face first, then the active language's face,
+        # then a pan-CJK stack and the Latin fallbacks for formulas.
+        # _cjk_script reports "zh" for ideographs while the font table
+        # is keyed by locale ("zh-TW"); map it before the lookup.
+        font_key = {"zh": "zh-TW"}.get(script or "", script or "")
+        names = [CJK_FONTS.get(font_key, ""), CJK_FONTS.get(language, ""),
+                 CJK_FALLBACK_FONTS]
+        sys_names = ",".join(name for name in names if name) + "," + sys_names
+    return _system_font(sys_names, pixel_size, bold=bold)
 
 
 def get_font(size, kind="ui", *, cjk=False, script=None):
@@ -63,27 +482,13 @@ def get_font(size, kind="ui", *, cjk=False, script=None):
     active language: the Settings screen shows all native language names while
     running in English.
     """
-    from .i18n import CJK_FALLBACK_FONTS, CJK_FONTS, CJK_LANGUAGES, preferences
+    from .i18n import CJK_LANGUAGES, preferences
     language = preferences().language
     use_cjk = cjk or (language in CJK_LANGUAGES and kind in ("ui", "bold"))
     key = (kind, size, language, use_cjk, script)
     font = _font_cache.get(key)
     if font is None:
-        filename, sys_names = _FONT_CHOICES[kind]
-        path = config.ASSETS_DIR / "fonts" / filename
-        if path.exists() and not use_cjk:
-            font = pygame.font.Font(str(path), px(size))
-        else:
-            if use_cjk:
-                # Script-specific face first, then the active language's face,
-                # then a pan-CJK stack and the Latin fallbacks for formulas.
-                # _cjk_script reports "zh" for ideographs while the font table
-                # is keyed by locale ("zh-TW"); map it before the lookup.
-                font_key = {"zh": "zh-TW"}.get(script or "", script or "")
-                names = [CJK_FONTS.get(font_key, ""), CJK_FONTS.get(language, ""),
-                         CJK_FALLBACK_FONTS]
-                sys_names = ",".join(name for name in names if name) + "," + sys_names
-            font = _system_font(sys_names, px(size), bold=(kind == "bold"))
+        font = _load_font(kind, size, use_cjk, script, language)
         _font_cache[key] = font
     return font
 
@@ -303,4 +708,4 @@ class Button:
 
 
 
-__all__ = ['Button', 'COIN_GOLD', '_FONT_CHOICES', '_font_cache', '_icon', 'coin_price_parts', 'config', 'draw_coins', 'draw_icon_row', 'draw_panel_box', 'draw_text', 'fit_text', 'get_font', 'px', 'pygame', 're', 'warnings', 'wrap_text']
+__all__ = ['BUNDLED_FONT_FILE', 'BUNDLED_FONT_LICENSE', 'Button', 'COIN_GOLD', '_FONT_CHOICES', '_font_cache', '_icon', 'coin_price_parts', 'config', 'draw_coins', 'draw_icon_row', 'draw_panel_box', 'draw_text', 'fit_text', 'get_font', 'px', 'pygame', 're', 'warnings', 'wrap_text']

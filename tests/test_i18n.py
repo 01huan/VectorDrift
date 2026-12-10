@@ -306,6 +306,11 @@ def test_english_mode_uses_cjk_fonts_for_foreign_language_names(monkeypatch, pyg
     prefs = i18n.LanguagePreferences(tmp_path / "settings.json", system_locale=lambda: "en_US")
     monkeypatch.setattr(i18n, "_preferences", prefs)
     monkeypatch.setattr(ui_fonts, "_font_cache", {})
+    # Font-file discovery is covered in tests/test_ui_fonts_cjk.py; disable it
+    # (and the bundled face, which is tested in tests/test_ui_fonts_bundled.py)
+    # here so this test keeps checking the SysFont fallback stack itself.
+    monkeypatch.setattr(ui_fonts, "_discover_cjk_font", lambda script=None: None)
+    monkeypatch.setattr(ui_fonts, "_bundled_font_file", lambda: None)
 
     used = []
     real_system_font = ui_fonts._system_font

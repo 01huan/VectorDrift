@@ -359,6 +359,7 @@ There is also a field guide popup with live demos of every object, so you never 
 
 - Python **3.11–3.14** (3.11, 3.12, 3.13 and 3.14 are supported; CI covers 3.11–3.14 on Linux and 3.11/3.14 on Windows).
 - Dependencies: `pygame>=2.5` (on Python 3.14 this resolves to `pygame-ce>=2.5`, an API-compatible fork with cp314 wheels), `numpy>=1.24`, `supabase>=2.0`, `python-dotenv>=1.0`. The cloud packages are optional in practice — the game runs as a guest without them. `pytest` (and `pytest-xdist`) are development-only: install `requirements-dev.txt` to run the tests.
+- CJK text: **繁體中文**, **日本語** and **한국어** are drawn with the bundled Noto Sans CJK face in `assets/fonts/`, so no system CJK font is needed on Windows, macOS or Linux. If that file is removed, the game falls back to installed CJK fonts (`sudo apt install fonts-noto-cjk` on Debian/Ubuntu, `sudo dnf install google-noto-sans-cjk-fonts` on Fedora) and finally to boxes while English still works.
 
 ### Quick start
 
@@ -465,7 +466,7 @@ Display mode, display size (75%, 90%, 100%), music, sound and key bindings are a
 
 ## Settings and Languages
 
-The Settings screen offers separate music and sound sliders, toggles, display mode and size, and rebinding for launch, pause and every ability (letters, digits or F1–F12, with duplicate keys rejected). Language can be switched between **English**, **繁體中文**, **日本語** and **한국어**. The translation layer handles game text while deliberately leaving player-authored formulas, level names and descriptions untouched. Fonts for Chinese, Japanese and Korean are selected from system font stacks, so the interface renders correctly on Windows, macOS and Linux.
+The Settings screen offers separate music and sound sliders, toggles, display mode and size, and rebinding for launch, pause and every ability (letters, digits or F1–F12, with duplicate keys rejected). Language can be switched between **English**, **繁體中文**, **日本語** and **한국어**. The translation layer handles game text while deliberately leaving player-authored formulas, level names and descriptions untouched. All text is drawn with the bundled Noto Sans CJK face in `assets/fonts/`, so Chinese, Japanese and Korean render identically on Windows, macOS and Linux without any system font; when that file is missing, system font stacks are used (see [Requirements](#requirements)).
 
 ## Optional Supabase Setup
 

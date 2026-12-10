@@ -60,27 +60,38 @@ LANGUAGES: dict[str, str] = {
 SUPPORTED_LANGUAGES: tuple[str, ...] = tuple(LANGUAGES)
 # Backwards-compatible alias; same mapping as LANGUAGES.
 LANGUAGE_NAMES = LANGUAGES
-# Languages whose script the bundled Latin face cannot render: they get a
-# platform CJK face and character-based wrapping (no spaces between words).
-# Add new locales here, plus a font list in CJK_FONTS, when adding a language.
+# Languages whose script needs CJK glyphs: they get the bundled pan-CJK face
+# (or a platform CJK face when it is missing) and character-based wrapping
+# (no spaces between words).  Add new locales here, plus a font list in
+# CJK_FONTS, when adding a language.
 CJK_LANGUAGES: frozenset[str] = frozenset({"zh-TW", "ja", "ko"})
 # Comma-separated system font candidates per CJK language, used in order until
 # one exists (pygame's SysFont falls back to its built-in face if none do).
+# ui_fonts.get_font first tries real font files (the bundled pan-CJK face in
+# assets/fonts, then known paths and a scan of the standard font directories),
+# so these names are the fallback when no file could be verified - keep them
+# broad and platform-neutral.
 CJK_FONTS: dict[str, str] = {
-    "zh-TW": "microsoftjhenghei,microsoftjhengheiui,pingfangtc,notosanscjktc,"
-             "notosanscjk,notosans",
-    "ja": "yu gothic,yugothic,meiryo,hiragino kaku gothic pron,hiraginosans,"
-          "notosanscjkjp,ms gothic,notosans",
-    "ko": "malgun gothic,applesdgothicneo,notosanscjkr,nanumgothic,gulim,"
-          "notosans",
+    "zh-TW": "microsoftjhenghei,microsoftjhengheiui,pingfangtc,pingfangsc,"
+             "stheitisc,heititc,songtisc,notosanscjktc,notosanscjksc,"
+             "sourcehansanstc,wenquanyizenhei,wqyzenhei,droidsansfallback,"
+             "arplumingcn,arplukaicn,notosanscjk,notosans",
+    "ja": "hiraginosansw3,hiraginosansw6,hiraginosans,yu gothic,yugothic,"
+          "yugothicui,meiryo,ms gothic,notosanscjkjp,sourcehansansjp,"
+          "wenquanyizenhei,wqyzenhei,droidsansfallback,notosanscjk,notosans",
+    "ko": "malgun gothic,applesdgothicneo,nanumgothic,gulim,dotum,batang,"
+          "notosanscjkkr,sourcehansanskr,wenquanyizenhei,wqyzenhei,"
+          "droidsansfallback,notosanscjk,notosans",
 }
 # Broad pan-CJK stack for glyphs that are not part of the active language.
 # Without it, English mode finds no CJK_FONTS entry and native language names
 # ("繁體中文", "日本語", "한국어") render as empty squares.
 CJK_FALLBACK_FONTS: str = (
-    "notosanscjktc,notosanscjkjp,notosanscjkr,notosanscjk,"
-    "microsoftyahei,microsoftjhenghei,yugothic,meiryo,"
-    "malgun gothic,applesdgothicneo,pingfangtc,hiraginosans,notosans"
+    "notosanscjktc,notosanscjkjp,notosanscjkr,notosanscjksc,notosanscjk,"
+    "sourcehansanstc,sourcehansansjp,sourcehansanskr,wenquanyizenhei,wqyzenhei,"
+    "microsoftyahei,microsoftjhenghei,yugothic,meiryo,malgun gothic,"
+    "applesdgothicneo,pingfangtc,pingfangsc,hiraginosans,stheitisc,heititc,"
+    "songtisc,droidsansfallback,arplumingcn,arplukaicn,notosans"
 )
 
 # Parameterized text that cannot be listed as exact catalog keys.  Each
