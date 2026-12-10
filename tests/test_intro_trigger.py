@@ -104,7 +104,7 @@ def test_the_cloud_profile_is_saved_too_when_signed_in():
     # (integration._save_cloud_profile).
     account = SimpleNamespace(
         is_authenticated=lambda: True, current_user=SimpleNamespace(id="u-intro"), is_busy=False,
-        save_profile_async=lambda profile, on_success=None, on_error=None: sent.append(profile))
+        save_profile_async=lambda profile, on_success=None, on_error=None, on_skipped=None: sent.append(profile))
     menu = _menu(seen_intro=False, account=account)
     _click(menu, menu.start_button)
     assert sent and sent[-1].stats[SEEN_INTRO_KEY] is True

@@ -20,6 +20,13 @@ log = logging.getLogger(__name__)
 # skips a cloud upload whose game data is unchanged since the last one.
 _last_uploaded_profiles: dict = {}
 
+# The guest-mirror content last loaded into (or saved from) a session, per
+# mirror path: (content fingerprint, updated_at).  Saving content that has
+# not changed since then keeps the mirror's timestamp instead of stamping
+# "now", so a save made just before comparing with the cloud profile cannot
+# make unchanged local data look newer than it really is.
+_mirror_states: dict = {}
+
 
 # Saves made before the story was removed carry the story lines already
 # shown in their stats; the key is dropped on load and no longer written.
@@ -180,7 +187,7 @@ def _random_maps_cleared_from(stats: dict, records: Any) -> int:
     if count is not None and count >= 0:
         return count
     from vector_drift.level_presets import is_dynamic_level
-    for key in (records or {}):
+    for key in (records if isinstance(records, dict) else {}):
         try:
             if is_dynamic_level(int(key)):
                 return 1
@@ -196,7 +203,10 @@ def _session_class():
 
 
 def _apply_profile_stats(session: Any, stats: dict | None) -> None:
-    stats = dict(stats or {})
+    # Every value here comes from a stored profile (local file or cloud row),
+    # which may be damaged: each one is type-checked before use and a broken
+    # entry is skipped, so the rest of the profile still applies.
+    stats = dict(stats) if isinstance(stats, dict) else {}
     stats.pop(LEGACY_STORY_SEEN_KEY, None)
     saved_language = stats.pop(LANGUAGE_KEY, None)
     from .. import i18n
@@ -210,7 +220,8 @@ def _apply_profile_stats(session: Any, stats: dict | None) -> None:
         # save writes the language actually in use, not a stale session copy.
         session.language = i18n.preferences().language
     rewarded = set()
-    for lid in stats.pop(CLEAR_REWARDED_KEY, None) or ():
+    raw_rewarded = stats.pop(CLEAR_REWARDED_KEY, None)
+    for lid in (raw_rewarded if isinstance(raw_rewarded, (list, tuple, set, frozenset)) else ()):
         try:
             rewarded.add(int(lid))
         except (TypeError, ValueError, OverflowError):
@@ -292,36 +303,34 @@ def _apply_achievements(session: Any, saved: Any, saved_progress: Any) -> None:
     keep ("Use Local" / "Use Cloud"), and the achievements follow that choice
     like every other progress field -- they are not merged with the other side.
     A profile without the keys (saved before achievements existed) leaves the
-    session's alone.
+    session's alone, and so does a damaged value that is not a mapping.
     """
-    if saved is not None:
-        session.achievements = ({aid: str(when) for aid, when in saved.items()
-                                  if isinstance(aid, str)}
-                                 if isinstance(saved, dict) else {})
-    if saved_progress is not None:
+    if isinstance(saved, dict):
+        session.achievements = {aid: str(when) for aid, when in saved.items()
+                                if isinstance(aid, str)}
+    if isinstance(saved_progress, dict):
         progress = {}
-        if isinstance(saved_progress, dict):
-            for key, value in saved_progress.items():
-                if isinstance(value, bool):
+        for key, value in saved_progress.items():
+            if isinstance(value, bool):
+                continue
+            if isinstance(value, int):
+                progress[key] = value
+            elif isinstance(value, float):
+                # Counters come back from JSON as floats sometimes; a best
+                # time is a real float and keeps its fraction.
+                if not math.isfinite(value):
                     continue
-                if isinstance(value, int):
-                    progress[key] = value
-                elif isinstance(value, float):
-                    # Counters come back from JSON as floats sometimes; a best
-                    # time is a real float and keeps its fraction.
-                    if not math.isfinite(value):
+                progress[key] = int(value) if value.is_integer() else value
+            elif isinstance(value, (list, tuple, set, frozenset)):
+                items = set()
+                for item in value:
+                    try:
+                        items.add(item)
+                    except TypeError:      # a broken entry (a list in a list)
                         continue
-                    progress[key] = int(value) if value.is_integer() else value
-                elif isinstance(value, (list, tuple, set, frozenset)):
-                    items = set()
-                    for item in value:
-                        try:
-                            items.add(item)
-                        except TypeError:      # a broken entry (a list in a list)
-                            continue
-                    # Sorted by its text: the lists hold level ids (numbers) and
-                    # ability ids (names), and a mixed set cannot be sorted by value.
-                    progress[key] = sorted(items, key=str)
+                # Sorted by its text: the lists hold level ids (numbers) and
+                # ability ids (names), and a mixed set cannot be sorted by value.
+                progress[key] = sorted(items, key=str)
         session.achievement_progress = progress
 
 
@@ -432,7 +441,13 @@ def apply_best_profile(session: Any, cloud_profile: Any, user_id: str, email: st
     """
     from .local_profile_manager import LocalProfileManager
 
-    local = LocalProfileManager().load()
+    manager = LocalProfileManager()
+    local = manager.load()
+    state = _mirror_states.get(manager.path)
+    if state is not None and state[0] is _MIRROR_UNTRUSTED:
+        # The mirror could be read but not applied: its date cannot be
+        # trusted, so it must not outrank the cloud profile.
+        local = None
     chosen = cloud_profile
     if local is not None:
         if cloud_profile is None or _ts_gte(
@@ -577,19 +592,21 @@ def apply_guest_profile_to_session(session, profile):
         session.cloud_save_pending = False
     except Exception:
         pass
-    _backfill_xp(session)
+    _backfill_xp(session, keep_timestamp=True)
 
 
-def _backfill_xp(session: Any) -> None:
+def _backfill_xp(session: Any, keep_timestamp: bool = False) -> None:
     """Give a just-applied save the XP its older progress earned; save it if any.
 
     Only the local copy is written here: the cloud copy follows with the next
-    save_progress, as for any other change.
+    save_progress, as for any other change.  When the applied save is the local
+    mirror, its timestamp is kept: the backfill is a migration of old progress,
+    not new progress.
     """
     try:
         from vector_drift.progression import backfill_xp
         if backfill_xp(session):
-            save_guest_profile(session)
+            save_guest_profile(session, keep_timestamp=keep_timestamp)
     except Exception:       # noqa: BLE001 - loading a save never fails over XP
         log.warning("XP backfill after loading a save failed", exc_info=True)
 
@@ -598,21 +615,74 @@ def session_to_guest_profile(session):
     return session_to_profile(session, "guest")
 
 
+def _mirror_fingerprint(profile: Any) -> str:
+    """The profile's game content (the timestamp is not content)."""
+    from .local_profile_manager import _fingerprint
+
+    return _fingerprint(profile.to_row())
+
+
+# A mirror that was readable but could not be applied: its timestamp cannot
+# be trusted, so the next save must lose to any cloud profile.
+_MIRROR_UNTRUSTED = object()
+
+
+def _remember_mirror(path: Any, profile: Any) -> None:
+    _mirror_states[path] = (_mirror_fingerprint(profile), profile.updated_at)
+
+
 def load_guest_profile_into_session(session):
     from .local_profile_manager import LocalProfileManager
 
-    profile = LocalProfileManager().load()
+    manager = LocalProfileManager()
+    profile = manager.load()
     if profile is None:
         return False
-    apply_guest_profile_to_session(session, profile)
+    try:
+        apply_guest_profile_to_session(session, profile)
+        # The session now holds the mirror's content as the game reads it
+        # (legacy keys dropped, defaults filled in, XP backfilled).  Remember
+        # that content together with the mirror's own timestamp: saving it
+        # back unchanged is not new progress and must not refresh the
+        # timestamp.
+        normalized = session_to_profile(session, "guest")
+        normalized.updated_at = profile.updated_at
+        _remember_mirror(manager.path, normalized)
+    except Exception:
+        # The mirror could be read but not applied: fail safe, the next save
+        # must not stamp it with "now" and outrank the cloud profile.
+        _mirror_states[manager.path] = (_MIRROR_UNTRUSTED, None)
+        raise
     return True
 
 
-def save_guest_profile(session):
+def save_guest_profile(session, keep_timestamp=False):
+    """Write the session to the local guest mirror.
+
+    The mirror's timestamp is kept when the game content has not changed
+    since it was loaded (or when ``keep_timestamp`` is set for a migration
+    save).  Without a readable mirror there is no local data that could
+    outrank the cloud: the save is written without a timestamp, so it loses
+    to any cloud profile instead of clobbering it with an empty session.
+    """
     from .local_profile_manager import LocalProfileManager
 
+    manager = LocalProfileManager()
     profile = session_to_profile(session, "guest")
-    LocalProfileManager().save(profile)
+    state = _mirror_states.get(manager.path)
+    if keep_timestamp:
+        existing = manager.load()
+        if existing is not None:
+            profile.updated_at = existing.updated_at
+    elif state is not None:
+        if state[0] is _MIRROR_UNTRUSTED:
+            profile.updated_at = None
+        elif state[0] == _mirror_fingerprint(profile):
+            profile.updated_at = state[1]
+    elif manager.load() is None:
+        profile.updated_at = None
+    manager.save(profile)
+    _remember_mirror(manager.path, profile)
 
 
 def _mark_sync_error(session: Any, exc: Exception) -> None:
@@ -666,11 +736,29 @@ def _save_cloud_profile(account: Any, session: Any, local_error: Exception | Non
             session.sync_status = "idle"
             session.last_sync_error = None
 
+    def _on_skipped(winning):
+        # Nothing was uploaded: the cloud row was newer.  The dedupe cache
+        # must not claim the local profile reached the cloud, otherwise the
+        # next save of the same content would be skipped forever even though
+        # the two copies still differ.
+        _last_uploaded_profiles.pop(current_user.id, None)
+        if local_error is not None:
+            _mark_sync_error(session, local_error)
+        elif profiles_equal(winning, profile, include_preferences=True):
+            # The cloud already holds this content; only its timestamp was newer.
+            session.sync_status = "idle"
+            session.last_sync_error = None
+        else:
+            session.sync_status = "error"
+            session.last_sync_error = (
+                "Cloud profile is newer; local progress was not uploaded")
+
     def _on_error(exc):
         session.sync_status = "error"
         session.last_sync_error = str(exc)
 
-    account.save_profile_async(profile, on_success=_on_saved, on_error=_on_error)
+    account.save_profile_async(
+        profile, on_success=_on_saved, on_error=_on_error, on_skipped=_on_skipped)
 
 
 def save_progress(account: Any, session: Any) -> None:
@@ -694,6 +782,8 @@ def save_profile_if_authenticated(account: Any, session: Any) -> None:
 def clear_guest_profile(session=None):
     from .local_profile_manager import LocalProfileManager
 
-    LocalProfileManager().clear()
+    manager = LocalProfileManager()
+    manager.clear()
+    _mirror_states.pop(manager.path, None)
     if session is not None:
         reset_session_to_guest(session)

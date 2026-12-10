@@ -426,6 +426,7 @@ class AccountManager:
         profile: PlayerProfile,
         on_success: Optional[Callable[[], None]] = None,
         on_error: Optional[Callable[[Exception], None]] = None,
+        on_skipped: Optional[Callable[[PlayerProfile], None]] = None,
     ) -> None:
         def fn() -> tuple[bool, PlayerProfile]:
             try:
@@ -440,10 +441,15 @@ class AccountManager:
             return (saved, winning)
 
         def success(result: tuple[bool, PlayerProfile]) -> None:
-            _saved, winning = result
+            saved, winning = result
             self.profile = winning
-            if on_success:
-                on_success()
+            if saved:
+                if on_success:
+                    on_success()
+            elif on_skipped:
+                # The cloud row was newer: nothing was uploaded, but the
+                # winning cloud profile is now the account's profile.
+                on_skipped(winning)
 
         def error(exc: Exception) -> None:
             self.last_error = str(exc)

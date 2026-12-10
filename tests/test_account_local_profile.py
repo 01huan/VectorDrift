@@ -36,6 +36,43 @@ def test_the_save_dedupe_does_not_keep_the_callers_object(tmp_path):
     assert json.loads(path.read_text(encoding="utf-8"))["money"] == 99
 
 
+def test_saving_unchanged_content_keeps_the_saved_timestamp(tmp_path):
+    from vector_drift.account import local_profile_manager as lpm
+
+    path = tmp_path / "p.json"
+    first = PlayerProfile(user_id="guest", money=5,
+                          updated_at="2024-01-01T00:00:00+00:00")
+    LocalProfileManager(path).save(first)
+
+    # A new process: the in-memory dedupe cache is empty, only the file remains.
+    lpm._last_written.clear()
+    again = PlayerProfile(user_id="guest", money=5,
+                          updated_at="2025-06-01T00:00:00+00:00")
+    LocalProfileManager(path).save(again)
+
+    row = json.loads(path.read_text(encoding="utf-8"))
+    assert row["money"] == 5
+    # The timestamp is not content: rewriting it would make unchanged local
+    # data look newer than a newer cloud profile.
+    assert row["updated_at"] == "2024-01-01T00:00:00+00:00"
+
+
+def test_saving_changed_content_writes_the_new_timestamp(tmp_path):
+    from vector_drift.account import local_profile_manager as lpm
+
+    path = tmp_path / "p.json"
+    LocalProfileManager(path).save(PlayerProfile(
+        user_id="guest", money=5, updated_at="2024-01-01T00:00:00+00:00"))
+
+    lpm._last_written.clear()
+    LocalProfileManager(path).save(PlayerProfile(
+        user_id="guest", money=6, updated_at="2025-06-01T00:00:00+00:00"))
+
+    row = json.loads(path.read_text(encoding="utf-8"))
+    assert row["money"] == 6
+    assert row["updated_at"] == "2025-06-01T00:00:00+00:00"
+
+
 def test_local_profile_manager_load_variants(tmp_path):
     path = tmp_path / "p.json"
     mgr = LocalProfileManager(path)

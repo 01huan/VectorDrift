@@ -1,4 +1,7 @@
+import json
 from types import SimpleNamespace
+
+import pytest
 
 from vector_drift.account.integration import (
     apply_profile_to_session,
@@ -228,3 +231,512 @@ def test_applying_another_profile_drops_stale_custom_levels():
 
     assert s.custom_levels == []
     assert old.id not in data.CUSTOM_LEVELS        # no longer reachable by id
+
+
+# --- startup restore: the local mirror vs. the cloud profile ---------------------
+
+def _seed_local_mirror(session, updated_at):
+    """Write the local guest save the way the game does, then backdate it."""
+    from vector_drift.account import local_profile_manager as lpm
+
+    session.language = "en"
+    save_guest_profile(session)
+    path = lpm.LocalProfileManager().path
+    _backdate_mirror(path, updated_at)
+    return path
+
+
+def _backdate_mirror(path, updated_at):
+    from vector_drift.account import local_profile_manager as lpm
+
+    row = json.loads(path.read_text(encoding="utf-8"))
+    row["updated_at"] = updated_at
+    path.write_text(json.dumps(row), encoding="utf-8")
+    lpm._last_written.clear()       # a new process: only the file on disk remains
+
+
+def _rewrite_mirror(path, change):
+    row = json.loads(path.read_text(encoding="utf-8"))
+    change(row)
+    path.write_text(json.dumps(row), encoding="utf-8")
+
+
+def _account(uploads, user_id="userB"):
+    return SimpleNamespace(
+        current_user=SimpleNamespace(id=user_id, email=f"{user_id}@example.com"),
+        is_authenticated=lambda: True,
+        is_busy=False,
+        save_profile_async=lambda profile, **_kwargs: uploads.append(profile),
+    )
+
+
+def _restore_like_main(session, cloud, account):
+    """The merge main.py's _on_restored does once the session is restored."""
+    from vector_drift.account.integration import apply_best_profile, save_progress
+
+    # 先將目前未登入賺的進度寫入本地，避免登入後被雲端舊資料覆蓋。
+    save_guest_profile(session)
+    chosen = apply_best_profile(
+        session, cloud, account.current_user.id, account.current_user.email)
+    # 雲端較新：把套用後的進度寫回本地。
+    if chosen is cloud:
+        save_guest_profile(session)
+    # 本地較新且雲端已有資料時，把本地推回雲端，讓兩端收斂。
+    if chosen is not None and chosen is not cloud and cloud is not None:
+        save_progress(account, session)
+    return chosen
+
+
+def test_startup_restore_applies_a_newer_cloud_profile(tmp_path):
+    from vector_drift.account import integration as integ
+    from vector_drift.account import local_profile_manager as lpm
+
+    integ._last_uploaded_profiles.clear()
+    guest = _session()
+    guest.money = Money(100)
+    _seed_local_mirror(guest, "2024-01-01T00:00:00+00:00")
+
+    # A new game start loads the mirror into the session.
+    startup = _session()
+    assert load_guest_profile_into_session(startup) is True
+    assert startup.money.amount == 100
+
+    cloud = PlayerProfile(user_id="userB", money=999,
+                          updated_at="2024-06-01T00:00:00+00:00")
+    uploads = []
+    chosen = _restore_like_main(startup, cloud, _account(uploads))
+
+    assert chosen is cloud                    # the newer cloud copy wins
+    assert startup.money.amount == 999
+    assert uploads == []                      # the stale local copy is not pushed
+    assert lpm.LocalProfileManager().load().money == 999   # cloud mirrored back
+
+
+def test_startup_restore_still_pushes_newer_local_progress(tmp_path):
+    from vector_drift.account import integration as integ
+    from vector_drift.account import local_profile_manager as lpm
+
+    integ._last_uploaded_profiles.clear()
+    guest = _session()
+    guest.money = Money(100)
+    _seed_local_mirror(guest, "2024-01-01T00:00:00+00:00")
+
+    startup = _session()
+    assert load_guest_profile_into_session(startup) is True
+    startup.money = Money(150)                 # earned as a guest after the save
+
+    cloud = PlayerProfile(user_id="userB", money=999,
+                          updated_at="2024-06-01T00:00:00+00:00")
+    uploads = []
+    chosen = _restore_like_main(startup, cloud, _account(uploads))
+
+    assert chosen is not cloud
+    assert startup.money.amount == 150
+    assert [p.money for p in uploads] == [150]  # genuine new progress converges up
+
+
+def test_startup_restore_equal_timestamps_keep_local_trusted(tmp_path):
+    from vector_drift.account import integration as integ
+
+    integ._last_uploaded_profiles.clear()
+    stamp = "2024-06-01T00:00:00+00:00"
+    guest = _session()
+    guest.money = Money(100)
+    _seed_local_mirror(guest, stamp)
+
+    startup = _session()
+    assert load_guest_profile_into_session(startup) is True
+
+    cloud = PlayerProfile(user_id="userB", money=999, updated_at=stamp)
+    uploads = []
+    chosen = _restore_like_main(startup, cloud, _account(uploads))
+
+    assert chosen is not cloud                # documented: local is trusted on ties
+    assert startup.money.amount == 100
+    assert [p.money for p in uploads] == [100]
+
+
+def test_startup_restore_keeps_cloud_over_a_legacy_mirror(tmp_path):
+    from vector_drift.account import integration as integ
+    from vector_drift.account import local_profile_manager as lpm
+
+    integ._last_uploaded_profiles.clear()
+    guest = _session()
+    guest.money = Money(100)
+    guest.records = {1: 5.0}
+    path = _seed_local_mirror(guest, "2024-01-01T00:00:00+00:00")
+
+    def make_legacy(row):
+        stats = row["stats"]
+        stats.pop("language", None)
+        for key in ("xp_total", "fixed_clear_counts",
+                    "xp_achievements", "xp_rewarded_level"):
+            stats.pop(key, None)             # an old save, XP gets backfilled
+        stats["story_seen"] = ["intro"]
+        row["launch_records"] = row.pop("replays", [])
+        row["records"] = {key: int(value) for key, value in row["records"].items()}
+    _rewrite_mirror(path, make_legacy)
+
+    startup = _session()
+    assert load_guest_profile_into_session(startup) is True
+
+    cloud = PlayerProfile(user_id="userB", money=999,
+                          updated_at="2024-06-01T00:00:00+00:00")
+    uploads = []
+    chosen = _restore_like_main(startup, cloud, _account(uploads))
+
+    assert chosen is cloud
+    assert startup.money.amount == 999
+    assert uploads == []
+    assert lpm.LocalProfileManager().load().money == 999
+
+
+def test_startup_restore_keeps_cloud_over_a_mirror_missing_only_language(tmp_path):
+    from vector_drift.account import integration as integ
+    from vector_drift.account import local_profile_manager as lpm
+
+    integ._last_uploaded_profiles.clear()
+    guest = _session()
+    guest.money = Money(100)
+    path = _seed_local_mirror(guest, "2024-01-01T00:00:00+00:00")
+    _rewrite_mirror(path, lambda row: row["stats"].pop("language", None))
+
+    startup = _session()
+    assert load_guest_profile_into_session(startup) is True
+
+    cloud = PlayerProfile(user_id="userB", money=999,
+                          updated_at="2024-06-01T00:00:00+00:00")
+    uploads = []
+    chosen = _restore_like_main(startup, cloud, _account(uploads))
+
+    assert chosen is cloud
+    assert startup.money.amount == 999
+    assert uploads == []
+    assert lpm.LocalProfileManager().load().money == 999
+
+
+def test_startup_restore_keeps_cloud_over_a_corrupt_mirror(tmp_path):
+    from vector_drift.account import integration as integ
+
+    integ._last_uploaded_profiles.clear()
+    path = tmp_path / "guest_profile.json"
+    path.write_text("{not json", encoding="utf-8")
+
+    startup = _session()
+    assert load_guest_profile_into_session(startup) is False
+
+    cloud = PlayerProfile(user_id="userB", money=999,
+                          updated_at="2024-06-01T00:00:00+00:00")
+    uploads = []
+    chosen = _restore_like_main(startup, cloud, _account(uploads))
+
+    assert chosen is cloud
+    assert startup.money.amount == 999
+    assert uploads == []                     # the empty session never clobbers cloud
+
+
+def test_startup_restore_without_a_mirror_keeps_the_cloud_profile(tmp_path):
+    from vector_drift.account import integration as integ
+
+    integ._last_uploaded_profiles.clear()
+    startup = _session()
+    assert load_guest_profile_into_session(startup) is False
+
+    cloud = PlayerProfile(user_id="userB", money=999,
+                          updated_at="2024-06-01T00:00:00+00:00")
+    uploads = []
+    chosen = _restore_like_main(startup, cloud, _account(uploads))
+
+    assert chosen is cloud
+    assert startup.money.amount == 999
+    assert uploads == []                     # a fresh install never pushes 0 to cloud
+
+
+def test_startup_restore_a_legacy_mirror_still_wins_when_newer(tmp_path):
+    from vector_drift.account import integration as integ
+
+    integ._last_uploaded_profiles.clear()
+    guest = _session()
+    guest.money = Money(100)
+    path = _seed_local_mirror(guest, "2024-06-01T00:00:00+00:00")
+    _rewrite_mirror(path, lambda row: row["stats"].pop("language", None))
+
+    startup = _session()
+    assert load_guest_profile_into_session(startup) is True
+
+    cloud = PlayerProfile(user_id="userB", money=999,
+                          updated_at="2024-01-01T00:00:00+00:00")
+    uploads = []
+    chosen = _restore_like_main(startup, cloud, _account(uploads))
+
+    assert chosen is not cloud               # the mirror's real timestamp is newer
+    assert startup.money.amount == 100
+    assert [p.money for p in uploads] == [100]
+
+
+@pytest.mark.parametrize("damage", [
+    lambda row: row["stats"].update({"clear_rewarded_levels": 5}),
+    lambda row: row.update({"stats": [1, 2]}),          # not even a mapping
+])
+def test_startup_restore_keeps_cloud_over_a_mirror_with_damaged_stats(tmp_path, damage):
+    from vector_drift.account import integration as integ
+    from vector_drift.account import local_profile_manager as lpm
+
+    integ._last_uploaded_profiles.clear()
+    guest = _session()
+    guest.money = Money(100)
+    path = _seed_local_mirror(guest, "2024-01-01T00:00:00+00:00")
+    _rewrite_mirror(path, damage)
+
+    startup = _session()
+    assert load_guest_profile_into_session(startup) is True
+
+    cloud = PlayerProfile(user_id="userB", money=999,
+                          updated_at="2024-06-01T00:00:00+00:00")
+    uploads = []
+    chosen = _restore_like_main(startup, cloud, _account(uploads))
+
+    assert chosen is cloud
+    assert startup.money.amount == 999
+    assert uploads == []
+    assert lpm.LocalProfileManager().load().money == 999
+
+
+def test_a_mirror_that_fails_to_apply_does_not_beat_the_cloud(tmp_path, monkeypatch):
+    from vector_drift.account import integration as integ
+
+    integ._last_uploaded_profiles.clear()
+    guest = _session()
+    guest.money = Money(100)
+    # Even a mirror that looks newer than the cloud must not win when it
+    # cannot be applied: its date cannot be trusted.
+    _seed_local_mirror(guest, "2024-06-01T00:00:00+00:00")
+
+    real_apply = integ._apply_profile_stats
+
+    def apply_then_fail(session, stats):
+        real_apply(session, stats)
+        raise RuntimeError("damaged stats")
+
+    monkeypatch.setattr(integ, "_apply_profile_stats", apply_then_fail)
+
+    startup = _session()
+    with pytest.raises(RuntimeError):
+        load_guest_profile_into_session(startup)
+    monkeypatch.setattr(integ, "_apply_profile_stats", real_apply)
+
+    cloud = PlayerProfile(user_id="userB", money=999,
+                          updated_at="2024-01-01T00:00:00+00:00")
+    uploads = []
+    chosen = _restore_like_main(startup, cloud, _account(uploads))
+
+    assert chosen is cloud
+    assert startup.money.amount == 999
+    assert uploads == []
+
+
+def test_apply_best_profile_distrusts_a_mirror_that_failed_to_load(tmp_path, monkeypatch):
+    from vector_drift.account import integration as integ
+    from vector_drift.account.integration import apply_best_profile
+
+    guest = _session()
+    guest.money = Money(100)
+    _seed_local_mirror(guest, "2024-06-01T00:00:00+00:00")
+
+    real_apply = integ._apply_profile_stats
+
+    def apply_then_fail(session, stats):
+        real_apply(session, stats)
+        raise RuntimeError("damaged stats")
+
+    monkeypatch.setattr(integ, "_apply_profile_stats", apply_then_fail)
+    with pytest.raises(RuntimeError):
+        load_guest_profile_into_session(_session())
+    monkeypatch.setattr(integ, "_apply_profile_stats", real_apply)
+
+    cloud = PlayerProfile(user_id="userB", money=999,
+                          updated_at="2024-01-01T00:00:00+00:00")
+    startup = _session()
+    chosen = apply_best_profile(startup, cloud, "userB")
+
+    assert chosen is cloud                   # no save happened in between
+    assert startup.money.amount == 999
+
+
+def test_damaged_stats_entries_are_skipped_and_the_rest_applies():
+    from vector_drift.account.integration import (
+        ACHIEVEMENT_PROGRESS_KEY,
+        ABILITY_CHARGES_KEY,
+        ACHIEVEMENTS_KEY,
+        CLEAR_REWARDED_KEY,
+        CUSTOM_LEVELS_KEY,
+        DAILY_RECORDS_KEY,
+        FUNCTION_LIBRARY_KEY,
+        IMPORTED_FUNCTION_KEY,
+        NEXT_CUSTOM_LEVEL_ID_KEY,
+    )
+
+    session = _session()
+    apply_guest_profile_to_session(session, PlayerProfile(
+        user_id="guest", money=7,
+        stats={
+            CLEAR_REWARDED_KEY: [1, "not-a-level", 5],
+            DAILY_RECORDS_KEY: "broken",
+            FUNCTION_LIBRARY_KEY: 5,
+            CUSTOM_LEVELS_KEY: {"not": "a list"},
+            ACHIEVEMENTS_KEY: 5,
+            ACHIEVEMENT_PROGRESS_KEY: "broken",
+            ABILITY_CHARGES_KEY: [1, 2],
+            NEXT_CUSTOM_LEVEL_ID_KEY: {"nope": 1},
+            IMPORTED_FUNCTION_KEY: 123,
+            "kept_stat": "v",
+        }))
+
+    assert session.money.amount == 7
+    assert session.clear_rewarded_levels == {1, 5}
+    assert session.daily_records == {}
+    assert session.custom_levels == []
+    assert session.function_library == []
+    assert session.ability_charges == {}
+    assert session.next_custom_level_id == 1000
+    assert session.imported_function_id == "123"
+    assert session.stats == {"kept_stat": "v"}
+
+
+def test_a_profile_whose_stats_is_not_a_mapping_still_applies():
+    session = _session()
+    apply_guest_profile_to_session(
+        session, PlayerProfile(user_id="guest", money=3, stats=[1, 2]))
+
+    assert session.money.amount == 3
+    assert session.clear_rewarded_levels == set()
+
+
+def test_a_damaged_cloud_profile_still_applies():
+    from vector_drift.account.integration import CLEAR_REWARDED_KEY, DAILY_RECORDS_KEY
+
+    session = _session()
+    apply_profile_to_session(
+        session,
+        PlayerProfile(user_id="userB", money=42,
+                      stats={CLEAR_REWARDED_KEY: 5, DAILY_RECORDS_KEY: 5}),
+        "userB", "b@example.com")
+
+    assert session.money.amount == 42
+    assert session.clear_rewarded_levels == set()
+    assert session.daily_records == {}
+    assert session.user_id == "userB"
+    assert session.auth_status == "authenticated"
+
+
+# --- cloud save dedupe: only a real upload may be cached ------------------------
+
+def _upsert_account(uploads, attempts, cloud):
+    """A fake account whose save follows ProfileManager.upsert_if_newer()."""
+    from vector_drift.account.profile_manager import _ts_gte
+
+    account = SimpleNamespace(
+        current_user=SimpleNamespace(id="user-1"),
+        is_authenticated=lambda: True,
+        profile=None,
+    )
+
+    def save_profile_async(profile, on_success=None, on_error=None, on_skipped=None):
+        attempts.append(profile)
+        if cloud is not None and _ts_gte(cloud.updated_at, profile.updated_at):
+            account.profile = cloud
+            if on_skipped is not None:
+                on_skipped(cloud)
+            return
+        uploads.append(profile)
+        account.profile = profile
+        if on_success is not None:
+            on_success()
+
+    account.save_profile_async = save_profile_async
+    return account
+
+
+def test_a_skipped_upload_is_not_cached_and_the_next_save_retries(tmp_path, monkeypatch):
+    from vector_drift.account import integration as integ
+    from vector_drift.account import local_profile_manager as lpm
+    from vector_drift.account.integration import save_progress
+
+    monkeypatch.setattr(lpm, "_storage_path", lambda: tmp_path / "guest.json")
+    integ._last_uploaded_profiles.clear()
+
+    session = _session()
+    session.money = Money(7)
+    cloud = PlayerProfile(user_id="user-1", money=999,
+                          updated_at="2999-01-01T00:00:00+00:00")
+    uploads, attempts = [], []
+    account = _upsert_account(uploads, attempts, cloud)
+
+    save_progress(account, session)
+
+    assert uploads == []                                   # the cloud copy won
+    assert "user-1" not in integ._last_uploaded_profiles   # nothing was uploaded
+    assert session.sync_status == "error"
+    assert session.last_sync_error and "newer" in session.last_sync_error
+    assert account.profile is cloud
+
+    # The same local content saved again is attempted again, not deduplicated.
+    save_progress(account, session)
+    assert len(attempts) == 2
+    assert uploads == []
+
+
+def test_a_successful_upload_is_cached_and_deduplicated(tmp_path, monkeypatch):
+    from vector_drift.account import integration as integ
+    from vector_drift.account import local_profile_manager as lpm
+    from vector_drift.account.integration import save_progress
+
+    monkeypatch.setattr(lpm, "_storage_path", lambda: tmp_path / "guest.json")
+    integ._last_uploaded_profiles.clear()
+
+    session = _session()
+    session.money = Money(7)
+    cloud = PlayerProfile(user_id="user-1", money=1,
+                          updated_at="2000-01-01T00:00:00+00:00")
+    uploads, attempts = [], []
+    account = _upsert_account(uploads, attempts, cloud)
+
+    save_progress(account, session)
+
+    assert [p.money for p in uploads] == [7]
+    assert integ._last_uploaded_profiles["user-1"].money == 7
+    assert session.sync_status == "idle"
+    assert session.last_sync_error is None
+
+    save_progress(account, session)      # unchanged content: no new attempt
+    assert len(attempts) == 1
+
+
+def test_a_rejected_upload_keeps_the_cache_and_reports_the_error(tmp_path, monkeypatch):
+    from vector_drift.account import integration as integ
+    from vector_drift.account import local_profile_manager as lpm
+    from vector_drift.account.integration import save_progress
+
+    monkeypatch.setattr(lpm, "_storage_path", lambda: tmp_path / "guest.json")
+    integ._last_uploaded_profiles.clear()
+    previous = PlayerProfile(user_id="user-1", money=1)
+    integ._last_uploaded_profiles["user-1"] = previous
+
+    session = _session()
+    session.money = Money(7)
+
+    def save_profile_async(profile, on_success=None, on_error=None, on_skipped=None):
+        if on_error is not None:
+            on_error(RuntimeError("boom"))
+
+    account = SimpleNamespace(
+        current_user=SimpleNamespace(id="user-1"),
+        is_authenticated=lambda: True,
+        save_profile_async=save_profile_async,
+    )
+
+    save_progress(account, session)
+
+    assert integ._last_uploaded_profiles["user-1"] is previous   # untouched
+    assert session.sync_status == "error"
+    assert "boom" in session.last_sync_error

@@ -186,3 +186,19 @@ def test_save_profile_async_error(monkeypatch):
     am.save_profile_async(profile, on_error=errors.append)
     _wait(am)
     assert errors
+
+
+def test_save_profile_async_skipped_is_not_a_success(monkeypatch):
+    client = SimpleNamespace(auth=SimpleNamespace())
+    am = AccountManager()
+    _setup(am, monkeypatch, client)
+    winning = PlayerProfile(user_id="u1", money=42)
+    am.profile_manager.upsert_if_newer = lambda profile: (False, winning)
+    successes, skipped = [], []
+    am.save_profile_async(PlayerProfile(user_id="u1", money=9),
+                          on_success=lambda: successes.append(True),
+                          on_skipped=skipped.append)
+    _wait(am)
+    assert successes == []
+    assert skipped == [winning]
+    assert am.profile is winning

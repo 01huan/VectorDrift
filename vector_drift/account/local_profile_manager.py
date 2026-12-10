@@ -12,11 +12,13 @@ from typing import Any, Optional
 from .errors import ProfileError
 from .models import PlayerProfile
 from .persistence import atomic_write_text, default_dir
+from .profile_manager import _ts_gte
 
-# The last written content per path, as a JSON fingerprint (the row without
-# updated_at): LocalProfileManager.save() skips a save whose game data equals
-# it.  A string cannot be mutated by a caller after the save, unlike the
-# profile object it came from.
+# The last written content per path: (JSON fingerprint of the row without
+# updated_at, updated_at).  LocalProfileManager.save() skips a save whose game
+# data equals it, unless the save carries an older timestamp (a migration or a
+# mirror whose date must not look newer than it is).  A tuple cannot be mutated
+# by a caller after the save, unlike the profile object it came from.
 _last_written: dict = {}
 
 # Paths holding a save that could not be read and could not be moved or
@@ -32,6 +34,21 @@ def _fingerprint(row: dict) -> str:
     """The comparable content of a profile row (the timestamp is not content)."""
     return json.dumps({key: value for key, value in row.items() if key != "updated_at"},
                       sort_keys=True, ensure_ascii=False, default=str)
+
+
+def _nothing_to_add(fingerprint: str, updated_at, stored: tuple) -> bool:
+    """True when ``stored`` already holds this content and is not older.
+
+    A save that would only refresh updated_at is skipped: unchanged data must
+    not look newer than it is.  An older timestamp is still written, so a
+    migration (or a mirror whose date is not trusted) can restore the real one.
+    """
+    stored_fingerprint, stored_updated_at = stored
+    if stored_fingerprint != fingerprint:
+        return False
+    if updated_at == stored_updated_at:
+        return True
+    return _ts_gte(updated_at, stored_updated_at)
 
 
 def _storage_path() -> Path:
@@ -65,14 +82,37 @@ class LocalProfileManager:
                     f"Refusing to overwrite the unreadable local profile: {self.path}")
         row = profile.to_row()
         fingerprint = _fingerprint(row)
-        if _last_written.get(self.path) == fingerprint:
+        last = _last_written.get(self.path)
+        if last is not None and _nothing_to_add(fingerprint, row.get("updated_at"), last):
             return  # nothing changed since the last write: skip it
+        on_disk = self._read_row()
+        if on_disk is not None and _nothing_to_add(
+                fingerprint, row.get("updated_at"),
+                (_fingerprint(on_disk), on_disk.get("updated_at"))):
+            # The file already holds this content: rewriting it would only
+            # refresh updated_at.  A save made at sign-in would then make
+            # unchanged local data look newer than the cloud profile it is
+            # compared against, and the stale local copy would win.
+            _last_written[self.path] = (_fingerprint(on_disk), on_disk.get("updated_at"))
+            return
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             atomic_write_text(self.path, json.dumps(row, ensure_ascii=False))
-            _last_written[self.path] = fingerprint
+            _last_written[self.path] = (fingerprint, row.get("updated_at"))
         except OSError as exc:
             raise ProfileError(f"Failed to save local profile: {exc}") from exc
+
+    def _read_row(self) -> Optional[dict]:
+        """The save already on disk as a row, or None when unreadable.
+
+        Best-effort: an unreadable or damaged file gives None and the save
+        proceeds as before.
+        """
+        try:
+            data = json.loads(self.path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        return data if isinstance(data, dict) else None
 
     def save_profile(self, profile: PlayerProfile) -> None:
         self.save(profile)

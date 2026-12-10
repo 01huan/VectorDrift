@@ -2,8 +2,57 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from typing import Any, Dict, Optional, Set
+
+
+def _finite_float(value: Any) -> Optional[float]:
+    """Return ``value`` as a float, or None when it is not a finite number."""
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _finite_json(value: Any) -> Any:
+    """Return a copy of a JSON-like value with non-finite floats removed.
+
+    ``jsonb`` rejects ``NaN``/``Infinity``, so the free-form fields (``stats``,
+    ``replays``) are cleaned recursively: a non-finite number becomes None and
+    containers keep their shape.  Finite values are returned unchanged.
+    """
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if isinstance(value, dict):
+        return {
+            str(key) if isinstance(key, float) and not math.isfinite(key) else key:
+            _finite_json(item)
+            for key, item in value.items()
+        }
+    if isinstance(value, list):
+        return [_finite_json(item) for item in value]
+    if isinstance(value, tuple):
+        return tuple(_finite_json(item) for item in value)
+    return value
+
+
+def _sorted_ids(values: Any) -> list:
+    """Sorted ids for a row; non-finite numbers are dropped.
+
+    A damaged set can mix types (a number next to a ship name), which plain
+    ``sorted`` refuses: fall back to sorting by text instead of raising.
+    """
+    items = []
+    for item in (values or ()):
+        if isinstance(item, float) and not math.isfinite(item):
+            continue
+        items.append(_finite_json(item))
+    try:
+        return sorted(items)
+    except TypeError:
+        return sorted(items, key=str)
 
 
 @dataclass
@@ -59,19 +108,39 @@ class PlayerProfile(ReplaysPropertiesMixin):
 
 
     def to_row(self) -> dict:
+        # NaN/Infinity are not valid jsonb: PostgreSQL rejects the whole row,
+        # so one bad value would make every later cloud save fail.  Drop,
+        # clamp or null them instead of emitting them.
+        records = {}
+        for key, value in self.records.items():
+            number = _finite_float(value)
+            if number is not None:
+                records[str(key)] = number
+        pickups = []
+        for lid, coord in self.collected_money_pickups:
+            try:
+                lid = int(lid)
+            except (TypeError, ValueError, OverflowError):
+                continue
+            x, y = _finite_float(coord[0]), _finite_float(coord[1])
+            if x is None or y is None:
+                continue
+            pickups.append([lid, [x, y]])
+        try:
+            money = int(self.money)
+        except (TypeError, ValueError, OverflowError):
+            money = 0
         return {
             "id": self.user_id,
-            "display_name": self.display_name,
-            "money": int(self.money),
-            "owned_ships": sorted(self.owned_ships),
-            "purchased_items": sorted(self.purchased_items),
-            "records": {str(k): float(v) for k, v in self.records.items()},
-            "collected_money_pickups": [
-                [int(lid), [float(c[0]), float(c[1])]] for (lid, c) in self.collected_money_pickups
-            ],
-            "stats": self.stats,
-            "replays": list((self.replays or [])[-10:]),
-            "updated_at": self.updated_at,
+            "display_name": self.display_name if isinstance(self.display_name, str) else None,
+            "money": money,
+            "owned_ships": _sorted_ids(self.owned_ships),
+            "purchased_items": _sorted_ids(self.purchased_items),
+            "records": records,
+            "collected_money_pickups": pickups,
+            "stats": _finite_json(self.stats),
+            "replays": _finite_json(list((self.replays or [])[-10:])),
+            "updated_at": str(self.updated_at) if self.updated_at is not None else None,
         }
 
     @staticmethod
@@ -88,8 +157,11 @@ class PlayerProfile(ReplaysPropertiesMixin):
         records: Dict[int, float] = {}
         if isinstance(records_raw, dict):
             for k, v in records_raw.items():
+                number = _finite_float(v)
+                if number is None:
+                    continue
                 try:
-                    records[int(k)] = float(v)
+                    records[int(k)] = number
                 except (TypeError, ValueError, OverflowError):
                     continue
 
@@ -99,18 +171,25 @@ class PlayerProfile(ReplaysPropertiesMixin):
             try:
                 lid = int(item[0])
                 coord = item[1]
-                pickups.add((lid, (float(coord[0]), float(coord[1]))))
-            except (TypeError, ValueError, IndexError, KeyError):
+                x = _finite_float(coord[0])
+                y = _finite_float(coord[1])
+            except (TypeError, ValueError, IndexError, KeyError, OverflowError):
                 continue
+            if x is None or y is None:
+                continue
+            pickups.add((lid, (x, y)))
 
         def _string_set(value):
             # A bare string is one id, not an iterable of characters.
             if isinstance(value, str):
                 return {value}
             try:
-                return set(value) if value else set()
+                items = set(value) if value else set()
             except TypeError:
                 return set()
+            # A stored list can carry a non-finite number; it is no id.
+            return {item for item in items
+                    if not (isinstance(item, float) and not math.isfinite(item))}
 
         try:
             money = int(row.get("money") or 0)
@@ -130,7 +209,7 @@ class PlayerProfile(ReplaysPropertiesMixin):
             purchased_items=_string_set(row.get("purchased_items")),
             records=records,
             collected_money_pickups=pickups,
-            stats=stats if isinstance(stats, dict) else {},
-            replays=list(replays) if isinstance(replays, (list, tuple)) else [],
+            stats=_finite_json(stats) if isinstance(stats, dict) else {},
+            replays=_finite_json(list(replays)) if isinstance(replays, (list, tuple)) else [],
             updated_at=str(updated_at) if updated_at is not None else None,
         )
