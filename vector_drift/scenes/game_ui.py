@@ -302,16 +302,18 @@ class GameUIMixin:
     def _coin_key(self, center):
         """A coin's identity: its level on fixed levels, its map on random ones.
 
-        On the daily map it is just its center: the day's record keeps them.
-        ``center`` is section-local, so a multi-section level must not put
-        money at the same spot on two screens (none does today; the saved key
-        format has no section field and old profiles must keep matching).
+        On the daily map it is just its center: the day's record keeps them
+        (daily maps are one screen).  ``center`` is section-local, so on a
+        multi-section level sections after the first add their index: the same
+        spot on two screens is two coins.  Section 0 keeps the old two-field
+        key, so coins saved before sections existed still match.
         """
         if is_daily_level(self.level.id):
             return tuple(center)
+        section = (self.section_index,) if self.section_index else ()
         if is_dynamic_level(self.level.id):
-            return (self.level.id, self.session.random_seed, tuple(center))
-        return (self.level.id, tuple(center))
+            return (self.level.id, self.session.random_seed, tuple(center), *section)
+        return (self.level.id, tuple(center), *section)
 
     def _collected_coins(self):
         """Keys of coins already paid out (fixed, daily: saved; random: this launch)."""

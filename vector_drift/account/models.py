@@ -7,6 +7,13 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, Optional, Set
 
 
+def _section_field(value: Any) -> Optional[int]:
+    """A saved coin key's section index (>= 0), or None when it is broken."""
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        return None
+    return value
+
+
 def _finite_float(value: Any) -> Optional[float]:
     """Return ``value`` as a float, or None when it is not a finite number."""
     try:
@@ -101,7 +108,8 @@ class PlayerProfile(ReplaysPropertiesMixin):
     owned_ships: Set[str] = field(default_factory=lambda: {"ship01"})
     purchased_items: Set[str] = field(default_factory=set)
     records: Dict[int, float] = field(default_factory=dict)
-    collected_money_pickups: Set[tuple[int, tuple[float, float]]] = field(default_factory=set)
+    # (level_id, (x, y)) or (level_id, (x, y), section) past the first section
+    collected_money_pickups: Set[tuple] = field(default_factory=set)
     stats: Dict[str, Any] = field(default_factory=dict)
     updated_at: Optional[str] = None
     replays: list = field(default_factory=list)
@@ -117,15 +125,18 @@ class PlayerProfile(ReplaysPropertiesMixin):
             if number is not None:
                 records[str(key)] = number
         pickups = []
-        for lid, coord in self.collected_money_pickups:
+        for key in self.collected_money_pickups:
+            # (level_id, (x, y)) or, past a level's first section,
+            # (level_id, (x, y), section): section 0 keeps the old shape.
             try:
-                lid = int(lid)
-            except (TypeError, ValueError, OverflowError):
+                lid, coord = int(key[0]), key[1]
+                section = int(key[2]) if len(key) > 2 else 0
+            except (TypeError, ValueError, IndexError, OverflowError):
                 continue
             x, y = _finite_float(coord[0]), _finite_float(coord[1])
             if x is None or y is None:
                 continue
-            pickups.append([lid, [x, y]])
+            pickups.append([lid, [x, y], section] if section > 0 else [lid, [x, y]])
         try:
             money = int(self.money)
         except (TypeError, ValueError, OverflowError):
@@ -166,7 +177,7 @@ class PlayerProfile(ReplaysPropertiesMixin):
                     continue
 
         pickups_raw = row.get("collected_money_pickups")
-        pickups: Set[tuple[int, tuple[float, float]]] = set()
+        pickups: Set[tuple] = set()
         for item in (pickups_raw if isinstance(pickups_raw, (list, tuple)) else ()):
             try:
                 lid = int(item[0])
@@ -177,7 +188,10 @@ class PlayerProfile(ReplaysPropertiesMixin):
                 continue
             if x is None or y is None:
                 continue
-            pickups.add((lid, (x, y)))
+            section = _section_field(item[2]) if len(item) > 2 else 0
+            if section is None:
+                continue
+            pickups.add((lid, (x, y), section) if section > 0 else (lid, (x, y)))
 
         def _string_set(value):
             # A bare string is one id, not an iterable of characters.
