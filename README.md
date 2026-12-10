@@ -501,7 +501,7 @@ VectorDrift/
 │   ├── make_music.py           Synthesizes the music tracks
 │   ├── make_sounds.py          Synthesizes the sound effects
 │   └── check_daily.py          Checks the daily generator
-├── tests/                      235 test modules + conftest, 4,367 collected tests
+├── tests/                      237 test modules + conftest, 4,736 collected tests
 └── vector_drift/
     ├── config.py               Layout, physics, economy and daily constants
     ├── expr_lexer/parser/grammar/evaluator/registry.py   The formula language
@@ -512,6 +512,7 @@ VectorDrift/
     │                           Procedural generation and validation
     ├── solver/                 Particle-swarm solver, templates, benchmark
     ├── hints.py / hints.toml   Hand-written campaign walkthroughs
+    ├── field_blocks.py / field_blocks.toml               Blocks a force field is built from
     ├── tutorial.py / tutorial.toml / intro_story.toml    All teaching and story content
     ├── achievements.py / xp.py / money.py                Progression systems
     ├── replay.py               Frame-by-frame flight recording
@@ -533,9 +534,11 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The suite contains 235 test modules plus a shared conftest; `pytest` collects 4,367 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`), which is how CI runs the suite.
+The suite contains 237 test modules plus a shared conftest; `pytest` collects 4,736 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`), which is how CI runs the suite.
 
 To extend the game: add fixed levels to `data_levels.py`; add a random difficulty in `level_presets.py`; add a pickup with one effect function, one renderer and one placement rule; add a solver template to `solver/templates.py`; add a translation in `translations.py` (and the Japanese/Korean catalogues); add art or audio to `assets/` using the slot names documented in the asset READMEs. Each of these is designed as a registry or a data table, so new content does not require rewriting the game loop.
+
+The field blocks that a force field can be built from (Push, Pull, Swirl, Ramp and Switch) are defined in `vector_drift/field_blocks.toml` (names, summaries, parameter ranges) and `vector_drift/field_blocks.py` (the formula each block writes). When you add a fixed level, give each of its Hint answers its block combination in `tests/test_field_blocks_hints.py` as well, so every reference answer can be built from blocks.
 
 ## License and Asset Notes
 
