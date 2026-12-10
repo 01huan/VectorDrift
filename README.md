@@ -118,6 +118,10 @@ The safety net is deliberately layered: the expression parser refuses results be
 
 Each level starts with **five lives** by default. Running out of time resumes the next launch from rest at the point where the ship stopped; going out of bounds, diverging or aborting restarts from the level start (or from the last checkpoint on a multi-screen level, where reaching a checkpoint also restores one life up to the cap). The last life lost ends the run and opens the fail screen. A successful launch freezes the ship on the planet for a moment, then opens the win screen with your time, coins, XP and unlocked achievements.
 
+### Trajectory preview
+
+While you set up a launch, the map shows small dots where the ship will fly during the **first 1.5 seconds** of the next launch. The preview flies the very same flight the launch will: the same physics engine and time step, the same rocks (including any a Shockwave has already blasted), pickups, wormholes, map edge and bounces, starting from the current launch point (after a time-up, the point where the ship stopped). Only abilities are left out, as if no ability key were pressed. It costs no life and uses nothing up. The dots are a tenth of a second apart, so where they bunch up the ship is slow and where they spread out it is fast; if the flight ends sooner, the dots stop where it ends. There is no preview while the field has an error or cannot be launched, and none in flight. You can turn it off under **Settings → Display → Trajectory preview**. A **LAN Match** never shows it, so every player races with the same help.
+
 ### Unbound
 
 Some maps hide a special pickup marked with an infinity symbol. **Unbound** is the game's most unusual rule: after collecting it the ship **never goes out of bounds**. There is no invisible wall — the ship may keep flying far outside the map, and the camera follows it. A flight that began at the level start can therefore continue well beyond it. The shield no longer protects the map edge, because there is no edge to protect; it is saved for the rocks instead. Encountering a mathematical singularity while unbound ends the flight as **Diverged**, since there is no boundary left to fling the ship back from. On fixed levels the pickup is restored on **every life** (some of them need the ship to leave the map), so one lucky grab can change the whole rest of the level; a generated random map is validated to have its solution on the map, so there Unbound is consumed once like every other pickup. On a multi-screen level, reaching a checkpoint while unbound carries the effect into the next section.
@@ -202,7 +206,7 @@ The editor shows syntax colours, underlines the first error, and limits typed in
 
 ## Hints and the AI Solver
 
-Learning is part of the design. On fixed campaign levels, **Hint** opens a step-by-step walkthrough: one idea per page, then a final page that explains the answer and offers one or more complete formulas. The walkthrough teaches *why* a field works, not just what to copy. Applying a revealed answer resets the current section to its start or checkpoint while keeping your lives, best time, coins and clear reward — **Reveal** (10 coins) is the only cost. The answer pages for levels 1 and 2 (and level 8) are free, so a complete beginner is never stuck behind a price tag.
+Learning is part of the design. On fixed campaign levels, **Hint** opens a step-by-step walkthrough: one idea per page, then a final page that explains the answer and offers one or more complete formulas. The walkthrough teaches *why* a field works, not just what to copy. Applying a revealed answer resets the current section to its start or checkpoint while keeping your lives, best time, coins and clear reward — **Reveal** (10 coins) is the only cost. The answer pages for levels 1 and 2 (and level 8) are free, so a complete beginner is never stuck behind a price tag. So that nobody misses it, the first life you lose on a level with a hint makes the Hint button pulse for a few seconds with the note *"Stuck? Hint can walk you through it."* — once each time you enter the level, and not at all if you have already opened Hint.
 
 Random and custom levels have no hand-written hint. Instead they get **Reveal (10 coins)**, an *offline AI Solver* that searches for a working field using **particle-swarm optimization**. It tries a family of parameterized force-field templates (seven of them, from simple attraction to a 37-parameter combined field), moves 150 candidate particles through the search space, simulates each candidate with the **same physics engine the game uses**, and keeps improving the best candidate until the target is reached or a budget of up to 100,000 simulations is spent. It uses all available CPU cores, is deterministic for a given seed, and never contacts a server — the "AI" runs entirely on your machine. The answer it finds is guaranteed to work because success is decided by the real flight simulation, not by a guess.
 
@@ -339,6 +343,8 @@ The six-panel opening is drawn from original artwork, with placeholder text show
 
 ### Tutorial
 
+The first time you press **Start**, the game takes you through the story, then **Basics**, then **What is a vector field?**, and only then opens the level selector. Leaving one part early still moves on to the next one.
+
 The **Tutorial** button on the level selector opens a small menu. It offers three choices, **Story**, **Basics** and **What is a vector field?** Each path teaches the same physics used in the real game.
 
 **Story** plays the opening story again. Use it whenever you want to revisit the six comic panels; it returns to the Tutorial menu when the last panel ends.
@@ -466,7 +472,7 @@ Display mode, display size (75%, 90%, 100%), music, sound and key bindings are a
 
 ## Settings and Languages
 
-The Settings screen offers separate music and sound sliders, toggles, display mode and size, and rebinding for launch, pause and every ability (letters, digits or F1–F12, with duplicate keys rejected). Language can be switched between **English**, **繁體中文**, **日本語** and **한국어**. The translation layer handles game text while deliberately leaving player-authored formulas, level names and descriptions untouched. All text is drawn with the bundled Noto Sans CJK face in `assets/fonts/`, so Chinese, Japanese and Korean render identically on Windows, macOS and Linux without any system font; when that file is missing, system font stacks are used (see [Requirements](#requirements)).
+The Settings screen offers separate music and sound sliders, toggles, display mode and size, the [trajectory preview](#trajectory-preview) switch, and rebinding for launch, pause and every ability (letters, digits or F1–F12, with duplicate keys rejected). Language can be switched between **English**, **繁體中文**, **日本語** and **한국어**. The translation layer handles game text while deliberately leaving player-authored formulas, level names and descriptions untouched. All text is drawn with the bundled Noto Sans CJK face in `assets/fonts/`, so Chinese, Japanese and Korean render identically on Windows, macOS and Linux without any system font; when that file is missing, system font stacks are used (see [Requirements](#requirements)).
 
 ## Optional Supabase Setup
 
@@ -495,11 +501,12 @@ VectorDrift/
 │   ├── make_music.py           Synthesizes the music tracks
 │   ├── make_sounds.py          Synthesizes the sound effects
 │   └── check_daily.py          Checks the daily generator
-├── tests/                      231 test modules + conftest, 4,314 collected tests
+├── tests/                      235 test modules + conftest, 4,377 collected tests
 └── vector_drift/
     ├── config.py               Layout, physics, economy and daily constants
     ├── expr_lexer/parser/grammar/evaluator/registry.py   The formula language
     ├── physics.py / physics_core.py                      Deterministic flight simulation
+    ├── trajectory_preview.py   The first 1.5 s of the next launch, before it flies
     ├── data*.py                Levels, models, serialization, validation of public data
     ├── level_presets.py / random_level.py / level_merge.py / level_validator.py
     │                           Procedural generation and validation
@@ -517,7 +524,7 @@ VectorDrift/
                                 daily, community, replay, settings, story and tutorials
 ```
 
-The architecture keeps **data, rules and presentation separate**: levels and tutorials are declarative TOML/Python data, the physics and expression engines have no dependency on the screen, scenes delegate to small helper modules, and the same simulation drives the live game, the hint preview, the AI solver, the level validator and the replay player.
+The architecture keeps **data, rules and presentation separate**: levels and tutorials are declarative TOML/Python data, the physics and expression engines have no dependency on the screen, scenes delegate to small helper modules, and the same simulation drives the live game, the trajectory preview, the hint preview, the AI solver, the level validator and the replay player.
 
 ## Development and Testing
 
@@ -526,7 +533,7 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The suite contains 231 test modules plus a shared conftest; `pytest` collects 4,314 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`), which is how CI runs the suite.
+The suite contains 235 test modules plus a shared conftest; `pytest` collects 4,377 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`), which is how CI runs the suite.
 
 To extend the game: add fixed levels to `data_levels.py`; add a random difficulty in `level_presets.py`; add a pickup with one effect function, one renderer and one placement rule; add a solver template to `solver/templates.py`; add a translation in `translations.py` (and the Japanese/Korean catalogues); add art or audio to `assets/` using the slot names documented in the asset READMEs. Each of these is designed as a registry or a data table, so new content does not require rewriting the game loop.
 

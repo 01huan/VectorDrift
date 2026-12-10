@@ -132,3 +132,15 @@ def test_readme_documents_the_tutorial_menu_and_the_lesson():
     for n, page in enumerate(lesson.pages, start=1):
         assert f"{n}. **{page.title}**" in section
     assert "| Tutorial button | Open the Tutorial menu: Story, Basics, or the lesson" in text
+
+
+def test_readme_documents_the_trajectory_preview_and_the_first_start():
+    text = README.read_text(encoding="utf-8").replace("\r\n", "\n")
+    section = text.split("\n### Trajectory preview\n", 1)[1].split("\n### ", 1)[0]
+    assert "**first 1.5 seconds**" in section
+    assert "the same physics engine and time step" in section
+    assert "**Settings → Display → Trajectory preview**" in section
+    assert "**LAN Match** never shows it" in section
+    tutorial = text.split("\n### Tutorial\n", 1)[1].split("\n## ", 1)[0]
+    assert ("the story, then **Basics**, then **What is a vector field?**, and only then opens "
+            "the level selector") in tutorial
