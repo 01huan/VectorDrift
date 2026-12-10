@@ -47,6 +47,27 @@ def test_ui_basic_functions():
     assert ui._dim(config.TEXT) is not None
 
 
+# --- clipboard fallbacks -----------------------------------------------------------
+
+def test_clipboard_wrappers_survive_an_unavailable_clipboard(monkeypatch):
+    def unavailable(*_args, **_kwargs):
+        raise pygame.error("clipboard unavailable")
+
+    monkeypatch.setattr(pygame.scrap, "get_text", unavailable, raising=False)
+    monkeypatch.setattr(pygame.scrap, "put_text", unavailable, raising=False)
+    assert ui.clipboard_get() == ""
+    ui.clipboard_put("ignored")          # must not raise
+
+
+def test_clipboard_wrappers_forward_the_text(monkeypatch):
+    stored = {}
+    monkeypatch.setattr(pygame.scrap, "get_text", lambda: stored.get("text", ""), raising=False)
+    monkeypatch.setattr(pygame.scrap, "put_text", lambda text: stored.update(text=text), raising=False)
+    ui.clipboard_put("hello")
+    assert stored["text"] == "hello"
+    assert ui.clipboard_get() == "hello"
+
+
 # --- the editor shows names the way the parser reads them -------------------------------
 def _colors(text):
     return [(chunk, color) for chunk, color in ui.highlight(text) if not chunk.isspace()]

@@ -1,10 +1,10 @@
-"""Tests for the single-line text field used by the search bar."""
+"""Tests for the single-line text field and the dropdown used by the UI."""
 
 import pygame
 import pytest
 
 from vector_drift import config
-from vector_drift.ui import TextInput
+from vector_drift.ui import Dropdown, TextInput
 
 pytestmark = pytest.mark.usefixtures("pygame_display")
 
@@ -14,8 +14,8 @@ def _field(**kwargs):
 
 
 def _click(widget, pos=None):
-    widget.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1,
-                                           pos=pos or widget.rect.center))
+    return widget.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1,
+                                                  pos=pos or widget.rect.center))
 
 
 def _text(widget, value):
@@ -142,3 +142,119 @@ def test_the_field_draws():
     _click(widget)
     _text(widget, "hello")
     widget.draw(surface)
+
+
+# --- Dropdown ----------------------------------------------------------------------
+
+def _dropdown(items=None, **kwargs):
+    if items is None:
+        items = [("newest", "Newest"), ("oldest", "Oldest")]
+    return Dropdown((10, 10, 160, 30), items, **kwargs)
+
+
+def _motion(widget, pos):
+    return widget.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=pos))
+
+
+def test_a_new_dropdown_selects_the_first_item():
+    widget = _dropdown(prefix="Sort: ")
+    assert widget.value == "newest"
+    assert widget.button.label == "Sort: Newest"
+    assert widget.label_of("oldest") == "Oldest"
+    assert widget.label_of("missing") == "missing"
+
+
+def test_clicking_the_button_toggles_the_list():
+    widget = _dropdown()
+    assert _click(widget) is True
+    assert widget.open
+    assert _click(widget) is True
+    assert not widget.open
+
+
+def test_mouse_motion_sets_the_hovered_item():
+    widget = _dropdown()
+    _click(widget)
+    _motion(widget, widget.item_rects()[1].center)
+    assert widget.hover == 1
+    _motion(widget, (500, 500))
+    assert widget.hover == -1
+
+
+def test_picking_an_item_updates_the_value_and_notifies_once():
+    seen = []
+    widget = _dropdown(on_select=seen.append)
+    _click(widget)
+    _click(widget, pos=widget.item_rects()[1].center)
+    assert widget.value == "oldest"
+    assert not widget.open
+    assert seen == ["oldest"]
+
+
+def test_clicking_outside_closes_without_selecting():
+    seen = []
+    widget = _dropdown(on_select=seen.append)
+    _click(widget)
+    assert _click(widget, pos=(500, 500)) is True
+    assert not widget.open
+    assert widget.value == "newest"
+    assert seen == []
+
+
+def test_escape_closes_the_open_list():
+    widget = _dropdown()
+    _click(widget)
+    event = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE)
+    assert widget.handle_event(event) is True
+    assert not widget.open
+
+
+def test_events_are_swallowed_only_while_the_list_is_open():
+    widget = _dropdown()
+    other = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_a)
+    assert widget.handle_event(other) is False
+    _click(widget)
+    assert widget.handle_event(other) is True
+
+
+def test_a_broken_listener_does_not_break_the_picker():
+    def boom(_value):
+        raise RuntimeError("boom")
+
+    widget = _dropdown(on_select=boom)
+    _click(widget)
+    _click(widget, pos=widget.item_rects()[1].center)
+    assert widget.value == "oldest"
+    assert not widget.open
+    # the picker still works afterwards
+    _click(widget)
+    _click(widget, pos=widget.item_rects()[0].center)
+    assert widget.value == "newest"
+
+
+def test_an_empty_dropdown_closes_when_drawn():
+    widget = Dropdown((10, 10, 160, 30), [])
+    assert widget.value is None
+    _click(widget)
+    assert widget.open
+    widget.draw_overlay(pygame.Surface((200, 200)))
+    assert not widget.open
+
+
+def test_set_value_accepts_an_unknown_value():
+    widget = _dropdown()
+    widget.set_value("custom")
+    assert widget.value == "custom"
+    assert widget.button.label == "custom"        # str(value) fallback
+    empty = Dropdown((10, 10, 160, 30), [])
+    empty.set_value("custom")                    # must not crash
+    assert empty.button.label == ""
+
+
+def test_the_dropdown_and_its_open_list_draw():
+    widget = _dropdown()
+    surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
+    widget.draw(surface)
+    _click(widget)
+    _motion(widget, widget.item_rects()[0].center)
+    widget.draw_overlay(surface)
