@@ -962,8 +962,8 @@ JA: dict[str, str] = {
     "Give the formulas you just used a name:": "たった今使った式に名前を付けてください：",
     "YOUR FUNCTIONS": "自分の関数",
     "Save the current formulas as:": "現在の式を次の名前で保存：",
-    # --- Cloud Match (versus) ----------------------------------------------
-    "Cloud Match": "クラウドマッチ",
+    # --- LAN Match (versus) ----------------------------------------------
+    "LAN Match": "LANマッチ",
     "Two players · one map · one clock: 5 minutes to solve it":
         "2人・同じマップ・同じ時計：5分以内に解く",
     "Host a match on this computer, or join one": "このPCで対戦を立てるか、参加する",

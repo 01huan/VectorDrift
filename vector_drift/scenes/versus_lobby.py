@@ -1,4 +1,4 @@
-﻿"""Cloud Match lobby: host or join a match, with a nickname and up to 4 players.
+﻿"""LAN Match lobby: host or join a match, with a nickname and up to 4 players.
 
 Flow
 ----
@@ -19,7 +19,7 @@ levels downloaded this session - and the generated ones can be tuned
 (templates on/off, screens, time limit, lives, target size).  The tuning
 travels with the map choice, so every machine builds the same layout.
 Opening the picker refreshes the community category from the public table
-(the Cloud Match itself still needs no account, internet or Supabase: when
+(the LAN Match itself still needs no account, internet or Supabase: when
 the refresh fails, the levels already downloaded stay selectable).
 
 Messages in the lobby (see versus_match for the shared wire helpers)::
@@ -313,7 +313,7 @@ class VersusLobbyScene(LobbyNetMixin, LobbyPickerMixin, Scene):
         if self.picker_open:
             self._draw_picker(surface)
             return
-        draw_text(surface, "Cloud Match", (config.WINDOW_W // 2, px(70)), 46, config.TEXT,
+        draw_text(surface, "LAN Match", (config.WINDOW_W // 2, px(70)), 46, config.TEXT,
                   kind="bold", anchor="center")
         draw_text(surface, "Two to four players · one map · one clock: 5 minutes to solve it",
                   (config.WINDOW_W // 2, px(118)), 17, config.ACCENT, anchor="center")

@@ -1,4 +1,4 @@
-"""Cloud Match scene: split layout, editor, roster, ranking and lobby return."""
+"""LAN Match scene: split layout, editor, roster, ranking and lobby return."""
 
 from types import SimpleNamespace
 

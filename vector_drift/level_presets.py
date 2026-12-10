@@ -271,7 +271,7 @@ def is_dynamic_level(level_id):
     return isinstance(PRESETS.get(level_id), RandomPreset)
 
 
-# What a Cloud Match host may tune on a generated map.  The values travel with
+# What a LAN Match host may tune on a generated map.  The values travel with
 # the map choice, so every machine rebuilds the same preset; the bounds keep a
 # hostile or buggy peer from asking for an unplayable level.
 RANDOM_SETTING_BOUNDS = {

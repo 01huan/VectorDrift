@@ -1,4 +1,4 @@
-"""Cloud Match lobby: hosting and joining, the roster of seats and identities,
+"""LAN Match lobby: hosting and joining, the roster of seats and identities,
 ready and start, and the lobby messages.
 """
 
@@ -179,7 +179,7 @@ class LobbyNetMixin:
         self.mode = "join" if not self.is_host else "choose"
 
     def _leave_room(self):
-        """Leave the room but stay in the Cloud Match screens."""
+        """Leave the room but stay in the LAN Match screens."""
         self.audio.play("click")
         if self.peer is not None:
             self.peer.close()
@@ -264,7 +264,7 @@ class LobbyNetMixin:
                                names, duration=self.duration,
                                seat_map=dict(self.seat_map))
         except Exception:   # noqa: BLE001 - a bad map must not quit the game
-            log.exception("could not open the Cloud Match")
+            log.exception("could not open the LAN Match")
             self.peer = peer
             self.error = "Could not start the match"
             self._started = False

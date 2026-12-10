@@ -1,4 +1,4 @@
-"""Cloud Match transport: real loopback sockets, seats, clean shutdown, bad input."""
+"""LAN Match transport: real loopback sockets, seats, clean shutdown, bad input."""
 
 import socket
 import threading

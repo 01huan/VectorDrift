@@ -8,7 +8,7 @@
 >
 > In **Vector Drift**, you play the *Cosmic Architect*. You type two short mathematical formulas, `Fx` and `Fy`, which assign a push to every point in space. The arrows on the screen are the laws of physics you just wrote. Launch the ship and watch it ride your field: it accelerates, curves, bounces off asteroids, slips through wormholes and — if your formulas are good — arrives at its home planet.
 
-This is not a demo of a programming exercise. It is a complete, playable game built from scratch in Python with pygame: a custom expression language (lexer, parser, evaluator), a deterministic fixed-step physics engine, procedurally generated levels checked by an automated validator, an offline AI that *solves* levels with particle-swarm optimization, plus a shop, coins, experience, achievements, a daily challenge, replays, a level editor, a function library, a multiplayer Cloud Match and a cloud community. It is fully translated into four languages and backed by more than 3,000 automated tests.
+This is not a demo of a programming exercise. It is a complete, playable game built from scratch in Python with pygame: a custom expression language (lexer, parser, evaluator), a deterministic fixed-step physics engine, procedurally generated levels checked by an automated validator, an offline AI that *solves* levels with particle-swarm optimization, plus a shop, coins, experience, achievements, a daily challenge, replays, a level editor, a function library, a multiplayer LAN Match and a cloud community. It is fully translated into four languages and backed by more than 3,000 automated tests.
 
 **One minute to understand, one minute to run, dozens of hours to master.**
 
@@ -60,7 +60,7 @@ Plain English: "wherever the ship is, push it back toward the centre." That is a
 - [Custom Level Editor](#custom-level-editor)
 - [Function Lab](#function-lab)
 - [Community](#community)
-- [Cloud Match (Versus)](#cloud-match-versus)
+- [LAN Match (Versus)](#lan-match-versus)
 - [Replays](#replays)
 - [Story, Music and Art](#story-music-and-art)
 - [Run the Game](#run-the-game)
@@ -310,9 +310,9 @@ The Function Lab is a full-screen code editor for `Fx`/`Fy` pairs. Write a formu
 
 With a Supabase account, the Community pages turn the game into a shared laboratory. The Levels and Functions tabs let you publish levels and functions, browse what others have made, search by name or uploader with forgiving fuzzy matching, sort by date, popularity, rating or usage, favourite items, give five-star ratings, and update or delete your own rows. You can inspect a function's formulas before importing it, and imported functions keep their origin so usage statistics are credited to the publisher. Community levels get local ids in a negative namespace derived from the remote row, so an uploader can never collide with a built-in level or one of your own. Statistics such as play counts, clear counts, ratings and ability usage are shown on the cards; player identity in those statistics is hashed per item, while one display name per player keeps attribution consistent. Everything downloaded is validated before it becomes playable. With no account the game simply hides these pages and uses a local guest profile.
 
-## Cloud Match (Versus)
+## LAN Match (Versus)
 
-Cloud Match is the multiplayer mode: two to four computers on the same network, the same map, one shared clock. Every player types a **nickname** first - it is their identity in the lobby, on the in-match roster and in the final ranking. One player **hosts** - the lobby shows the address to type on the other machines (`192.168.1.10:47613`) - and the others **join** by typing it, up to `VERSUS_MAX_PLAYERS` (4) in one match. The host picks the map in a category browser - **fixed levels** (the campaign and the Daily Challenge), **random levels**, your **custom levels** or the **community levels** downloaded this session - and the **match time** (1 to 15 minutes, 5 by default); everyone presses Ready and the host starts. Custom and community maps are shipped to everyone as their level data; a random map instead carries its seed and the host's tuning (which templates are on, how many screens, the time limit, lives and target size), so every machine generates the same layout. It needs no account, no internet and no Supabase: it is a direct TCP connection over the local network (`VERSUS_PORT`, 47613).
+LAN Match is the multiplayer mode: two to four computers on the same network, the same map, one shared clock. Every player types a **nickname** first - it is their identity in the lobby, on the in-match roster and in the final ranking. One player **hosts** - the lobby shows the address to type on the other machines (`192.168.1.10:47613`) - and the others **join** by typing it, up to `VERSUS_MAX_PLAYERS` (4) in one match. The host picks the map in a category browser - **fixed levels** (the campaign and the Daily Challenge), **random levels**, your **custom levels** or the **community levels** downloaded this session - and the **match time** (1 to 15 minutes, 5 by default); everyone presses Ready and the host starts. Custom and community maps are shipped to everyone as their level data; a random map instead carries its seed and the host's tuning (which templates are on, how many screens, the time limit, lives and target size), so every machine generates the same layout. It needs no account, no internet and no Supabase: it is a direct TCP connection over the local network (`VERSUS_PORT`, 47613).
 
 Your own game owns the whole screen; the player you are watching appears in a **small floating window** you can drag anywhere, resize with the wheel, or hide with **F2** (the layout is remembered). The roster in the header lists every player with their lives and phase - click one (or press **F3**) to watch that player.
 
@@ -404,7 +404,7 @@ Display mode, display size (75%, 90%, 100%), music, sound and key bindings are a
 | Back / pause | Esc |
 | Browse pages | Left / Right arrows, mouse wheel, or the on-screen arrows |
 | Open the level selector | Levels button on the main menu |
-| Cloud Match (2-4 players) | Cloud Match button on the main menu |
+| LAN Match (2-4 players) | LAN Match button on the main menu |
 | Tutorial button | Open the Tutorial menu: Story, Basics, or the lesson |
 
 ### In a level
@@ -422,7 +422,7 @@ Display mode, display size (75%, 90%, 100%), music, sound and key bindings are a
 | Hint / Answer | Hint button; use Left/Right to page through steps |
 | Mute sound | Ctrl+M or the Sound button |
 
-### In a Cloud Match
+### In a LAN Match
 
 | Action | Control |
 |---|---|
@@ -509,7 +509,7 @@ VectorDrift/
     ├── achievements.py / xp.py / money.py                Progression systems
     ├── replay.py               Frame-by-frame flight recording
     ├── versus_match.py / versus_net.py / versus_player.py
-    │                           Cloud Match rules, LAN link and per-side play
+    │                           LAN Match rules, LAN link and per-side play
     ├── i18n.py / translations*.py                        Four-language interface
     ├── account/                Profiles, Supabase client, cloud integration
     ├── community*.py           Sharing, search, ratings and statistics

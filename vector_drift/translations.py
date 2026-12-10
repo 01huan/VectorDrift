@@ -768,8 +768,8 @@ ZH_TW: dict[str, str] = {
     "Give the formulas you just used a name:": "為剛才使用的公式取個名字：",
     "YOUR FUNCTIONS": "你的函數",
     "Save the current formulas as:": "將目前的公式儲存為：",
-    # --- Cloud Match (versus) ----------------------------------------------
-    "Cloud Match": "雲端比賽",
+    # --- LAN Match (versus) ----------------------------------------------
+    "LAN Match": "區網對戰",
     "Two players · one map · one clock: 5 minutes to solve it":
         "兩名玩家・同一張地圖・同一個時鐘：5 分鐘內解完",
     "Host a match on this computer, or join one": "在這台電腦開房，或加入別人的房間",

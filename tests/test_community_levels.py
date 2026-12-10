@@ -366,7 +366,7 @@ def test_rebuild(monkeypatch):
 
 
 def test_browsed_community_levels_are_selectable_in_cloud_match(monkeypatch):
-    """Downloading a level (browsing) is enough for the Cloud Match picker."""
+    """Downloading a level (browsing) is enough for the LAN Match picker."""
     from vector_drift.versus_match import selectable_map_categories
 
     row = {"id": "cloud-row", "user_id": "u2", "uploader_name": "Bob",

@@ -1,4 +1,4 @@
-"""TCP link for Cloud Match: the LAN transport behind the versus screens.
+"""TCP link for LAN Match: the LAN transport behind the versus screens.
 
 One player hosts (the game listens on ``config.VERSUS_PORT``), the others
 join by IP address - up to ``config.VERSUS_MAX_PLAYERS`` in one match.  The

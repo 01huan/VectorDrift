@@ -1,4 +1,4 @@
-﻿"""Cloud Match players: flight rules, lives, sections and the opponent mirror."""
+﻿"""LAN Match players: flight rules, lives, sections and the opponent mirror."""
 
 from vector_drift.data import SHIPS, get_level
 from vector_drift.data_models import SectionSpec, multi_section_level

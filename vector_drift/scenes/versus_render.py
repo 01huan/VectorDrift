@@ -1,4 +1,4 @@
-"""Drawing for the Cloud Match panes: one live map per player.
+"""Drawing for the LAN Match panes: one live map per player.
 
 Each pane shows the same world the solo game shows - starfield, grid, force
 arrows, rocks, portals, pickups, target, ship and trail - drawn into a small

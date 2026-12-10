@@ -1,4 +1,4 @@
-"""Cloud Match host handover: when the host leaves, a remaining player becomes
+"""LAN Match host handover: when the host leaves, a remaining player becomes
 host and the others reconnect to it.
 """
 

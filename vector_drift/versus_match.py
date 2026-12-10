@@ -1,4 +1,4 @@
-"""Cloud Match (versus) rules and wire format - no pygame, no sockets.
+"""LAN Match (versus) rules and wire format - no pygame, no sockets.
 
 A match puts two to four players on the same map, each with the level's own
 lives, under one shared clock: the TOTAL time (5 minutes by default), which
@@ -252,7 +252,7 @@ MAP_CATEGORIES = ("fixed", "random", "custom", "community")
 
 
 def selectable_map_categories(session=None, previous=None):
-    """Every map a Cloud Match can use, grouped by category.
+    """Every map a LAN Match can use, grouped by category.
 
     ``fixed`` holds the campaign levels and the Daily challenge, ``random``
     the generated levels, ``custom`` the player's own levels and ``community``
@@ -281,7 +281,7 @@ def selectable_map_categories(session=None, previous=None):
 
 
 def selectable_map_choices(session=None, previous=None):
-    """Every map a Cloud Match can use, in category order (flat list)."""
+    """Every map a LAN Match can use, in category order (flat list)."""
     categories = selectable_map_categories(session, previous)
     return [choice for category in MAP_CATEGORIES for choice in categories[category]]
 

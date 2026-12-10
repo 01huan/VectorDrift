@@ -1,4 +1,4 @@
-"""Cloud Match: messages on the wire, the host's referee duties and the match
+"""LAN Match: messages on the wire, the host's referee duties and the match
 flow.
 """
 

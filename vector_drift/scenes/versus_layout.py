@@ -1,4 +1,4 @@
-"""Geometry of the Cloud Match screen.
+"""Geometry of the LAN Match screen.
 
 The match screen is one header (the shared clock and the player roster) over
 the full play area.  Your own game owns that area; the player you are watching

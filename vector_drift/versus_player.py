@@ -1,4 +1,4 @@
-"""One side of a Cloud Match: the duel's flight rules, without the meta-game.
+"""One side of a LAN Match: the duel's flight rules, without the meta-game.
 
 A versus player keeps the real rules of a solo run - the deterministic
 physics, multi-screen sections and checkpoints, lives, pickups, time limits

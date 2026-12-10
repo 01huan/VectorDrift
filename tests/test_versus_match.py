@@ -1,4 +1,4 @@
-"""Cloud Match rules: map choice, shared clock, referee, ranking and wire format."""
+"""LAN Match rules: map choice, shared clock, referee, ranking and wire format."""
 
 import json
 

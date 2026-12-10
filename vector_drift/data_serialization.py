@@ -14,7 +14,7 @@ from .data_public import (
     PUBLIC_LEVEL_MIN_RADIUS, PUBLIC_LEVEL_MIN_TIME_LIMIT,
 )
 
-# A snapshot comes from a peer (Cloud Match shared levels, replay files), so it
+# A snapshot comes from a peer (LAN Match shared levels, replay files), so it
 # gets the same generous caps as the public level path. Without them a 64 KB
 # payload could build thousands of props that every 120 Hz physics step and
 # every rendered frame would then walk.

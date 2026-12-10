@@ -223,7 +223,7 @@ def register_community_level(spec):
 def register_downloaded_community_levels(rows) -> int:
     """Register every valid downloaded community level for this session.
 
-    The Community page and the Cloud Match map picker both hand the rows
+    The Community page and the LAN Match map picker both hand the rows
     they fetched from the public table to this one place, so a community
     level is registered the same way however it was downloaded.  Rows that
     do not validate are skipped: one broken upload never hides the rest.

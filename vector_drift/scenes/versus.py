@@ -1,4 +1,4 @@
-"""Cloud Match: the split-screen versus match over a LAN link, 2-4 players.
+"""LAN Match: the split-screen versus match over a LAN link, 2-4 players.
 
 One player hosts (seat 0), the others join (seats 1..3) - see
 ``versus_lobby``.  Every player flies the SAME map, each with the level's own

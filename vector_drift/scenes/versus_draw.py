@@ -1,4 +1,4 @@
-"""Cloud Match drawing: header and roster, the panes, the opponent window and the
+"""LAN Match drawing: header and roster, the panes, the opponent window and the
 pause, result and connection-lost cards.
 """
 
@@ -44,7 +44,7 @@ class VersusDrawMixin:
         # makes the two lines overlap even when the glyphs do not.
         name_rect = draw_text(surface, fit_text(self.level.name, px(320), 17, kind="bold"),
                               (px(16), px(4)), 17, config.TEXT, kind="bold")
-        draw_text(surface, "Cloud Match", (name_rect.right + px(8), name_rect.centery),
+        draw_text(surface, "LAN Match", (name_rect.right + px(8), name_rect.centery),
                   12, config.ACCENT, kind="bold", anchor="midleft")
 
         remaining = self._remaining()

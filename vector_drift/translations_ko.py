@@ -931,8 +931,8 @@ KO: dict[str, str] = {
     "Give the formulas you just used a name:": "방금 사용한 공식에 이름을 지어 주세요:",
     "YOUR FUNCTIONS": "내 함수",
     "Save the current formulas as:": "현재 공식을 다음 이름으로 저장:",
-    # --- Cloud Match (versus) ----------------------------------------------
-    "Cloud Match": "클라우드 매치",
+    # --- LAN Match (versus) ----------------------------------------------
+    "LAN Match": "LAN 매치",
     "Two players · one map · one clock: 5 minutes to solve it":
         "2명 · 같은 맵 · 같은 시계: 5분 안에 풀기",
     "Host a match on this computer, or join one": "이 컴퓨터에서 대전을 열거나 참가하세요",

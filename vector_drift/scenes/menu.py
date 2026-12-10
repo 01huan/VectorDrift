@@ -41,7 +41,7 @@ class MenuScene(Scene):
         self._make_swirl()
         cx = config.WINDOW_W // 2
         self.start_button = Button((cx - px(110), px(370), px(220), px(54)), "Start", font_size=22)
-        self.cloud_button = Button((cx - px(110), px(438), px(220), px(54)), "Cloud Match",
+        self.lan_button = Button((cx - px(110), px(438), px(220), px(54)), "LAN Match",
                                    style="plain", font_size=22)
         self.quit_button = Button((cx - px(110), px(506), px(220), px(54)), "Quit", style="plain", font_size=22)
         self.login_menu_button = Button((cx - px(110), px(570), px(220), px(46)), "Login", style="primary", font_size=18)
@@ -74,7 +74,7 @@ class MenuScene(Scene):
         elif self.quit_button.handle_event(event) == "click":
             self.audio.play("click")
             self.manager.quit()
-        elif self.cloud_button.handle_event(event) == "click":
+        elif self.lan_button.handle_event(event) == "click":
             self.audio.play("click")
             from .versus_lobby import VersusLobbyScene
             self.manager.switch(VersusLobbyScene(self.manager))
@@ -127,7 +127,7 @@ class MenuScene(Scene):
                       kind="bold", anchor="center")
         draw_text(surface, TAGLINE, (config.WINDOW_W // 2, px(TAGLINE_Y)), 22, config.ACCENT, anchor="center")
         self.start_button.draw(surface)
-        self.cloud_button.draw(surface)
+        self.lan_button.draw(surface)
         self.quit_button.draw(surface)
         account = self.manager.account
         if account is not None and account.is_authenticated():

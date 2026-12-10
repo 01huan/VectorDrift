@@ -1,4 +1,4 @@
-"""Cloud Match lobby: nickname, seats, handshake, ready-up and errors."""
+"""LAN Match lobby: nickname, seats, handshake, ready-up and errors."""
 
 from types import SimpleNamespace
 
@@ -846,7 +846,7 @@ def test_a_cloud_refresh_keeps_the_page_on_the_selected_map(monkeypatch):
 
 
 def test_opening_the_picker_refreshes_community_levels_from_the_cloud(monkeypatch):
-    """Cloud Match refreshes the community maps instead of trusting the cache."""
+    """LAN Match refreshes the community maps instead of trusting the cache."""
     from vector_drift import data
     from vector_drift.account import community as community_module
 

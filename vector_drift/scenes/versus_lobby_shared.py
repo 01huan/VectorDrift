@@ -1,4 +1,4 @@
-"""Constants and wire helpers shared by the Cloud Match lobby modules.
+"""Constants and wire helpers shared by the LAN Match lobby modules.
 
 ``versus_lobby`` builds VersusLobbyScene from the mixins in
 ``versus_lobby_net`` and ``versus_lobby_picker``; they all read these names.

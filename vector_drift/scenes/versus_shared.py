@@ -1,4 +1,4 @@
-"""Constants and wire helpers shared by the Cloud Match scene modules.
+"""Constants and wire helpers shared by the LAN Match scene modules.
 
 ``versus`` builds VersusScene from the mixins in ``versus_sync``,
 ``versus_migration`` and ``versus_draw``; they all read these names here.

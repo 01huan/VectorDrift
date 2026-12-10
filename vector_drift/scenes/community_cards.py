@@ -1,6 +1,6 @@
 """Community level cards: the thumbnail preview, the star row and the card.
 
-Drawn by the Community Levels tab and by the Cloud Match map picker, so
+Drawn by the Community Levels tab and by the LAN Match map picker, so
 both show a level the same way.  ``community_browser`` re-exports them.
 """
 
@@ -30,7 +30,7 @@ def level_thumb_rect(rect: pygame.Rect) -> pygame.Rect:
 def draw_level_preview(surface, spec, preview: pygame.Rect) -> None:
     """Draw one level's map thumbnail inside ``preview``.
 
-    Shared by the Community page and the Cloud Match map picker, so the same
+    Shared by the Community page and the LAN Match map picker, so the same
     level gets exactly the same picture in both.  ``spec`` None leaves the
     empty thumbnail frame (nothing to draw yet).
     """
@@ -154,7 +154,7 @@ def draw_level_card(surface, rect, info, spec, *, owner=False, stars=None,
                     show_engagement=True, show_layout=True):
     """One level card's contents (everything but the action buttons).
 
-    Shared by the Community Levels page and the Cloud Match map picker: a
+    Shared by the Community Levels page and the LAN Match map picker: a
     community level looks exactly the same in both.  ``owner`` reserves room
     for the owner buttons, ``stars`` draws the five rating stars when given,
     ``show_engagement`` adds the per-player counters (plays, hearts, ratings)

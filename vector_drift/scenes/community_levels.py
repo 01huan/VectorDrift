@@ -185,7 +185,7 @@ class CommunityLevelsScene(CommunityBrowserScene):
     def _on_loaded(self, rows):
         super()._on_loaded(rows)
         # A downloaded community level stays available for the rest of the
-        # session (Cloud Match can pick it as a map), not only once it is
+        # session (LAN Match can pick it as a map), not only once it is
         # opened for play.  The fetch callback runs on a background thread, so
         # it only hands the rows over: update() registers them on the main
         # thread, which is the one reading the registry while drawing.

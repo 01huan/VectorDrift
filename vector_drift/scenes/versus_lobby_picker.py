@@ -1,4 +1,4 @@
-"""Cloud Match lobby: choosing the map and match time, the map picker with its
+"""LAN Match lobby: choosing the map and match time, the map picker with its
 categories, cards and generated-map tuning.
 """
 
@@ -125,7 +125,7 @@ class LobbyPickerMixin:
         """Ask the cloud for the Community map list, in the background.
 
         The lobby must not trust the local cache alone: a player who opens
-        the game and goes straight to Cloud Match has downloaded nothing yet,
+        the game and goes straight to LAN Match has downloaded nothing yet,
         so every picker open asks the public table again.  The callback only
         stores the rows: they are registered and the categories rebuilt in
         :meth:`update` on the main thread, never on the fetch thread (the

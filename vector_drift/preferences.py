@@ -55,7 +55,7 @@ class GamePreferences:
         mode, size = data.get("display_mode"), data.get("display_size")
         self.display_mode = mode if mode in DISPLAY_MODES else "auto"
         self.display_size = size if type(size) is int and size in DISPLAY_SIZES else 100
-        # Cloud Match layout habit: where the floating opponent window sat,
+        # LAN Match layout habit: where the floating opponent window sat,
         # how wide it was and whether it was shown. The match scene validates
         # and clamps it against the real screen.
         window = data.get("versus_window")
