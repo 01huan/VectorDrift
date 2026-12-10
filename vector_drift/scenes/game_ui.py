@@ -32,6 +32,7 @@ class GameUIMixin:
             return
         surface.fill(config.BG)
         self._draw_plot(surface)
+        self._draw_section_label(surface)
         self._draw_panel(surface)
         self._draw_fly_texts(surface)
         if self.ai_popup:
@@ -60,6 +61,20 @@ class GameUIMixin:
         self._coins_rect = draw_coins(surface, self._shown_money(),
                                       (config.WINDOW_W - px(14), px(12)), size,
                                       config.WARNING, icon=COIN_BALANCE, anchor="topright")
+
+    def _draw_section_label(self, surface):
+        """"Section k / n", top-left of the plot, on multi-section levels only.
+
+        Shown under the popups (unlike the coin balance): it is orientation,
+        not something to read while a dialog is open.
+        """
+        total = self.section_total
+        if total <= 1:
+            return
+        index = min(self.section_index, total - 1)
+        draw_text(surface, f"Section {index + 1} / {total}",
+                  (config.PANEL_W + px(14), px(12)), 16, config.TEXT, kind="bold",
+                  anchor="topleft")
 
     # ------------------------------------------------------------------ Pause menu
     def _open_pause(self):
