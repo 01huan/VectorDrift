@@ -64,6 +64,15 @@ def validate_level(level, *, preset=None, route=None, segments=None,
     Pass the intended ``route``/``segments``/``teleports``/``walls`` from the
     generator whenever available; the geometric checks use them.  ``preset``
     supplies the difficulty knobs and the AI Solver probe settings.
+
+    A multi-section level is validated screen by screen: every screen is
+    turned into an ordinary one-screen level with ``section_level`` and
+    checked on its own, then the reports are combined (see
+    ``level_merge.combine_reports``).  The combined report is ok only when
+    every screen is ok, and solver-confirmed only when every screen is.
+    ``route``/``segments``/``teleports``/``walls`` describe a single screen,
+    so passing them together with a multi-section level returns an error
+    report (check ``per_screen_data``) instead of guessing their screen.
     """
     from .level_presets import PRESETS, ValidationProfile
 
@@ -77,6 +86,10 @@ def validate_level(level, *, preset=None, route=None, segments=None,
                                       require_solver_confirmed=bool(require_solver))
 
     module = generator or getattr(preset, "generator", "corridor")
+    if getattr(level, "sections", ()):
+        return _validate_sections(level, preset, module, seed, run_solver,
+                                  require_solver, route, segments, teleports,
+                                  walls)
     checks = []
     metrics = {"module": module, "time_limit": level.time_limit,
                "lives": level.lives, "target_radius": level.target_radius}
@@ -115,6 +128,37 @@ def validate_level(level, *, preset=None, route=None, segments=None,
         route=tuple(route) if route else None,
         segments=tuple(segments) if segments else None,
     )
+
+
+def _validate_sections(level, preset, module, seed, run_solver, require_solver,
+                       route, segments, teleports, walls):
+    """Validate every screen of a multi-section level and combine the reports."""
+    from .data import section_count, section_level
+    from .level_merge import combine_reports
+
+    level_id = getattr(level, "id", 0)
+    per_screen = (("route", route), ("segments", segments),
+                  ("teleports", teleports), ("walls", walls))
+    given = [name for name, value in per_screen if value]
+    if given:
+        checks = []
+        _check(checks, "per_screen_data", False, "error",
+               f"{', '.join(given)} describe one screen; validate each screen "
+               "with section_level(level, k) instead of the multi-section level")
+        return ValidationReport(
+            level_id=level_id,
+            seed=seed,
+            generator=module,
+            checks=checks,
+            metrics={"module": module, "sections": section_count(level)},
+        )
+    reports = [
+        validate_level(section_level(level, index), preset=preset,
+                       generator=module, seed=seed,
+                       run_solver=run_solver, require_solver=require_solver)
+        for index in range(section_count(level))
+    ]
+    return combine_reports(reports, level_id, seed)
 
 
 __all__ = [

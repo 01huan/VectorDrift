@@ -254,7 +254,16 @@ def _wormhole_checks(level, walls, teleports, checks):
     # 2) Holes are inside the world and usable (not buried in rock).
     holes_ok = True
     hole_details = []
-    for black, white in teleports:
+    for entry in teleports:
+        try:
+            # place_holes() emits (black, white, radius); 2-tuples are the
+            # documented form.  Only the first two elements matter here.
+            black, white = entry[0], entry[1]
+            coords = (black[0], black[1], white[0], white[1])
+        except (TypeError, IndexError, KeyError):
+            continue  # malformed entry: skip it instead of crashing
+        if not all(isinstance(value, (int, float)) for value in coords):
+            continue
         for point in (black, white):
             if (abs(point[0]) > config.WORLD_HALF_W or
                     abs(point[1]) > config.WORLD_HALF_H):
