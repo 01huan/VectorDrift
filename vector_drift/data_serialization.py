@@ -8,10 +8,17 @@ import math
 
 from .data_models import HoleSpec, LevelSpec, ObstacleSpec, PickupSpec, SectionSpec
 from .data_public import (
-    PUBLIC_LEVEL_MAX_COORD, PUBLIC_LEVEL_MAX_LIVES, PUBLIC_LEVEL_MAX_RADIUS,
-    PUBLIC_LEVEL_MAX_TIME_LIMIT, PUBLIC_LEVEL_MIN_LIVES, PUBLIC_LEVEL_MIN_RADIUS,
-    PUBLIC_LEVEL_MIN_TIME_LIMIT,
+    PUBLIC_LEVEL_MAX_COORD, PUBLIC_LEVEL_MAX_HOLES, PUBLIC_LEVEL_MAX_LIVES,
+    PUBLIC_LEVEL_MAX_OBSTACLES, PUBLIC_LEVEL_MAX_PICKUPS, PUBLIC_LEVEL_MAX_RADIUS,
+    PUBLIC_LEVEL_MAX_RESTITUTION, PUBLIC_LEVEL_MAX_TIME_LIMIT, PUBLIC_LEVEL_MIN_LIVES,
+    PUBLIC_LEVEL_MIN_RADIUS, PUBLIC_LEVEL_MIN_TIME_LIMIT,
 )
+
+# A snapshot comes from a peer (Cloud Match shared levels, replay files), so it
+# gets the same generous caps as the public level path. Without them a 64 KB
+# payload could build thousands of props that every 120 Hz physics step and
+# every rendered frame would then walk.
+_MAX_SNAPSHOT_SECTIONS = 10
 
 
 def _list_or_empty(value):
@@ -76,11 +83,22 @@ def _obstacles_to_rows(obstacles):
     ]
 
 
+def _restitution(value, field):
+    """Clamp a stored restitution: damaged bytes mean elastic, not a dead level."""
+    try:
+        value = float(value)
+    except (TypeError, ValueError):
+        raise ValueError(f"{field} must be a number") from None
+    if not math.isfinite(value):
+        return 1.0
+    return min(max(value, 0.0), PUBLIC_LEVEL_MAX_RESTITUTION)
+
+
 def _obstacle_from_row(item):
     return ObstacleSpec(
         center=_point(item["center"], "obstacle.center"),
         radius=_radius(item["radius"], "obstacle.radius"),
-        restitution=float(item.get("restitution", 1.0)),
+        restitution=_restitution(item.get("restitution", 1.0), "obstacle.restitution"),
         kind=str(item.get("kind", "bumper")),
     )
 
@@ -236,11 +254,35 @@ def _level_spec_to_snapshot(level):
     }
 
 
+def _check_count(value, field, limit):
+    """Reject an oversized snapshot list before it is parsed into specs."""
+    if value is None:
+        return
+    try:
+        count = len(value)
+    except TypeError:
+        return  # Shape errors are reported by the parser with a better message.
+    if count > limit:
+        raise ValueError(f"{field} must contain at most {limit} entries")
+
+
 def _level_spec_from_snapshot(snapshot):
     if not isinstance(snapshot, dict):
         raise ValueError("Custom level snapshot must be an object")
     try:
         raw_sections = snapshot.get("sections", ()) or ()
+        _check_count(raw_sections, "sections", _MAX_SNAPSHOT_SECTIONS)
+        _check_count(snapshot.get("obstacles"), "obstacles", PUBLIC_LEVEL_MAX_OBSTACLES)
+        _check_count(snapshot.get("pickups"), "pickups", PUBLIC_LEVEL_MAX_PICKUPS)
+        _check_count(snapshot.get("holes"), "holes", PUBLIC_LEVEL_MAX_HOLES)
+        for index, item in enumerate(raw_sections if isinstance(raw_sections, (list, tuple)) else ()):
+            if isinstance(item, dict):
+                _check_count(item.get("obstacles"), f"sections[{index}].obstacles",
+                             PUBLIC_LEVEL_MAX_OBSTACLES)
+                _check_count(item.get("pickups"), f"sections[{index}].pickups",
+                             PUBLIC_LEVEL_MAX_PICKUPS)
+                _check_count(item.get("holes"), f"sections[{index}].holes",
+                             PUBLIC_LEVEL_MAX_HOLES)
         sections = _sections_from_rows(raw_sections)
         if len(sections) != len(raw_sections):
             raise ValueError("a section is invalid")

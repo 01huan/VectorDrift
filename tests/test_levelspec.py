@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from vector_drift.data import (
@@ -130,3 +132,84 @@ def test_a_non_finite_point_is_rejected(field, bad):
     assert LevelSpec.from_row(row) is None
     with pytest.raises(ValueError):
         custom_level_from_snapshot(row)
+
+
+# ------------------------------------------------- restitutions and caps
+_OBSTACLE = {"center": [0.0, 0.0], "radius": 0.5}
+_PICKUP = {"center": [0.0, 0.0], "radius": 0.5}
+_HOLE = {"black_center": [0.0, 0.0], "white_center": [1.0, 0.0], "radius": 0.5}
+
+
+def _section(**extra):
+    section = {"start": [0.0, 0.0], "target_center": [5.0, 0.0], "target_radius": 1.0}
+    section.update(extra)
+    return section
+
+
+@pytest.mark.parametrize("stored, expected", [
+    (float("nan"), 1.0),
+    (float("inf"), 1.0),
+    (float("-inf"), 1.0),
+    (-3.0, 0.0),
+    (4.5, 1.0),
+    (0.35, 0.35),
+])
+def test_a_damaged_obstacle_restitution_is_clamped_not_dropped(stored, expected):
+    row = _row(obstacles=[dict(_OBSTACLE, restitution=stored)])
+    level = LevelSpec.from_row(row)
+    assert level is not None
+    assert level.obstacles[0].restitution == expected
+    assert custom_level_from_snapshot(row).obstacles[0].restitution == expected
+
+
+def test_a_damaged_section_obstacle_restitution_is_clamped():
+    section = _section(obstacles=[dict(_OBSTACLE, restitution=float("nan"))])
+    level = LevelSpec.from_row(_row(sections=[section]))
+    assert level is not None
+    assert level.sections[0].obstacles[0].restitution == 1.0
+    restored = custom_level_from_snapshot(_row(sections=[section]))
+    assert restored.sections[0].obstacles[0].restitution == 1.0
+
+
+def test_a_damaged_row_is_re_emitted_as_strict_json():
+    row = _row(obstacles=[dict(_OBSTACLE, restitution=float("nan"))])
+    level = LevelSpec.from_row(row)
+    assert level is not None
+    assert "NaN" not in json.dumps(level.to_row(), allow_nan=False)
+
+
+@pytest.mark.parametrize("extra, message", [
+    ({"sections": [_section()] * 11}, r"sections must contain at most 10"),
+    ({"obstacles": [_OBSTACLE] * 201}, r"obstacles must contain at most 200"),
+    ({"pickups": [_PICKUP] * 101}, r"pickups must contain at most 100"),
+    ({"holes": [_HOLE] * 51}, r"holes must contain at most 50"),
+    ({"sections": [_section(obstacles=[_OBSTACLE] * 201)]},
+     r"sections\[0\]\.obstacles must contain at most 200"),
+    ({"sections": [_section(pickups=[_PICKUP] * 101)]},
+     r"sections\[0\]\.pickups must contain at most 100"),
+    ({"sections": [_section(holes=[_HOLE] * 51)]},
+     r"sections\[0\]\.holes must contain at most 50"),
+])
+def test_an_oversized_snapshot_is_rejected(extra, message):
+    with pytest.raises(ValueError, match=message):
+        custom_level_from_snapshot(_row(**extra))
+
+
+def test_a_snapshot_at_the_caps_still_loads():
+    section = _section(obstacles=[_OBSTACLE] * 200, pickups=[_PICKUP] * 100,
+                       holes=[_HOLE] * 50)
+    snapshot = _row(obstacles=[_OBSTACLE] * 200, pickups=[_PICKUP] * 100,
+                    holes=[_HOLE] * 50, sections=[section] * 10)
+    level = custom_level_from_snapshot(snapshot)
+    assert len(level.obstacles) == 200
+    assert len(level.pickups) == 100
+    assert len(level.holes) == 50
+    assert len(level.sections) == 10
+    assert len(level.sections[0].obstacles) == 200
+    assert len(level.sections[0].pickups) == 100
+    assert len(level.sections[0].holes) == 50
+
+
+def test_a_stored_row_keeps_its_tolerant_counts():
+    # The caps guard peer snapshots; a stored profile row is parsed as before.
+    assert LevelSpec.from_row(_row(obstacles=[_OBSTACLE] * 201)) is not None
