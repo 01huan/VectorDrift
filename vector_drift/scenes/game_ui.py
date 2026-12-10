@@ -573,8 +573,12 @@ class GameUIMixin:
             self._layer_builder.stop()
         job, self.ai_job = self.ai_job, None
         if job is not None and job.running:
+            # stop(0): cancel and return immediately.  The solve thread shuts
+            # its process pool down on its own (the next solve is serialized
+            # behind it in the solver); waiting here with the default 10 s
+            # timeout froze the PyGame main thread for the whole teardown.
             try:
-                job.stop()
+                job.stop(0)
             except Exception:
                 pass
 

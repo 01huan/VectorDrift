@@ -86,6 +86,25 @@ class _Cancelled(Exception):
 _MAX_KEPT_SIMULATIONS = 200
 
 
+# At most one ProcessPoolExecutor created by PSOSolver.solve may be alive in
+# the process at a time: each pool starts one worker process per CPU, and a
+# cancelled solve's pool can take seconds to tear down.  A solve that needs a
+# pool waits for this slot to free up on its own background thread (never the
+# UI thread), and holds it until its pool has fully shut down.
+_POOL_LOCK = threading.Lock()
+
+
+def _acquire_pool_slot(check_cancel) -> None:
+    """Wait until this solve may create its process pool.
+
+    ``check_cancel`` is called between short acquire attempts (and raises
+    when the solve was cancelled), so a cancelled solve waiting behind a
+    shutting-down pool gives up promptly instead of starting another one.
+    """
+    while not _POOL_LOCK.acquire(timeout=0.1):
+        check_cancel()
+
+
 def _validate_config(cfg: PSOConfig) -> None:
     """Fail fast on hyper-parameters that make the search ill-defined.
 
@@ -296,10 +315,17 @@ class PSOSolver(Solver):
             except Exception:
                 pass
         pool = None
+        pool_slot = False
 
         try:
             # Create the process pool once and reuse it for the entire solve.
             if workers > 1 and (max_sim is None or max_sim > 0):
+                # A previous (cancelled) solve may still be shutting its pool
+                # down.  Wait for it here, on this solve's background thread:
+                # two pools must never be alive at once, and the UI thread
+                # must never wait for pool teardown.
+                _acquire_pool_slot(_check_cancel)
+                pool_slot = True
                 pool = concurrent.futures.ProcessPoolExecutor(
                     max_workers=workers,
                     initializer=_init_worker,
@@ -512,8 +538,14 @@ class PSOSolver(Solver):
         except _Cancelled:
             pass        # keep the best found so far
         finally:
-            if pool is not None:
-                pool.shutdown(wait=True, cancel_futures=True)
+            # Hold the pool slot until the pool is fully gone, so the next
+            # solve's pool cannot overlap this one's teardown.
+            try:
+                if pool is not None:
+                    pool.shutdown(wait=True, cancel_futures=True)
+            finally:
+                if pool_slot:
+                    _POOL_LOCK.release()
 
         if global_best_pos is not None:
             params = dict(zip(template.param_names, global_best_pos))
