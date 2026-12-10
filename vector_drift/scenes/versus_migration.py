@@ -1,4 +1,6 @@
-"""Cloud Match host handover: when the host leaves, a remaining player becomes host and the others reconnect to it."""
+"""Cloud Match host handover: when the host leaves, a remaining player becomes
+host and the others reconnect to it.
+"""
 
 from __future__ import annotations
 

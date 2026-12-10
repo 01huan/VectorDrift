@@ -1,4 +1,6 @@
-"""Cloud Match: messages on the wire, the host's referee duties and the match flow."""
+"""Cloud Match: messages on the wire, the host's referee duties and the match
+flow.
+"""
 
 from __future__ import annotations
 

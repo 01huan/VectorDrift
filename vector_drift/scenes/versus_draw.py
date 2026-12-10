@@ -1,10 +1,14 @@
-"""Cloud Match drawing: header and roster, the panes, the opponent window and the pause, result and connection-lost cards."""
+"""Cloud Match drawing: header and roster, the panes, the opponent window and the
+pause, result and connection-lost cards.
+"""
 
 from __future__ import annotations
 
 from dataclasses import replace
 from types import SimpleNamespace
+
 import pygame
+
 from .. import config
 from ..config import px
 from ..data import section_count
