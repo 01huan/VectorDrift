@@ -1,4 +1,4 @@
-"""The Hint button on fixed levels: pages, answer confirmation, reset, records, reminder."""
+"""The Hint button on fixed levels: pages, answer confirmation, reset, records, the nudge."""
 
 from dataclasses import replace
 from types import SimpleNamespace
@@ -312,22 +312,118 @@ def test_reentering_the_level_clears_the_solution_mark():
     assert not _scene(2, manager).solution_used
 
 
-# --- 6. No "try Hint" reminder after lost lives ------------------------------------
+# --- 6. The Hint nudge after the first lost life -----------------------------------
+
+def _restart(scene):
+    """Restart from the pause menu: a new game scene on the same level."""
+    scene._open_pause()
+    scene.pause_menu.handle_event = lambda event: "restart"
+    _key(scene, pygame.K_r)
+    return scene.manager.scene
+
+
+def _nudge_texts(scene, monkeypatch):
+    """Draw one frame; the nudge lines drawn in it."""
+    from vector_drift.scenes import hint_nudge
+    texts = []
+    real = hint_nudge.draw_text
+    monkeypatch.setattr(hint_nudge, "draw_text", lambda surface, text, *a, **k:
+                        (texts.append(text), real(surface, text, *a, **k))[1])
+    _draw(scene)
+    return [t for t in texts if t == hint_nudge.TEXT]
+
 
 @pytest.mark.parametrize("level_id", [1, 6])
-def test_losing_lives_never_pops_a_hint_reminder(monkeypatch, level_id):
-    texts = []
-    real = game_module.draw_text
-    monkeypatch.setattr(game_module, "draw_text", lambda surface, text, *a, **k:
-                        (texts.append(text), real(surface, text, *a, **k))[1])
+def test_the_first_lost_life_on_a_fixed_level_nudges_toward_hint(monkeypatch, level_id):
     scene = _scene(level_id)
-    for _ in range(4):
-        _lose_a_life(scene)
-        scene.update(1 / 60)
-        _draw(scene)
+    assert not scene.hint_nudge.active
+    _lose_a_life(scene)
+    assert scene.hint_nudge.active
+    assert _nudge_texts(scene, monkeypatch)
+    assert scene.hint_popup is None                     # only points: nothing opens
 
-    assert scene.hint_popup is None
-    assert not any("Hint" in t and t != "Hint" for t in texts)
+
+def test_the_nudge_fades_out_after_about_four_seconds():
+    from vector_drift.scenes.hint_nudge import DURATION_S
+    scene = _scene(1)
+    _lose_a_life(scene)
+    assert 3.5 <= DURATION_S <= 4.5
+    scene.update(DURATION_S - 0.5)
+    assert scene.hint_nudge.active and scene.hint_nudge.alpha < 1.0     # fading
+    scene.update(1.0)
+    assert not scene.hint_nudge.active
+
+
+def test_the_second_lost_life_does_not_nudge_again():
+    scene = _scene(1)
+    _lose_a_life(scene)
+    scene.update(10.0)
+    assert not scene.hint_nudge.active
+    _lose_a_life(scene)
+    assert not scene.hint_nudge.active
+
+
+def test_no_nudge_once_hint_was_opened_before_the_first_lost_life():
+    scene = _scene(1)
+    _open_hint(scene)
+    _key(scene, pygame.K_ESCAPE)                        # close it again
+    scene.hint_popup = None
+    _lose_a_life(scene)
+    assert not scene.hint_nudge.active
+
+
+def test_opening_hint_while_the_nudge_shows_ends_it():
+    scene = _scene(1)
+    _lose_a_life(scene)
+    _open_hint(scene)
+    assert not scene.hint_nudge.active
+
+
+def test_the_nudge_takes_no_input_and_pauses_nothing():
+    scene = _scene(1)
+    _lose_a_life(scene)
+    assert scene.state == SETUP and scene.pause_menu is None
+    scene.editor.set_lines(["1", "0"])
+    scene._on_text_change(scene.editor)
+    scene._try_launch()
+    assert scene.state == FLIGHT                        # launching still works while it shows
+
+
+@pytest.mark.parametrize("level_id", [RANDOM_LEVEL_ID, config.DAILY_LEVEL_ID])
+def test_random_and_daily_levels_never_nudge(monkeypatch, level_id):
+    scene = _scene(level_id)
+    for _ in range(2):
+        _lose_a_life(scene)
+    assert not scene.hint_nudge.active
+    assert not _nudge_texts(scene, monkeypatch)
+
+
+def test_a_level_without_hint_data_never_nudges(monkeypatch):
+    monkeypatch.setattr(game_module.GameScene, "_section_hint", lambda self: None)
+    scene = _scene(1)
+    _lose_a_life(scene)
+    assert not scene.hint_nudge.active
+
+
+def test_restart_nudges_once_more():
+    scene = _scene(1)
+    _lose_a_life(scene)
+    scene.update(10.0)
+    again = _restart(scene)
+    assert again is not scene and isinstance(again, GameScene)
+    _lose_a_life(again)
+    assert again.hint_nudge.active
+
+
+def test_a_multi_section_level_nudges_once_for_the_whole_level():
+    scene = _scene(9)                                   # New Horizon: several sections
+    assert scene.section_total > 1
+    _lose_a_life(scene)
+    scene.update(10.0)
+    scene.section_index = 1                             # as if the next section were reached
+    scene.hint = scene._section_hint()
+    _lose_a_life(scene)
+    assert not scene.hint_nudge.active
 
 
 # --- 7. Paying for the answer -------------------------------------------------------

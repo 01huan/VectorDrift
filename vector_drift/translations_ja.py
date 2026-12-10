@@ -1092,4 +1092,5 @@ JA: dict[str, str] = {
     "playing": "プレイ中",
     "The host can start a rematch": "ホストが再戦を開始できます",
     "The host left": "ホストが退出しました",
+    "Stuck? Hint can walk you through it.": "行き詰まったら、ヒントが順を追って案内します。",
 }

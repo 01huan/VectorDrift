@@ -898,4 +898,5 @@ ZH_TW: dict[str, str] = {
     "playing": "進行中",
     "The host can start a rematch": "主機可以開始再來一場",
     "The host left": "主機已離開",
+    "Stuck? Hint can walk you through it.": "卡住了嗎？提示可以一步步帶你過關。",
 }

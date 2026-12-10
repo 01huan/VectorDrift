@@ -19,6 +19,7 @@ from ..solver.interface import SolveResult
 from . import ability_effects as afx
 from . import pickup_effects as pfx
 from .function_save_popup import FunctionNamer
+from .hint_nudge import HintNudge
 from .param_panel import ParamPanel
 from ..formula_params import MAX_PARAMS, TOO_MANY, find_params, first_extra_param, substitute
 from .radio import FlightRadio
@@ -166,6 +167,7 @@ class GameCoreMixin:
                               or is_custom_map(self.level.id, self.session))
         self.hint = self._section_hint()
         self.hint_popup = None
+        self.hint_nudge = HintNudge()   # points out Hint after the first lost life (hint_nudge.py)
         self.solution_used = False
         self._run_coins = []            # (coin key, amount) paid out this run, before any reveal
         self._clear_reward = 0          # coins the clear paid (shown on Mission Complete)

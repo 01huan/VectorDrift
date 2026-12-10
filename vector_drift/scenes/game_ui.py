@@ -35,6 +35,9 @@ class GameUIMixin:
         self._draw_section_label(surface)
         self._draw_panel(surface)
         self._draw_fly_texts(surface)
+        nudge = getattr(self, "hint_nudge", None)
+        if nudge is not None and self.show_assists:
+            nudge.draw(surface, self.ai_button.rect)
         if self.ai_popup:
             self._draw_ai_popup(surface)
         if getattr(self, "lab_popup", False):
@@ -219,6 +222,9 @@ class GameUIMixin:
         if self.hint is None or self.state == ARRIVED:
             return
         self.audio.play("click")
+        nudge = getattr(self, "hint_nudge", None)
+        if nudge is not None:
+            nudge.hint_opened()
         self.hint_popup = HintPopup(self.hint)
 
     def _handle_hint_event(self, event):

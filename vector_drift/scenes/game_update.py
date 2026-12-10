@@ -30,6 +30,9 @@ class GameUpdateMixin:
         if self.pause_menu is None:     # paused: flight, banner and arrival wait
             self._guarded("pickup fx", self.pickup_fx.update, dt)
             self._guarded("ability fx", self.ability_fx.update, dt)
+            nudge = getattr(self, "hint_nudge", None)
+            if nudge is not None:
+                nudge.update(dt)
             self._guarded("flight update", self._update_flight, dt)
             self._guarded("camera update", self._update_camera, dt)
             try:
