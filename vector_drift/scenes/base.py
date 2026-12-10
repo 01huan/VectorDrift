@@ -1,6 +1,7 @@
 """Scene interface, shared session state and the scene manager."""
 
 import logging
+import time
 from dataclasses import dataclass, field
 from datetime import date
 
@@ -221,6 +222,7 @@ class Scene:
 
 
 ACHIEVEMENT_CHECK_S = 1.0       # how often SceneManager re-checks saved progress
+DRAW_ERROR_LOG_INTERVAL_S = 5.0  # at most one draw-failure traceback per this interval
 
 
 class SceneManager:
@@ -241,6 +243,8 @@ class SceneManager:
         from .achievement_ui import ToastStack
         self.toasts = ToastStack()  # achievement popups, drawn over every scene
         self._achievement_check_in = 0.0
+        self._draw_error_at = float("-inf")  # monotonic time of the last logged draw failure
+        self._draw_error_count = 0           # draw failures so far; keeps suppressed ones visible
 
     def switch(self, scene):
         if self.scene is not scene:
@@ -308,9 +312,29 @@ class SceneManager:
             except Exception:       # noqa: BLE001 - a broken check never stops the game
                 log.debug("achievement check skipped", exc_info=True)
 
+    def _log_draw_error(self, what):
+        """Log a drawing failure without flooding the log.
+
+        At most one traceback is logged per DRAW_ERROR_LOG_INTERVAL_S
+        seconds; the running count keeps the suppressed failures visible in
+        the next logged line.  Drawing errors never stop the game.
+        """
+        self._draw_error_count += 1
+        now = time.monotonic()
+        if now - self._draw_error_at >= DRAW_ERROR_LOG_INTERVAL_S:
+            self._draw_error_at = now
+            log.exception("drawing %s failed (%d draw error(s) so far); continuing",
+                          what, self._draw_error_count)
+
     def draw(self, surface):
-        self.scene.draw(surface)
-        self.toasts.draw(surface)
+        try:
+            self.scene.draw(surface)
+        except Exception:       # noqa: BLE001 - a drawing bug must never end the game
+            self._log_draw_error("the scene")
+        try:
+            self.toasts.draw(surface)
+        except Exception:       # noqa: BLE001 - toasts are decoration, never fatal
+            self._log_draw_error("the toasts")
 
 
 def draw_overlay_card(surface, background, title, title_color, lines, card_h=320):
