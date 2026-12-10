@@ -8,10 +8,12 @@ ranges, labels); the formulas are logic and live here, guarded by tests.
 Pure Python: no pygame, so everything here is tested directly.
 """
 
+import math
 import tomllib
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
+from types import MappingProxyType
 
 BLOCKS_PATH = Path(__file__).resolve().parent / "field_blocks.toml"
 
@@ -213,8 +215,89 @@ def block_spec(block_id):
     return blocks()[block_id]
 
 
+# --- Block instances ---------------------------------------------------------------------------
+
+class BlockError(ValueError):
+    """A block was given an unknown kind, option, option value or parameter."""
+
+
+def snap(value, spec):
+    """``value`` clamped to the spec's range and moved to the nearest point of its step grid.
+
+    The grid starts at ``min``. A max that is not on the grid is never passed:
+    the value stays on the last grid point below it. The result is rounded so
+    0.1-steps read 0.3, not 0.30000000000000004, and is never -0.0.
+    """
+    value = min(max(float(value), spec.min), spec.max)
+    n = round((value - spec.min) / spec.step)
+    snapped = spec.min + n * spec.step
+    if snapped > spec.max + 1e-12:
+        snapped -= spec.step
+    snapped = round(min(max(snapped, spec.min), spec.max), 10)
+    return snapped + 0.0            # -0.0 + 0.0 is 0.0
+
+
+@dataclass(frozen=True)
+class Block:
+    """One block the player placed: its kind, option values and numeric parameters.
+
+    Missing options and parameters take their defaults from field_blocks.toml.
+    Numbers are clamped to their range and snapped to their step grid, so a
+    Block always holds values a slider could show. An unknown kind, option,
+    option value or parameter raises BlockError. ``options`` and ``params``
+    are read-only mappings in the order of BLOCK_OPTIONS and BLOCK_PARAMS.
+    """
+
+    kind: str
+    options: object = None          # {option name: value}
+    params: object = None           # {param name: float}
+
+    def __post_init__(self):
+        if self.kind not in BLOCK_IDS:
+            raise BlockError(f"unknown block kind {self.kind!r} (the blocks are {list(BLOCK_IDS)})")
+        spec = block_spec(self.kind)
+        object.__setattr__(self, "options", MappingProxyType(self._checked_options(spec)))
+        object.__setattr__(self, "params", MappingProxyType(self._checked_params(spec)))
+
+    def _checked_options(self, spec):
+        given = dict(self.options or {})
+        for name in given:
+            if name not in BLOCK_OPTIONS[self.kind]:
+                raise BlockError(f"{self.kind} has no option {name!r} "
+                                 f"(it has {list(BLOCK_OPTIONS[self.kind]) or 'none'})")
+        options = {}
+        for option in spec.options:
+            value = given.get(option.name, option.default)
+            allowed = BLOCK_OPTIONS[self.kind][option.name]
+            if value not in allowed:
+                raise BlockError(f"{self.kind} option {option.name}: {value!r} is not one of "
+                                 f"{list(allowed)}")
+            options[option.name] = value
+        return options
+
+    def _checked_params(self, spec):
+        given = dict(self.params or {})
+        for name in given:
+            if name not in BLOCK_PARAMS[self.kind]:
+                raise BlockError(f"{self.kind} has no param {name!r} "
+                                 f"(it has {list(BLOCK_PARAMS[self.kind])})")
+        params = {}
+        for param in spec.params:
+            value = given.get(param.name, param.default)
+            if not _number(value):
+                raise BlockError(f"{self.kind} param {param.name}: must be a number, not {value!r}")
+            if not math.isfinite(value):
+                raise BlockError(f"{self.kind} param {param.name}: must be a finite number")
+            params[param.name] = snap(value, param)
+        return params
+
+    def __hash__(self):
+        return hash((self.kind, tuple(self.options.items()), tuple(self.params.items())))
+
+
 __all__ = [
     "BLOCKS_PATH", "BLOCK_IDS", "BLOCK_PARAMS", "BLOCK_OPTIONS",
     "FieldBlockFormatError", "ParamSpec", "OptionSpec", "BlockSpec",
     "parse_blocks", "load_blocks", "blocks", "block_spec",
+    "BlockError", "Block", "snap",
 ]

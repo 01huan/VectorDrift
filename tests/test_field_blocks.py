@@ -4,12 +4,14 @@ import copy
 import subprocess
 import sys
 import tomllib
+from dataclasses import FrozenInstanceError
 from pathlib import Path
 
 import pytest
 
 from vector_drift import field_blocks as fb
-from vector_drift.field_blocks import FieldBlockFormatError, load_blocks, parse_blocks
+from vector_drift.field_blocks import (Block, BlockError, FieldBlockFormatError, load_blocks,
+                                       parse_blocks)
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -147,3 +149,83 @@ def test_a_bad_toml_file_is_rejected(tmp_path):
 
 def test_the_shipped_file_loads():
     assert set(load_blocks()) == set(fb.BLOCK_IDS)
+
+
+# --- 2. Block instances ------------------------------------------------------------------------
+
+def test_a_new_block_takes_every_default():
+    swirl = Block("swirl")
+    assert swirl.kind == "swirl"
+    assert dict(swirl.options) == {"direction": "ccw"}
+    assert dict(swirl.params) == {"a": 0.0, "b": 0.0, "sx": 1.0, "sy": 1.0}
+    assert dict(Block("push").params) == {"fx": 3.0, "fy": 0.0}
+    assert dict(Block("switch").options) == {"target": "fx", "var": "x", "side": "above"}
+
+
+def test_given_values_replace_the_defaults():
+    pull = Block("pull", options={"axis": "x"}, params={"c": 4, "k": 2})
+    assert dict(pull.options) == {"axis": "x"}
+    assert dict(pull.params) == {"c": 4.0, "m": 0.0, "k": 2.0}
+
+
+@pytest.mark.parametrize("kind, name, given, kept", [
+    ("push", "fx", 25, 10.0),           # above the range
+    ("push", "fy", -12.5, -10.0),       # below it
+    ("pull", "k", 0.0, 0.05),           # Pull only pulls: never 0 or less
+    ("pull", "k", -3, 0.05),
+    ("swirl", "sx", 100, 10.0),
+    ("ramp", "k", -11, -10.0),          # Ramp may push away
+])
+def test_params_are_clamped_to_their_range(kind, name, given, kept):
+    assert Block(kind, params={name: given}).params[name] == kept
+
+
+@pytest.mark.parametrize("kind, name, given, kept", [
+    ("push", "fx", 2.34, 2.3),
+    ("push", "fx", 2.36, 2.4),
+    ("pull", "m", 0.26, 0.25),
+    ("pull", "m", 0.03, 0.05),
+    ("swirl", "a", -6.71, -6.7),
+    ("switch", "k", 0.24, 0.25),
+    ("pull", "k", 1.234, 1.25),
+])
+def test_params_are_snapped_to_the_step_grid(kind, name, given, kept):
+    assert Block(kind, params={name: given}).params[name] == kept
+
+
+def test_snapped_values_have_no_float_noise_and_no_negative_zero():
+    assert Block("push", params={"fx": 0.7}).params["fx"] == 0.7
+    assert repr(Block("push", params={"fx": 0.3}).params["fx"]) == "0.3"
+    value = Block("push", params={"fy": -0.04}).params["fy"]
+    assert value == 0.0 and str(value) == "0.0"
+
+
+@pytest.mark.parametrize("kwargs, message", [
+    (dict(kind="magnet"), "unknown block kind 'magnet'"),
+    (dict(kind="pull", options={"axis": "z"}), "pull option axis: 'z' is not one of"),
+    (dict(kind="swirl", options={"spin": "cw"}), "swirl has no option 'spin'"),
+    (dict(kind="push", options={"axis": "x"}), "push has no option 'axis'"),
+    (dict(kind="ramp", params={"m": 1}), "ramp has no param 'm'"),
+    (dict(kind="ramp", params={"k": "2"}), "ramp param k: must be a number"),
+    (dict(kind="ramp", params={"k": True}), "ramp param k: must be a number"),
+    (dict(kind="ramp", params={"k": float("nan")}), "ramp param k: must be a finite number"),
+])
+def test_bad_kinds_options_and_params_are_rejected(kwargs, message):
+    with pytest.raises(BlockError, match=message):
+        Block(**kwargs)
+
+
+def test_a_block_cannot_be_changed():
+    block = Block("push")
+    with pytest.raises(FrozenInstanceError):
+        block.kind = "pull"
+    with pytest.raises(TypeError):
+        block.params["fx"] = 1.0
+    with pytest.raises(TypeError):
+        Block("pull").options["axis"] = "x"
+
+
+def test_blocks_with_the_same_values_are_equal():
+    assert Block("pull", params={"k": 2}) == Block("pull", params={"k": 2.0}, options={"axis": "y"})
+    assert Block("pull", params={"k": 2}) != Block("pull", params={"k": 3})
+    assert len({Block("swirl"), Block("swirl", params={"sx": 1})}) == 1      # usable in sets
