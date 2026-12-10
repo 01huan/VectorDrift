@@ -307,7 +307,6 @@ class GameFlightMixin:
             return
 
         self.audio.play("life_lost")
-        self._nudge_hint()
         self._respawn_every_life_pickups()
         if outcome in RESUME_OUTCOMES and not self._off_map(self.flight):
             # Keep this leg visible (dimmed) and continue from where the ship stopped.
@@ -330,18 +329,6 @@ class GameFlightMixin:
         self.heading = self._heading_to_target()
         self.state = SETUP
         self._validate()                # launch point moved: re-check the formulas there
-
-    def _nudge_hint(self):
-        """A life was just lost: point out Hint, once per entry, on a level that has one."""
-        nudge = getattr(self, "hint_nudge", None)
-        if nudge is not None and self._hint_nudge_applies():
-            nudge.trigger()
-
-    def _hint_nudge_applies(self):
-        """Fixed levels with hint data only: never random, daily, custom, community or tutorial."""
-        return bool(getattr(self, "show_assists", True) and getattr(self, "hint_mode", False)
-                    and not getattr(self, "daily_answer", False)
-                    and getattr(self, "hint", None) is not None)
 
     # --- what a launch leaves behind (tutorial scenes turn these off) -------
     def _spend_life(self):

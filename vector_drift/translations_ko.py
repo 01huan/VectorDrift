@@ -1061,7 +1061,6 @@ KO: dict[str, str] = {
     "playing": "진행 중",
     "The host can start a rematch": "호스트가 재대전을 시작할 수 있습니다",
     "The host left": "호스트가 나갔습니다",
-    "Stuck? Hint can walk you through it.": "막히셨나요? 힌트가 차근차근 안내해 드려요.",
     "Trajectory preview": "궤적 미리보기",
     "Preview: On": "미리보기: 켜짐",
     "Preview: Off": "미리보기: 꺼짐",
