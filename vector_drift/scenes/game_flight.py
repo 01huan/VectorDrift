@@ -206,6 +206,18 @@ class GameFlightMixin:
             pass
 
     # ------------------------------------------------------------------ flow
+    def _build_flight(self, pickups):
+        """The Flight a launch from here flies: field, ship, level, launch point, holes.
+
+        The one place a launch flight is built. A launch passes the scene's
+        own pickups (taking one marks it consumed for the rest of the run);
+        the trajectory preview passes copies, so it flies exactly the same
+        flight without changing anything. Add any new flight input here, or
+        the preview stops matching the real flight.
+        """
+        return Flight(self.field, self.ship, self.level, start=self.launch_pos,
+                      pickups=pickups, holes=self.holes)
+
     def _try_launch(self):
         if getattr(self, "_params_dirty", False):
             self._params_dirty = False
@@ -234,8 +246,7 @@ class GameFlightMixin:
         else:
             self._replay_level_snapshot = None
         self.attempts += 1
-        self.flight = Flight(self.field, self.ship, self.level, start=self.launch_pos,
-                             pickups=self.pickups, holes=self.holes)
+        self.flight = self._build_flight(self.pickups)
         charges = getattr(self.session, "ability_charges", {}) or {}
         self.flight.set_ability_charges(charges)
         self._prefetch_arrows()         # drawn ahead in the background, not here
