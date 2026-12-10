@@ -1,0 +1,163 @@
+# Field blocks: the pieces a force field is built from, shared by the block
+# lessons in the Tutorial and the block Builder in the game.
+#
+# This file is the content: names, one-line summaries, parameter labels,
+# ranges, steps and defaults, and option labels. Players see the English
+# text. The formulas each block writes are logic and live in
+# field_blocks.py, guarded by tests; the parameter and option names here
+# must match the ones it uses (field_blocks.py checks this when it loads).
+#
+# [block.<id>]                   name, summary
+# [block.<id>.param.<name>]      label, min, max, step, default
+#                                (default inside [min, max], on the step grid from min)
+# [block.<id>.option.<name>]     label, default, and a values table: <value> = "<label>"
+
+[block.push]
+name = "Push"
+summary = "The same force everywhere."
+
+[block.push.param.fx]
+label = "Push right (Fx)"
+min = -10.0
+max = 10.0
+step = 0.1
+default = 3.0
+
+[block.push.param.fy]
+label = "Push up (Fy)"
+min = -10.0
+max = 10.0
+step = 0.1
+default = 0.0
+
+
+[block.pull]
+name = "Pull"
+summary = "Pulls the ship toward a line, harder the farther away it is."
+
+[block.pull.option.axis]
+label = "Pulls"
+default = "y"
+values = { x = "Left and right, toward x = my + c", y = "Up and down, toward y = mx + c" }
+
+[block.pull.param.c]
+label = "Line position (c)"
+min = -10.0
+max = 10.0
+step = 0.1
+default = 0.0
+
+[block.pull.param.m]
+label = "Line slope (m)"
+min = -5.0
+max = 5.0
+step = 0.05
+default = 0.0
+
+[block.pull.param.k]
+label = "Strength (k)"
+min = 0.05
+max = 10.0
+step = 0.05
+default = 1.0
+
+
+[block.swirl]
+name = "Swirl"
+summary = "Turns the ship around a center point."
+
+[block.swirl.option.direction]
+label = "Direction"
+default = "ccw"
+values = { ccw = "Counterclockwise", cw = "Clockwise" }
+
+[block.swirl.param.a]
+label = "Center x (a)"
+min = -10.0
+max = 10.0
+step = 0.1
+default = 0.0
+
+[block.swirl.param.b]
+label = "Center y (b)"
+min = -10.0
+max = 10.0
+step = 0.1
+default = 0.0
+
+[block.swirl.param.sx]
+label = "Strength on Fx (sx)"
+min = 0.05
+max = 10.0
+step = 0.05
+default = 1.0
+
+[block.swirl.param.sy]
+label = "Strength on Fy (sy)"
+min = 0.05
+max = 10.0
+step = 0.05
+default = 1.0
+
+
+[block.ramp]
+name = "Ramp"
+summary = "A force that grows steadily along x or y."
+
+[block.ramp.option.target]
+label = "Adds to"
+default = "fx"
+values = { fx = "Fx (left and right)", fy = "Fy (up and down)" }
+
+[block.ramp.option.var]
+label = "Grows along"
+default = "x"
+values = { x = "x", y = "y" }
+
+[block.ramp.param.c]
+label = "Zero at (c)"
+min = -10.0
+max = 10.0
+step = 0.1
+default = 0.0
+
+[block.ramp.param.k]
+label = "Strength (k)"
+min = -10.0
+max = 10.0
+step = 0.05
+default = 1.0
+
+
+[block.switch]
+name = "Switch"
+summary = "A ramp that only works on one side of a line."
+
+[block.switch.option.target]
+label = "Adds to"
+default = "fx"
+values = { fx = "Fx (left and right)", fy = "Fy (up and down)" }
+
+[block.switch.option.var]
+label = "Switches along"
+default = "x"
+values = { x = "x", y = "y" }
+
+[block.switch.option.side]
+label = "Works where"
+default = "above"
+values = { above = "Above the line (greater than c)", below = "Below the line (less than c)" }
+
+[block.switch.param.c]
+label = "Line (c)"
+min = -10.0
+max = 10.0
+step = 0.1
+default = 0.0
+
+[block.switch.param.k]
+label = "Strength (k)"
+min = -10.0
+max = 10.0
+step = 0.05
+default = 1.0

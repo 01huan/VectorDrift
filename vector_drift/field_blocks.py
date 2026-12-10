@@ -1,0 +1,220 @@
+"""Field blocks: build a force field from a few pieces instead of typing it.
+
+Five blocks (Push, Pull, Swirl, Ramp, Switch) each add their own terms to Fx
+and Fy. The block lessons in the Tutorial and the block Builder use the same
+blocks. field_blocks.toml holds the content (names, summaries, parameter
+ranges, labels); the formulas are logic and live here, guarded by tests.
+
+Pure Python: no pygame, so everything here is tested directly.
+"""
+
+import tomllib
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+
+BLOCKS_PATH = Path(__file__).resolve().parent / "field_blocks.toml"
+
+BLOCK_IDS = ("push", "pull", "swirl", "ramp", "switch")
+
+# The numeric parameters each block's formula uses, in display order.
+BLOCK_PARAMS = {
+    "push": ("fx", "fy"),
+    "pull": ("c", "m", "k"),
+    "swirl": ("a", "b", "sx", "sy"),
+    "ramp": ("c", "k"),
+    "switch": ("c", "k"),
+}
+
+# The options each block's formula understands, with their allowed values.
+BLOCK_OPTIONS = {
+    "push": {},
+    "pull": {"axis": ("x", "y")},
+    "swirl": {"direction": ("ccw", "cw")},
+    "ramp": {"target": ("fx", "fy"), "var": ("x", "y")},
+    "switch": {"target": ("fx", "fy"), "var": ("x", "y"), "side": ("above", "below")},
+}
+
+GRID_TOLERANCE = 1e-9           # a default counts as on the step grid this close
+
+
+class FieldBlockFormatError(ValueError):
+    """field_blocks.toml is malformed; the message names the block and the field."""
+
+
+@dataclass(frozen=True)
+class ParamSpec:
+    name: str
+    label: str
+    min: float
+    max: float
+    step: float
+    default: float
+
+
+@dataclass(frozen=True)
+class OptionSpec:
+    name: str
+    label: str
+    values: tuple                   # ((value, label), ...) in the order of BLOCK_OPTIONS
+    default: str
+
+
+@dataclass(frozen=True)
+class BlockSpec:
+    id: str
+    name: str
+    summary: str
+    params: tuple                   # tuple[ParamSpec, ...] in the order of BLOCK_PARAMS
+    options: tuple                  # tuple[OptionSpec, ...] in the order of BLOCK_OPTIONS
+
+
+# --- reading and checking the TOML ------------------------------------------------------------
+
+def _text(value):
+    return isinstance(value, str) and value.strip() != ""
+
+
+def _number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _on_grid(value, start, step):
+    steps = (value - start) / step
+    return abs(steps - round(steps)) <= GRID_TOLERANCE
+
+
+def _parse_param(where, name, entry):
+    where = f"{where} param {name}"
+    if not isinstance(entry, dict):
+        raise FieldBlockFormatError(f"{where}: must be a table")
+    unknown = set(entry) - {"label", "min", "max", "step", "default"}
+    if unknown:
+        raise FieldBlockFormatError(f"{where}: unknown keys {sorted(unknown)}")
+    if not _text(entry.get("label")):
+        raise FieldBlockFormatError(f"{where}: 'label' must be a non-empty string")
+    for key in ("min", "max", "step", "default"):
+        if not _number(entry.get(key)):
+            raise FieldBlockFormatError(f"{where}: '{key}' must be a number")
+    low, high, step, default = (float(entry[k]) for k in ("min", "max", "step", "default"))
+    if not low < high:
+        raise FieldBlockFormatError(f"{where}: 'min' ({low:g}) must be less than 'max' ({high:g})")
+    if not step > 0:
+        raise FieldBlockFormatError(f"{where}: 'step' must be greater than 0")
+    if not low <= default <= high:
+        raise FieldBlockFormatError(f"{where}: 'default' ({default:g}) must be within "
+                                    f"[{low:g}, {high:g}]")
+    if not _on_grid(default, low, step):
+        raise FieldBlockFormatError(f"{where}: 'default' ({default:g}) must be on the step grid "
+                                    f"({low:g} + n * {step:g})")
+    return ParamSpec(name, entry["label"], low, high, step, default)
+
+
+def _parse_option(where, name, entry, allowed):
+    where = f"{where} option {name}"
+    if not isinstance(entry, dict):
+        raise FieldBlockFormatError(f"{where}: must be a table")
+    unknown = set(entry) - {"label", "default", "values"}
+    if unknown:
+        raise FieldBlockFormatError(f"{where}: unknown keys {sorted(unknown)}")
+    if not _text(entry.get("label")):
+        raise FieldBlockFormatError(f"{where}: 'label' must be a non-empty string")
+    values = entry.get("values")
+    if not isinstance(values, dict) or set(values) != set(allowed):
+        raise FieldBlockFormatError(f"{where}: 'values' must give a label for exactly "
+                                    f"{list(allowed)}")
+    for value in allowed:
+        if not _text(values[value]):
+            raise FieldBlockFormatError(f"{where}: 'values' {value} must be a non-empty string")
+    if entry.get("default") not in allowed:
+        raise FieldBlockFormatError(f"{where}: 'default' must be one of {list(allowed)}")
+    return OptionSpec(name, entry["label"], tuple((v, values[v]) for v in allowed), entry["default"])
+
+
+def _parse_block(block_id, entry):
+    where = f"field_blocks.toml block {block_id}"
+    if not isinstance(entry, dict):
+        raise FieldBlockFormatError(f"{where}: must be a table")
+    unknown = set(entry) - {"name", "summary", "param", "option"}
+    if unknown:
+        raise FieldBlockFormatError(f"{where}: unknown keys {sorted(unknown)}")
+    for key in ("name", "summary"):
+        if not _text(entry.get(key)):
+            raise FieldBlockFormatError(f"{where}: '{key}' must be a non-empty string")
+
+    params = entry.get("param", {})
+    if not isinstance(params, dict):
+        raise FieldBlockFormatError(f"{where}: 'param' must be a table of [param.<name>] entries")
+    for name in params:
+        if name not in BLOCK_PARAMS[block_id]:
+            raise FieldBlockFormatError(f"{where} param {name}: not a parameter of this block "
+                                        f"(it has {list(BLOCK_PARAMS[block_id])})")
+    for name in BLOCK_PARAMS[block_id]:
+        if name not in params:
+            raise FieldBlockFormatError(f"{where} param {name}: missing")
+
+    options = entry.get("option", {})
+    if not isinstance(options, dict):
+        raise FieldBlockFormatError(f"{where}: 'option' must be a table of [option.<name>] entries")
+    allowed = BLOCK_OPTIONS[block_id]
+    for name in options:
+        if name not in allowed:
+            raise FieldBlockFormatError(f"{where} option {name}: not an option of this block "
+                                        f"(it has {list(allowed) or 'none'})")
+    for name in allowed:
+        if name not in options:
+            raise FieldBlockFormatError(f"{where} option {name}: missing")
+
+    return BlockSpec(
+        id=block_id,
+        name=entry["name"],
+        summary=entry["summary"],
+        params=tuple(_parse_param(where, n, params[n]) for n in BLOCK_PARAMS[block_id]),
+        options=tuple(_parse_option(where, n, options[n], allowed[n]) for n in allowed),
+    )
+
+
+def parse_blocks(data):
+    """Check parsed TOML data and return {block id: BlockSpec} in BLOCK_IDS order."""
+    unknown = set(data) - {"block"}
+    if unknown:
+        raise FieldBlockFormatError(f"field_blocks.toml: unknown top-level keys {sorted(unknown)}")
+    entries = data.get("block", {})
+    if not isinstance(entries, dict):
+        raise FieldBlockFormatError("field_blocks.toml: 'block' must be a table of [block.<id>] entries")
+    for block_id in entries:
+        if block_id not in BLOCK_IDS:
+            raise FieldBlockFormatError(f"field_blocks.toml: unknown block '{block_id}' "
+                                        f"(the blocks are {list(BLOCK_IDS)})")
+    for block_id in BLOCK_IDS:
+        if block_id not in entries:
+            raise FieldBlockFormatError(f"field_blocks.toml: block '{block_id}' is missing")
+    return {block_id: _parse_block(block_id, entries[block_id]) for block_id in BLOCK_IDS}
+
+
+def load_blocks(path=BLOCKS_PATH):
+    """Read and check a blocks file; returns {block id: BlockSpec}."""
+    with open(path, "rb") as f:
+        try:
+            data = tomllib.load(f)
+        except tomllib.TOMLDecodeError as exc:
+            raise FieldBlockFormatError(f"{Path(path).name}: {exc}") from None
+    return parse_blocks(data)
+
+
+@lru_cache(maxsize=1)
+def blocks():
+    """The shipped blocks, {block id: BlockSpec}, read once."""
+    return load_blocks()
+
+
+def block_spec(block_id):
+    """The BlockSpec of ``block_id``; KeyError for an unknown id."""
+    return blocks()[block_id]
+
+
+__all__ = [
+    "BLOCKS_PATH", "BLOCK_IDS", "BLOCK_PARAMS", "BLOCK_OPTIONS",
+    "FieldBlockFormatError", "ParamSpec", "OptionSpec", "BlockSpec",
+    "parse_blocks", "load_blocks", "blocks", "block_spec",
+]
