@@ -15,6 +15,7 @@ need to switch scenes on the main thread do so from ``update()``.
 
 from __future__ import annotations
 
+import logging
 from typing import Any, Callable, Optional
 
 from .supabase_client import get_client
@@ -503,8 +504,8 @@ try:
     set_function_rating = _community_functions.set_function_rating
     fetch_function_engagement = _community_functions.fetch_function_engagement
     delete_user_function_engagement = _community_functions.delete_user_function_engagement
-except Exception:  # noqa: BLE001
-    pass
+except Exception:  # noqa: BLE001 - levels keep working without the function API
+    logging.getLogger(__name__).warning("community functions unavailable", exc_info=True)
 
 __all__ = [
     "TABLE",

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import queue
 import threading
 from dataclasses import dataclass
@@ -13,6 +14,8 @@ from .profile_manager import ProfileManager
 from .local_profile_manager import LocalProfileManager
 from .session_manager import SessionManager
 from .supabase_client import get_client, is_configured
+
+log = logging.getLogger(__name__)
 
 
 def _is_transient_error(exc: BaseException) -> bool:
@@ -270,8 +273,8 @@ class AccountManager:
         def fn() -> None:
             try:
                 get_client().auth.sign_out()
-            except Exception:
-                pass
+            except Exception:  # noqa: BLE001 - the local sign-out still happens
+                log.warning("cloud sign-out failed; signing out locally", exc_info=True)
             self.session_manager.clear()
             return None
 

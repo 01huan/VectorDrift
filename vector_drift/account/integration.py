@@ -16,6 +16,19 @@ from .profile_manager import _profile_updated_at, _ts_gte
 
 log = logging.getLogger(__name__)
 
+
+def _set_quietly(session: Any, name: str, value: Any) -> None:
+    """Set one session field; a session that refuses it is logged, not fatal.
+
+    Tests and older callers pass light stand-ins (slots, namespaces) that may
+    not take every field, and syncing must never stop play over that.
+    """
+    try:
+        setattr(session, name, value)
+    except Exception:  # noqa: BLE001 - see docstring
+        log.debug("session refused %s=%r", name, value, exc_info=True)
+
+
 # The last profile uploaded to the cloud per user id: _save_cloud_profile()
 # skips a cloud upload whose game data is unchanged since the last one.
 _last_uploaded_profiles: dict = {}
@@ -231,10 +244,7 @@ def _apply_profile_stats(session: Any, stats: dict | None) -> None:
     session.seen_intro = bool(getattr(session, "seen_intro", False)) or saved_intro
     saved_player_key = stats.pop(PLAYER_KEY_KEY, None)
     if saved_player_key:
-        try:
-            session.player_key = str(saved_player_key)
-        except Exception:
-            pass
+        _set_quietly(session, "player_key", str(saved_player_key))
     try:
         session.next_custom_level_id = max(
             1000, int(stats.pop(NEXT_CUSTOM_LEVEL_ID_KEY, 1000) or 1000))
@@ -286,8 +296,8 @@ def _apply_profile_stats(session: Any, stats: dict | None) -> None:
                 aid for aid, ability in ABILITIES.items()
                 if getattr(ability, "consumable", True))
             session.purchased_items = purchased
-    except Exception:
-        pass
+    except Exception:  # noqa: BLE001 - a bad legacy entry must not block the load
+        log.warning("legacy ability migration skipped", exc_info=True)
     if stats:
         session.stats = stats
     elif getattr(session, "stats", None):
@@ -356,10 +366,7 @@ def apply_profile_to_session(session: Any, profile: PlayerProfile, user_id: str,
     session.profile_loaded = True
     session.sync_status = "idle"
     session.last_sync_error = None
-    try:
-        session.cloud_save_pending = False
-    except Exception:
-        pass
+    _set_quietly(session, "cloud_save_pending", False)
     _backfill_xp(session)
 
 def profiles_equal(a: Any, b: Any, *, include_preferences: bool = False) -> bool:
@@ -552,10 +559,7 @@ def reset_session_to_guest(session: Any) -> None:
     session.profile_loaded = False
     session.sync_status = "idle"
     session.last_sync_error = None
-    try:
-        session.cloud_save_pending = False
-    except Exception:
-        pass
+    _set_quietly(session, "cloud_save_pending", False)
     session.cloud_save_pending = False
     session.fx_text = ""
     session.fy_text = ""
@@ -565,10 +569,7 @@ def reset_session_to_guest(session: Any) -> None:
     session.hint_answer_confirmed = False
     # The local player id belongs to the deleted data: a fresh one is made
     # when the player plays a community level again.
-    try:
-        session.player_key = None
-    except Exception:
-        pass
+    _set_quietly(session, "player_key", None)
 
 
 def apply_guest_profile_to_session(session, profile):
@@ -588,10 +589,7 @@ def apply_guest_profile_to_session(session, profile):
     session.profile_loaded = False
     session.sync_status = "idle"
     session.last_sync_error = None
-    try:
-        session.cloud_save_pending = False
-    except Exception:
-        pass
+    _set_quietly(session, "cloud_save_pending", False)
     _backfill_xp(session, keep_timestamp=True)
 
 
@@ -694,10 +692,7 @@ def _save_cloud_profile(account: Any, session: Any, local_error: Exception | Non
     is_authenticated = getattr(account, "is_authenticated", None)
     current_user = getattr(account, "current_user", None)
     if account is None or is_authenticated is None or not is_authenticated() or current_user is None:
-        try:
-            session.cloud_save_pending = False
-        except Exception:
-            pass
+        _set_quietly(session, "cloud_save_pending", False)
         if local_error is not None:
             _mark_sync_error(session, local_error)
         else:
@@ -707,19 +702,13 @@ def _save_cloud_profile(account: Any, session: Any, local_error: Exception | Non
 
     # Defer the upload when the account manager is busy instead of failing it.
     if getattr(account, "is_busy", False):
-        try:
-            session.cloud_save_pending = True
-            session.sync_status = "syncing"
-        except Exception:
-            pass
+        _set_quietly(session, "cloud_save_pending", True)
+        _set_quietly(session, "sync_status", "syncing")
         if local_error is not None:
             _mark_sync_error(session, local_error)
         return
 
-    try:
-        session.cloud_save_pending = False
-    except Exception:
-        pass
+    _set_quietly(session, "cloud_save_pending", False)
     profile = session_to_profile(session, current_user.id)
     if _last_uploaded_profiles.get(current_user.id) is not None and \
             profiles_equal(_last_uploaded_profiles[current_user.id], profile,

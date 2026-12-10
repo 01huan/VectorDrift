@@ -20,6 +20,7 @@ and then. Every new unlock plays the "achievement" sound, is saved, and
 shows a popup (SceneManager.toasts).
 """
 
+import logging
 import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -222,7 +223,8 @@ def unlock(manager, key, notify=True):
         from .account.integration import save_progress
         save_progress(getattr(manager, "account", None), session)
     except Exception:               # noqa: BLE001 - saving never stops play
-        pass
+        logging.getLogger(__name__).warning("saving after an achievement failed",
+                                            exc_info=True)
     return True
 
 

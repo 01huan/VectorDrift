@@ -12,8 +12,11 @@ All community operations (levels and functions) follow the same rules:
 
 from __future__ import annotations
 
+import logging
 import threading
 from typing import Any, Callable, Optional
+
+log = logging.getLogger(__name__)
 
 __all__ = [
     "run_async", "require_auth", "uploader_name", "norm_name",
@@ -164,8 +167,8 @@ def fetch_engagement(client: Any, favorites_table: str, ratings_table: str,
             fid = row.get(id_key)
             if fid:
                 favorites.append(str(fid))
-    except Exception:
-        pass
+    except Exception:  # noqa: BLE001 - cards still show, just without hearts
+        log.warning("could not load favorites from %s", favorites_table, exc_info=True)
     try:
         for row in select_all_pages(
                 lambda: client.table(ratings_table).select(f"{id_key}, rating").eq("user_id", user_id)):
@@ -175,6 +178,6 @@ def fetch_engagement(client: Any, favorites_table: str, ratings_table: str,
                     ratings[str(fid)] = int(row.get("rating"))
                 except (TypeError, ValueError):
                     continue
-    except Exception:
-        pass
+    except Exception:  # noqa: BLE001 - cards still show, just without stars
+        log.warning("could not load ratings from %s", ratings_table, exc_info=True)
     return favorites, ratings
