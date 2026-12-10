@@ -111,13 +111,16 @@ def test_the_cloud_profile_is_saved_too_when_signed_in():
 
 
 def test_skipping_the_first_story_goes_to_basics_and_start_skips_both_next_time():
+    from vector_drift.scenes.lesson import LessonScene
     from vector_drift.scenes.tutorial_screen import TutorialScene
     menu = _menu(seen_intro=False)
     manager = menu.manager
     _click(menu, menu.start_button)
     _escape(manager.scene)
     assert isinstance(manager.scene, TutorialScene)
-    _escape(manager.scene)                      # leaving Basics: level select
+    _escape(manager.scene)                      # leaving Basics: the lesson
+    assert isinstance(manager.scene, LessonScene)
+    _escape(manager.scene)                      # leaving the lesson: level select
     assert isinstance(manager.scene, LevelSelectScene)
     again = MenuScene(manager)
     manager.switch(again)

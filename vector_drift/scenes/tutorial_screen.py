@@ -1,7 +1,9 @@
 """The tutorial screen: the Basics walkthrough, shrunk, beside a list of the map's elements.
 
 Reached after the story (story.scene_after_story): after the first Start and
-from Story & Basics in the Tutorial menu.
+from Story & Basics in the Tutorial menu. ``after(manager)``, when given,
+makes the scene every way out goes to instead of level select (the first
+Start passes the lesson); the screen does not know which flow it is in.
 
   header  - "Tutorial n / 4" on the left, Exit on the right (its right edge on
             the frame's right edge).
@@ -133,8 +135,9 @@ class TutorialScene(Scene):
     music = "level"
     counts_for_progress = False         # achievements ignore this screen
 
-    def __init__(self, manager, index=0):
+    def __init__(self, manager, index=0, after=None):
         super().__init__(manager)
+        self.after = after              # after(manager): where leaving goes; None: level select
         self.frame = R(*FRAME)
         self.list_rect = R(*LIST)
         self._full = self._surface((config.WINDOW_W, config.WINDOW_H))
@@ -176,7 +179,12 @@ class TutorialScene(Scene):
     # --- the walkthrough inside -------------------------------------------------------
     def _set_inner(self, scene):
         scene.show_exit = False
+        if self.after is not None:
+            scene.leave_to = self._after_scene
         self.inner = scene
+
+    def _after_scene(self):
+        return self.after(self.manager)
 
     def switch_from_inside(self, scene):
         """The walkthrough asked to switch: the next step stays here; anything else leaves."""
@@ -236,7 +244,7 @@ class TutorialScene(Scene):
 
     # --- leaving ----------------------------------------------------------------------
     def leave(self):
-        """To level select, the session given back (BasicsScene.leave)."""
+        """To level select (or ``after``), the session given back (BasicsScene.leave)."""
         self.close_popup()
         self.inner.leave()
 

@@ -21,10 +21,10 @@ at 4K). The placeholder text does not zoom.
 Click / Space / Right: next (while a panel is still fading in or its line
 is still being typed, the first press only shows it in full). Left: back.
 Esc or Skip ends the story at once, and Next on the last panel ends it
-too. However it ends, it goes on to the same place: the tutorial screen
-(scene_after_story) unless the scene was given another one (``after``).
-The first Start uses the default; Story in the Tutorial menu passes the
-way back to that menu.
+too. However it ends, it goes on to the same place: the first Start's
+next part (scene_after_story) unless the scene was given another one
+(``after``). The first Start uses the default; Story in the Tutorial menu
+passes the way back to that menu.
 """
 
 import pygame
@@ -66,12 +66,22 @@ def start_first_intro(manager):
 
 
 def scene_after_story(manager):
-    """Where the story ends (played through, skipped or Esc): the one place to change it.
+    """Where the first Start's story ends (played through, skipped or Esc).
 
-    The tutorial screen; it ends at level select.
+    The first Start chains story -> Basics (the tutorial screen) -> the lesson
+    "What is a vector field?" -> level select. However a part is left, the
+    next one follows: leaving early does not mean the player saw it. The
+    chain is set up only here; the scenes are just told where to go next.
     """
     from .tutorial_screen import TutorialScene
-    return TutorialScene(manager)
+    return TutorialScene(manager, after=_lesson_then_level_select)
+
+
+def _lesson_then_level_select(manager):
+    """The first Start's lesson; however it is left, level select follows."""
+    from .lesson import LessonScene
+    from .levels import LevelSelectScene
+    return LessonScene(manager, after=LevelSelectScene)
 
 
 class StoryScene(Scene):

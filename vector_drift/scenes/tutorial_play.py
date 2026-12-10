@@ -45,6 +45,7 @@ class TutorialGameScene(GameScene):
     show_level_row = False
     show_abilities = False              # abilities do nothing here
     counts_for_progress = False         # achievements ignore this screen
+    leave_to = None                     # () -> the scene leaving goes to; None: level select
 
     def __init__(self, manager, level, fx="", fy="", restore=None):
         session = manager.session
@@ -106,9 +107,15 @@ class TutorialGameScene(GameScene):
 
     # --- leaving ------------------------------------------------------------------
     def leave(self, target=None):
-        """Give the session back and go to ``target`` (default: level select)."""
+        """Give the session back and go to ``target``.
+
+        Without ``target``: the scene ``leave_to()`` makes if a caller set it,
+        else level select.
+        """
         self.audio.stop_loop("thruster_loop")
         give_back_session(self.session, self.restore)
+        if target is None and self.leave_to is not None:
+            target = self.leave_to()
         if target is None:
             from .levels import LevelSelectScene
             target = LevelSelectScene(self.manager)

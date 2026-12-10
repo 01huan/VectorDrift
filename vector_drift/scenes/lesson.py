@@ -8,7 +8,9 @@
   bottom - Prev and Next; page 1 has no Prev, the last page has Done instead
            of Next.
 
-Back and Esc return to the Tutorial menu, Done goes to level select. Each
+Back and Esc return to the Tutorial menu, or to ``after(manager)`` when the
+caller gave one (the first Start passes level select); Done goes to level
+select. Each
 page (lesson_pages.py) runs a TutorialGameScene, so nothing counts for coins,
 progress, replays or achievements. The session's formulas, ship and level are
 borrowed once for the whole lesson and given back however it is left.
@@ -42,8 +44,9 @@ class LessonScene(Scene):
     music = "level"
     counts_for_progress = False         # achievements ignore this screen
 
-    def __init__(self, manager, index=0):
+    def __init__(self, manager, index=0, after=None):
         super().__init__(manager)
+        self.after = after              # after(manager): where Back and Esc go; None: the menu
         self.lesson = tutorial().lesson
         self.restore = borrow_session(self.session)
         self.map_rect = R(*MAP)
@@ -111,6 +114,10 @@ class LessonScene(Scene):
         self.manager.switch(scene_class(self.manager))
 
     def to_menu(self):
+        """Back and Esc: the Tutorial menu, or ``after`` when given."""
+        if self.after is not None:
+            self._leave(self.after)
+            return
         from .tutorial_menu import TutorialMenuScene
         self._leave(TutorialMenuScene)
 
