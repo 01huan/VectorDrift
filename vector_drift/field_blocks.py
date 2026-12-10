@@ -321,9 +321,93 @@ class Block:
         return cls(kind, options=data.get("options"), params=data.get("params"))
 
 
+# --- writing numbers and terms -------------------------------------------------------------------
+
+def fmt_number(value):
+    """At most two decimals, no trailing zeros, never -0: 0.50 -> 0.5, 2.00 -> 2, -0.001 -> 0."""
+    text = f"{round(float(value), 2):.2f}".rstrip("0").rstrip(".")
+    return "0" if text in ("-0", "") else text
+
+
+def _times(coef, var):
+    """``coef`` times a variable: 1 and -1 leave only the sign (y, -x, 0.25x)."""
+    if coef == 1:
+        return var
+    if coef == -1:
+        return f"-{var}"
+    return f"{fmt_number(coef)}{var}"
+
+
+def _sum(terms):
+    """Join already-written terms with + / -, dropping the empty ones; '0' if none is left."""
+    out = ""
+    for term in terms:
+        if not term:
+            continue
+        if not out:
+            out = term
+        elif term.startswith("-"):
+            out += f" - {term[1:]}"
+        else:
+            out += f" + {term}"
+    return out or "0"
+
+
+# --- one-line descriptions -------------------------------------------------------------------------
+
+def _line(c, m, var):
+    """The line c + m * var as players read it: 0.5 - 0.25x, 6, 0.5x, 0."""
+    return _sum([fmt_number(c) if c else "", _times(m, var) if m else ""])
+
+
+def _extras(block, parts):
+    """Details at their default value are left out; the rest follow after commas."""
+    spec = block_spec(block.kind)
+    defaults = {p.name: p.default for p in spec.params}
+    out = []
+    for name, text in parts:
+        if name in block.params and block.params[name] == defaults[name]:
+            continue
+        if name in block.options and block.options[name] == next(
+                o.default for o in spec.options if o.name == name):
+            continue
+        out.append(text)
+    return "".join(f", {text}" for text in out)
+
+
+def describe(block):
+    """One line of English for a block, for the lessons and the Builder's block list.
+
+    "Swirl around (-6, 0), counterclockwise", "Pull toward y = 0.5 - 0.25x",
+    "Switch: only where x > 3". Details at their default value (a strength
+    of 1, Fx as the target) are left out; Push always gives both components.
+    """
+    p, o = block.params, block.options
+    kind = block.kind
+    if kind == "push":
+        return f"Push: Fx = {fmt_number(p['fx'])}, Fy = {fmt_number(p['fy'])}"
+    if kind == "pull":
+        axis = o["axis"]
+        other = "y" if axis == "x" else "x"
+        text = f"Pull toward {axis} = {_line(p['c'], p['m'], other)}"
+        return text + _extras(block, [("k", f"strength {fmt_number(p['k'])}")])
+    if kind == "swirl":
+        turn = "counterclockwise" if o["direction"] == "ccw" else "clockwise"
+        text = f"Swirl around ({fmt_number(p['a'])}, {fmt_number(p['b'])}), {turn}"
+        if (p["sx"], p["sy"]) != (1.0, 1.0):
+            text += f", strength sx {fmt_number(p['sx'])}, sy {fmt_number(p['sy'])}"
+        return text
+    var = o["var"]
+    on_fy = [("target", "on Fy"), ("k", f"strength {fmt_number(p['k'])}")]
+    if kind == "ramp":
+        return f"Ramp: grows along {var}, zero at {var} = {fmt_number(p['c'])}" + _extras(block, on_fy)
+    sign = ">" if o["side"] == "above" else "<"
+    return f"Switch: only where {var} {sign} {fmt_number(p['c'])}" + _extras(block, on_fy)
+
+
 __all__ = [
     "BLOCKS_PATH", "BLOCK_IDS", "BLOCK_PARAMS", "BLOCK_OPTIONS",
     "FieldBlockFormatError", "ParamSpec", "OptionSpec", "BlockSpec",
     "parse_blocks", "load_blocks", "blocks", "block_spec",
-    "BlockError", "Block", "snap",
+    "BlockError", "Block", "snap", "fmt_number", "describe",
 ]

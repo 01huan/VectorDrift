@@ -11,8 +11,8 @@ from pathlib import Path
 import pytest
 
 from vector_drift import field_blocks as fb
-from vector_drift.field_blocks import (Block, BlockError, FieldBlockFormatError, load_blocks,
-                                       parse_blocks)
+from vector_drift.field_blocks import (Block, BlockError, FieldBlockFormatError, describe,
+                                       load_blocks, parse_blocks)
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -278,3 +278,43 @@ def test_from_dict_clamps_and_snaps_like_a_new_block():
 def test_from_dict_rejects_unknown_kinds_options_and_bad_shapes(data, message):
     with pytest.raises(BlockError, match=message):
         Block.from_dict(data)
+
+
+# --- 4. one-line descriptions ------------------------------------------------------------------
+
+@pytest.mark.parametrize("block, text", [
+    # the spec's examples
+    (Block("swirl", params={"a": -6}), "Swirl around (-6, 0), counterclockwise"),
+    (Block("pull", params={"c": 0.5, "m": -0.25}), "Pull toward y = 0.5 - 0.25x"),
+    (Block("switch", params={"c": 3}), "Switch: only where x > 3"),
+    # push always gives both components
+    (Block("push", params={"fx": 5, "fy": 0}), "Push: Fx = 5, Fy = 0"),
+    (Block("push", params={"fx": -2.5, "fy": 0.7}), "Push: Fx = -2.5, Fy = 0.7"),
+    # pull: the line, then the strength when it is not 1
+    (Block("pull", params={"c": 6}), "Pull toward y = 6"),
+    (Block("pull", params={"c": 0, "m": 0.5, "k": 2}), "Pull toward y = 0.5x, strength 2"),
+    (Block("pull", options={"axis": "x"}, params={"c": 4}), "Pull toward x = 4"),
+    (Block("pull", options={"axis": "x"}, params={"m": -1, "k": 0.25}),
+     "Pull toward x = -y, strength 0.25"),
+    (Block("pull"), "Pull toward y = 0"),
+    # swirl: centre, direction, strengths when not both 1
+    (Block("swirl", options={"direction": "cw"}, params={"a": 6, "b": -2.5}),
+     "Swirl around (6, -2.5), clockwise"),
+    (Block("swirl", params={"a": -6.7, "sx": 2}),
+     "Swirl around (-6.7, 0), counterclockwise, strength sx 2, sy 1"),
+    # ramp: where it is zero, then Fy and the strength when not the defaults
+    (Block("ramp"), "Ramp: grows along x, zero at x = 0"),
+    (Block("ramp", options={"var": "y"}, params={"c": -7}), "Ramp: grows along y, zero at y = -7"),
+    (Block("ramp", options={"target": "fy"}, params={"c": 3, "k": -0.5}),
+     "Ramp: grows along x, zero at x = 3, on Fy, strength -0.5"),
+    # switch: the side, then Fy and the strength when not the defaults
+    (Block("switch", options={"side": "below", "var": "y"}, params={"c": -1}),
+     "Switch: only where y < -1"),
+    (Block("switch", options={"target": "fy"}, params={"c": 10, "k": 0.25}),
+     "Switch: only where x > 10, on Fy, strength 0.25"),
+    (Block("switch", options={"target": "fy"}, params={"k": -10}),
+     "Switch: only where x > 0, on Fy, strength -10"),
+])
+def test_describe_reads_as_one_line_of_english(block, text):
+    assert describe(block) == text
+    assert "\n" not in text
