@@ -11,9 +11,8 @@ import pygame
 from .. import config
 from ..community_core import round_half_up
 from ..config import px
-from ..image_assets import load_image
 from ..ui import draw_text, fit_text
-from .base import map_world_to_screen
+from .level_preview import draw_level_preview as _draw_level_preview
 
 # Thumbnail placement inside a card (logical pixels); 4:3 like the map.
 _THUMB_W = 120
@@ -30,115 +29,12 @@ def level_thumb_rect(rect: pygame.Rect) -> pygame.Rect:
 def draw_level_preview(surface, spec, preview: pygame.Rect) -> None:
     """Draw one level's map thumbnail inside ``preview``.
 
-    Shared by the Community page and the LAN Match map picker, so the same
-    level gets exactly the same picture in both.  ``spec`` None leaves the
+    Shared by the Community page, the LAN Match map picker and the level
+    editor menu, so the same level gets exactly the same picture everywhere;
+    the drawing itself lives in ``level_preview``.  ``spec`` None leaves the
     empty thumbnail frame (nothing to draw yet).
     """
-    pygame.draw.rect(surface, (26, 34, 60), preview, border_radius=px(3))
-    pygame.draw.rect(surface, config.PANEL_EDGE, preview, width=1, border_radius=px(3))
-    if spec is None:
-        return
-
-    pts = [spec.start, spec.target_center]
-    for o in spec.obstacles:
-        pts.append(o.center)
-    for p in spec.pickups:
-        pts.append(p.center)
-    for h in getattr(spec, "holes", ()) or ():
-        pts.append(h.black_center)
-        pts.append(h.white_center)
-    if not pts:
-        return
-
-    xs = [p[0] for p in pts]
-    ys = [p[1] for p in pts]
-    pad = 1.0
-    minx, maxx = min(xs) - pad, max(xs) + pad
-    miny, maxy = min(ys) - pad, max(ys) + pad
-    world_w = maxx - minx or 1.0
-    world_h = maxy - miny or 1.0
-    scale = min(preview.w / world_w, preview.h / world_h)
-    off_x = (preview.w - world_w * scale) / 2.0
-
-    to_screen = map_world_to_screen(preview, minx, miny, scale, off_x)
-
-    # 縮圖內物件半徑上限：取最短邊的 1/4，避免障礙物／道具超出預覽
-    max_r = max(8, min(preview.w, preview.h) // 4)
-
-    # Obstacles: use real rock pictures (fall back to light-grey circle if missing)
-    for idx, o in enumerate(spec.obstacles):
-        cx, cy = to_screen(*o.center)
-        r = max(2, min(max_r, int(o.radius * scale)))
-        if r < 2:
-            continue
-        rock_key = f"obstacle.rock{(idx % 2) + 1:02d}"
-        img = load_image(rock_key, size_px=(max(1, 2 * r), max(1, 2 * r)))
-        if img is not None:
-            surface.blit(img, img.get_rect(center=(int(cx), int(cy))))
-        else:
-            pygame.draw.circle(surface, (130, 130, 150), (int(cx), int(cy)), r)
-            pygame.draw.circle(surface, (180, 180, 200), (int(cx), int(cy)), r, 1)
-
-    # Pickups: use real pickup pictures (fall back to colour disc)
-    for p in spec.pickups:
-        cx, cy = to_screen(*p.center)
-        r = max(2, min(max_r, int(p.radius * scale)))
-        if r < 2:
-            continue
-        pickup_key = {
-            "shockwave": "pickup.shockwave",
-            "extratime": "pickup.extratime",
-            "shield": "pickup.shield",
-            "life": "pickup.life",
-            "money": "pickup.money",
-            "unbound": "pickup.unbound",
-        }.get(p.kind, "pickup.shockwave")
-        img = load_image(pickup_key, size_px=(max(1, 2 * r), max(1, 2 * r)))
-        if img is not None:
-            surface.blit(img, img.get_rect(center=(int(cx), int(cy))))
-        else:
-            pygame.draw.circle(surface, (240, 190, 60), (int(cx), int(cy)), r)
-            pygame.draw.circle(surface, (40, 40, 50), (int(cx), int(cy)), r, 1)
-
-    # Holes: use real black/white hole pictures (fall back to discs)
-    for h in getattr(spec, "holes", ()) or ():
-        bcx, bcy = to_screen(*h.black_center)
-        wcx, wcy = to_screen(*h.white_center)
-        r = max(2, min(max_r, int(float(getattr(h, "radius", 0.5)) * scale)))
-        if r < 2:
-            continue
-        black_img = load_image("black_hole.black_hole01",
-                               size_px=(max(1, 2 * r), max(1, 2 * r)))
-        if black_img is not None:
-            surface.blit(black_img, black_img.get_rect(center=(int(bcx), int(bcy))))
-        else:
-            pygame.draw.circle(surface, (20, 20, 40), (int(bcx), int(bcy)), r)
-            pygame.draw.circle(surface, (120, 80, 220), (int(bcx), int(bcy)), r, 1)
-        white_img = load_image("white_hole.white_hole01",
-                               size_px=(max(1, 2 * r), max(1, 2 * r)))
-        if white_img is not None:
-            surface.blit(white_img, white_img.get_rect(center=(int(wcx), int(wcy))))
-        else:
-            pygame.draw.circle(surface, (240, 240, 255), (int(wcx), int(wcy)), r)
-            pygame.draw.circle(surface, (180, 180, 220), (int(wcx), int(wcy)), r, 1)
-
-    # Start: use the launch-pad marker picture
-    sx, sy = to_screen(*spec.start)
-    r_start = max(3, min(max_r, int(0.25 * scale)))
-    img = load_image("ui.start_marker", size_px=(max(1, 2 * r_start), max(1, 2 * r_start)))
-    if img is not None:
-        surface.blit(img, img.get_rect(center=(int(sx), int(sy))))
-    else:
-        pygame.draw.circle(surface, (80, 200, 90), (int(sx), int(sy)), r_start)
-
-    # Target: use the destination planet picture
-    tx, ty = to_screen(*spec.target_center)
-    r_target = max(4, min(max_r, int(0.35 * scale)))
-    img = load_image("target.planet", size_px=(max(1, 2 * r_target), max(1, 2 * r_target)))
-    if img is not None:
-        surface.blit(img, img.get_rect(center=(int(tx), int(ty))))
-    else:
-        pygame.draw.circle(surface, (210, 90, 90), (int(tx), int(ty)), r_target)
+    _draw_level_preview(surface, spec, preview)
 
 
 def level_star_rects(rect: pygame.Rect) -> list:

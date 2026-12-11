@@ -10,7 +10,7 @@ from vector_drift.config import px
 from vector_drift.account import community as community_module
 from vector_drift.scenes.base import SceneManager
 from vector_drift.scenes.community_levels import CommunityLevelsScene
-import vector_drift.scenes.community_cards as cards_module  # draws the previews
+import vector_drift.scenes.level_preview as preview_module  # draws the previews
 
 pytestmark = pytest.mark.usefixtures("pygame_display")
 
@@ -449,7 +449,7 @@ def test_draw_preview_images(monkeypatch):
         if on_success:
             on_success([])
     monkeypatch.setattr(community_module, "fetch_community_levels", fetch)
-    monkeypatch.setattr(cards_module, "load_image", lambda *a, **k: pygame.Surface((4, 4)))
+    monkeypatch.setattr(preview_module, "load_image", lambda *a, **k: pygame.Surface((4, 4)))
     mgr = _manager()
     scene = CommunityLevelsScene(mgr)
     surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
@@ -466,7 +466,7 @@ def test_draw_preview_fallbacks(monkeypatch):
         if on_success:
             on_success([])
     monkeypatch.setattr(community_module, "fetch_community_levels", fetch)
-    monkeypatch.setattr(cards_module, "load_image", lambda *a, **k: None)
+    monkeypatch.setattr(preview_module, "load_image", lambda *a, **k: None)
     mgr = _manager()
     scene = CommunityLevelsScene(mgr)
     surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))

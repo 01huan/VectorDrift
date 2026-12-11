@@ -166,7 +166,7 @@ def test_right_click_edits_level(monkeypatch):
 
 
 def test_draw_empty_with_message(monkeypatch):
-    monkeypatch.setattr("vector_drift.scenes.level_editor_menu.load_image", lambda *a, **k: None)
+    monkeypatch.setattr("vector_drift.scenes.level_preview.load_image", lambda *a, **k: None)
     mgr = _Manager()
     scene = LevelEditorMenuScene(mgr)
     scene.update(0.0)
@@ -177,7 +177,7 @@ def test_draw_empty_with_message(monkeypatch):
 
 
 def test_draw_card_no_image(monkeypatch):
-    monkeypatch.setattr("vector_drift.scenes.level_editor_menu.load_image", lambda *a, **k: None)
+    monkeypatch.setattr("vector_drift.scenes.level_preview.load_image", lambda *a, **k: None)
     scene, mgr, level = _make_scene()
     surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
     pygame.mouse.get_pos = lambda: (-1, -1)
@@ -187,7 +187,7 @@ def test_draw_card_no_image(monkeypatch):
 def test_draw_card_with_image(monkeypatch):
     def fake_image(*a, **k):
         return pygame.Surface((8, 8))
-    monkeypatch.setattr("vector_drift.scenes.level_editor_menu.load_image", fake_image)
+    monkeypatch.setattr("vector_drift.scenes.level_preview.load_image", fake_image)
     scene, mgr, level = _make_scene()
     surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
     del_rect = scene.delete_rects[0]
@@ -195,10 +195,9 @@ def test_draw_card_with_image(monkeypatch):
     scene.draw(surface)
 
 
-def test_draw_preview_early_return(monkeypatch):
-    monkeypatch.setattr("vector_drift.scenes.level_editor_menu.data.custom_level_to_snapshot", lambda lv: {})
+def test_draw_preview_without_image(monkeypatch):
     scene, mgr, level = _make_scene()
     surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
-    monkeypatch.setattr("vector_drift.scenes.level_editor_menu.load_image", lambda *a, **k: None)
+    monkeypatch.setattr("vector_drift.scenes.level_preview.load_image", lambda *a, **k: None)
     card = scene.cards[0]
     scene._draw_level_preview(surface, card[0], card[2])
