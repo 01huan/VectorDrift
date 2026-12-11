@@ -772,6 +772,7 @@ JA: dict[str, str] = {
     "Choose how to save this level:": "保存方法を選択：",
     "Enter a new name for the copy.": "コピーの新しい名前を入力してください。",
     "Release here to delete": "ここで離すと削除",
+    "File": "ファイル",
     "Palette": "パレット",
     "Deleted.": "削除しました。",
     "start": "スタート",

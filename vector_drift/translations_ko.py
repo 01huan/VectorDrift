@@ -576,6 +576,7 @@ KO: dict[str, str] = {
     "Choose how to save this level:": "저장 방식을 선택하세요:",
     "Enter a new name for the copy.": "복사본의 새 이름을 입력하세요.",
     "Release here to delete": "여기서 놓으면 삭제",
+    "File": "파일",
     "Palette": "팔레트",
     "Deleted.": "삭제했습니다.",
     "start": "시작",

@@ -68,6 +68,41 @@ def test_palette_and_playfield_have_a_visible_divider(monkeypatch):
     assert all(line[0] in (config.ACCENT, config.PANEL_EDGE) for line in dividers)
 
 
+def test_palette_tiles_fit_the_panel_and_select_their_kind():
+    editor = LevelEditorScene(_Manager())
+    panel = pygame.Rect(0, 0, config.PANEL_W, config.WINDOW_H)
+    rects = [editor._palette_rect(i) for i in range(len(editor.palette))]
+    assert all(panel.contains(r) for r in rects)
+    assert len({tuple(r) for r in rects}) == len(rects)   # no two tiles share a cell
+    for i, kind in enumerate(editor.palette):
+        editor.handle_event(_event(pygame.MOUSEBUTTONDOWN, button=1,
+                                   pos=editor._palette_rect(i).center))
+        assert editor.dragging == kind
+
+
+def test_section_indicator_fits_between_prev_and_next():
+    from vector_drift.ui import get_font
+
+    editor = LevelEditorScene(_Manager())
+    gap = editor.next_section_button.rect.left - editor.prev_section_button.rect.right
+    for label in ("Section 1 / 3", "Section 10 / 10"):
+        assert get_font(15, "bold").size(label)[0] <= gap
+
+
+def test_editor_buttons_stay_inside_the_window_and_clear_of_each_other():
+    editor = LevelEditorScene(_Manager())
+    screen = pygame.Rect(0, 0, config.WINDOW_W, config.WINDOW_H)
+    buttons = [editor.back_button, editor.save_button, editor.upload_button,
+               editor.add_checkpoint_button, editor.delete_checkpoint_button,
+               editor.prev_section_button, editor.next_section_button,
+               editor.export_button, editor.import_button]
+    for button in buttons:
+        assert screen.contains(button.rect), button.label
+    for i, first in enumerate(buttons):
+        for second in buttons[i + 1:]:
+            assert not first.rect.colliderect(second.rect), (first.label, second.label)
+
+
 def test_dropping_a_moved_object_in_the_palette_deletes_it():
     editor = LevelEditorScene(_Manager())
     editor.obstacles.append({"center": (0.0, 0.0), "radius": 0.5})

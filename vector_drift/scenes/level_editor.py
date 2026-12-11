@@ -7,7 +7,7 @@ from .. import config, sprites
 from ..config import px
 from ..coordinate_readout import draw_coordinate_readout
 from ..image_assets import load_image
-from ..ui import Button, draw_panel_box, draw_text, fit_text
+from ..ui import Button, draw_panel_box, draw_text, fit_text, wrap_text
 from ..i18n import t
 from ..account import community
 from ..coords import Viewport
@@ -15,6 +15,12 @@ from .base import Scene
 from .level_editor_sections import EditorSectionsMixin
 from .level_editor_objects import EditorObjectsMixin
 from .level_editor_files import EditorFilesMixin
+
+# Palette tile colours: a little lighter than the panel so the tiles read as
+# buttons, brighter on hover and accent-tinted while an item is being dragged.
+PALETTE_BG = (22, 30, 54)
+PALETTE_HOVER_BG = (30, 41, 72)
+PALETTE_ACTIVE_BG = (24, 66, 86)
 
 
 class LevelEditorScene(EditorFilesMixin, EditorObjectsMixin, EditorSectionsMixin, Scene):
@@ -29,29 +35,34 @@ class LevelEditorScene(EditorFilesMixin, EditorObjectsMixin, EditorSectionsMixin
         self.level = level
         # Use the same viewport as the game scene for consistent coordinates
         self.viewport = Viewport()
-        self.back_button = Button((config.WINDOW_W - px(260), config.WINDOW_H - px(60), px(120), px(40)),
-                                 "Leave", style="plain", font_size=16)
-        self.save_button = Button((config.WINDOW_W - px(130), config.WINDOW_H - px(60), px(120), px(40)),
-                                 "Save", style="primary", font_size=16)
-        # Wider buttons: translated labels (e.g. Japanese "Upload (login)")
-        # must not spill out of their box and overlap the next button.
-        self.upload_button = Button((config.WINDOW_W - px(460), config.WINDOW_H - px(60), px(190), px(40)),
-                                    "Upload", style="primary", font_size=13)
-        self.palette = ["start", "target", "obstacle", "hole", "shockwave", "extratime", "shield", "life", "money", "unbound"]
-        self.add_checkpoint_button = Button((config.WINDOW_W - px(620), config.WINDOW_H - px(60), px(150), px(40)),
-                                           "Add Checkpoint", style="primary", font_size=13)
-        self.delete_checkpoint_button = Button((config.WINDOW_W - px(780), config.WINDOW_H - px(60), px(150), px(40)),
-                                              "Delete Checkpoint", style="plain", font_size=13)
-        self.prev_section_button = Button((config.WINDOW_W - px(940), config.WINDOW_H - px(60), px(70), px(40)),
+        bar_y = config.WINDOW_H - px(60)
+        # Bottom bar, grouped left to right: section navigation, checkpoint
+        # editing, and Save / Leave at the far right.  The groups are separated
+        # by thin rules in draw().
+        self.prev_section_button = Button((config.PANEL_W + px(20), bar_y, px(70), px(40)),
                                          "Prev", style="plain", font_size=14)
-        self.next_section_button = Button((config.WINDOW_W - px(860), config.WINDOW_H - px(60), px(70), px(40)),
+        self.next_section_button = Button((config.PANEL_W + px(220), bar_y, px(70), px(40)),
                                          "Next", style="plain", font_size=14)
-        # Offline sharing / backup: the palette ends above these two buttons
-        # and the bottom row is already full, so they live in the left panel.
-        self.export_button = Button((px(10), px(530), px(150), px(38)),
+        # Font 12: the Japanese labels (チェックポイントを追加 / を削除) are the
+        # longest translations and must not touch the edge of a 150-px button.
+        self.add_checkpoint_button = Button((config.PANEL_W + px(322), bar_y, px(150), px(40)),
+                                           "Add Checkpoint", style="primary", font_size=12)
+        self.delete_checkpoint_button = Button((config.PANEL_W + px(480), bar_y, px(150), px(40)),
+                                              "Delete Checkpoint", style="plain", font_size=12)
+        self.back_button = Button((config.WINDOW_W - px(260), bar_y, px(120), px(40)),
+                                 "Leave", style="plain", font_size=16)
+        self.save_button = Button((config.WINDOW_W - px(130), bar_y, px(120), px(40)),
+                                 "Save", style="primary", font_size=16)
+        self.palette = ["start", "target", "obstacle", "hole", "shockwave", "extratime", "shield", "life", "money", "unbound"]
+        # File and community actions live in the left panel, below the
+        # palette; full-panel-width buttons fit every translated label.
+        panel_x, panel_w = px(16), config.PANEL_W - px(32)
+        self.export_button = Button((panel_x, px(436), panel_w, px(36)),
                                     "Export .json", style="plain", font_size=13)
-        self.import_button = Button((px(10), px(576), px(150), px(38)),
+        self.import_button = Button((panel_x, px(478), panel_w, px(36)),
                                     "Import .json", style="plain", font_size=13)
+        self.upload_button = Button((panel_x, px(558), panel_w, px(36)),
+                                    "Upload", style="primary", font_size=13)
         self.checkpoint_button = self.add_checkpoint_button
         self.dragging = None
         self.moving = None
@@ -121,6 +132,54 @@ class LevelEditorScene(EditorFilesMixin, EditorObjectsMixin, EditorSectionsMixin
         """The single name-input rectangle, shared by input and drawing."""
         return pygame.Rect(config.WINDOW_W // 2 - px(220), config.WINDOW_H - px(120),
                            px(440), px(44))
+
+    def _palette_rect(self, index):
+        """Tile rectangle of palette item ``index`` (two columns, five rows)."""
+        gap = px(8)
+        cell_w = (config.PANEL_W - px(32) - gap) // 2
+        cell_h = px(54)
+        col, row = index % 2, index // 2
+        return pygame.Rect(px(16) + col * (cell_w + gap),
+                           px(78) + row * (cell_h + gap),
+                           cell_w, cell_h)
+
+    def _draw_palette_icon(self, surface, kind, center):
+        """The code-drawn picture that stands for one palette entry."""
+        if kind == "start":
+            img = load_image("ui.start_marker", size_px=(px(24), px(24)))
+            if img is not None:
+                surface.blit(img, img.get_rect(center=center))
+            else:
+                pygame.draw.circle(surface, (100, 200, 100), center, px(8))
+        elif kind == "target":
+            img = load_image("target.planet", size_px=(px(24), px(24)))
+            if img is not None:
+                surface.blit(img, img.get_rect(center=center))
+            else:
+                pygame.draw.circle(surface, (200, 100, 100), center, px(10))
+        elif kind == "obstacle":
+            img = load_image("obstacle.rock01", size_px=(px(24), px(24)))
+            if img is not None:
+                surface.blit(img, img.get_rect(center=center))
+            else:
+                sprites.draw_obstacle(surface, center, px(12), 0.0)
+        elif kind in ("hole", "black_hole", "white_hole", "black", "white"):
+            pygame.draw.circle(surface, (20, 20, 40), (center[0] - px(6), center[1]), px(8))
+            pygame.draw.circle(surface, (220, 220, 255), (center[0] + px(6), center[1]), px(8))
+        else:
+            pickup_key = {
+                "shockwave": "pickup.shockwave",
+                "extratime": "pickup.extratime",
+                "shield": "pickup.shield",
+                "life": "pickup.life",
+                "money": "pickup.money",
+                "unbound": "pickup.unbound",
+            }.get(kind, "pickup.shockwave")
+            img = load_image(pickup_key, size_px=(px(24), px(24)))
+            if img is not None:
+                surface.blit(img, img.get_rect(center=center))
+            else:
+                sprites.draw_pickup(surface, center, px(12), 0.0, kind=kind)
 
     def _own_level_id(self):
         """Id of an editor-created level (community copies are not ours to remove)."""
@@ -278,8 +337,7 @@ class LevelEditorScene(EditorFilesMixin, EditorObjectsMixin, EditorSectionsMixin
             return
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             for i, kind in enumerate(self.palette):
-                r = pygame.Rect(px(10), px(60 + i * 46), px(160), px(40))
-                if r.collidepoint(event.pos):
+                if self._palette_rect(i).collidepoint(event.pos):
                     self.dragging = kind
                     self.selected = None
                     return
@@ -365,6 +423,7 @@ class LevelEditorScene(EditorFilesMixin, EditorObjectsMixin, EditorSectionsMixin
 
     def draw(self, surface):
         surface.fill(config.BG)
+        mouse = canvas_mouse_position(self.manager)
         # The left panel is where objects are picked up (and where they can be
         # dropped to delete); the right side is the placeable playfield. Draw
         # an unmistakable divider so the two areas can never be confused.
@@ -376,58 +435,44 @@ class LevelEditorScene(EditorFilesMixin, EditorObjectsMixin, EditorSectionsMixin
                          (config.PANEL_W - divider, config.WINDOW_H), divider)
         pygame.draw.line(surface, config.ACCENT,
                          (config.PANEL_W, 0), (config.PANEL_W, config.WINDOW_H), divider)
-        draw_text(surface, "Palette", (px(16), px(16)), 16, config.TEXT_DIM, kind="bold")
+        # Panel header and the object palette (two columns of five tiles).
+        draw_text(surface, "Level Editor", (px(16), px(14)), 20, config.TEXT, kind="bold")
+        pygame.draw.line(surface, config.PANEL_EDGE,
+                         (px(16), px(46)), (config.PANEL_W - px(16), px(46)))
+        draw_text(surface, "Palette", (px(16), px(56)), 13, config.TEXT_DIM, kind="bold")
         for i, kind in enumerate(self.palette):
-            r = pygame.Rect(px(10), px(60 + i * 46), px(160), px(40))
-            pygame.draw.rect(surface, config.PANEL_BG, r, border_radius=px(6))
-            label = kind
-            center = (r.centerx - px(40), r.centery)
-            if kind == "start":
-                img = load_image("ui.start_marker", size_px=(px(24), px(24)))
-                if img is not None:
-                    surface.blit(img, img.get_rect(center=center))
-                else:
-                    pygame.draw.circle(surface, (100, 200, 100), center, px(8))
-            elif kind == "target":
-                img = load_image("target.planet", size_px=(px(24), px(24)))
-                if img is not None:
-                    surface.blit(img, img.get_rect(center=center))
-                else:
-                    pygame.draw.circle(surface, (200, 100, 100), center, px(10))
-            elif kind == "obstacle":
-                img = load_image("obstacle.rock01", size_px=(px(24), px(24)))
-                if img is not None:
-                    surface.blit(img, img.get_rect(center=center))
-                else:
-                    sprites.draw_obstacle(surface, center, px(12), 0.0)
-            elif kind in ("hole", "black_hole", "white_hole", "black", "white"):
-                pygame.draw.circle(surface, (20, 20, 40), center, px(10))
-                pygame.draw.circle(surface, (220, 220, 255), (center[0]+px(18), center[1]), px(10))
-            else:
-                pickup_key = {
-                    "shockwave": "pickup.shockwave",
-                    "extratime": "pickup.extratime",
-                    "shield": "pickup.shield",
-                    "life": "pickup.life",
-                    "money": "pickup.money",
-                    "unbound": "pickup.unbound",
-                }.get(kind, "pickup.shockwave")
-                img = load_image(pickup_key, size_px=(px(24), px(24)))
-                if img is not None:
-                    surface.blit(img, img.get_rect(center=center))
-                else:
-                    sprites.draw_pickup(surface, center, px(12), 0.0, kind=kind)
-            draw_text(surface, fit_text(label, px(72), 12), (r.x + px(80), r.centery),
-                      12, config.TEXT, anchor="midleft")
+            r = self._palette_rect(i)
+            active = self.dragging == kind
+            hover = r.collidepoint(mouse)
+            fill = PALETTE_ACTIVE_BG if active else PALETTE_HOVER_BG if hover else PALETTE_BG
+            pygame.draw.rect(surface, fill, r, border_radius=px(6))
+            edge = config.ACCENT if active or hover else config.PANEL_EDGE
+            pygame.draw.rect(surface, edge, r, width=max(1, px(1)), border_radius=px(6))
+            self._draw_palette_icon(surface, kind, (r.x + px(20), r.centery))
+            draw_text(surface, fit_text(kind, r.w - px(46), 12),
+                      (r.x + px(38), r.centery), 12, config.TEXT, anchor="midleft")
+        # File / community actions, grouped under the palette.
+        pygame.draw.line(surface, config.PANEL_EDGE,
+                         (px(16), px(404)), (config.PANEL_W - px(16), px(404)))
+        draw_text(surface, "File", (px(16), px(414)), 13, config.TEXT_DIM, kind="bold")
         self.export_button.draw(surface)
         self.import_button.draw(surface)
-        self.back_button.draw(surface)
-        self.save_button.draw(surface)
+        pygame.draw.line(surface, config.PANEL_EDGE,
+                         (px(16), px(526)), (config.PANEL_W - px(16), px(526)))
+        draw_text(surface, "Community", (px(16), px(536)), 13, config.TEXT_DIM, kind="bold")
         self.upload_button.draw(surface)
-        self.add_checkpoint_button.draw(surface)
-        self.delete_checkpoint_button.draw(surface)
-        self.prev_section_button.draw(surface)
-        self.next_section_button.draw(surface)
+        # Controls reminder at the bottom of the panel (hidden while a drag or
+        # a modal owns the screen).
+        if (self.save_choice is None and not self.naming
+                and self.dragging is None and self.moving is None):
+            hint = ("Right-click an object: Delete / Modify | Drag to move | "
+                    "Wheel or +/- to resize")
+            for i, line in enumerate(wrap_text(hint, 11, config.PANEL_W - px(32))[:5]):
+                draw_text(surface, line, (px(16), px(612) + i * px(16)),
+                          11, config.TEXT_FAINT)
+        # World drawing is clipped to the playfield so an object at the edge
+        # (or one with a large radius) cannot spill over the left panel.
+        surface.set_clip(pygame.Rect(self.viewport.rect))
         # Use viewport for world-to-screen conversion (same as gameplay)
         sx, sy = self.viewport.to_screen(*self.start)
         sprites.draw_start_marker(surface, (sx, sy), self.START_RADIUS * self.viewport.scale, 0.0)
@@ -463,14 +508,26 @@ class LevelEditorScene(EditorFilesMixin, EditorObjectsMixin, EditorSectionsMixin
             pygame.draw.circle(surface, config.ACCENT, (int(sx), int(sy)), int(self.START_RADIUS * self.viewport.scale) + px(3), 1)
         elif self.selected == ("target", None):
             pygame.draw.circle(surface, config.ACCENT, (int(tx), int(ty)), int(self.target_radius * self.viewport.scale) + px(3), 1)
-        # Draw the headings after world objects so a prop placed near the top
-        # cannot cover them.
-        draw_text(surface, f"Section {self.section_index + 1} / {self.section_count}",
-                  (config.WINDOW_W // 2, px(58)), 16, config.TEXT, kind="bold", anchor="center")
-        draw_text(surface, "Level Editor", (config.WINDOW_W // 2, px(30)), 24,
-                  config.TEXT, kind="bold", anchor="center")
+        surface.set_clip(None)
+        # Bottom bar drawn over the world so a prop near the edge can never
+        # cover a button: section navigation | checkpoints | Save / Leave.
+        bar_y = config.WINDOW_H - px(60)
+        sep_top, sep_bottom = bar_y + px(6), bar_y + px(34)
+        for sep_x in (config.PANEL_W + px(306), config.PANEL_W + px(646)):
+            pygame.draw.line(surface, config.PANEL_EDGE, (sep_x, sep_top),
+                             (sep_x, sep_bottom), max(1, px(1)))
+        draw_text(surface, fit_text(f"Section {self.section_index + 1} / {self.section_count}",
+                                    px(130), 15, "bold"),
+                  (config.PANEL_W + px(155), bar_y + px(20)), 15, config.TEXT,
+                  kind="bold", anchor="center")
+        self.prev_section_button.draw(surface)
+        self.next_section_button.draw(surface)
+        self.add_checkpoint_button.draw(surface)
+        self.delete_checkpoint_button.draw(surface)
+        self.back_button.draw(surface)
+        self.save_button.draw(surface)
         if self.dragging:
-            mx, my = canvas_mouse_position(self.manager)
+            mx, my = mouse
             draw_text(surface, fit_text(self.dragging, px(120), 14),
                       (min(mx + px(10), config.WINDOW_W - px(125)),
                        min(my + px(10), config.WINDOW_H - px(76))), 14, config.ACCENT)
@@ -484,22 +541,15 @@ class LevelEditorScene(EditorFilesMixin, EditorObjectsMixin, EditorSectionsMixin
             label = verbatim(t("Name: {name}", name=self.name_buffer + "_"))
             draw_text(surface, fit_text(label, box.w - px(24), 20),
                       (box.x + px(12), box.centery), 20, config.ACCENT, anchor="midleft")
-        elif self.save_choice is None and self.dragging is None and self.moving is None:
-            draw_text(surface, fit_text(
-                "Right-click an object: Delete / Modify | Drag to move | Wheel or +/- to resize",
-                config.WINDOW_W - px(40), 13),
-                (config.WINDOW_W // 2, config.WINDOW_H - px(76)), 13,
-                config.TEXT_DIM, anchor="center")
         if not self.naming and self.save_choice is None:
             # The playfield is a coordinate graph: (x, y) under the mouse.
-            draw_coordinate_readout(surface, canvas_mouse_position(self.manager),
-                                    self.viewport)
-        # The bottom row is occupied by buttons (WINDOW_H - px(60) .. -px(20));
-        # keep the status line above it so translated messages cannot overlap.
+            draw_coordinate_readout(surface, mouse, self.viewport)
+        # Status line at the top of the playfield, below the coordinate badge
+        # and clear of the bottom bar.
         if self.message:
             plot_center_x = (config.WINDOW_W + config.PANEL_W) // 2
             draw_text(surface, fit_text(self.message, config.WINDOW_W - config.PANEL_W - px(40), 14),
-                      (plot_center_x, px(88)), 14, config.ACCENT, anchor="center")
+                      (plot_center_x, px(40)), 14, config.ACCENT, anchor="midtop")
         if self.context_menu is not None:
             _, rect = self.context_menu
             pygame.draw.rect(surface, config.PANEL_BG, rect, border_radius=px(4))
@@ -511,7 +561,7 @@ class LevelEditorScene(EditorFilesMixin, EditorObjectsMixin, EditorSectionsMixin
             # is in progress.
             pygame.draw.rect(surface, config.SUCCESS, pygame.Rect(self.viewport.rect),
                              width=max(1, px(2)))
-            mx, my = canvas_mouse_position(self.manager)
+            mx, my = mouse
             if 0 <= mx < config.PANEL_W and 0 <= my < config.WINDOW_H:
                 trash = pygame.Rect(px(10), config.WINDOW_H - px(96),
                                     config.PANEL_W - px(20), px(34))

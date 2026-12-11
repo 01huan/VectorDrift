@@ -362,7 +362,7 @@ def test_handle_event_back_save_upload_buttons():
 
 def test_handle_event_palette_and_object_click():
     editor = LevelEditorScene(_Manager())
-    rect = pygame.Rect(config.px(10), config.px(60), config.px(150), config.px(40))
+    rect = editor._palette_rect(0)
     editor.handle_event(_event(pygame.MOUSEBUTTONDOWN, button=1, pos=rect.center))
     assert editor.dragging == "start"
     assert editor.selected is None

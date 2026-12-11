@@ -577,6 +577,7 @@ ZH_TW: dict[str, str] = {
     "Choose how to save this level:": "選擇儲存方式：",
     "Enter a new name for the copy.": "請輸入副本的新名稱。",
     "Release here to delete": "放開即可刪除",
+    "File": "檔案",
     "Palette": "物件欄",
     "Deleted.": "已刪除。",
     "start": "起點",
