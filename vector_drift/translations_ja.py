@@ -711,6 +711,7 @@ JA: dict[str, str] = {
     "Uploaded to the community.": "コミュニティへアップロードしました。",
     "Upload failed: {error}": "アップロード失敗：{error}",
     "New function. Write Fx and Fy, then save it.": "新しい関数です。Fx と Fy を書いて保存してください。",
+    "Formulas from the replay. Edit them and save.": "リプレイの式です。編集して保存してください。",
     "Loaded “{name}”{origin}. Change it and save to update.": "「{name}」を{origin}読み込みました。変更して保存すると更新されます。",
     "Loaded “{name}”. Change it and save to update.": "「{name}」を読み込みました。変更して保存すると更新されます。",
     "Loaded “{name}” from the community. Change it and save to update.":

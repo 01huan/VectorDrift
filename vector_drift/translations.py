@@ -516,6 +516,7 @@ ZH_TW: dict[str, str] = {
     "Uploaded to the community.": "已上傳至社群。",
     "Upload failed: {error}": "上傳失敗：{error}",
     "New function. Write Fx and Fy, then save it.": "新增函數。寫好 Fx 與 Fy 後儲存。",
+    "Formulas from the replay. Edit them and save.": "來自重播的公式。修改後即可儲存。",
     "Loaded “{name}”{origin}. Change it and save to update.": "已載入「{name}」{origin}。修改後儲存即可更新。",
     "Loaded “{name}”. Change it and save to update.": "已載入「{name}」。修改後儲存即可更新。",
     "Loaded “{name}” from the community. Change it and save to update.":

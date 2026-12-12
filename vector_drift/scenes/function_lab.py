@@ -134,8 +134,12 @@ class FunctionLabScene(Scene):
 
     music = "menu"
 
-    def __init__(self, manager):
+    def __init__(self, manager, fx_text=None, fy_text=None, back_to=None):
+        """``fx_text`` / ``fy_text`` open the lab with those formulas already
+        written (e.g. handed over from a replay); ``back_to`` is a factory for
+        the scene the back button returns to instead of the level select."""
         super().__init__(manager)
+        self.back_to = back_to
         self.background = render.make_space_background((config.WINDOW_W, config.WINDOW_H),
                                                        seed=9, star_count=200)
         self.editor = CodeEditor((px(LEFT_X), px(EDITOR_Y)), px(LEFT_W),
@@ -210,6 +214,15 @@ class FunctionLabScene(Scene):
         self._rebuild()
         self.start_x_input.set_text(_format_coordinate(self.start_x))
         self.start_y_input.set_text(_format_coordinate(self.start_y))
+        if self.back_to is not None:
+            self.back_button.label = "Replays"
+        if fx_text is not None or fy_text is not None:
+            # Opening with formulas written (the editor validates them and
+            # redraws the preview, exactly as if the player had typed them).
+            self.editor.set_lines(["" if fx_text is None else str(fx_text),
+                                   "" if fy_text is None else str(fy_text)],
+                                  record=False)
+            self._say("Formulas from the replay. Edit them and save.", config.TEXT_DIM)
 
     # ------------------------------------------------------------------ library
     def _library(self):
@@ -586,6 +599,9 @@ class FunctionLabScene(Scene):
 
     def _to_levels(self):
         self.audio.play("click")
+        if self.back_to is not None:
+            self.manager.switch(self.back_to())
+            return
         from .levels import LevelSelectScene
         self.manager.switch(LevelSelectScene(self.manager))
 
@@ -631,7 +647,14 @@ class FunctionLabScene(Scene):
         if self.community_button.handle_event(event) == "click":
             self.audio.play("click")
             from .community import open_community
-            open_community(self.manager, "functions", back_to=FunctionLabScene)
+            # Back rebuilds this Lab with the same formulas and return target,
+            # so a detour through the Community never loses the handoff.
+            fx_text, fy_text = self.editor.lines
+            back_to = self.back_to
+            open_community(self.manager, "functions",
+                           back_to=lambda manager: FunctionLabScene(
+                               manager, fx_text=fx_text, fy_text=fy_text,
+                               back_to=back_to))
             return
         if self.start_reset_button.handle_event(event) == "click":
             self._reset_start()

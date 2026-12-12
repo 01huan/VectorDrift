@@ -491,6 +491,66 @@ def test_deleting_the_local_data_clears_the_library():
     assert manager.session.imported_function_id is None
 
 
+def test_opening_with_formulas_prefills_the_editor_and_validates_them():
+    scene = FunctionLabScene(_manager(), fx_text="x - y", fy_text="sin(x)")
+
+    assert scene.editor.lines == ["x - y", "sin(x)"]
+    assert scene.valid is True
+    assert scene.field is not None
+
+
+def test_a_formula_prefill_keeps_the_library_untouched():
+    manager = _manager()
+    scene = FunctionLabScene(manager, fx_text="x", fy_text="y")
+
+    assert manager.session.function_library == []
+    assert scene.editing_id is None
+
+
+def test_an_invalid_prefill_is_shown_with_its_errors():
+    scene = FunctionLabScene(_manager(), fx_text="x +", fy_text="y")
+
+    assert scene.valid is False
+    assert scene.editor.errors[0] is not None
+
+
+def test_back_goes_to_the_level_select_by_default():
+    manager = _manager()
+    scene = FunctionLabScene(manager)
+    assert scene.back_button.label == "Levels"
+
+    scene._to_levels()
+
+    assert isinstance(manager.scene, LevelSelectScene)
+
+
+def test_the_community_keeps_the_lab_handoff():
+    manager = _manager()
+    target = SimpleNamespace(music=None)
+    scene = FunctionLabScene(manager, fx_text="x - 2", fy_text="sin(y)",
+                             back_to=lambda: target)
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1,
+                                          pos=scene.community_button.rect.center))
+
+    browser = manager.scene
+    lab = browser.back_to(manager)        # what the Community's Back button does
+
+    assert isinstance(lab, FunctionLabScene)
+    assert lab.editor.lines == ["x - 2", "sin(y)"]
+    assert lab.back_to() is target
+
+
+def test_back_can_return_to_the_calling_scene():
+    manager = _manager()
+    target = SimpleNamespace(music=None)
+    scene = FunctionLabScene(manager, back_to=lambda: target)
+    assert scene.back_button.label == "Replays"
+
+    scene._to_levels()
+
+    assert manager.scene is target
+
+
 def test_the_preview_shows_the_coordinate_under_the_mouse(monkeypatch):
     from vector_drift.scenes import function_lab as lab_module
 
