@@ -335,7 +335,7 @@ The host is the referee: it owns the clock, records clears, lives and departures
 
 ## Replays
 
-Every successful launch can be saved as a replay (up to ten per profile). A replay stores **every frame** — position, velocity, force and time — plus the pickup and ability events, the consumed objects, the level snapshot and, for daily maps, the exact day and generator version needed to rebuild the map. The replay player has a scrub bar, play/pause, frame stepping with the arrow keys, and a camera that follows the ship. Section changes, wormhole jumps, shockwave explosions and ability flashes all look the same as they did live.
+Every successful launch can be saved as a replay (up to ten per profile). A replay stores the ship's frames — position, velocity, force and time, capped at 3,600 frames (every frame of a flight up to 30 seconds; longer flights are evenly sampled, keeping the launch, the arrival and the teleports) — plus the pickup and ability events, the consumed objects, the level snapshot and, for daily maps, the exact day and generator version needed to rebuild the map. The replay player has a scrub bar, play/pause, frame stepping with the arrow keys, and a camera that follows the ship. Section changes, wormhole jumps, shockwave explosions and ability flashes all look the same as they did live.
 
 ## Story, Music and Art
 
@@ -501,7 +501,7 @@ VectorDrift/
 │   ├── make_music.py           Synthesizes the music tracks
 │   ├── make_sounds.py          Synthesizes the sound effects
 │   └── check_daily.py          Checks the daily generator
-├── tests/                      237 test modules + conftest, 4,736 collected tests
+├── tests/                      238 test modules + conftest, 4,750 collected tests
 └── vector_drift/
     ├── config.py               Layout, physics, economy and daily constants
     ├── expr_lexer/parser/grammar/evaluator/registry.py   The formula language
@@ -534,7 +534,7 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The suite contains 237 test modules plus a shared conftest; `pytest` collects 4,736 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`), which is how CI runs the suite.
+The suite contains 238 test modules plus a shared conftest; `pytest` collects 4,750 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`), which is how CI runs the suite.
 
 To extend the game: add fixed levels to `data_levels.py`; add a random difficulty in `level_presets.py`; add a pickup with one effect function, one renderer and one placement rule; add a solver template to `solver/templates.py`; add a translation in `translations.py` (and the Japanese/Korean catalogues); add art or audio to `assets/` using the slot names documented in the asset READMEs. Each of these is designed as a registry or a data table, so new content does not require rewriting the game loop.
 
