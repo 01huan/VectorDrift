@@ -37,7 +37,7 @@ full-colour original.
 
 Pickups are small on screen (a 0.45-0.5 m radius, under 150 px even at
 4K), so their icons are 256 x 256, fitted to 95% of the canvas and stored
-the same way (about 2-17 KB each).
+the same way (under 20 KB each).
 The two coin icons are stored the same way.
 
 Ability icons follow the pickup rule (256 x 256, 95% of the canvas,
