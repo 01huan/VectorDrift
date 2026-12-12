@@ -1,4 +1,4 @@
-"""Fonts and basic widgets: Button, CodeEditor."""
+"""Fonts, text drawing helpers and the Button widget."""
 
 import os
 import re
