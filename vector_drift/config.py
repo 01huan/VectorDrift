@@ -4,6 +4,8 @@ Importing this module measures the primary display, because the layout is
 built around the real pixel size of the screen.  On Windows the size comes
 from the Win32 API; everywhere else it comes from SDL, which means the SDL
 video subsystem is started here (set SDL_VIDEODRIVER=dummy to skip that).
+Worker processes started by multiprocessing never measure the screen: they
+do not draw, and on macOS starting SDL in every solver worker would be wrong.
 """
 
 import os
@@ -99,6 +101,27 @@ def _sdl_screen_size():
     return width, height
 
 
+def _in_multiprocessing_child():
+    """True inside a worker process created by multiprocessing.
+
+    The AI solver runs its simulations in a process pool.  A worker never
+    draws, and on macOS - where multiprocessing starts workers with spawn -
+    measuring the display there would start the SDL video subsystem in every
+    worker.  Both checks matter: ``parent_process`` is set once the worker
+    runs, while during the spawn bootstrap (when the main module is imported)
+    the process object is already renamed to the child's name but the parent
+    is not recorded yet.
+    """
+    try:
+        import multiprocessing
+        process = multiprocessing.current_process()
+    except (ImportError, AttributeError):
+        return False
+    if multiprocessing.parent_process() is not None:
+        return True
+    return getattr(process, "name", "MainProcess") != "MainProcess"
+
+
 def detect_screen():
     """(width, height, dpi_scale) of the primary display in real pixels.
 
@@ -107,6 +130,8 @@ def detect_screen():
     about how big the screen is.
     """
     if HEADLESS:
+        return None, None, 1.0
+    if _in_multiprocessing_child():
         return None, None, 1.0
     if sys.platform == "win32":
         _set_dpi_awareness()

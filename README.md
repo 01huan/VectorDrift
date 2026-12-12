@@ -363,7 +363,7 @@ There is also a field guide popup with live demos of every object, so you never 
 
 ### Requirements
 
-- Python **3.11–3.14** (3.11, 3.12, 3.13 and 3.14 are supported; CI covers 3.11–3.14 on Linux and 3.11/3.14 on Windows).
+- Python **3.11–3.14** (3.11, 3.12, 3.13 and 3.14 are supported; CI covers 3.11–3.14 on Linux and 3.11/3.14 on Windows and macOS).
 - Dependencies: `pygame>=2.5` (on Python 3.14 this resolves to `pygame-ce>=2.5`, an API-compatible fork with cp314 wheels), `numpy>=1.24`, `supabase>=2.0`, `python-dotenv>=1.0`. The cloud packages are optional in practice — the game runs as a guest without them. `pytest` (and `pytest-xdist`) are development-only: install `requirements-dev.txt` to run the tests.
 - CJK text: **繁體中文**, **日本語** and **한국어** are drawn with the bundled Noto Sans CJK face in `assets/fonts/`, so no system CJK font is needed on Windows, macOS or Linux. If that file is removed, the game falls back to installed CJK fonts (`sudo apt install fonts-noto-cjk` on Debian/Ubuntu, `sudo dnf install google-noto-sans-cjk-fonts` on Fedora) and finally to boxes while English still works.
 

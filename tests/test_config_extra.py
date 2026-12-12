@@ -1,9 +1,13 @@
 import os
+import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
 from vector_drift import config
+
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def test_detect_ui_scale_override(monkeypatch):
@@ -54,6 +58,77 @@ def test_detect_screen_uses_sdl_everywhere_else(monkeypatch):
     monkeypatch.setattr(sys, "platform", "linux")
     monkeypatch.setattr(config, "_sdl_screen_size", lambda: (1920, 1080))
     assert config.detect_screen() == (1920, 1080, 1.0)
+
+
+def test_in_multiprocessing_child_is_false_in_the_main_process():
+    assert config._in_multiprocessing_child() is False
+
+
+def test_detect_screen_is_skipped_in_a_worker_process(monkeypatch):
+    # macOS spawns the solver workers: measuring the display there would
+    # start the SDL video subsystem in every worker.
+    monkeypatch.setattr(config, "HEADLESS", False)
+    monkeypatch.setattr(sys, "platform", "darwin")
+    monkeypatch.setattr(config, "_in_multiprocessing_child", lambda: True)
+    monkeypatch.setattr(config, "_sdl_screen_size",
+                        lambda: pytest.fail("a worker process must not open the display"))
+    assert config.detect_screen() == (None, None, 1.0)
+
+
+WORKER_PROBE = """
+import multiprocessing as mp
+import os
+
+# The game is not headless: let the child import config like the game does.
+os.environ.pop("SDL_VIDEODRIVER", None)
+
+from vector_drift import config
+
+# Measured while the spawned child imports its main module (spawn bootstrap),
+# before the parent process is recorded.
+IMPORT_STATE = (config._in_multiprocessing_child(), config.SCREEN_SIZE)
+
+
+def probe(queue):
+    # During the spawn bootstrap the parent process is not recorded yet.
+    real_parent = mp.parent_process
+    mp.parent_process = lambda: None
+    try:
+        detected = config._in_multiprocessing_child()
+    finally:
+        mp.parent_process = real_parent
+
+    def refuse():
+        raise AssertionError("a worker opened the display")
+
+    config._sdl_screen_size = refuse
+    config._win_screen_size = refuse
+    queue.put((IMPORT_STATE, detected, config.detect_screen()))
+
+
+if __name__ == "__main__":
+    context = mp.get_context("spawn")
+    queue = context.Queue()
+    process = context.Process(target=probe, args=(queue,))
+    process.start()
+    print(queue.get(timeout=60))
+    process.join(60)
+"""
+
+
+def test_a_spawned_worker_never_measures_the_screen(tmp_path):
+    script = tmp_path / "worker_probe.py"
+    script.write_text(WORKER_PROBE, encoding="utf-8")
+    env = dict(os.environ)
+    env["PYTHONPATH"] = str(ROOT) + (
+        os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
+    result = subprocess.run(
+        [sys.executable, str(script)], cwd=ROOT, env=env,
+        capture_output=True, text=True, timeout=120,
+        stdin=subprocess.DEVNULL,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "((True, (None, None)), True, (None, None, 1.0))" in result.stdout
 
 
 def test_win_screen_size_reports_the_primary_display(monkeypatch):
