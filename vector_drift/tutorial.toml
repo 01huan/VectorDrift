@@ -1,8 +1,8 @@
 # Tutorial mode: the Basics walkthrough, the element demos and the lesson "What
 # is a vector field?" (read by tutorial.py).
-# The first two are on the tutorial screen (scenes/tutorial_screen.py), reached
-# through the story: the Basics steps in the frame, the [guide] items in the list
-# on the right, each opening its demo in a popup. The lesson has its own screen.
+# The first two are on the tutorial screen (scenes/tutorial_screen.py): the
+# Basics steps in the frame, the [guide] items in the list on the right, each
+# opening its demo in a popup. The lesson has its own screen.
 #
 # Every text here is shown in the game as written. The maps are flown by the
 # real physics engine; tests/test_tutorial_data.py checks each one gives the

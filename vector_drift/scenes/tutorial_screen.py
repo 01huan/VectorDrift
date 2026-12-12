@@ -1,7 +1,7 @@
 """The tutorial screen: the Basics walkthrough, shrunk, beside a list of the map's elements.
 
 Reached after the story (story.scene_after_story): after the first Start and
-from Story & Basics in the Tutorial menu. ``after(manager)``, when given,
+from Basics in the Tutorial menu. ``after(manager)``, when given,
 makes the scene every way out goes to instead of level select (the first
 Start passes the lesson); the screen does not know which flow it is in.
 
@@ -32,7 +32,8 @@ its last frame stays, dimmed, with "Paused" over it; input goes only to the
 popup, the list and Exit. Esc closes the popup first, then leaves.
 
 The walkthrough's own Exit is hidden (the header has one). Exit, Esc and
-Start playing on the last step leave to level select. Each tutorial scene
+Start playing on the last step leave to ``after`` (level select when it is
+not given). Each tutorial scene
 borrows the session's formulas, ship and level (tutorial_play.BORROWED) and
 gives them back: the walkthrough once for the whole tutorial, a popup's clip
 from opening to closing. So the walkthrough gets its own values back when a
