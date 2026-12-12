@@ -1,1 +1,1 @@
-"""Vector Drift: steer a ship by designing a linear force field."""
+"""Vector Drift: steer a ship by designing a force field."""
