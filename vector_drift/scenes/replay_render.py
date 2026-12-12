@@ -14,7 +14,7 @@ from ..pickups import SHOCKWAVE_BLAST_RADIUS
 from ..ui import fit_text, wrap_text
 from . import ability_effects as afx
 from . import pickup_effects as pfx
-from .replay_data import START_MARKER_RADIUS_M, trail_strokes
+from .replay_data import START_MARKER_RADIUS_M, formula_texts, trail_strokes
 
 
 def _rm():
@@ -483,22 +483,26 @@ class ReplayRenderMixin:
 
         draw_text(surface, "Force formula", (px(18), px(342)), 13, config.TEXT_DIM,
                   anchor="midleft")
-        box = pygame.Rect(px(18), px(356), config.PANEL_W - px(36), px(46))
+        box = pygame.Rect(px(18), px(356), config.PANEL_W - px(36), px(52))
         pygame.draw.rect(surface, config.BG, box, border_radius=px(5))
         pygame.draw.rect(surface, config.PANEL_EDGE, box, width=max(1, px(1)),
                          border_radius=px(5))
-        fx_text = str(rec.get("fx_text", "") or "")
-        fy_text = str(rec.get("fy_text", "") or "")
-        if fx_text or fy_text:
-            from ..i18n import verbatim
-            # The formulas were typed by the player; show them exactly as saved.
-            formula = fit_text(verbatim(f"({fx_text}, {fy_text})"),
-                               box.w - px(16), 12, "mono", translate=False)
-            draw_text(surface, formula, (box.x + px(8), box.centery), 12, config.TEXT,
+        fx_text, fy_text = formula_texts(rec)
+        from ..i18n import verbatim
+        # The formulas were typed by the player: show them exactly as saved,
+        # one component per row so each gets the full width.
+        for i, (tag, text) in enumerate((("Fx", fx_text), ("Fy", fy_text))):
+            row_y = box.y + px(14) + i * px(24)
+            draw_text(surface, tag, (box.x + px(8), row_y), 11, config.TEXT_FAINT,
                       kind="mono", anchor="midleft")
-        else:
-            draw_text(surface, "--", (box.x + px(8), box.centery), 12, config.TEXT_FAINT,
-                      kind="mono", anchor="midleft")
+            if text:
+                formula = fit_text(verbatim(text), box.w - px(42), 12, "mono",
+                                   translate=False)
+                draw_text(surface, formula, (box.x + px(34), row_y), 12, config.TEXT,
+                          kind="mono", anchor="midleft")
+            else:
+                draw_text(surface, "--", (box.x + px(34), row_y), 12, config.TEXT_FAINT,
+                          kind="mono", anchor="midleft")
         if getattr(self, "_formula_invalid", False):
             draw_text(surface, FORMULA_INVALID_NOTE, (px(40), px(418)), 13, config.WARNING,
                       anchor="midleft")
@@ -550,6 +554,6 @@ class ReplayRenderMixin:
         self.play_button.style = "plain" if playing else "primary"
         self.pause_button.style = "primary" if playing else "plain"
         for button in (self.back_button, self.prev_button, self.next_button,
-                       self.play_button, self.pause_button,
+                       self.lab_button, self.play_button, self.pause_button,
                        self.speed_btn_decrease, self.speed_btn_increase):
             button.draw(surface)

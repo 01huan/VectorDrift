@@ -595,6 +595,7 @@ ZH_TW: dict[str, str] = {
     "Outcome": "結果",
     # Playback rate is a UI setting, not the ship's physical speed (速率 above).
     "Playback speed": "播放速度",
+    "Open in Lab": "在實驗室開啟",
     "Space: play/pause   Left/Right: step   Play resumes from current position": "空白鍵：播放／暫停   左右鍵：逐格   播放會從目前位置繼續",
 
     # win.py / fail.py

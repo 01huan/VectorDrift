@@ -110,6 +110,23 @@ def test_the_highlighted_transport_button_follows_the_state():
     assert scene.pause_button.style == "primary"
 
 
+def test_the_formula_card_shows_fx_and_fy_separately(monkeypatch):
+    texts = _texts(monkeypatch)
+    _scene(replays=[dict(RECORD, fx_text="x - 2", fy_text="sin(y)")]).draw(
+        pygame.Surface((1280, 720)))
+    assert "Fx" in texts and "x - 2" in texts
+    assert "Fy" in texts and "sin(y)" in texts
+
+
+def test_the_lab_button_needs_a_formula():
+    scene = _scene(replays=[dict(RECORD, fx_text="", fy_text="")])
+    assert not scene.lab_button.enabled
+    scene._load(0)
+    scene.records[0]["fy_text"] = "y"
+    scene._load(0)
+    assert scene.lab_button.enabled          # one component is enough
+
+
 def test_the_panel_shows_translated_values(monkeypatch, tmp_path):
     from vector_drift import i18n
 
@@ -121,6 +138,33 @@ def test_the_panel_shows_translated_values(monkeypatch, tmp_path):
     _scene(replays=[dict(RECORD, ship_id="daybreak")]).draw(pygame.Surface((1280, 720)))
     assert i18n.translate("Daybreak") in texts        # the ship's name, translated
 
+
+def _click(scene, rect):
+    scene.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=rect.center))
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1,
+                                         pos=rect.center))
+
+
+def test_open_in_lab_hands_the_formulas_over_and_back_returns():
+    from vector_drift.scenes.function_lab import FunctionLabScene
+
+    scene = _scene(replays=[dict(RECORD),
+                            dict(RECORD, fx_text="x - 2", fy_text="sin(y)")])
+    scene._load(1)
+    scene._seek_index(1)
+    assert scene.lab_button.enabled
+    _click(scene, scene.lab_button.rect)
+
+    lab = scene.manager.scene
+    assert isinstance(lab, FunctionLabScene)
+    assert lab.editor.lines == ["x - 2", "sin(y)"]
+    assert lab.back_button.label == "Replays"          # the way back is the viewer
+
+    _click(lab, lab.back_button.rect)
+    restored = scene.manager.scene
+    assert isinstance(restored, ReplayScene)
+    assert restored.index == 1                          # same record ...
+    assert restored.player.index == 1                    # ... and same moment
 
 
 def test_a_record_without_frames_cannot_play():
@@ -148,3 +192,9 @@ def test_unreadable_numbers_show_a_dash():
     assert ReplayRenderMixin._fmt_num("x") == "--"
     assert ReplayRenderMixin._fmt_num(1.234) == "1.23"
 
+
+def test_formula_texts_keeps_numeric_formulas():
+    from vector_drift.scenes.replay_data import formula_texts
+
+    assert formula_texts({"fx_text": 0, "fy_text": None}) == ("0", "")
+    assert formula_texts({}) == ("", "")

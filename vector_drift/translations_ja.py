@@ -790,6 +790,7 @@ JA: dict[str, str] = {
     "Outcome": "結果",
     # Playback rate is a UI setting, not the ship's physical speed (速さ above).
     "Playback speed": "再生速度",
+    "Open in Lab": "ラボで開く",
     "Space: play/pause   Left/Right: step   Play resumes from current position": "Space：再生／一時停止   左右キー：コマ送り   再生は現在位置から再開されます",
 
     # win.py / fail.py

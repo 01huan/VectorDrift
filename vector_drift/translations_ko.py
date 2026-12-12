@@ -593,6 +593,7 @@ KO: dict[str, str] = {
     "Outcome": "결과",
     # Playback rate is a UI setting, not the ship's physical speed (속력 above).
     "Playback speed": "재생 속도",
+    "Open in Lab": "랩에서 열기",
     "Space: play/pause   Left/Right: step   Play resumes from current position": "스페이스: 재생/일시정지   좌/우: 한 프레임씩 이동   재생은 현재 위치에서 이어집니다",
     # win.py / fail.py
     # "Play again" restarts the level; "Replays"/"REPLAY"/"REPLAYS" below are

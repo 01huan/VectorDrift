@@ -16,6 +16,23 @@ def _get(frame, key):
     return getattr(frame, key, 0.0)
 
 
+def formula_texts(rec):
+    """(Fx, Fy) of a replay record as text; a missing value reads empty.
+
+    One helper for the panel's formula card, the "Open in Lab" button and the
+    handoff itself, so a numeric formula (0) is never mistaken for a missing
+    one and every reader shows exactly the same text.
+    """
+    def one(key):
+        try:
+            value = rec.get(key) if isinstance(rec, dict) else getattr(rec, key, None)
+        except (AttributeError, TypeError):
+            return ""
+        return "" if value is None else str(value)
+
+    return one("fx_text"), one("fy_text")
+
+
 def _is_jump(a, b):
     """Did the ship get from frame a to frame b without flying there?"""
     try:

@@ -18,7 +18,7 @@ from .base import Scene
 from ..replay import ReplayPlayer, normalize_ability_events, section_index_from
 from .replay_camera import ReplayCameraMixin
 # Re-exported for callers/tests that historically imported these names here.
-from .replay_data import _get, trail_strokes
+from .replay_data import _get, formula_texts, trail_strokes
 from .replay_render import ReplayRenderMixin
 from .replay_timeline import ReplayTimelineMixin
 
@@ -83,6 +83,9 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
             (px(18), px(528), px(136), px(44)), "Play", style="primary", font_size=15)
         self.pause_button = Button(
             (px(166), px(528), px(136), px(44)), "Pause", style="plain", font_size=15)
+        # Sits on the "Force formula" line: hand the launch's Fx/Fy to the Lab.
+        self.lab_button = Button(
+            (px(184), px(330), px(118), px(26)), "Open in Lab", style="plain", font_size=12)
 
         # Bottom timeline card (scrubber) for manually seeking the playback
         # position.  It lives under the plot, not under the control panel.
@@ -133,7 +136,32 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
         for button in (self.play_button, self.pause_button,
                        self.speed_btn_decrease, self.speed_btn_increase):
             button.enabled = playable
+        rec = self.records[self.index] if has_records else {}
+        fx_text, fy_text = formula_texts(rec)
+        self.lab_button.enabled = has_records and bool(fx_text or fy_text)
 
+    def _open_in_lab(self):
+        """Hand this launch's Fx/Fy to the Function Lab, with a way back here."""
+        if not self.records:
+            return
+        fx_text, fy_text = formula_texts(self.records[self.index])
+        index, playback_time, speed = self.index, self._playback_time, self.player.speed
+        from .function_lab import FunctionLabScene
+
+        def back_to_replay():
+            scene = type(self)(self.manager)
+            if scene.records:
+                scene._load(min(index, len(scene.records) - 1))
+                if scene._frame_times:
+                    scene.player.set_speed(speed)
+                    scene._playback_time = min(max(scene._frame_times[0], playback_time),
+                                               scene._frame_times[-1])
+                    scene._sync_index_to_time()
+                    scene._sync_pickups_to_current()
+            return scene
+
+        self.manager.switch(FunctionLabScene(self.manager, fx_text=fx_text,
+                                             fy_text=fy_text, back_to=back_to_replay))
 
     def _clear_level(self):
         self._level = None
@@ -415,6 +443,10 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
             self.audio.play("click")
             self.player.pause()
             self.paused = True
+        if self.lab_button.handle_event(event) == "click":
+            self.audio.play("click")
+            self._open_in_lab()
+            return
         if self.speed_btn_decrease.handle_event(event) == "click":
             self.audio.play("click")
             self.player.decrease_speed()
