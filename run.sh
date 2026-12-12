@@ -4,7 +4,7 @@
 #
 #  Run this file to start the game (on macOS double-click run.command).
 #
-#  1. Finds a Python 3.11+ interpreter (python3, python, python3.13, ...)
+#  1. Finds a Python 3.11+ interpreter (python3, python, python3.14, ...)
 #  2. Uses it right away when the dependencies are already installed
 #  3. Otherwise creates a private .venv and installs what is missing
 #  4. Starts main.py and keeps this terminal open when something fails
