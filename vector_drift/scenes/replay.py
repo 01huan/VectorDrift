@@ -66,19 +66,23 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
         self._camera_ease_s = 0.1
         self._camera_margin_m = 1.0
 
-        self.back_button = Button((px(40), px(10), px(120), px(40)), "Back", style="plain", font_size=16)
-        button_w = px(100)
-        button_h = px(40)
-        gap_x = px(10)
-        gap_y = px(10)
-        start_x = px(40)
-        start_y = config.WINDOW_H - px(200)
-        self.prev_button = Button((start_x, start_y, button_w, button_h), "Prev", style="plain", font_size=16)
-        self.next_button = Button((start_x + button_w + gap_x, start_y, button_w, button_h), "Next", style="plain", font_size=16)
-        self.play_button = Button((start_x, start_y + button_h + gap_y, button_w, button_h), "Play", style="primary", font_size=16)
-        self.pause_button = Button((start_x + button_w + gap_x, start_y + button_h + gap_y, button_w, button_h), "Pause", style="plain", font_size=16)
-        self.speed_btn_decrease = Button((start_x, start_y - button_h - gap_y, button_w, button_h), "slow down", style="plain", font_size=16)
-        self.speed_btn_increase = Button((start_x + button_w + gap_x, start_y - button_h - gap_y, button_w, button_h), "speed up", style="plain", font_size=16)
+        # Left panel: header (title + Back), record paging, then the transport
+        # controls at the bottom.  replay_render draws around these rects.
+        self.back_button = Button(
+            (px(220), px(18), px(82), px(32)), "Back", style="plain", font_size=13)
+        self.prev_button = Button(
+            (px(18), px(66), px(52), px(32)), "Prev", style="plain", font_size=12)
+        self.next_button = Button(
+            (px(250), px(66), px(52), px(32)), "Next", style="plain", font_size=12)
+        self.speed_btn_decrease = Button(
+            (px(18), px(464), px(54), px(34)), "-", style="plain", font_size=18)
+        self.speed_btn_increase = Button(
+            (px(248), px(464), px(54), px(34)), "+", style="plain", font_size=18)
+        self.speed_value_rect = pygame.Rect(px(76), px(464), px(168), px(34))
+        self.play_button = Button(
+            (px(18), px(528), px(136), px(44)), "Play", style="primary", font_size=15)
+        self.pause_button = Button(
+            (px(166), px(528), px(136), px(44)), "Pause", style="plain", font_size=15)
 
         # Bottom timeline (scrubber) for manually seeking the playback position.
         tl_x = px(40)
@@ -99,7 +103,10 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
         if not self.records:
             self.index = -1
             self.player = ReplayPlayer(None)
+            self._frame_times = []
+            self._playback_time = 0.0
             self._clear_level()
+            self._update_controls()
             return
         self.index = max(0, min(len(self.records) - 1, idx))
         rec = self.records[self.index]
@@ -112,6 +119,18 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
         self._unbound = False  # Reset unbound state for new recording
         self._setup_level_from_record(rec)
         self._sync_pickups_to_current()
+        self._update_controls()
+
+    def _update_controls(self):
+        """Enable only the actions that make sense for the shown record."""
+        has_records = bool(self.records)
+        self.prev_button.enabled = has_records and self.index > 0
+        self.next_button.enabled = has_records and self.index < len(self.records) - 1
+        playable = has_records and bool(self._frame_times)
+        for button in (self.play_button, self.pause_button,
+                       self.speed_btn_decrease, self.speed_btn_increase):
+            button.enabled = playable
+
 
     def _clear_level(self):
         self._level = None
@@ -138,7 +157,10 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
         self._unbound = False
 
     def _setup_level_from_record(self, rec):
-        level_id = int(rec.get("level_id", 1))
+        try:
+            level_id = int(rec.get("level_id", 1))
+        except (TypeError, ValueError, OverflowError):
+            level_id = 1                    # a damaged id still shows a valid map
         seed = rec.get("seed")
         try:
             seed = int(seed) if seed is not None else None
@@ -370,10 +392,12 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
             self.manager.switch(MenuScene(self.manager))
             return
         if self.prev_button.handle_event(event) == "click":
+            self.audio.play("click")
             self.player.pause()
             self.paused = True
             self._load(self.index - 1)
         if self.next_button.handle_event(event) == "click":
+            self.audio.play("click")
             self.player.pause()
             self.paused = True
             self._load(self.index + 1)
@@ -426,7 +450,7 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
                 self.player.step(1)
                 self._seek_index(self.player.index)
             elif event.key == pygame.K_SPACE:
-                if not self.records:
+                if not self.records or not self._frame_times:
                     return
                 if self.paused:
                     frames = self.player.record.frames if self.player.record else []

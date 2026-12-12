@@ -11,6 +11,7 @@ from ..coordinate_readout import draw_coordinate_readout
 from ..daily_level import is_daily_level
 from ..data import SHIPS, level_number
 from ..pickups import SHOCKWAVE_BLAST_RADIUS
+from ..ui import fit_text, wrap_text
 from . import ability_effects as afx
 from . import pickup_effects as pfx
 from .replay_data import START_MARKER_RADIUS_M, trail_strokes
@@ -31,7 +32,9 @@ def draw_text(*a, **k):
 def _ship_label(ship_id):
     """The recorded ship's shown name (Daybreak), or the stored id as it is."""
     ship = SHIPS.get(ship_id) if isinstance(ship_id, str) else None
-    return ship.name if ship is not None else str(ship_id)
+    if ship is not None:
+        return ship.name
+    return str(ship_id) if ship_id else "--"
 
 
 def _outcome_label(value):
@@ -52,7 +55,7 @@ def _outcome_label(value):
             label = OUTCOME_TEXT.get(member) or ("ARRIVED" if member is Outcome.REACHED
                                                 else member.name)
             return translate(label)
-    return text
+    return text or "--"
 
 
 class ReplayRenderMixin:
@@ -118,7 +121,7 @@ class ReplayRenderMixin:
         try:
             label = str(level_number(int(level_id)))
         except (TypeError, ValueError):
-            label = str(level_id)
+            label = "--" if level_id is None else str(level_id)
         if self._section_total > 1:
             from ..i18n import translate
             label += " · " + str(translate(
@@ -243,17 +246,22 @@ class ReplayRenderMixin:
 
     def draw(self, surface):
         surface.fill(config.BG)
-        if not self.records or self._viewport is None:
-            draw_text(surface, "REPLAYS", (config.WINDOW_W // 2, px(40)), 34, config.TEXT, kind="bold", anchor="center")
-            draw_text(surface, "No launch records saved yet.", (config.WINDOW_W // 2, config.WINDOW_H // 2), 20, config.TEXT_DIM, anchor="center")
-            self.back_button.draw(surface)
+        if self._viewport is None:
+            self._draw_panel(surface)
+            self._draw_buttons(surface)
             return
 
         plot = pygame.Rect(self._viewport.rect)
         surface.blit(self._bg, plot.topleft)
-        if self._field_layer is not None:
+        if self.records and self._field_layer is not None:
             surface.blit(self._field_layer, plot.topleft)
         surface.blit(self._labels, plot.topleft)
+
+        if not self.records:
+            self._draw_empty_plot(surface)
+            self._draw_panel(surface)
+            self._draw_buttons(surface)
+            return
 
         prev_clip = surface.get_clip()
         try:
@@ -354,57 +362,194 @@ class ReplayRenderMixin:
             except pygame.error:
                 pass
 
+        rec = self.records[self.index]
+        self._draw_plot_header(surface, rec)
         if not (self._dragging_timeline or self._timeline_dragging):
             # The replay's map is a coordinate graph: (x, y) under the mouse.
             draw_coordinate_readout(surface, getattr(self, "_mouse_pos", (-1, -1)),
                                     self._viewport)
 
-        draw_text(surface, "REPLAY", (config.WINDOW_W // 2, px(26)), 30, config.TEXT, kind="bold", anchor="center")
-        rec = self.records[self.index]
-        info = [
-            ("Record", f"{self.index + 1} / {len(self.records)}"),
-            ("Level", self._level_label(rec)),
-            ("Ship", _ship_label(rec.get("ship_id"))),
-            ("Outcome", _outcome_label(rec.get("outcome"))),
-            ("Playback speed", f"{self.player.speed:.1f}x"),
-        ]
-        y = px(70)
-        for label, value in info:
-            draw_text(surface, label, (px(40), y), 16, config.TEXT_DIM, anchor="midleft")
-            draw_text(surface, value, (px(220), y), 16, config.TEXT, anchor="midleft")
-            y += px(26)
+        self._draw_panel(surface)
+        # Bottom timeline: card, track, playhead, event marks and time labels.
+        self._draw_timeline(surface)
+        self._draw_buttons(surface)
 
-        ty = y + px(18)
-        draw_text(surface, "Time", (px(40), ty), 16, config.TEXT_DIM, anchor="midleft")
-        draw_text(surface, f"{cur.get('t', 0):.2f}s", (px(220), ty), 16, config.TEXT, anchor="midleft")
-        draw_text(surface, "Position", (px(40), ty + px(24)), 16, config.TEXT_DIM, anchor="midleft")
-        draw_text(surface, f"({cur.get('x', 0):.2f}, {cur.get('y', 0):.2f}) m", (px(220), ty + px(24)), 16, config.TEXT, anchor="midleft")
-        draw_text(surface, "Velocity", (px(40), ty + px(48)), 16, config.TEXT_DIM, anchor="midleft")
-        draw_text(surface, f"({cur.get('vx', 0):.2f}, {cur.get('vy', 0):.2f}) m/s", (px(220), ty + px(48)), 16, config.TEXT, anchor="midleft")
-        draw_text(surface, "Force formula", (px(40), ty + px(72)), 16, config.TEXT_DIM, anchor="midleft")
-        fx_text = rec.get("fx_text", "")
-        fy_text = rec.get("fy_text", "")
+    # --- the control panel and the plot chrome --------------------------------
+    # The panel mirrors the game's left HUD: dim label on the left, the value
+    # right-aligned (mono for numbers), an accent tick beside each section label.
+
+    @staticmethod
+    def _fmt_num(value, spec=".2f", fallback="--"):
+        """A number for the readout; anything unreadable shows ``fallback``."""
+        try:
+            number = float(value)
+        except (TypeError, ValueError, OverflowError):
+            return fallback
+        return format(number, spec) if math.isfinite(number) else fallback
+
+    @staticmethod
+    def _outcome_color(rec):
+        """Green for an arrival, amber for a miss, dim for an abort."""
+        text = str(rec.get("outcome", "") if isinstance(rec, dict) else "").upper()
+        if "REACHED" in text:
+            return config.SUCCESS
+        if "TIMEOUT" in text or "TIME" in text:
+            return config.WARNING
+        if "ABORT" in text:
+            return config.TEXT_DIM
+        return config.TEXT
+
+    @staticmethod
+    def _draw_divider(surface, y):
+        pygame.draw.line(surface, config.PANEL_EDGE, (px(18), px(y)),
+                         (config.PANEL_W - px(18), px(y)), max(1, px(1)))
+
+    @staticmethod
+    def _section_label(surface, text, y):
+        pygame.draw.rect(surface, config.ACCENT,
+                         pygame.Rect(px(18), px(y - 6), px(3), px(12)),
+                         border_radius=px(1))
+        draw_text(surface, text, (px(28), px(y)), 12, config.TEXT_DIM,
+                  kind="bold", anchor="midleft")
+
+    def _meta_row(self, surface, y, label, value, color=config.TEXT):
+        draw_text(surface, label, (px(18), px(y)), 13, config.TEXT_DIM, anchor="midleft")
+        # The values are UI text (a level label, a ship name, an outcome):
+        # translate them like any label, then fit them beside the row's label.
+        fitted = fit_text(value, config.PANEL_W - px(36) - px(80), 13)
+        draw_text(surface, fitted, (config.PANEL_W - px(18), px(y)), 13, color,
+                  anchor="midright", translate=False)     # already translated by fit_text
+
+    def _telemetry_row(self, surface, y, label, value, color=config.TEXT):
+        draw_text(surface, label, (px(18), px(y)), 13, config.TEXT_DIM, anchor="midleft")
+        # A corrupted record can hold an enormous number: never let it spill
+        # over the plot.
+        fitted = fit_text(value, config.PANEL_W - px(36) - px(56), 13, "mono",
+                          translate=False)
+        draw_text(surface, fitted, (config.PANEL_W - px(18), px(y)), 13, color,
+                  kind="mono", anchor="midright")
+
+    def _draw_panel(self, surface):
+        """The left control column: record header, metadata, telemetry, formula, speed."""
+        panel = pygame.Rect(0, 0, config.PANEL_W, config.WINDOW_H)
+        pygame.draw.rect(surface, config.PANEL_BG, panel)
+        pygame.draw.line(surface, config.PANEL_EDGE, (config.PANEL_W - 1, 0),
+                         (config.PANEL_W - 1, config.WINDOW_H), max(1, px(1)))
+
+        pygame.draw.rect(surface, config.ACCENT,
+                         pygame.Rect(px(18), px(22), px(4), px(24)), border_radius=px(2))
+        draw_text(surface, "REPLAY" if self.records else "REPLAYS",
+                  (px(30), px(34)), 22, config.TEXT, kind="bold", anchor="midleft")
+
+        count = f"{self.index + 1} / {len(self.records)}" if self.records else "0 / 0"
+        draw_text(surface, count, (config.PANEL_W // 2, px(82)), 15,
+                  config.ACCENT if self.records else config.TEXT_FAINT,
+                  kind="bold", anchor="center")
+
+        self._draw_divider(surface, 120)
+
+        rec = self.records[self.index] if self.records else {}
+        rows = [
+            ("Level", self._level_label(rec) if self.records else "--"),
+            ("Ship", _ship_label(rec.get("ship_id")) if self.records else "--"),
+            ("Outcome", _outcome_label(rec.get("outcome")) if self.records else "--"),
+        ]
+        y = 140
+        for label, value in rows:
+            self._meta_row(surface, y, label, value,
+                           self._outcome_color(rec) if label == "Outcome" else config.TEXT)
+            y += 22
+
+        self._draw_divider(surface, 210)
+        self._section_label(surface, "TELEMETRY", 226)
+
+        cur = self._current_frame() or {}
+        total = self._frame_times[-1] if self._frame_times else None
+        time_text = (f"{self._fmt_num(self._playback_time)} / {self._fmt_num(total)} s"
+                     if total is not None else "-- / -- s")
+        telemetry = [
+            ("Time", time_text, config.TEXT),
+            ("Position", f"({self._fmt_num(cur.get('x'))}, {self._fmt_num(cur.get('y'))}) m",
+             config.TEXT),
+            ("Velocity", f"({self._fmt_num(cur.get('vx'))}, {self._fmt_num(cur.get('vy'))}) m/s",
+             config.VELOCITY_VEC),
+            ("Force", f"({self._fmt_num(cur.get('fx'))}, {self._fmt_num(cur.get('fy'))}) N",
+             config.FORCE_VEC),
+        ]
+        y = 250
+        for label, value, color in telemetry:
+            self._telemetry_row(surface, y, label, value, color)
+            y += 24
+
+        draw_text(surface, "Force formula", (px(18), px(342)), 13, config.TEXT_DIM,
+                  anchor="midleft")
+        box = pygame.Rect(px(18), px(356), config.PANEL_W - px(36), px(46))
+        pygame.draw.rect(surface, config.BG, box, border_radius=px(5))
+        pygame.draw.rect(surface, config.PANEL_EDGE, box, width=max(1, px(1)),
+                         border_radius=px(5))
+        fx_text = str(rec.get("fx_text", "") or "")
+        fy_text = str(rec.get("fy_text", "") or "")
         if fx_text or fy_text:
             from ..i18n import verbatim
             # The formulas were typed by the player; show them exactly as saved.
-            draw_text(surface, verbatim(f"({fx_text}, {fy_text})"), (px(220), ty + px(72)), 16,
-                      config.TEXT, anchor="midleft")
-        draw_text(surface, "Force", (px(40), ty + px(96)), 16, config.TEXT_DIM, anchor="midleft")
-        draw_text(surface, f"({cur.get('fx', 0):.2f}, {cur.get('fy', 0):.2f}) N", (px(220), ty + px(96)), 16, config.TEXT, anchor="midleft")
+            formula = fit_text(verbatim(f"({fx_text}, {fy_text})"),
+                               box.w - px(16), 12, "mono", translate=False)
+            draw_text(surface, formula, (box.x + px(8), box.centery), 12, config.TEXT,
+                      kind="mono", anchor="midleft")
+        else:
+            draw_text(surface, "--", (box.x + px(8), box.centery), 12, config.TEXT_FAINT,
+                      kind="mono", anchor="midleft")
         if getattr(self, "_formula_invalid", False):
-            draw_text(surface, FORMULA_INVALID_NOTE, (px(40), ty + px(124)), 13, config.WARNING,
+            draw_text(surface, FORMULA_INVALID_NOTE, (px(40), px(418)), 13, config.WARNING,
                       anchor="midleft")
 
-        draw_text(surface, "Space: play/pause   Left/Right: step   Play resumes from current position",
-                  (config.WINDOW_W // 2, config.WINDOW_H - px(30)), 14, config.TEXT_FAINT, anchor="center")
+        draw_text(surface, "Playback speed", (px(18), px(448)), 13, config.TEXT_DIM,
+                  anchor="midleft")
+        value_box = self.speed_value_rect
+        pygame.draw.rect(surface, config.BG, value_box, border_radius=px(4))
+        pygame.draw.rect(surface, config.PANEL_EDGE, value_box, width=max(1, px(1)),
+                         border_radius=px(4))
+        draw_text(surface, f"{self.player.speed:.1f}×", value_box.center, 16, config.TEXT,
+                  kind="bold", anchor="center")
 
-        # Bottom timeline: track + playhead + time labels.
-        self._draw_timeline(surface)
+        hint = "Space: play/pause   Left/Right: step   Play resumes from current position"
+        for i, line in enumerate(wrap_text(hint, 11, px(284))[:3]):
+            draw_text(surface, line, (px(18), px(650 + i * 15)), 11, config.TEXT_FAINT,
+                      anchor="midleft")
 
-        self.back_button.draw(surface)
-        self.prev_button.draw(surface)
-        self.next_button.draw(surface)
-        self.play_button.draw(surface)
-        self.pause_button.draw(surface)
-        self.speed_btn_decrease.draw(surface)
-        self.speed_btn_increase.draw(surface)
+    def _draw_plot_header(self, surface, rec):
+        """The level and outcome of the shown record, top right over the plot."""
+        x = config.WINDOW_W - px(24)
+        draw_text(surface, self._level_label(rec), (x, px(16)), 13, config.TEXT_DIM,
+                  anchor="topright")
+        draw_text(surface, _outcome_label(rec.get("outcome")), (x, px(34)), 13,
+                  self._outcome_color(rec), kind="bold", anchor="topright")
+
+    def _draw_empty_plot(self, surface):
+        """A friendly card over the map when no launch has been recorded yet."""
+        left = config.PANEL_W
+        area = pygame.Rect(left, 0, config.WINDOW_W - left, config.WINDOW_H)
+        card = pygame.Rect(0, 0, px(440), px(180))
+        card.center = area.center
+        pygame.draw.rect(surface, config.PANEL_BG, card, border_radius=px(10))
+        pygame.draw.rect(surface, config.PANEL_EDGE, card, width=max(1, px(1)),
+                         border_radius=px(10))
+        cx, cy = card.centerx, card.y + px(52)
+        pygame.draw.circle(surface, config.ACCENT, (cx, cy), px(24),
+                           width=max(2, px(2)))
+        pygame.draw.polygon(surface, config.ACCENT, [
+            (cx - px(7), cy - px(11)), (cx - px(7), cy + px(11)), (cx + px(12), cy)])
+        draw_text(surface, "REPLAYS", (card.centerx, card.y + px(98)), 24, config.TEXT,
+                  kind="bold", anchor="center")
+        draw_text(surface, "No launch records saved yet.",
+                  (card.centerx, card.y + px(132)), 14, config.TEXT_DIM, anchor="center")
+
+    def _draw_buttons(self, surface):
+        playing = bool(self.records) and not self.paused
+        # The action that fits the state is the highlighted one.
+        self.play_button.style = "plain" if playing else "primary"
+        self.pause_button.style = "primary" if playing else "plain"
+        for button in (self.back_button, self.prev_button, self.next_button,
+                       self.play_button, self.pause_button,
+                       self.speed_btn_decrease, self.speed_btn_increase):
+            button.draw(surface)
