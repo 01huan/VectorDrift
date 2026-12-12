@@ -8,7 +8,7 @@
 >
 > In **Vector Drift**, you play the *Cosmic Architect*. You type two short mathematical formulas, `Fx` and `Fy`, which assign a push to every point in space. The arrows on the screen are the laws of physics you just wrote. Launch the ship and watch it ride your field: it accelerates, curves, bounces off asteroids, slips through wormholes and — if your formulas are good — arrives at its home planet.
 
-This is not a demo of a programming exercise. It is a complete, playable game built from scratch in Python with pygame: a custom expression language (lexer, parser, evaluator), a deterministic fixed-step physics engine, procedurally generated levels checked by an automated validator, an offline AI that *solves* levels with particle-swarm optimization, plus a shop, coins, experience, achievements, a daily challenge, replays, a level editor, a function library, a multiplayer LAN Match and a cloud community. It is fully translated into four languages and backed by more than 3,000 automated tests.
+This is not a demo of a programming exercise. It is a complete, playable game built from scratch in Python with pygame: a custom expression language (lexer, parser, evaluator), a deterministic fixed-step physics engine, procedurally generated levels checked by an automated validator, an offline AI that *solves* levels with particle-swarm optimization, plus a shop, coins, experience, achievements, a daily challenge, replays, a level editor, a function library, a multiplayer LAN Match and a cloud community. It is fully translated into four languages and backed by more than 4,000 automated tests.
 
 **One minute to understand, one minute to run, dozens of hours to master.**
 
@@ -335,7 +335,7 @@ The host is the referee: it owns the clock, records clears, lives and departures
 
 ## Replays
 
-Every successful launch can be saved as a replay (up to ten per profile). A replay stores the ship's frames — position, velocity, force and time, capped at 3,600 frames (every frame of a flight up to 30 seconds; longer flights are evenly sampled, keeping the launch, the arrival and the teleports) — plus the pickup and ability events, the consumed objects, the level snapshot and, for daily maps, the exact day and generator version needed to rebuild the map. The replay player has a scrub bar, play/pause, frame stepping with the arrow keys, and a camera that follows the ship. Section changes, wormhole jumps, shockwave explosions and ability flashes all look the same as they did live.
+Every launch is kept as a replay (up to ten per profile). A replay stores the ship's frames — position, velocity, force and time, capped at 3,600 frames (a flight of about 30 seconds keeps every frame; longer flights are evenly sampled, always keeping the launch and the arrival and preferring the teleports) — plus the pickup and ability events, the consumed objects, the level snapshot and, for daily maps, the exact day and generator version needed to rebuild the map. The replay player has a scrub bar, play/pause, frame stepping with the arrow keys, and a camera that follows the ship. Section changes, wormhole jumps, shockwave explosions and ability flashes all look the same as they did live.
 
 ## Story, Music and Art
 
