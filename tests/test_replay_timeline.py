@@ -3,6 +3,8 @@
 import pygame
 import pytest
 
+from vector_drift import config
+from vector_drift.scenes import replay_timeline as timeline_module
 from vector_drift.scenes.replay import ReplayScene
 from vector_drift.scenes.base import SceneManager
 from types import SimpleNamespace
@@ -138,3 +140,84 @@ def test_timeline_rect_aliases_exist():
     assert scene.seekbar_rect is scene.timeline_rect
     assert scene.scrubber_rect is scene.timeline_rect
     assert scene.time_slider_rect is scene.timeline_rect
+
+
+def test_the_track_sits_inside_its_card_under_the_plot():
+    scene = _make_scene()
+    card = scene.timeline_card_rect
+    assert card.contains(scene.timeline_rect)
+    assert card.left >= config.PANEL_W          # the card belongs to the plot, not the panel
+    assert card.right <= config.WINDOW_W and card.bottom <= config.WINDOW_H
+
+
+def test_a_flight_time_maps_to_its_track_position():
+    scene = _make_scene()
+    rect = scene.timeline_rect
+    start, end = scene._frame_times[0], scene._frame_times[-1]
+
+    assert scene._timeline_x(rect, start, end, start) == rect.x
+    assert scene._timeline_x(rect, start, end, end) == rect.right
+    assert scene._timeline_x(rect, start, end, (start + end) / 2) == rect.x + rect.w // 2
+    # Outside the record, unreadable, or a zero-length record: no position.
+    assert scene._timeline_x(rect, start, end, start - 1) is None
+    assert scene._timeline_x(rect, start, end, end + 1) is None
+    assert scene._timeline_x(rect, start, end, "not a time") is None
+    assert scene._timeline_x(rect, end, end, end) is None
+
+
+def test_the_marks_show_abilities_above_and_pickups_below():
+    scene = _make_scene()
+    # Deliberately out of order: the marks are merged by flight time.
+    scene._ability_events = ({"t": 3.0},)
+    scene._pickup_sync_events = ({"kind": "money", "t": 1.0},
+                                 {"kind": "shockwave", "t": 2.0},
+                                 {"kind": "shield", "t": 1.5})   # no mark of its own
+    rect = scene.timeline_rect
+    marks = scene._timeline_marks(rect, scene._frame_times[0], scene._frame_times[-1])
+
+    assert [(color, above) for _, color, above in marks] == [
+        (config.TRAIL, False), (config.WARNING, False), (config.ACCENT, True)]
+    xs = [x for x, _, _ in marks]
+    assert xs == sorted(xs)                                       # in flight order
+    scene._draw_timeline_marks(pygame.Surface((1280, 720)), rect,
+                               scene._frame_times[0], scene._frame_times[-1])
+
+
+def test_a_mark_outside_the_record_is_skipped():
+    scene = _make_scene()
+    scene._ability_events = ({"t": -5.0}, {"t": 500.0})
+    rect = scene.timeline_rect
+    assert scene._timeline_marks(rect, scene._frame_times[0],
+                                 scene._frame_times[-1]) == []
+
+
+def test_hovering_the_bar_previews_its_time(monkeypatch):
+    texts = []
+    real = timeline_module.draw_text
+    monkeypatch.setattr(timeline_module, "draw_text",
+                        lambda surface, text, *a, **k:
+                        (texts.append(text), real(surface, text, *a, **k))[1])
+    scene = _make_scene()
+    rect = scene.timeline_rect
+    scene._mouse_pos = (rect.centerx, rect.centery)
+
+    scene._draw_timeline(pygame.Surface((1280, 720)))
+
+    # 10 frames, 0.5 s apart: the middle of the bar is 2.25 s.
+    assert "2.25 s" in texts
+
+
+def test_no_hover_preview_while_dragging(monkeypatch):
+    texts = []
+    real = timeline_module.draw_text
+    monkeypatch.setattr(timeline_module, "draw_text",
+                        lambda surface, text, *a, **k:
+                        (texts.append(text), real(surface, text, *a, **k))[1])
+    scene = _make_scene()
+    rect = scene.timeline_rect
+    scene._mouse_pos = (rect.centerx, rect.centery)
+    scene._dragging_timeline = True
+
+    scene._draw_timeline(pygame.Surface((1280, 720)))
+
+    assert "2.25 s" not in texts

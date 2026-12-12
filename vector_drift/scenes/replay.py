@@ -84,12 +84,15 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
         self.pause_button = Button(
             (px(166), px(528), px(136), px(44)), "Pause", style="plain", font_size=15)
 
-        # Bottom timeline (scrubber) for manually seeking the playback position.
-        tl_x = px(40)
-        tl_y = config.WINDOW_H - px(62)
-        tl_w = config.WINDOW_W - px(80)
-        tl_h = px(12)
-        self.timeline_rect = pygame.Rect(tl_x, tl_y, tl_w, tl_h)
+        # Bottom timeline card (scrubber) for manually seeking the playback
+        # position.  It lives under the plot, not under the control panel.
+        tl_margin = px(30)
+        tl_card_x = config.PANEL_W + tl_margin
+        tl_card_y = config.WINDOW_H - px(100)
+        tl_card_w = config.WINDOW_W - config.PANEL_W - 2 * tl_margin
+        self.timeline_card_rect = pygame.Rect(tl_card_x, tl_card_y, tl_card_w, px(80))
+        self.timeline_rect = pygame.Rect(tl_card_x + px(20), tl_card_y + px(44),
+                                        tl_card_w - px(40), px(8))
         self.slider_rect = self.timeline_rect
         self.seekbar_rect = self.timeline_rect
         self.scrubber_rect = self.timeline_rect
