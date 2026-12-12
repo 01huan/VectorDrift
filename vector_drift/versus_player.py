@@ -282,7 +282,7 @@ class VersusPlayer:
 
     # ------------------------------------------------------------------ wire
     def snapshot(self, match_left=None):
-        """This side's state for the opponent's half of the screen."""
+        """This side's state for the opponent window."""
         x, y = self.position
         heading = self.heading
         flight = self.flight

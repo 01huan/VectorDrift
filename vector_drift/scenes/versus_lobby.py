@@ -11,7 +11,7 @@ Flow
 * Guests connect to that address and introduce themselves with ``join``.
 * Everyone sees the same map and the same player list and presses Ready.
   When every connected player is ready (at least two), the host sends
-  ``start`` and all open the split-screen match.
+  ``start`` and all open the match.
 
 The map picker groups the maps into categories - fixed campaign levels,
 generated (Random Drift) levels, the player's own levels and the community

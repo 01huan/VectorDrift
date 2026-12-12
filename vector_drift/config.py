@@ -225,7 +225,7 @@ DAILY_MAX_ATTEMPTS = 200            # generation attempts before the fallback ma
 DAILY_ANSWER_COST = 10              # coins to see a day's reference answer, once per day
 
 # --- LAN Match (versus) ----------------------------------------------------
-# Two players on the same map over the local network, split screen, one shared
+# Two to four players on the same map over the local network, one shared
 # clock. The clock is the TOTAL match time, thinking included (not just the
 # simulated flight time), so a match ends at most VERSUS_MATCH_SECONDS after
 # it starts.

@@ -1,16 +1,15 @@
-"""LAN Match: the split-screen versus match over a LAN link, 2-4 players.
+"""LAN Match: the versus match over a LAN link, 2-4 players.
 
 One player hosts (seat 0), the others join (seats 1..3) - see
 ``versus_lobby``.  Every player flies the SAME map, each with the level's own
-lives, under ONE shared clock: the total match time (5 minutes), so thinking
-and editing count, not only the flight.
+lives, under ONE shared clock: the total match time (5 minutes by default), so
+thinking and editing count, not only the flight.
 
-The screen is split in two: the opponent you are watching on top (a
-read-only mirror fed by their snapshots) and your own game below.  A roster
-in the header lists every player (lives, phase); click one (or press F3) to
-watch them.  Splitting a screen in two is cramped, so the divider can be
-dragged (down to a compact small-window mirror) and Focus (button or F2)
-collapses the opponent's half while you write your field.
+Your own game owns the play area; the opponent you are watching appears in a
+small floating window (a read-only mirror fed by their snapshots) that you
+can drag anywhere, resize with the wheel, or hide with Focus (button or F2)
+while you write your field.  A roster in the header lists every player
+(lives, phase); click one (or press F3) to watch them.
 
 The host is the referee: it owns the clock, records clears, lives and
 leaves, and decides the ranking.  The first to clear may leave at once -

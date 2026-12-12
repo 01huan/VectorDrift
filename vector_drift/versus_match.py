@@ -578,9 +578,9 @@ def _short_text(value):
 class Snapshot:
     """One player's visible state, sent to everyone else.
 
-    It carries what the other players' half of the split screen needs: their
-    formulas, where their ship is, their lives, section and phase.  The host
-    also includes the match clock it owns.
+    It carries what the opponent window shows of a player: their formulas,
+    where their ship is, their lives, section and phase.  The host also
+    includes the match clock it owns.
     """
     seat: int
     fx: str = ""
