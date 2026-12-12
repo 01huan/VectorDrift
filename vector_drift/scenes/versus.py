@@ -7,8 +7,8 @@ thinking and editing count, not only the flight.
 
 Your own game owns the play area; the opponent you are watching appears in a
 small floating window (a read-only mirror fed by their snapshots) that you
-can drag anywhere, resize with the wheel, or hide with Focus (button or F2)
-while you write your field.  A roster in the header lists every player
+can drag anywhere, resize with the wheel, or hide with the Show/Hide button
+(F2) while you write your field.  A roster in the header lists every player
 (lives, phase); click one (or press F3) to watch them.
 
 The host is the referee: it owns the clock, records clears, lives and

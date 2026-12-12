@@ -3,7 +3,7 @@
 The match screen is one header (the shared clock and the player roster) over
 the full play area.  Your own game owns that area; the player you are watching
 appears in a small floating window you can drag anywhere, resize with the
-wheel, or hide with Focus (F2).  A fixed split forced both halves to be
+wheel, or hide with the Show/Hide button (F2).  A fixed split forced both halves to be
 cramped - the floating window adapts to the screen and to what you are doing.
 
 The functions here are pure geometry so the layout is easy to test.
