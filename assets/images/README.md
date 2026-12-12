@@ -16,9 +16,11 @@ existing pygame code-drawn art, so the game is fully playable without any PNG.
 | `pickup.shockwave` | `pickups/shockwave.png` | Shockwave pickup icon, 256 x 256 |
 | `pickup.extratime` | `pickups/extratime.png` | Extratime pickup icon (stopwatch), 256 x 256 |
 | `pickup.shield` | `pickups/shield.png` | Shield pickup icon, 256 x 256 |
+| `pickup.life` | `pickups/life.png` | Life pickup icon, 256 x 256 |
 | `pickup.money` | `pickups/money.png` | Coin pickup on the map, 256 x 256 (coin_2) |
 | `pickup.unbound` | `pickups/unbound.png` | Unbound pickup icon (infinity sign), 256 x 256 |
 | `ability.boost`, `ability.shield_pulse`, `ability.magnet`, `ability.time_freeze`, `ability.phase`, `ability.brake`, `ability.blink` | `abilities/boost.png`, `abilities/shield_pulse.png`, `abilities/magnet.png`, `abilities/time_freeze.png`, `abilities/phase.png`, `abilities/brake.png`, `abilities/blink.png` | Ability icons (Boost, Shield Pulse, Magnet, Time Freeze, Phase Shift, Retro Burn, Blink) on the shop cards and the game panel's ability slots, 256 x 256; every ability has its picture |
+| `black_hole.black_hole01` … `black_hole.black_hole10`, `white_hole.white_hole01` … `white_hole.white_hole10` | `black_holes/black_hole01.png` … `black_hole10.png`, `white_holes/white_hole01.png` … `white_hole10.png` | Black / white hole sprites, drawn spinning at the hole's collision size. A level's hole pair uses its pair number (1, 2, ...), falling back to 01 |
 | `ui.coin_1` | `ui/coin_1.png` | Coin icon next to the player's balance, 256 x 256 |
 | `ui.coin_2` | `pickups/money.png` | Coin icon next to prices and coins earned (same picture as the map coin) |
 | `ui.start_marker` | `ui/start_marker.png` | Launch pad / start marker ring |
@@ -35,7 +37,7 @@ full-colour original.
 
 Pickups are small on screen (a 0.45-0.5 m radius, under 150 px even at
 4K), so their icons are 256 x 256, fitted to 95% of the canvas and stored
-the same way (about 10-15 KB each).
+the same way (about 2-17 KB each).
 The two coin icons are stored the same way.
 
 Ability icons follow the pickup rule (256 x 256, 95% of the canvas,
