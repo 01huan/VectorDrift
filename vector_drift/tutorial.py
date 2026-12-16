@@ -124,6 +124,7 @@ class LessonPage:
 class BlockPage:
     """A page of the lesson "Field Blocks": one block to adjust on a map with a planet."""
     kind: str                       # "block"
+    id: str                         # fixed: the record of cleared pages uses it, not the page's place
     title: str
     text: str
     goal: str
@@ -464,14 +465,15 @@ def _parse_block_page(n, entry):
     kind = entry.get("kind")
     if kind not in BLOCK_PAGE_KINDS:
         raise TutorialFormatError(f"{where}: 'kind' must be one of {list(BLOCK_PAGE_KINDS)}")
-    _only(where, entry, ("kind", "title", "text", "goal", "map", "fixed", "block", "editable", "solution"))
+    _only(where, entry, ("kind", "id", "title", "text", "goal", "map", "fixed", "block", "editable",
+                         "solution"))
     for key in ("map", "block", "editable", "solution"):
         if key not in entry:
             raise TutorialFormatError(f"{where}: missing '{key}'")
     block = _block(f"{where} block", entry["block"])
     fixed = tuple(_block(f"{where} fixed {k}", b)
                   for k, b in enumerate(_list(where, entry, "fixed"), start=1))
-    return BlockPage(kind=kind, title=_text(where, entry, "title"), text=_text(where, entry, "text"),
+    return BlockPage(kind=kind, id=_text(where, entry, "id").strip(), title=_text(where, entry, "title"), text=_text(where, entry, "text"),
                      goal=_text(where, entry, "goal"), map=_parse_map(f"{where} map", entry["map"]),
                      fixed=fixed, block=block, editable=_editable(where, entry, block),
                      solution=_solution(where, entry, block))
@@ -486,6 +488,12 @@ def _parse_blocks_lesson(data):
                   for n, page in enumerate(_list(where, data, "page"), start=1))
     if not pages:
         raise TutorialFormatError(f"{where}: needs at least one page")
+    first = {}
+    for n, page in enumerate(pages, start=1):
+        if page.id in first:
+            raise TutorialFormatError(f"{where} page {n}: id {page.id!r} is already used by page "
+                                      f"{first[page.id]}")
+        first[page.id] = n
     return Lesson(title, pages)
 
 

@@ -29,6 +29,7 @@ from vector_drift.tutorial import tutorial
 pytestmark = pytest.mark.usefixtures("pygame_display")
 
 PAGES = len(tutorial().blocks_lesson.pages)
+IDS = [page.id for page in tutorial().blocks_lesson.pages]
 
 
 def _session(cleared=()):
@@ -79,25 +80,25 @@ def test_a_new_session_has_cleared_nothing():
     assert Session().blocks_lesson_cleared == set()
 
 
-def test_the_record_rides_in_the_profile_stats_as_page_numbers():
-    profile = session_to_profile(_session({3, 1}), "u1")
-    assert profile.stats[BLOCKS_LESSON_CLEARED_KEY] == [1, 3]
+def test_the_record_rides_in_the_profile_stats_as_page_ids():
+    profile = session_to_profile(_session({"swirl", "adding"}), "u1")
+    assert profile.stats[BLOCKS_LESSON_CLEARED_KEY] == ["adding", "swirl"]
     assert session_to_profile(_session(), "u1").stats[BLOCKS_LESSON_CLEARED_KEY] == []
 
 
 def test_the_record_survives_a_guest_save_and_load():
-    save_guest_profile(_session({2, 5}))
+    save_guest_profile(_session({"pull", "stretch"}))
     loaded = _session()
     assert load_guest_profile_into_session(loaded) is True
-    assert loaded.blocks_lesson_cleared == {2, 5}
+    assert loaded.blocks_lesson_cleared == {"pull", "stretch"}
     assert BLOCKS_LESSON_CLEARED_KEY not in loaded.stats
 
 
 def test_the_record_survives_a_cloud_profile_round_trip():
-    row = json.loads(json.dumps(session_to_profile(_session({7}), "u1").to_row()))
+    row = json.loads(json.dumps(session_to_profile(_session({"switch"}), "u1").to_row()))
     loaded = _session()
     apply_profile_to_session(loaded, PlayerProfile.from_row(row, "u1"), "u1")
-    assert loaded.blocks_lesson_cleared == {7}
+    assert loaded.blocks_lesson_cleared == {"switch"}
 
 
 def test_an_old_save_without_the_record_reads_as_nothing_cleared():
@@ -106,36 +107,36 @@ def test_an_old_save_without_the_record_reads_as_nothing_cleared():
     assert session.blocks_lesson_cleared == set()
 
 
-def test_a_broken_record_keeps_only_page_numbers():
+def test_a_broken_record_keeps_only_page_ids():
     session = _session()
-    stats = {BLOCKS_LESSON_CLEARED_KEY: [1, "2", "x", None, 0, -3, 2.0, True, 99]}
+    stats = {BLOCKS_LESSON_CLEARED_KEY: ["push", "", "  ", None, 3, True, ["ramp"], "later"]}
     apply_profile_to_session(session, PlayerProfile(user_id="u1", stats=stats), "u1")
-    assert session.blocks_lesson_cleared == {1, 2, 99}
-    apply_profile_to_session(session, PlayerProfile(user_id="u1", stats={BLOCKS_LESSON_CLEARED_KEY: 5}), "u1")
-    assert session.blocks_lesson_cleared == {1, 2, 99}
+    assert session.blocks_lesson_cleared == {"push", "later"}          # an unknown id is kept
+    apply_profile_to_session(session, PlayerProfile(user_id="u1", stats={BLOCKS_LESSON_CLEARED_KEY: "ramp"}), "u1")
+    assert session.blocks_lesson_cleared == {"push", "later"}
 
 
 def test_applying_a_save_keeps_every_page_either_side_cleared():
-    profile = PlayerProfile(user_id="u1", stats={BLOCKS_LESSON_CLEARED_KEY: [2, 3]})
-    cloud = _session({1, 2})
+    profile = PlayerProfile(user_id="u1", stats={BLOCKS_LESSON_CLEARED_KEY: ["pull", "adding"]})
+    cloud = _session({"push", "pull"})
     apply_profile_to_session(cloud, profile, "u1")              # signing in
-    assert cloud.blocks_lesson_cleared == {1, 2, 3}
-    guest = _session({4})
+    assert cloud.blocks_lesson_cleared == {"push", "pull", "adding"}
+    guest = _session({"swirl"})
     apply_guest_profile_to_session(guest, profile)              # loading the guest save
-    assert guest.blocks_lesson_cleared == {2, 3, 4}
+    assert guest.blocks_lesson_cleared == {"pull", "adding", "swirl"}
 
 
 def test_the_record_alone_never_makes_local_and_cloud_data_differ():
-    local = session_to_profile(_session({1, 2}), "guest")
+    local = session_to_profile(_session({"push", "pull"}), "guest")
     cloud = PlayerProfile(user_id="u1", stats={k: v for k, v in local.stats.items()
                                                if k != BLOCKS_LESSON_CLEARED_KEY})
     assert profiles_equal(local, cloud)
-    cloud.stats[BLOCKS_LESSON_CLEARED_KEY] = [5]
+    cloud.stats[BLOCKS_LESSON_CLEARED_KEY] = ["stretch"]
     assert profiles_equal(local, cloud)
 
 
 def test_deleting_local_data_forgets_the_record():
-    session = _session({1, 2})
+    session = _session({"push", "pull"})
     reset_session_to_guest(session)
     assert session.blocks_lesson_cleared == set()
 
@@ -146,9 +147,9 @@ def test_reaching_the_planet_records_the_page_and_saves_it_at_once():
     scene = open_blocks_lesson(manager, 1)
     manager.switch(scene)
     _clear_page(scene)
-    assert manager.session.blocks_lesson_cleared == {2}                 # page 2
+    assert manager.session.blocks_lesson_cleared == {"pull"}            # page 2
     saved = LocalProfileManager().load()
-    assert saved is not None and saved.stats[BLOCKS_LESSON_CLEARED_KEY] == [2]
+    assert saved is not None and saved.stats[BLOCKS_LESSON_CLEARED_KEY] == ["pull"]
 
 
 def test_the_cloud_profile_is_saved_too_when_signed_in():
@@ -161,11 +162,11 @@ def test_the_cloud_profile_is_saved_too_when_signed_in():
     scene = open_blocks_lesson(manager, 0)
     manager.switch(scene)
     _clear_page(scene)
-    assert sent and sent[-1].stats[BLOCKS_LESSON_CLEARED_KEY] == [1]
+    assert sent and sent[-1].stats[BLOCKS_LESSON_CLEARED_KEY] == ["push"]
 
 
 def test_a_page_cleared_before_shows_its_check_mark():
-    manager = _manager({4})
+    manager = _manager({"swirl"})
     scene = open_blocks_lesson(manager, 3)
     manager.switch(scene)
     assert isinstance(scene.page, BlockPageView)
@@ -178,11 +179,11 @@ def test_clearing_again_saves_nothing_new(monkeypatch):
     from vector_drift.scenes import lesson as lesson_module
     saves = []
     monkeypatch.setattr(lesson_module, "save_progress", lambda *a: saves.append(a))
-    manager = _manager({1})
+    manager = _manager({"push"})
     scene = open_blocks_lesson(manager, 0)
     manager.switch(scene)
     _clear_page(scene)
-    assert saves == [] and manager.session.blocks_lesson_cleared == {1}
+    assert saves == [] and manager.session.blocks_lesson_cleared == {"push"}
 
 
 def test_the_vector_field_lesson_records_nothing():
@@ -196,9 +197,9 @@ def test_the_vector_field_lesson_records_nothing():
 # --- the Tutorial menu ---------------------------------------------------------------------------------
 @pytest.mark.parametrize("cleared, label", [
     ((), f"Field Blocks (0/{PAGES})"),
-    ((1, 3, 4), f"Field Blocks (3/{PAGES})"),
-    (range(1, PAGES), f"Field Blocks ({PAGES - 1}/{PAGES})"),
-    (range(1, PAGES + 1), "Field Blocks ✓"),
+    (("push", "adding", "swirl"), f"Field Blocks (3/{PAGES})"),
+    (IDS[1:], f"Field Blocks ({PAGES - 1}/{PAGES})"),
+    (IDS, "Field Blocks ✓"),
 ])
 def test_the_menu_button_shows_the_progress(cleared, label):
     assert blocks_lesson_label(_session(cleared)) == label
@@ -207,7 +208,23 @@ def test_the_menu_button_shows_the_progress(cleared, label):
 
 
 def test_pages_that_no_longer_exist_do_not_count():
-    assert blocks_lesson_label(_session({1, 99})) == f"Field Blocks (1/{PAGES})"
+    assert blocks_lesson_label(_session({"push", "magnet"})) == f"Field Blocks (1/{PAGES})"
+
+
+def test_the_record_follows_a_page_when_the_pages_are_reordered():
+    """Cleared pages are kept by id, so moving a page keeps its record with it."""
+    from dataclasses import replace
+    lesson = tutorial().blocks_lesson
+    pages = list(lesson.pages)
+    pages[0], pages[1] = pages[1], pages[0]                 # Pull first, then Push
+    swapped = replace(lesson, pages=tuple(pages))
+    manager = _manager({"push"})
+    scene = LessonScene(manager, 0, lesson=swapped, done=TutorialMenuScene, save_clears=True)
+    manager.switch(scene)
+    assert scene.page.spec.id == "pull" and not scene.is_cleared(0)
+    assert scene.is_cleared(1)                              # Push, now the second page
+    _clear_page(scene)                                      # clear Pull, now the first page
+    assert manager.session.blocks_lesson_cleared == {"push", "pull"}
 
 
 def test_field_blocks_sits_under_what_is_a_vector_field():

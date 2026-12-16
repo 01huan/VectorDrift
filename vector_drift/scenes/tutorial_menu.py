@@ -31,8 +31,9 @@ ROWS = (("Story", "story", "primary"), ("Basics", "basics", "primary"),
 
 def blocks_lesson_label(session):
     """The Field Blocks button: "Field Blocks (n/7)", or "Field Blocks \u2713" when all are cleared."""
-    total = len(tutorial().blocks_lesson.pages)
-    done = len({n for n in session.blocks_lesson_cleared if 1 <= n <= total})
+    ids = {page.id for page in tutorial().blocks_lesson.pages}
+    total = len(ids)
+    done = len(ids & set(session.blocks_lesson_cleared))
     if done == total:
         return verbatim(translate("Field Blocks") + " \u2713")
     return t("Field Blocks ({done}/{total})", done=done, total=total)

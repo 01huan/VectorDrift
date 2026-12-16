@@ -55,11 +55,11 @@ def language(request, monkeypatch, tmp_path):
 @pytest.mark.parametrize("language", LANGUAGES, indirect=True)
 def test_the_menu_label_is_translated(language):
     session = Session()
-    session.blocks_lesson_cleared = {1, 2}
+    session.blocks_lesson_cleared = {"push", "pull"}
     label = blocks_lesson_label(session)
     assert label == i18n.t("Field Blocks ({done}/{total})", done=2, total=7) and "2/7" in label
     assert label != "Field Blocks (2/7)"
-    session.blocks_lesson_cleared = set(range(1, 8))
+    session.blocks_lesson_cleared = {page.id for page in tutorial().blocks_lesson.pages}
     assert blocks_lesson_label(session) == i18n.translate("Field Blocks") + " ✓"
 
 

@@ -14,8 +14,9 @@ paging, and its pages (lesson_pages.make_page) decide what they hold.
 
 A page that has a planet is cleared when the ship reaches it
 (mark_cleared). With ``save_clears`` (the Field Blocks lesson) that is kept
-in the session's blocks_lesson_cleared as 1-based page numbers and saved at
-once, like seen_intro; otherwise only while the screen is open.
+in the session's blocks_lesson_cleared by the page's id and saved at once,
+like seen_intro (so moving a page keeps its record with it); otherwise only
+while the screen is open.
 
 Back and Esc return to the Tutorial menu, or to ``after(manager)`` when the
 caller gave one (the first Start passes level select); Done goes to
@@ -91,7 +92,7 @@ class LessonScene(Scene):
     def is_cleared(self, index):
         """Whether page ``index`` (0-based) has been cleared."""
         if self.save_clears:
-            return index + 1 in self.session.blocks_lesson_cleared
+            return self.lesson.pages[index].id in self.session.blocks_lesson_cleared
         return index in self.cleared
 
     def mark_cleared(self, index):
@@ -100,9 +101,10 @@ class LessonScene(Scene):
             self.cleared.add(index)
             return
         record = self.session.blocks_lesson_cleared
-        if index + 1 in record:
+        page_id = self.lesson.pages[index].id
+        if page_id in record:
             return
-        record.add(index + 1)
+        record.add(page_id)
         save_progress(self.manager.account, self.session)
 
     @property

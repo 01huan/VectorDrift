@@ -68,7 +68,7 @@ IMPORTED_FUNCTION_KEY = "imported_function_id"
 # Missing means not seen. Applying a save keeps it if either side saw it.
 SEEN_INTRO_KEY = "seen_intro"
 # The pages of the lesson "Field Blocks" whose planet the player has reached
-# (Session.blocks_lesson_cleared, 1-based page numbers), saved like seen_intro.
+# (Session.blocks_lesson_cleared, the pages' ids), saved like seen_intro.
 # Missing means none. Applying a save keeps every page either side cleared.
 BLOCKS_LESSON_CLEARED_KEY = "blocks_lesson_cleared"
 # Local id of the player (Session.player_key): the community statistics use
@@ -213,19 +213,14 @@ def _random_maps_cleared_from(stats: dict, records: Any) -> int:
     return 0
 
 
-def _page_numbers(raw):
-    """Saved page numbers as a set of ints >= 1; anything else is dropped."""
-    pages = set()
-    for value in (raw if isinstance(raw, (list, tuple, set, frozenset)) else ()):
-        if isinstance(value, bool):
-            continue
-        try:
-            number = int(value)
-        except (TypeError, ValueError, OverflowError):
-            continue
-        if number >= 1 and number == float(value):
-            pages.add(number)
-    return pages
+def _page_ids(raw):
+    """Saved page ids as a set of non-empty strings; anything else is dropped.
+
+    An id no page has (any more) is kept: it does no harm, and a page given
+    that id again gets its record back.
+    """
+    values = raw if isinstance(raw, (list, tuple, set, frozenset)) else ()
+    return {value.strip() for value in values if isinstance(value, str) and value.strip()}
 
 
 def _session_class():
@@ -262,7 +257,7 @@ def _apply_profile_stats(session: Any, stats: dict | None) -> None:
     saved_intro = stats.pop(SEEN_INTRO_KEY, False) is True
     session.seen_intro = bool(getattr(session, "seen_intro", False)) or saved_intro
     session.blocks_lesson_cleared = (set(getattr(session, "blocks_lesson_cleared", None) or ())
-                                     | _page_numbers(stats.pop(BLOCKS_LESSON_CLEARED_KEY, None)))
+                                     | _page_ids(stats.pop(BLOCKS_LESSON_CLEARED_KEY, None)))
     saved_player_key = stats.pop(PLAYER_KEY_KEY, None)
     if saved_player_key:
         _set_quietly(session, "player_key", str(saved_player_key))

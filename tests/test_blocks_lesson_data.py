@@ -18,7 +18,7 @@ from tests.test_lesson_data import _data as _vector_lesson_data
 
 SHIP = SHIPS["ship01"]
 
-PAGE = {"kind": "block", "title": "Swirl", "text": "Turns.", "goal": "Reach it.",
+PAGE = {"kind": "block", "id": "swirl", "title": "Swirl", "text": "Turns.", "goal": "Reach it.",
         "map": {"start": [-7, 0], "target": [-2.5, -3.7]},
         "fixed": [{"kind": "push", "params": {"fx": 3, "fy": 0}}],
         "block": {"kind": "swirl", "options": {"direction": "ccw"},
@@ -45,7 +45,8 @@ def test_every_field_is_read():
     lesson = parse_tutorial(_data()).blocks_lesson
     assert lesson.title == "Field Blocks"
     (page,) = lesson.pages
-    assert (page.kind, page.title, page.text, page.goal) == ("block", "Swirl", "Turns.", "Reach it.")
+    assert (page.kind, page.id, page.title, page.text, page.goal) == (
+        "block", "swirl", "Swirl", "Turns.", "Reach it.")
     assert page.map.start == (-7.0, 0.0) and page.map.target == (-2.5, -3.7)
     assert page.map.target_radius == 1.0 and page.map.time_limit == 10.0     # the defaults
     assert page.fixed == (Block("push", params={"fx": 3, "fy": 0}),)
@@ -73,6 +74,9 @@ def test_a_tutorial_without_the_blocks_lesson_still_loads():
 @pytest.mark.parametrize("changes, where, message", [
     ({"kind": "read"}, "page 1", "'kind' must be one of ['block']"),
     ({"title": ""}, "page 1", "'title' is missing or empty"),
+    ({"id": ""}, "page 1", "'id' is missing or empty"),
+    ({"id": "   "}, "page 1", "'id' is missing or empty"),
+    ({"id": 3}, "page 1", "'id' must be a string"),
     ({"goal": ""}, "page 1", "'goal' is missing or empty"),
     ({"text": 3}, "page 1", "'text' must be a string"),
     ({"map": {"start": [0, 0], "target": [1, 1], "speed": 2}}, "page 1 map", "unknown keys ['speed']"),
@@ -101,12 +105,23 @@ def test_a_malformed_page_says_which_page_and_field(changes, where, message):
     assert message in text, text
 
 
-@pytest.mark.parametrize("key", ["kind", "title", "text", "goal", "map", "block", "editable", "solution"])
+@pytest.mark.parametrize("key", ["kind", "id", "title", "text", "goal", "map", "block", "editable", "solution"])
 def test_a_page_needs_every_field_but_fixed(key):
     data = _data()
     del data["blocks_lesson"]["page"][0][key]
     with pytest.raises(TutorialFormatError, match="blocks_lesson page 1"):
         parse_tutorial(data)
+
+
+def test_two_pages_cannot_share_an_id():
+    data = _data()
+    page = copy.deepcopy(data["blocks_lesson"]["page"][0])
+    page["title"] = "Another"
+    data["blocks_lesson"]["page"].append(page)
+    with pytest.raises(TutorialFormatError) as err:
+        parse_tutorial(data)
+    assert str(err.value) == ("tutorial.toml blocks_lesson page 2: id 'swirl' is already used "
+                              "by page 1")
 
 
 def test_the_lesson_needs_a_title_and_pages():
@@ -129,6 +144,7 @@ IDS = [f"page-{n}" for n in range(1, len(PAGES) + 1)]
 def test_the_shipped_lesson_has_seven_block_pages_one_per_block():
     assert LESSON.title == "Field Blocks"
     assert len(PAGES) == 7 and {p.kind for p in PAGES} == {"block"}
+    assert [p.id for p in PAGES] == ["push", "pull", "adding", "swirl", "stretch", "ramp", "switch"]
     assert [p.block.kind for p in PAGES] == ["push", "pull", "pull", "swirl", "swirl", "ramp", "switch"]
     assert [p.title for p in PAGES] == [
         "Push: the same force everywhere", "Pull: toward a line", "Adding blocks",

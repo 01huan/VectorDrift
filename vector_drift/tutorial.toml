@@ -234,16 +234,18 @@ text = """Type any rule for Fx and Fy. The arrows change as you type. Press Play
 You can use: x and y, numbers, + - * / ^ and brackets, pi and e, and the functions sin, cos, tan, cot, sec, csc, arcsin, arccos, arctan, sinh, cosh, tanh, exp, log, ln, log10, sqrt, abs, floor, ceil, min, max."""
 
 # The lesson "Field Blocks" (scenes/lesson.py with block pages): one block per page.
-# Each page: the map, the blocks always there ("fixed", read only), the block the player
-# adjusts ("block", as it starts), the names of its params and options the player may change
-# ("editable") and a reference solution ("solution": those names' values). Every page has
-# been flown: the page's own values miss, the solution reaches the planet
-# (tests/test_blocks_lesson_data.py checks both).
+# Each page: a fixed id (the record of cleared pages is kept by id, so pages can be
+# reordered or added later without a record moving to another page), the map, the blocks
+# always there ("fixed", read only), the block the player adjusts ("block", as it starts),
+# the names of its params and options the player may change ("editable") and a reference
+# solution ("solution": those names' values). Every page has been flown: the page's own
+# values miss, the solution reaches the planet (tests/test_blocks_lesson_data.py checks both).
 [blocks_lesson]
 title = "Field Blocks"
 
 [[blocks_lesson.page]]
 kind = "block"
+id = "push"
 title = "Push: the same force everywhere"
 text = "A field can be built from blocks. Each block adds something to Fx and Fy. The simplest block is Push: the same arrow at every point, so the ship flies in a straight line in the direction of the arrow."
 goal = "Aim the push at the planet."
@@ -255,6 +257,7 @@ solution = { fx = 5.5, fy = 3.0 }
 
 [[blocks_lesson.page]]
 kind = "block"
+id = "pull"
 title = "Pull: toward a line"
 text = "Pull drags the ship toward a line, harder the farther away it is. The ship overshoots and swings to the other side, as far as it started. Here the line is x = c, and the force is Fx = k(c - x). Writing c - x instead of -x is how you move a field: replace x with x - c."
 goal = "Move the line so the swing reaches the planet."
@@ -266,6 +269,7 @@ solution = { c = 0.0, k = 1.0 }
 
 [[blocks_lesson.page]]
 kind = "block"
+id = "adding"
 title = "Adding blocks"
 text = "Blocks add up. A fixed Push carries the ship to the right, while a Pull keeps dragging it toward the tilted line y = mx + c, so the ship rides along the line. (Two Pulls, one sideways and one up and down, add up to a pull toward a single point.)"
 goal = "Tilt and move the line so it runs from the ship to the planet."
@@ -277,6 +281,7 @@ solution = { c = 1.0, m = 0.5 }
 
 [[blocks_lesson.page]]
 kind = "block"
+id = "swirl"
 title = "Swirl: around a center"
 text = "Swirl pushes the ship sideways around a center point (a, b). The ship starts off at a right angle to the line from the center, and drifts outward with every lap. Direction picks counterclockwise or clockwise."
 goal = "Place the center so the ship curves into the planet."
@@ -288,6 +293,7 @@ solution = { a = -4.0, b = 2.4, direction = "ccw" }
 
 [[blocks_lesson.page]]
 kind = "block"
+id = "stretch"
 title = "Stretching a swirl"
 text = "A swirl has two strengths, one for Fx and one for Fy. Equal strengths make a round spiral. Make the Fx strength bigger and the spiral gets wider than it is tall. Only the ratio changes the shape; making both bigger just makes the ship faster."
 goal = "Flatten the spiral so it slips between the rocks."
@@ -319,6 +325,7 @@ obstacles = [
 
 [[blocks_lesson.page]]
 kind = "block"
+id = "ramp"
 title = "Ramp: grows with position"
 text = "Ramp is a force that grows steadily as the ship moves along x or y. Here Fx = k(y - c): zero on the line y = c, and stronger the higher the ship goes. A fixed Push lifts the ship, so the higher it climbs, the harder it is pushed to the right."
 goal = "Set where the ramp starts and how steep it is."
@@ -330,6 +337,7 @@ solution = { c = -5.0, k = 2.0 }
 
 [[blocks_lesson.page]]
 kind = "block"
+id = "switch"
 title = "Switch: one side only"
 text = "Switch is a Ramp that only works on one side of a line. It uses abs: (x - c) + |x - c| is 0 when x < c, and 2(x - c) when x > c. A fixed Push carries the ship to the right; once it passes x = c, the switch turns on."
 goal = "Make the ship turn down into the planet after it passes the line."
