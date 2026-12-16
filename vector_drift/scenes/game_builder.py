@@ -442,6 +442,27 @@ class GameBuilderMixin:
         """The Text tab's editor gets keys and clicks only while it is shown."""
         return not self.on_blocks_tab
 
+    # --- a Hint answer ----------------------------------------------------------------------
+    def _apply_hint_answer(self, answer):
+        """Apply a Hint answer: its blocks on the Blocks tab, its formulas on the Text tab.
+
+        On the Blocks tab the answer's blocks (hints.toml) replace the list and
+        compose() writes their formulas (one undo step), so the player sees
+        which blocks make the answer and can go on with the sliders; the text
+        may read differently from the Hint's (-(x - 6) for 6 - x) with the same
+        force. An answer without blocks falls back to the Text tab's way and
+        shows the Text tab. Paying for and confirming the answer happen
+        before, the same on both tabs.
+        """
+        if self.on_blocks_tab and answer.blocks:
+            self.add_menu_open = False
+            self.block_list.load(answer.blocks)
+            self._blocks_changed()
+            return
+        self._load_formulas(answer.fx, answer.fy)
+        if self.on_blocks_tab:
+            self.set_editor_mode("text")
+
     # --- guides on the map --------------------------------------------------------------------
     def builder_guide_groups(self):
         """(blocks, alpha) of the Blocks tab's guides on the map.

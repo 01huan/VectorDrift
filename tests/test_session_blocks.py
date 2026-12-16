@@ -126,9 +126,10 @@ def test_a_hint_answer_applied_on_the_text_tab_empties_the_blocks():
 def test_every_fill_from_elsewhere_goes_through_load_formulas(monkeypatch):
     """Lab, Hint (Text tab), AI Solver and the daily answer all fill the editor the same way."""
     import inspect
-    from vector_drift.scenes import game_functions, game_ui
+    from vector_drift.scenes import game_builder, game_functions, game_ui
     sources = inspect.getsource(game_ui) + inspect.getsource(game_functions)
     assert "editor.set_lines(" not in sources
+    sources += inspect.getsource(game_builder.GameBuilderMixin._apply_hint_answer)
     assert sources.count("_load_formulas(") >= 4
 
 

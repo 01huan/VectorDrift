@@ -251,7 +251,7 @@ class GameUIMixin:
             self.hint_popup = None
         else:                                   # ("apply", index)
             answer = self.hint.answers[action[1]]
-            self._load_formulas(answer.fx, answer.fy)
+            self._apply_hint_answer(answer)
             self.hint_popup = None
 
     def _answer_price(self):
