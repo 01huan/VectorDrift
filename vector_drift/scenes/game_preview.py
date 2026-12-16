@@ -19,7 +19,8 @@ ship really flies, not chords between the dots. It has a dark under-line and
 each dot an opaque core inside a dark ring (the field arrows are light, so a
 plain light mark would vanish among them), plus a soft glow. A wormhole jump
 splits the path instead of drawing a line across the map
-(trajectory_preview.TrajectoryPreview.strokes). Above the field arrows and
+(trajectory_preview.TrajectoryPreview.breaks); the line fades by flight
+time over the whole path, so after a jump it goes on fading where it was. Above the field arrows and
 the map's objects, under the ship. No mark for how the flight ends: the
 preview shows the path, not the result.
 
@@ -109,9 +110,8 @@ class GamePreviewMixin:
             centers = self._preview_centers(preview, plot, vp, glow)
             for center in centers:          # the halo first: a draw replaces pixels, not blends
                 pygame.draw.circle(layer, DOT_GLOW, center, glow)
-            strokes = [run for stroke in preview.strokes()     # every step: the real curve
-                       for run in self._screen_runs(stroke, plot, vp)]
-            self._draw_preview_path(layer, strokes)
+            self._draw_preview_path(layer, self._indexed_runs(preview, plot, vp),
+                                    len(preview.points))
             for center in centers:
                 pygame.draw.circle(layer, DOT_RING_COLOR, center, core + ring)
                 pygame.draw.circle(layer, DOT_COLOR, center, core)
@@ -134,20 +134,28 @@ class GamePreviewMixin:
         return centers
 
     @staticmethod
-    def _screen_runs(points, plot, vp):
-        """World points as plot-local polylines, split where a point cannot be drawn.
+    def _indexed_runs(preview, plot, vp):
+        """Every step's point as plot-local polylines of (step index, point).
 
+        A run ends at a wormhole jump (the path never joins the two ends) and
+        where a point cannot be drawn. Each point keeps its step index, so the
+        path fades by flight time across the whole flight, jumps included.
         Coordinates are clamped to the plot plus a cull margin (as the trails
         are): pygame refuses coordinates that overflow a C int, and points
         that far out cannot show anyway.
         """
         cull = MAX_PX_CULL
+        breaks = set(preview.breaks)
         runs, run = [], []
-        for x, y in points:
+        for i, (x, y) in enumerate(preview.points):
+            if i in breaks:
+                if len(run) > 1:
+                    runs.append(run)
+                run = []
             try:
                 sx, sy = vp.to_screen(x, y)
-                run.append((min(max(round(sx) - plot.x, -cull), plot.w + cull),
-                            min(max(round(sy) - plot.y, -cull), plot.h + cull)))
+                run.append((i, (min(max(round(sx) - plot.x, -cull), plot.w + cull),
+                                min(max(round(sy) - plot.y, -cull), plot.h + cull))))
             except (TypeError, ValueError, OverflowError):
                 if len(run) > 1:
                     runs.append(run)
@@ -156,13 +164,18 @@ class GamePreviewMixin:
             runs.append(run)
         return runs
 
-    def _draw_preview_path(self, layer, runs):
-        """The path under the dots: a dark under-line, then the warm line fading ahead."""
+    def _draw_preview_path(self, layer, runs, total):
+        """The path under the dots: a dark under-line, then the warm line fading ahead.
+
+        The segment from step ``i`` fades by i / (total - 1) of the whole
+        flight's ``total`` points, so a jump does not start the fade again.
+        """
         width = max(1, px(DOT_RADIUS * 0.5))
+        last = max(1, total - 1)
         for run in runs:
-            pygame.draw.lines(layer, (*OUTLINE, 255), False, run, width + max(1, px(DOT_RING)))
-            last = len(run) - 1
-            for i, (a, b) in enumerate(zip(run, run[1:])):
+            points = [point for _i, point in run]
+            pygame.draw.lines(layer, (*OUTLINE, 255), False, points, width + max(1, px(DOT_RING)))
+            for (i, a), (_j, b) in zip(run, run[1:]):
                 fade = 1.0 - PATH_FADE * i / last
                 pygame.draw.line(layer, (*DOT_COLOR[:3], round(170 * fade)), a, b, width)
 

@@ -135,9 +135,8 @@ class GameHudRenderMixin:
             self._draw_ability_slots(surface)
 
         # Vector_field / PROBLEMS / TELEMETRY panel
-        self.editor.draw(surface)
+        self._draw_editor_panel(surface)            # the Text or Blocks tab (game_builder)
         self.run_button.draw(surface)
-        self._draw_telemetry(surface, self.editor.footer_body)
 
         # Longest arrow legend
         draw_text(surface, "Longest arrow", (cx, px(LEGEND_LABEL_Y)), 14, config.TEXT_DIM, anchor="center")

@@ -1,4 +1,8 @@
-"""The lesson "What is a vector field?": three pages from tutorial.toml's [lesson].
+"""A lesson screen: the pages of one lesson from tutorial.toml, one at a time.
+
+It shows "What is a vector field?" ([lesson]) unless given another lesson,
+such as "Field Blocks" ([blocks_lesson]): every lesson shares this layout and
+paging, and its pages (lesson_pages.make_page) decide what they hold.
 
   header - Back on the left, the lesson's title, the page number on the right.
   left   - the page's title and text, and below them what the page works with.
@@ -8,9 +12,15 @@
   bottom - Prev and Next; page 1 has no Prev, the last page has Done instead
            of Next.
 
+A page that has a planet is cleared when the ship reaches it
+(mark_cleared). With ``save_clears`` (the Field Blocks lesson) that is kept
+in the session's blocks_lesson_cleared by the page's id and saved at once,
+like seen_intro (so moving a page keeps its record with it); otherwise only
+while the screen is open.
+
 Back and Esc return to the Tutorial menu, or to ``after(manager)`` when the
-caller gave one (the first Start passes level select); Done goes to level
-select. Each
+caller gave one (the first Start passes level select); Done goes to
+``done(manager)``, level select unless the caller says otherwise. Each
 page (lesson_pages.py) runs a TutorialGameScene, so nothing counts for coins,
 progress, replays or achievements. The session's formulas, ship and level are
 borrowed once for the whole lesson and given back however it is left.
@@ -19,6 +29,7 @@ borrowed once for the whole lesson and given back however it is left.
 import pygame
 
 from .. import config
+from ..account.integration import save_progress
 from ..config import px
 from ..tutorial import tutorial
 from ..ui import Button
@@ -44,10 +55,12 @@ class LessonScene(Scene):
     music = "level"
     counts_for_progress = False         # achievements ignore this screen
 
-    def __init__(self, manager, index=0, after=None):
+    def __init__(self, manager, index=0, after=None, lesson=None, done=None, save_clears=False):
         super().__init__(manager)
+        self.save_clears = save_clears  # keep cleared pages in the session and save them
         self.after = after              # after(manager): where Back and Esc go; None: the menu
-        self.lesson = tutorial().lesson
+        self.done = done                # done(manager): where Done goes; None: level select
+        self.lesson = lesson if lesson is not None else tutorial().lesson
         self.restore = borrow_session(self.session)
         self.map_rect = R(*MAP)
         self._full = self._surface((config.WINDOW_W, config.WINDOW_H))
@@ -58,6 +71,7 @@ class LessonScene(Scene):
         self.next_button = Button(R(x + w - BUTTON_SIZE[0], BUTTONS_Y, *BUTTON_SIZE), "Next",
                                   font_size=17)
         self.mouse = (-1, -1)
+        self.cleared = set()            # pages (0-based) whose planet was reached
         self.page = None
         self._open_page(self._resume_index(index))
 
@@ -89,6 +103,24 @@ class LessonScene(Scene):
         self.index = index
         self.next_button.label = "Done" if self.on_last_page else "Next"
         self.page = make_page(self, self.lesson.pages[index])
+
+    def is_cleared(self, index):
+        """Whether page ``index`` (0-based) has been cleared."""
+        if self.save_clears:
+            return self.lesson.pages[index].id in self.session.blocks_lesson_cleared
+        return index in self.cleared
+
+    def mark_cleared(self, index):
+        """Page ``index`` (0-based) was cleared: recorded (and saved) the first time only."""
+        if not self.save_clears:
+            self.cleared.add(index)
+            return
+        record = self.session.blocks_lesson_cleared
+        page_id = self.lesson.pages[index].id
+        if page_id in record:
+            return
+        record.add(page_id)
+        save_progress(self.manager.account, self.session)
 
     @property
     def on_last_page(self):
@@ -137,6 +169,10 @@ class LessonScene(Scene):
         self._leave(TutorialMenuScene)
 
     def to_levels(self):
+        """Done: ``done`` when given, else level select."""
+        if self.done is not None:
+            self._leave(self.done)
+            return
         from .levels import LevelSelectScene
         self._leave(LevelSelectScene)
 
@@ -182,7 +218,7 @@ class LessonScene(Scene):
         draw_text(surface, self.counter_text, (self.map_rect.right, px(HEADER_Y)), 17, config.TEXT_DIM,
                   kind="bold", anchor="midright")
         x, width = px(COLUMN[0]), px(COLUMN[1])
-        draw_text(surface, self.page.spec.title, (x, px(TITLE_Y)), 22, config.ACCENT, kind="bold")
+        draw_text(surface, self.page.title, (x, px(TITLE_Y)), 22, config.ACCENT, kind="bold")
         draw_rich(surface, self.page.spec.text, (x, px(TEXT_Y)), width, TEXT_SIZE)
         self._draw_map(surface)
         self.page.draw(surface)
@@ -199,4 +235,4 @@ class LessonScene(Scene):
         pygame.draw.rect(surface, FRAME_EDGE, self.map_rect, max(1, px(1)))
 
 
-__all__ = ["LessonScene", "MAP", "COLUMN", "CONTROLS_Y"]
+__all__ = ["LessonScene", "MAP", "COLUMN", "CONTROLS_Y", "BUTTONS_Y", "BUTTON_SIZE"]

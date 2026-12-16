@@ -35,6 +35,7 @@ class GameUIMixin:
         self._draw_plot(surface)
         self._draw_section_label(surface)
         self._draw_panel(surface)
+        self._draw_builder_overlays(surface)    # the Blocks tab's boxes on the map (game_builder)
         self._draw_fly_texts(surface)
         if self.ai_popup:
             self._draw_ai_popup(surface)
@@ -46,6 +47,7 @@ class GameUIMixin:
             self.hint_popup.draw(surface)
         if self.daily_popup is not None:
             self.daily_popup.draw(surface)
+        self._draw_builder_confirm(surface)     # Replace / Cancel (game_builder)
         self._draw_coins(surface)
         self._draw_ability_tooltip(surface)
         self._draw_coordinate_readout(surface)
@@ -193,8 +195,7 @@ class GameUIMixin:
             self._buy_daily_answer()
         elif action == "apply":
             popup = self.daily_popup
-            self.editor.set_lines([popup.fx, popup.fy])
-            self._on_text_change(self.editor)
+            self._load_formulas(popup.fx, popup.fy)
             self.daily_popup = None
         else:                                   # "cancel" / "close"
             self.daily_popup = None
@@ -260,8 +261,7 @@ class GameUIMixin:
             self.hint_popup = None
         else:                                   # ("apply", index)
             answer = self.hint.answers[action[1]]
-            self.editor.set_lines([answer.fx, answer.fy])
-            self._on_text_change(self.editor)
+            self._apply_hint_answer(answer)
             self.hint_popup = None
 
     def _answer_price(self):
@@ -631,8 +631,7 @@ class GameUIMixin:
         if self.ai_result is None or self.ai_result.best is None:
             return
         best = self.ai_result.best
-        self.editor.set_lines([best.fx_text, best.fy_text])
-        self._on_text_change(self.editor)
+        self._load_formulas(best.fx_text, best.fy_text)
         self.ai_popup = False
         try:
             self.audio.play("click")

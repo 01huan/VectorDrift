@@ -289,7 +289,7 @@ def test_from_dict_rejects_unknown_kinds_options_and_bad_shapes(data, message):
     # the spec's examples
     (Block("swirl", params={"a": -6}), "Swirl around (-6, 0), counterclockwise"),
     (Block("pull", params={"c": 0.5, "m": -0.25}), "Pull toward y = 0.5 - 0.25x"),
-    (Block("switch", params={"c": 3}), "Switch: only where x > 3"),
+    (Block("switch", params={"c": 3}), "Switch: only where x > 3, on Fx"),
     # push always gives both components
     (Block("push", params={"fx": 5, "fy": 0}), "Push: Fx = 5, Fy = 0"),
     (Block("push", params={"fx": -2.5, "fy": 0.7}), "Push: Fx = -2.5, Fy = 0.7"),
@@ -305,14 +305,14 @@ def test_from_dict_rejects_unknown_kinds_options_and_bad_shapes(data, message):
      "Swirl around (6, -2.5), clockwise"),
     (Block("swirl", params={"a": -6.7, "sx": 2}),
      "Swirl around (-6.7, 0), counterclockwise, strength sx 2, sy 1"),
-    # ramp: where it is zero, then Fy and the strength when not the defaults
-    (Block("ramp"), "Ramp: grows along x, zero at x = 0"),
-    (Block("ramp", options={"var": "y"}, params={"c": -7}), "Ramp: grows along y, zero at y = -7"),
+    # ramp: where it is zero, always the component it acts on, then the strength when not 1
+    (Block("ramp"), "Ramp: grows along x, zero at x = 0, on Fx"),
+    (Block("ramp", options={"var": "y"}, params={"c": -7}), "Ramp: grows along y, zero at y = -7, on Fx"),
     (Block("ramp", options={"target": "fy"}, params={"c": 3, "k": -0.5}),
      "Ramp: grows along x, zero at x = 3, on Fy, strength -0.5"),
-    # switch: the side, then Fy and the strength when not the defaults
+    # switch: the side, always the component it acts on, then the strength when not 1
     (Block("switch", options={"side": "below", "var": "y"}, params={"c": -1}),
-     "Switch: only where y < -1"),
+     "Switch: only where y < -1, on Fx"),
     (Block("switch", options={"target": "fy"}, params={"c": 10, "k": 0.25}),
      "Switch: only where x > 10, on Fy, strength 0.25"),
     (Block("switch", options={"target": "fy"}, params={"k": -10}),
@@ -321,6 +321,18 @@ def test_from_dict_rejects_unknown_kinds_options_and_bad_shapes(data, message):
 def test_describe_reads_as_one_line_of_english(block, text):
     assert describe(block) == text
     assert "\n" not in text
+
+
+@pytest.mark.parametrize("kind", ["ramp", "switch"])
+@pytest.mark.parametrize("target, name", [("fx", "Fx"), ("fy", "Fy")])
+def test_describe_always_names_the_component_of_ramp_and_switch(kind, target, name):
+    # Two Switch blocks of one field (level 12) must read apart in the Builder's list.
+    assert f"on {name}" in describe(Block(kind, options={"target": target}))
+
+
+@pytest.mark.parametrize("direction, turn", [("ccw", "counterclockwise"), ("cw", "clockwise")])
+def test_describe_always_names_the_direction_of_swirl(direction, turn):
+    assert describe(Block("swirl", options={"direction": direction})).endswith(f", {turn}")
 
 
 # --- 5. each block's own Fx and Fy terms ---------------------------------------------------------

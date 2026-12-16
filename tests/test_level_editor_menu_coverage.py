@@ -149,9 +149,11 @@ def test_open_card_switches_to_game(monkeypatch):
     for btn in (scene.back_button, scene.community_button):
         btn.handle_event = lambda ev: None
 
+    mgr.session.blocks = [{"kind": "push"}]
     rect = scene.cards[0][1]
     scene.handle_event(_event(pygame.MOUSEBUTTONDOWN, button=1, pos=rect.center))
     assert mgr.scene is not None
+    assert mgr.session.blocks == []          # a fresh start, like the formulas
 
 
 def test_right_click_edits_level(monkeypatch):

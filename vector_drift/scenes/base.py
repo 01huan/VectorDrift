@@ -38,6 +38,10 @@ class Session(ReplaysPropertiesMixin):
     ship_id: str | None = None                      # the ship the current level flies (set by GameScene)
     fx_text: str = ""
     fy_text: str = ""
+    # The Builder's blocks (field_blocks.Block.to_dict() each), kept with the
+    # formulas and emptied or set wherever they are. The formulas stay the
+    # only truth: launch, preview, records and replays never read the blocks.
+    blocks: list = field(default_factory=list)
     editor_history: tuple | None = None             # (level_id, (fx, fy), editor history) kept for Retry
     param_values: dict = field(default_factory=dict)  # formula parameter (a, b, ...) -> slider value
     random_seed: int | None = None  # fixed layout for one dynamic-level run (retry/play again)
@@ -65,6 +69,7 @@ class Session(ReplaysPropertiesMixin):
     level_source: str | None = None  # where the current level was launched from
     level_select_page: tuple | None = None  # (page, level_id) level select last showed; this launch only
     seen_intro: bool = False        # the intro story has started once (saved; first Start plays it)
+    blocks_lesson_cleared: set = field(default_factory=set)   # ids of "Field Blocks" pages reached (saved)
     tips_seen: set = field(default_factory=set)  # tip ids already shown (saved; merged, never a conflict)
     tutorial_progress: dict = field(default_factory=dict)  # "basics"/"lesson" -> step/page reached (saved; merged by max)
     player_key: str | None = None   # local id of this player (community statistics); saved

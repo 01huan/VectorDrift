@@ -10,6 +10,7 @@ from .abilities import all_abilities
 DISPLAY_MODES = ("auto", "windowed", "fullscreen")
 DISPLAY_SIZES = (75, 90, 100)
 LAUNCH, PAUSE = "launch", "pause"
+EDITOR_MODES = ("text", "blocks")      # the game editor's tabs: typed formulas or the block Builder
 FUNCTION_KEYS = frozenset(getattr(pygame, f"K_F{i}") for i in range(1, 13))
 ABILITY_KEYS = FUNCTION_KEYS | set(range(pygame.K_a, pygame.K_z + 1)) | set(range(pygame.K_0, pygame.K_9 + 1))
 SHORTCUT_MODIFIERS = pygame.KMOD_CTRL | pygame.KMOD_ALT | pygame.KMOD_GUI | pygame.KMOD_SHIFT
@@ -58,6 +59,9 @@ class GamePreferences:
         # The setup screen's trajectory preview: on unless saved as False
         # (an older file without the key keeps it on).
         self.trajectory_preview = data.get("trajectory_preview") is not False
+        # The editor tab the player used last (Text unless saved as Blocks).
+        mode = data.get("editor_mode")
+        self.editor_mode = mode if mode in EDITOR_MODES else "text"
         # LAN Match layout habit: where the floating opponent window sat,
         # how wide it was and whether it was shown. The match scene validates
         # and clamps it against the real screen.

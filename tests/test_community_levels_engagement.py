@@ -563,6 +563,7 @@ def test_picking_a_saved_function_marks_it_for_usage_counting(monkeypatch):
         lines=["-y", "x"], set_lines=lambda lines: setattr(scene.editor, "lines", lines))
     scene.lab_popup = True
     scene._on_text_change = lambda editor: None
+    scene._load_formulas = lambda fx, fy: scene.editor.set_lines([fx, fy])
     scene.lab_page = 0
     community_function = SavedFunction(id="imp-1", name="vortex", fx="-y", fy="x",
                                       community_id="remote-1")
@@ -581,6 +582,7 @@ def test_load_marks_imported_id_chosen_in_the_popup(monkeypatch):
         lines=["1", "1"], set_lines=lambda lines: setattr(scene.editor, "lines", lines))
     scene.lab_popup = True
     scene._on_text_change = lambda editor: None
+    scene._load_formulas = lambda fx, fy: scene.editor.set_lines([fx, fy])
     scene.lab_page = 0
     target = scene.session.function_library[0]
     load(scene, target)

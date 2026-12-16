@@ -90,6 +90,7 @@ class GuideDemoScene(TutorialGameScene):
         if list(part.force) != list(self.editor.lines):
             self.editor.set_lines(list(part.force), record=False)
             self.session.fx_text, self.session.fy_text = part.force
+            self.session.blocks = []
         self._validate()
         self.heading = self._heading_to_target()
         self._try_launch()

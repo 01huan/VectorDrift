@@ -18,6 +18,7 @@ from .game_layout import (
     ARRIVED, CHECKPOINT_LIFE_POP_S, FLIGHT, PANNING, SETUP, START_MARKER_RADIUS_M, UNBOUND_EDGE,
     ZOOM_LEVELS_KEPT, level_zoom, pan_offsets, zoom_level,
 )
+from .game_builder import GameBuilderMixin
 from .game_core import GameCoreMixin
 from .game_flight import GameFlightMixin
 from .game_pickups import GamePickupMixin
@@ -28,7 +29,7 @@ from .game_render import GameRenderMixin
 
 
 class GameScene(GameCoreMixin, GameFlightMixin, GamePickupMixin, GamePreviewMixin,
-               GameUpdateMixin, GameUIMixin, GameRenderMixin, Scene):
+               GameUpdateMixin, GameUIMixin, GameRenderMixin, GameBuilderMixin, Scene):
     @property
     def music(self):
         level_id = self.full_level.id

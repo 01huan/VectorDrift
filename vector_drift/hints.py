@@ -2,7 +2,7 @@
 
 Every fixed level (data.LEVELS, random levels excluded) has steps shown one
 at a time, then a last page with answer_note and one or more answers (Fx,
-Fy, optional label). A multi-section level has one such hint per section
+Fy, optional label, optional field blocks that build the same force). A multi-section level has one such hint per section
 instead, as [level.N.section.K] tables (K = 1 .. number of sections).
 Random levels use the AI Solver instead and never have a hint.
 """
@@ -11,6 +11,8 @@ import tomllib
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
+
+from .field_blocks import MAX_BLOCKS, Block, BlockError
 
 HINTS_PATH = Path(__file__).resolve().parent / "hints.toml"
 HINT_KEYS = {"steps", "answer_note", "answers"}
@@ -38,6 +40,7 @@ class HintAnswer:
     fx: str
     fy: str
     label: str | None = None
+    blocks: tuple | None = None     # tuple[field_blocks.Block, ...] that build it, or None
 
 
 @dataclass(frozen=True)
@@ -77,10 +80,26 @@ def _parse_answer(where, n, entry):
     label = entry.get("label")
     if label is not None and not _text(label):
         raise HintFormatError(f"{where}: answer {n} 'label' must be a non-empty string")
-    unknown = set(entry) - {"fx", "fy", "label"}
+    unknown = set(entry) - {"fx", "fy", "label", "blocks"}
     if unknown:
         raise HintFormatError(f"{where}: answer {n} has unknown keys {sorted(unknown)}")
-    return HintAnswer(fx=entry["fx"], fy=entry["fy"], label=label)
+    blocks = entry.get("blocks")
+    if blocks is not None:
+        blocks = _parse_blocks(f"{where}: answer {n}", blocks)
+    return HintAnswer(fx=entry["fx"], fy=entry["fy"], label=label, blocks=blocks)
+
+
+def _parse_blocks(where, entries):
+    """An answer's `blocks`: 1 to MAX_BLOCKS tables of kind, options and params."""
+    if not isinstance(entries, list) or not 1 <= len(entries) <= MAX_BLOCKS:
+        raise HintFormatError(f"{where} 'blocks' must be a list of 1-{MAX_BLOCKS} blocks")
+    blocks = []
+    for k, entry in enumerate(entries, start=1):
+        try:
+            blocks.append(Block.from_dict(entry))
+        except BlockError as exc:
+            raise HintFormatError(f"{where} block {k}: {exc}") from None
+    return tuple(blocks)
 
 
 def _parse_hint(where, level_id, entry, section=None):

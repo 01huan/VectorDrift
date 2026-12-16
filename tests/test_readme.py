@@ -123,7 +123,8 @@ def test_readme_documents_the_tutorial_menu_and_the_lesson():
     text = README.read_text(encoding="utf-8").replace("\r\n", "\n")
     section = text.split("\n### Tutorial\n", 1)[1].split("\n## ", 1)[0]
     assert "**Tutorial** button on the level selector opens a small menu" in section
-    assert "three choices, **Story**, **Basics** and **What is a vector field?**" in section
+    assert ("four choices, **Story**, **Basics**, **What is a vector field?** and **Field Blocks**"
+            in section)
     assert "Story & Basics" not in text
     assert "\n**Story** plays the opening story again." in section
     assert "returns to the Tutorial menu" in section
@@ -131,7 +132,24 @@ def test_readme_documents_the_tutorial_menu_and_the_lesson():
     lesson = tutorial().lesson
     for n, page in enumerate(lesson.pages, start=1):
         assert f"{n}. **{page.title}**" in section
-    assert "| Tutorial button | Open the Tutorial menu: Story, Basics, or the lesson" in text
+    assert "| Tutorial button | Open the Tutorial menu: Story, Basics, or one of the two lessons" in text
+
+
+def test_readme_documents_the_field_blocks_lesson():
+    from vector_drift.tutorial import tutorial
+    text = README.read_text(encoding="utf-8").replace("\r\n", "\n")
+    section = text.split("\n### Tutorial\n", 1)[1].split("\n## ", 1)[0]
+    blocks = section.split("\n**Field Blocks**", 1)[1]
+    lesson = tutorial().blocks_lesson
+    assert f"{len(lesson.pages)} pages" in blocks and "one block" in blocks
+    for n, page in enumerate(lesson.pages, start=1):
+        assert f"{n}. **{page.title}**" in blocks
+    assert "**Next** works at any time" in blocks
+    assert "check mark" in blocks and "saved" in blocks
+    assert "trajectory preview" in blocks and "follows your setting" in blocks
+    dev = _section(text, "Development and Testing")
+    assert "`[blocks_lesson]` in `vector_drift/tutorial.toml`" in dev
+    assert "every page misses with its own values and reaches the planet with its reference solution" in dev
 
 
 def test_readme_documents_the_trajectory_preview_and_the_first_start():

@@ -84,8 +84,8 @@ def test_texts_match_the_spec():
     assert "Press **Tab** (or click the Fy box) and type **0**" in step(1).text
     assert "lights up once both lines have a formula" in step(1).text
     assert step(2).beats[1].text == "It flew on from where it stopped."
-    assert step(2).show_lives and not step(1).show_lives
-    assert "one life" in step(2).beats[0].text
+    assert step(2).beats[0].text.endswith("the next launch starts right here, at rest.")
+    assert not hasattr(step(2), "show_lives")
     assert step(3).beats[0].text == "Out of bounds. The ship left the map."
     assert step(4).button == "Start playing" and step(4).point == "hint"
     assert step(4).hint is not None and step(4).hint.steps and not step(4).hint.answers

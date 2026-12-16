@@ -131,6 +131,7 @@ def map_modal_open(scene):
             or getattr(scene, "hint_popup", None) is not None
             or bool(getattr(scene, "ai_popup", False))
             or getattr(scene, "daily_popup", None) is not None
+            or getattr(scene, "builder_confirm", None) is not None
             or bool(getattr(scene, "lab_popup", False)))
 
 

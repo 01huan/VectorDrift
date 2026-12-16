@@ -70,6 +70,7 @@ def start_level(manager, level_id):
         session.fx_text, session.fy_text = imported.fx, imported.fy
     else:
         session.fx_text = session.fy_text = ""
+    session.blocks = []                # blocks only ever come from the Builder of this run
     session.editor_history = None      # a new start: no undo into another run
     session.ship_id = None             # start on the level's newest ship
     # Fresh solvable layout for dynamic levels on every entry; static

@@ -1,8 +1,9 @@
 """Tutorial mode data, read from tutorial.toml.
 
 The Basics walkthrough (scenes/tutorial_basics.py), the element demos
-(scenes/field_guide.py, in the tutorial screen's popup) and the lesson
-"What is a vector field?" take every text and every map from here, so the
+(scenes/field_guide.py, in the tutorial screen's popup), the lesson
+"What is a vector field?" ([lesson]) and the lesson "Field Blocks"
+([blocks_lesson]) take every text and every map from here, so the
 scenes hold no tutorial content of their own. Each map becomes an ordinary
 LevelSpec and each force an ordinary ForceField: the tutorial flies the same
 physics as the game.
@@ -27,6 +28,7 @@ POINTS = ("", "ship", "start", "hint")
 PICKUP_KINDS = ("shockwave", "extratime", "shield", "unbound", "money", "life")
 ICONS = ("rock", "holes", "planet", "launch") + PICKUP_KINDS
 PAGE_KINDS = ("read", "examples", "try")
+BLOCK_PAGE_KINDS = ("block",)
 MAP_KEYS = ("start", "target", "target_radius", "time_limit", "obstacles", "pickups", "holes")
 
 
@@ -74,7 +76,6 @@ class BasicsStep:
     success: str = ""               # play: shown on arrival
     force: tuple = ()               # demo: ("Fx", "Fy"), read only
     beats: tuple = ()               # demo: Beat per caption
-    show_lives: bool = False        # demo: draw the lives row (a timeout dims one)
     point: str = ""                 # card: what the arrow marks
     button: str = ""                # card: its one button
     hint: LevelHint | None = None   # card: a demo Hint the player can open
@@ -120,6 +121,21 @@ class LessonPage:
 
 
 @dataclass(frozen=True)
+class BlockPage:
+    """A page of the lesson "Field Blocks": one block to adjust on a map with a planet."""
+    kind: str                       # "block"
+    id: str                         # fixed: the record of cleared pages uses it, not the page's place
+    title: str
+    text: str
+    goal: str
+    map: TutorialMap
+    fixed: tuple                    # field_blocks.Block: always there, read only
+    block: object                   # field_blocks.Block: the one the player adjusts, as it starts
+    editable: tuple                 # the names of its params and options the player may change
+    solution: object                # field_blocks.Block: ``block`` at the reference solution
+
+
+@dataclass(frozen=True)
 class Lesson:
     title: str
     pages: tuple                    # LessonPage
@@ -130,6 +146,7 @@ class Tutorial:
     basics: tuple                   # BasicsStep
     guide: tuple                    # GuideCategory
     lesson: Lesson
+    blocks_lesson: Lesson | None = None
 
 
 # --- checks -------------------------------------------------------------------
@@ -237,7 +254,7 @@ def _parse_step(n, entry):
     if kind not in STEP_KINDS:
         raise TutorialFormatError(f"{where}: 'kind' must be one of {list(STEP_KINDS)}")
     common = ("kind", "title", "text", "map")
-    extra = {"play": ("placeholders", "success"), "demo": ("force", "beat", "show_lives"),
+    extra = {"play": ("placeholders", "success"), "demo": ("force", "beat"),
              "card": ("point", "button", "hint")}[kind]
     _only(where, entry, common + extra)
     step = dict(kind=kind, title=_text(where, entry, "title"),
@@ -262,10 +279,7 @@ def _parse_step(n, entry):
             beats.append(Beat(beat["launch"], point, _text(at, beat, "text")))
         if not beats:
             raise TutorialFormatError(f"{where}: needs at least one beat")
-        show_lives = entry.get("show_lives", False)
-        if not isinstance(show_lives, bool):
-            raise TutorialFormatError(f"{where}: 'show_lives' must be true or false")
-        step.update(force=_force(where, entry), beats=tuple(beats), show_lives=show_lives)
+        step.update(force=_force(where, entry), beats=tuple(beats))
     else:
         point = entry.get("point", "")
         if point not in POINTS:
@@ -378,9 +392,113 @@ def _parse_lesson(data):
     return Lesson(_text(where, data, "title"), pages)
 
 
+def _block(where, entry):
+    """A saved block (field_blocks.Block.from_dict's format) as a Block."""
+    from .field_blocks import Block, BlockError
+    if not isinstance(entry, dict):
+        raise TutorialFormatError(f"{where}: must be a table")
+    try:
+        return Block.from_dict(entry)
+    except BlockError as exc:
+        raise TutorialFormatError(f"{where}: {exc}") from None
+
+
+def _block_names(block):
+    from .field_blocks import BLOCK_OPTIONS, BLOCK_PARAMS
+    return BLOCK_PARAMS[block.kind], BLOCK_OPTIONS[block.kind]
+
+
+def _editable(where, entry, block):
+    names = entry.get("editable")
+    where = f"{where} editable"
+    if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
+        raise TutorialFormatError(f"{where}: must be a list of names")
+    if not names:
+        raise TutorialFormatError(f"{where}: needs at least one name")
+    params, options = _block_names(block)
+    for name in names:
+        if name not in params and name not in options:
+            raise TutorialFormatError(f"{where}: {name!r} is not a parameter or option of {block.kind}")
+        if names.count(name) > 1:
+            raise TutorialFormatError(f"{where}: {name!r} is listed twice")
+    return tuple(names)
+
+
+def _solution(where, entry, block):
+    """``block`` with the reference solution's values: each in range and on the step grid."""
+    from .field_blocks import GRID_TOLERANCE, Block, block_spec, fmt_number
+    values = entry.get("solution")
+    where = f"{where} solution"
+    if not isinstance(values, dict):
+        raise TutorialFormatError(f"{where}: must be a table")
+    spec = block_spec(block.kind)
+    params = {p.name: p for p in spec.params}
+    options = {o.name: o for o in spec.options}
+    new_params, new_options = dict(block.params), dict(block.options)
+    for name, value in values.items():
+        if name in options:
+            allowed = [v for v, _label in options[name].values]
+            if value not in allowed:
+                raise TutorialFormatError(f"{where}: {name} must be one of {allowed}")
+            new_options[name] = value
+        elif name in params:
+            p = params[name]
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise TutorialFormatError(f"{where}: {name} must be a number")
+            if not p.min - GRID_TOLERANCE <= value <= p.max + GRID_TOLERANCE:
+                raise TutorialFormatError(f"{where}: {name} = {fmt_number(value)} is outside "
+                                          f"[{fmt_number(p.min)}, {fmt_number(p.max)}]")
+            steps = (value - p.min) / p.step
+            if abs(steps - round(steps)) > 1e-6:
+                raise TutorialFormatError(f"{where}: {name} = {value:g} is not on the step grid "
+                                          f"(step {fmt_number(p.step)})")
+            new_params[name] = float(value)
+        else:
+            raise TutorialFormatError(f"{where}: {name!r} is not a parameter or option of {block.kind}")
+    return Block(block.kind, options=new_options, params=new_params)
+
+
+def _parse_block_page(n, entry):
+    where = f"tutorial.toml blocks_lesson page {n}"
+    entry = _table(where, entry)
+    kind = entry.get("kind")
+    if kind not in BLOCK_PAGE_KINDS:
+        raise TutorialFormatError(f"{where}: 'kind' must be one of {list(BLOCK_PAGE_KINDS)}")
+    _only(where, entry, ("kind", "id", "title", "text", "goal", "map", "fixed", "block", "editable",
+                         "solution"))
+    for key in ("map", "block", "editable", "solution"):
+        if key not in entry:
+            raise TutorialFormatError(f"{where}: missing '{key}'")
+    block = _block(f"{where} block", entry["block"])
+    fixed = tuple(_block(f"{where} fixed {k}", b)
+                  for k, b in enumerate(_list(where, entry, "fixed"), start=1))
+    return BlockPage(kind=kind, id=_text(where, entry, "id").strip(), title=_text(where, entry, "title"), text=_text(where, entry, "text"),
+                     goal=_text(where, entry, "goal"), map=_parse_map(f"{where} map", entry["map"]),
+                     fixed=fixed, block=block, editable=_editable(where, entry, block),
+                     solution=_solution(where, entry, block))
+
+
+def _parse_blocks_lesson(data):
+    where = "tutorial.toml blocks_lesson"
+    data = _table(where, data)
+    _only(where, data, ("title", "page"))
+    title = _text(where, data, "title")
+    pages = tuple(_parse_block_page(n, page)
+                  for n, page in enumerate(_list(where, data, "page"), start=1))
+    if not pages:
+        raise TutorialFormatError(f"{where}: needs at least one page")
+    first = {}
+    for n, page in enumerate(pages, start=1):
+        if page.id in first:
+            raise TutorialFormatError(f"{where} page {n}: id {page.id!r} is already used by page "
+                                      f"{first[page.id]}")
+        first[page.id] = n
+    return Lesson(title, pages)
+
+
 def parse_tutorial(data):
     """Check parsed TOML data and return the Tutorial."""
-    _only("tutorial.toml", data, ("basics", "guide", "lesson"))
+    _only("tutorial.toml", data, ("basics", "guide", "lesson", "blocks_lesson"))
     basics = _table("tutorial.toml basics", data.get("basics", {}))
     _only("tutorial.toml basics", basics, ("step",))
     steps = tuple(_parse_step(n, s) for n, s in enumerate(_list("tutorial.toml basics", basics, "step"),
@@ -389,7 +507,9 @@ def parse_tutorial(data):
         raise TutorialFormatError("tutorial.toml: needs at least one basics step")
     guide = _table("tutorial.toml guide", data.get("guide", {}))
     _only("tutorial.toml guide", guide, ("category",))
-    return Tutorial(basics=steps, guide=_parse_guide(guide), lesson=_parse_lesson(data.get("lesson")))
+    blocks = data.get("blocks_lesson")
+    return Tutorial(basics=steps, guide=_parse_guide(guide), lesson=_parse_lesson(data.get("lesson")),
+                    blocks_lesson=None if blocks is None else _parse_blocks_lesson(blocks))
 
 
 def load_tutorial(path=TUTORIAL_PATH):

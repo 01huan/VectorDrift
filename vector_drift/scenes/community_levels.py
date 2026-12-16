@@ -350,6 +350,7 @@ class CommunityLevelsScene(CommunityBrowserScene):
         data.remember_community_row(spec.id, lvl)
         self.session.level_id = spec.id
         self.session.fx_text = self.session.fy_text = ""
+        self.session.blocks = []
         self.session.random_seed = None
         self.session.level_source = "community"
         from .game import GameScene

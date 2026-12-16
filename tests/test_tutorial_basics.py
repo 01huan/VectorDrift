@@ -187,18 +187,22 @@ def test_step2_is_a_read_only_demo():
     assert scene.editor.lines == ["1", "0"]
 
 
-def test_step2_shows_a_life_lost():
+def test_step2_timeout_costs_no_life_and_hides_the_lives_row():
+    # Basics teaches flying and reaching the planet only; lives are left to the levels.
     _, scene = _open(1)
-    assert scene.show_lives
+    assert not scene.show_lives
     lives = scene.lives
     _run(scene, lambda: scene.state == HOLD)
-    assert scene.lives == lives - 1
-    assert "life" in scene.caption[0]
+    assert scene.lives == lives
+    caption = scene.caption[0].lower()
+    assert "life" not in caption and "lives" not in caption
+    scene.advance()
+    assert scene.lives == lives
     _draw(scene)
 
 
-def test_the_other_steps_keep_lives_hidden():
-    for index in (0, 2, 3):
+def test_no_basics_step_shows_lives():
+    for index in range(len(_open(0)[1].steps)):
         assert not _open(index)[1].show_lives
 
 

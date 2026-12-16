@@ -42,6 +42,9 @@ class GameTooltipRenderMixin:
         if self.state not in (SETUP, FLIGHT):
             return None                      # no input while panning / arriving
         pos = getattr(self, "_mouse_pos", (-1, -1))
+        overlay = getattr(self, "builder_overlay_at", None)
+        if overlay is not None and overlay(pos):
+            return None                          # on the Blocks tab's box, not the map
         try:
             mx, my = float(pos[0]), float(pos[1])
         except (TypeError, ValueError, OverflowError, IndexError, KeyError):

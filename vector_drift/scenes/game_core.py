@@ -125,6 +125,7 @@ class GameCoreMixin:
         header = self.editor.header_rect
         self.run_button = IconButton((header.right - px(30), header.y + px(3), px(24), px(22)), "play",
                                      color=RUN_GREEN)
+        self._init_builder()            # the Text / Blocks tabs (game_builder)
         # The Lab button opens the player's saved functions (Function Lab).
         # It is created before the first validation, which refreshes it.
         self.lab_button = Button((px(PAD), px(BUTTONS_Y), px(LAB_BTN_W), px(28)), "Lab",
@@ -258,6 +259,14 @@ class GameCoreMixin:
         self._remember_editor_history()
         self._validate()
 
+    def _load_formulas(self, fx, fy):
+        """Formulas from elsewhere (the Lab, a Hint answer, the AI Solver, the daily
+        answer) into the editor, as one undo step. The blocks list is emptied:
+        those formulas were not built from it."""
+        self.session.blocks = []
+        self.editor.set_lines([fx, fy])
+        self._on_text_change(self.editor)
+
     def _remember_editor_history(self):
         self.session.editor_history = (self.level.id, tuple(self.editor.lines), self.editor.history)
 
@@ -373,7 +382,8 @@ class GameCoreMixin:
         return level_ship_id(self.level.id, self.session)
 
     def _update_cursor(self):
-        over_text = self.pause_menu is None and self.editor.is_text_area(self._mouse_pos)
+        over_text = (self.pause_menu is None and self._editor_takes_input()
+                     and self.editor.is_text_area(self._mouse_pos))
         set_cursor("text" if over_text else "arrow")
 
 

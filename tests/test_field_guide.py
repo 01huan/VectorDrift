@@ -218,8 +218,11 @@ def test_the_clips_change_no_coins_records_replays_or_saves(monkeypatch):
     mgr = _manager()
     session = mgr.session
     session.fx_text, session.fy_text, session.level_id = "x", "y", 3
+    session.blocks = [{"kind": "push", "options": {}, "params": {"fx": 5.0, "fy": 0.0}}]
+    blocks = list(session.blocks)
     before = (session.money, dict(session.records), list(session.replays or []))
     _play_every_clip(mgr)
     assert (session.money, session.records, list(session.replays or [])) == before
     assert saves == []
     assert (session.fx_text, session.fy_text, session.level_id) == ("x", "y", 3)
+    assert session.blocks == blocks

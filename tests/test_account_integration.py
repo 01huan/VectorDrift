@@ -34,6 +34,7 @@ def _session():
         last_sync_error=None,
         fx_text="x",
         fy_text="y",
+        blocks=[{"kind": "push", "options": {}, "params": {"fx": 5, "fy": 0}}],
         random_seed=1,
         level_id=2,
         ship_id="ship02",
@@ -92,6 +93,7 @@ def test_reset_session_to_guest():
     assert s.last_sync_error is None
     assert s.fx_text == ""
     assert s.fy_text == ""
+    assert s.blocks == []
     assert s.random_seed is None
     assert s.level_id == 1
     assert s.ship_id is None

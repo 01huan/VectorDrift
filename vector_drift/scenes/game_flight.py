@@ -64,6 +64,8 @@ class GameFlightMixin:
         if self.pause_menu is not None:
             self._handle_pause_event(event)
             return                      # modal: nothing behind it takes input
+        if self._builder_confirm_event(event):
+            return                      # modal: Replace / Cancel (game_builder)
         if (event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
                 and self._ability_slots_shown()
                 and any(rect.collidepoint(event.pos) for _ability, rect in self._ability_slots())):
@@ -93,6 +95,8 @@ class GameFlightMixin:
             return
         # The run button sits inside the editor's header, so it gets the event first.
         result = self.run_button.handle_event(event)
+        if result is None and self._builder_handle_event(event):
+            return
         if result == "click":
             if self.state == SETUP:
                 self._try_launch()
@@ -118,7 +122,7 @@ class GameFlightMixin:
                 else:
                     self._validate()        # click, wheel, release: at once
                 return
-            if self.editor.handle_event(event):
+            if self._editor_takes_input() and self.editor.handle_event(event):
                 return
 
         if self.level_button.handle_event(event) == "click":

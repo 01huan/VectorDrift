@@ -108,9 +108,8 @@ def load(scene, function):
     came from the community — picking it from this list is what "using" it
     means.
     """
-    scene.editor.set_lines([function.fx, function.fy])
     scene.session.imported_function_id = function.id
-    scene._on_text_change(scene.editor)
+    scene._load_formulas(function.fx, function.fy)
     try:
         from ..account.integration import save_progress
         save_progress(getattr(scene.manager, "account", None), scene.session)

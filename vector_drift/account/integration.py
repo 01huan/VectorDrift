@@ -67,6 +67,10 @@ IMPORTED_FUNCTION_KEY = "imported_function_id"
 # Whether the intro story has started (Session.seen_intro), saved the same way.
 # Missing means not seen. Applying a save keeps it if either side saw it.
 SEEN_INTRO_KEY = "seen_intro"
+# The pages of the lesson "Field Blocks" whose planet the player has reached
+# (Session.blocks_lesson_cleared, the pages' ids), saved like seen_intro.
+# Missing means none. Applying a save keeps every page either side cleared.
+BLOCKS_LESSON_CLEARED_KEY = "blocks_lesson_cleared"
 # Tip ids already shown (Session.tips_seen), saved the same way. Applying a
 # save merges the two sides: a tip seen anywhere stays seen.
 TIPS_SEEN_KEY = "tips_seen"
@@ -216,6 +220,16 @@ def _random_maps_cleared_from(stats: dict, records: Any) -> int:
     return 0
 
 
+def _page_ids(raw):
+    """Saved page ids as a set of non-empty strings; anything else is dropped.
+
+    An id no page has (any more) is kept: it does no harm, and a page given
+    that id again gets its record back.
+    """
+    values = raw if isinstance(raw, (list, tuple, set, frozenset)) else ()
+    return {value.strip() for value in values if isinstance(value, str) and value.strip()}
+
+
 def _session_class():
     from vector_drift.scenes.base import Session
 
@@ -249,6 +263,8 @@ def _apply_profile_stats(session: Any, stats: dict | None) -> None:
     session.clear_rewarded_levels = rewarded
     saved_intro = stats.pop(SEEN_INTRO_KEY, False) is True
     session.seen_intro = bool(getattr(session, "seen_intro", False)) or saved_intro
+    session.blocks_lesson_cleared = (set(getattr(session, "blocks_lesson_cleared", None) or ())
+                                     | _page_ids(stats.pop(BLOCKS_LESSON_CLEARED_KEY, None)))
     saved_tips = stats.pop(TIPS_SEEN_KEY, None)
     if isinstance(saved_tips, (list, tuple, set, frozenset)):
         current = getattr(session, "tips_seen", None)
@@ -418,12 +434,13 @@ def profiles_equal(a: Any, b: Any, *, include_preferences: bool = False) -> bool
         return v
 
     def _stats(profile):
-        # seen_intro is merged (either side True), so it never needs a choice.
-        # The tips are merged too, so they are ignored when looking for a
-        # conflict; an upload check (include_preferences) still sees them, or
-        # a tips-only change would never reach the cloud.
+        # seen_intro, the cleared lesson pages and the tips are merged (either
+        # side), so they never need a choice; an upload check
+        # (include_preferences) still sees the tips, or a tips-only change
+        # would never reach the cloud.
         stats = dict(getattr(profile, "stats", {}) or {})
         stats.pop(SEEN_INTRO_KEY, None)
+        stats.pop(BLOCKS_LESSON_CLEARED_KEY, None)
         if not include_preferences:
             # Language is an app preference, not progress.  Ignoring it here
             # prevents a false conflict when one device has a newer language
@@ -506,6 +523,7 @@ def session_to_profile(session: Any, user_id: str) -> PlayerProfile:
     stats = {**(session.stats or {}),
              CLEAR_REWARDED_KEY: sorted(getattr(session, "clear_rewarded_levels", ()) or ()),
              SEEN_INTRO_KEY: bool(getattr(session, "seen_intro", False)),
+             BLOCKS_LESSON_CLEARED_KEY: sorted(getattr(session, "blocks_lesson_cleared", None) or ()),
              TIPS_SEEN_KEY: sorted(tip for tip in (getattr(session, "tips_seen", ()) or ())
                                    if isinstance(tip, str)),
              TUTORIAL_PROGRESS_KEY: {
@@ -567,6 +585,7 @@ def reset_session_to_guest(session: Any) -> None:
     session.clear_rewarded_levels = set()
     session.ability_charges = {}
     session.seen_intro = False          # the next Start plays the intro again
+    session.blocks_lesson_cleared = set()
     session.tips_seen = set()           # the one-time tips may show again
     session.tutorial_progress = {}      # the tutorial starts from the top again
     session.achievements = {}
@@ -602,6 +621,7 @@ def reset_session_to_guest(session: Any) -> None:
     session.cloud_save_pending = False
     session.fx_text = ""
     session.fy_text = ""
+    session.blocks = []
     session.random_seed = None
     session.level_id = 1
     session.ship_id = None

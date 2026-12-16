@@ -50,6 +50,7 @@ Plain English: "wherever the ship is, push it back toward the centre." That is a
 - [Obstacles, Portals and Pickups](#obstacles-portals-and-pickups)
 - [Checkpoints and Multi-Screen Levels](#checkpoints-and-multi-screen-levels)
 - [The Formula Language](#the-formula-language)
+- [The Blocks Tab](#the-blocks-tab)
 - [Hints and the AI Solver](#hints-and-the-ai-solver)
 - [Levels and Procedural Generation](#levels-and-procedural-generation)
 - [Daily Challenge](#daily-challenge)
@@ -204,6 +205,18 @@ These are real, tested answers from the campaign, included to show how much vari
 
 The editor shows syntax colours, underlines the first error, and limits typed input to 1,000 characters. A preview can run a flight without spending a life, and the "Save" action in the Function Lab stores a named `Fx`/`Fy` pair for reuse in any level.
 
+## The Blocks Tab
+
+On fixed campaign levels, the Daily Challenge and random levels, the editor has two tabs: **Text** (the two formula boxes) and **Blocks**. Text is the default, and the game remembers the tab you used last. The Blocks tab builds a field from the same blocks as the Field Blocks lesson (Push, Pull, Swirl, Ramp, Switch), for players who would rather not start from algebra:
+
+- **+ Add block** adds a block to a list of at most 4. Select a block in the list and its sliders and options appear in a box on the map, beside the field they change; the block's guide lines are drawn on the map, the selected one brighter than the rest.
+- Every change writes the formulas `Fx = …` and `Fy = …` into the editor, shown read-only under the list. The sync goes one way only, blocks to formulas. Dragging a slider counts as one undo step when you let go, so Ctrl+Z on the Text tab undoes it.
+- If you edit the formulas by hand on the Text tab, the blocks no longer match them. The list and the block box turn dim and locked, a line says so, and **Use blocks again** writes the blocks' formulas back (one undo step). Typing them back exactly matches the blocks again: nothing is stored, the game just compares the two.
+- If you typed a formula and the list is empty, adding a block asks first whether to replace your formula.
+- On the Blocks tab, **Apply** on a Hint answer loads that answer's blocks, and their formulas may read differently from the Hint's text with the same force (for example `-(x - 6)` for `6 - x`). On the Text tab Apply fills in the Hint's text as before.
+
+The tab is only an aid for writing the formulas. Flights, records, achievements, XP, coins and replays treat a field built from blocks exactly like a typed one and do not mark it. While the ship flies, neither tab takes input, but you can still switch between them.
+
 ## Hints and the AI Solver
 
 Learning is part of the design. On fixed campaign levels, **Hint** opens a step-by-step walkthrough: one idea per page, then a final page that explains the answer and offers one or more complete formulas. The walkthrough teaches *why* a field works, not just what to copy. Applying a revealed answer resets the current section to its start or checkpoint while keeping your lives, best time, coins and clear reward — **Reveal** (10 coins) is the only cost. The answer pages for levels 1 and 2 (and level 8) are free, so a complete beginner is never stuck behind a price tag.
@@ -345,7 +358,7 @@ The six-panel opening is drawn from original artwork, with placeholder text show
 
 The first time you press **Start**, the game takes you through the story, then **Basics**, then **What is a vector field?**, and only then opens the level selector. Leaving one part early still moves on to the next one.
 
-The **Tutorial** button on the level selector opens a small menu. It offers three choices, **Story**, **Basics** and **What is a vector field?** Each path teaches the same physics used in the real game.
+The **Tutorial** button on the level selector opens a small menu. It offers four choices, **Story**, **Basics**, **What is a vector field?** and **Field Blocks**. Each path teaches the same physics used in the real game.
 
 **Story** plays the opening story again. Use it whenever you want to revisit the six comic panels; it returns to the Tutorial menu when the last panel ends.
 
@@ -356,6 +369,18 @@ The lesson is a three-page guide:
 1. **A force at every point** — the wind-map idea: a vector attached to every position.
 2. **Different rules, different fields** — watch the same ship fly through constant, pulling and swirling fields.
 3. **Try it yourself** — edit the formulas on a small map and see the result immediately.
+
+**Field Blocks** builds force fields from blocks instead of typed formulas, for players who would rather not start from algebra. It has 7 pages, one block each, every page with a planet to reach:
+
+1. **Push: the same force everywhere**
+2. **Pull: toward a line**
+3. **Adding blocks**
+4. **Swirl: around a center**
+5. **Stretching a swirl**
+6. **Ramp: grows with position**
+7. **Switch: one side only**
+
+On each page you move sliders (and pick options such as the swirl's direction) for one block, while the field arrows, the block's guide lines on the map and the formula Fx = …, Fy = … all change with it. Some pages add a fixed block, shown as a read-only line. **Launch** flies with endless lives; afterwards the ship goes back to the start with your values kept, and **Reset** restores the page's own values. The trajectory preview follows your setting in **Settings → Display**. **Next** works at any time, so no page has to be cleared first. Reaching the planet clears the page: its title gets a check mark, the menu button shows your progress (for example **Field Blocks (3/7)**), and the record is saved with your progress. Like the other lesson, it earns no coins, XP or achievements and records no replays. The first **Start** does not include it.
 
 There is also a field guide popup with live demos of every object, so you never have to guess what a pickup or a wormhole does.
 
@@ -411,7 +436,7 @@ Display mode, display size (75%, 90%, 100%), music, sound and key bindings are a
 | Browse pages | Left / Right arrows, mouse wheel, or the on-screen arrows |
 | Open the level selector | Levels button on the main menu |
 | LAN Match (2-4 players) | LAN Match button on the main menu |
-| Tutorial button | Open the Tutorial menu: Story, Basics, or the lesson |
+| Tutorial button | Open the Tutorial menu: Story, Basics, or one of the two lessons |
 
 ### In a level
 
@@ -501,7 +526,7 @@ VectorDrift/
 │   ├── make_music.py           Synthesizes the music tracks
 │   ├── make_sounds.py          Synthesizes the sound effects
 │   └── check_daily.py          Checks the daily generator
-├── tests/                      238 test modules + conftest, 4,750 collected tests
+├── tests/                      246 test modules + conftest, 5,202 collected tests
 └── vector_drift/
     ├── config.py               Layout, physics, economy and daily constants
     ├── expr_lexer/parser/grammar/evaluator/registry.py   The formula language
@@ -534,11 +559,11 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The suite contains 238 test modules plus a shared conftest; `pytest` collects 4,750 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`), which is how CI runs the suite.
+The suite contains 246 test modules plus a shared conftest; `pytest` collects 5,202 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`), which is how CI runs the suite.
 
 To extend the game: add fixed levels to `data_levels.py`; add a random difficulty in `level_presets.py`; add a pickup with one effect function, one renderer and one placement rule; add a solver template to `solver/templates.py`; add a translation in `translations.py` (and the Japanese/Korean catalogues); add art or audio to `assets/` using the slot names documented in the asset READMEs. Each of these is designed as a registry or a data table, so new content does not require rewriting the game loop.
 
-The field blocks that a force field can be built from (Push, Pull, Swirl, Ramp and Switch) are defined in `vector_drift/field_blocks.toml` (names, summaries, parameter ranges) and `vector_drift/field_blocks.py` (the formula each block writes). When you add a fixed level, give each of its Hint answers its block combination in `tests/test_field_blocks_hints.py` as well, so every reference answer can be built from blocks.
+The field blocks that a force field can be built from (Push, Pull, Swirl, Ramp and Switch) are defined in `vector_drift/field_blocks.toml` (names, summaries, parameter ranges) and `vector_drift/field_blocks.py` (the formula each block writes). When you add a fixed level, give each of its Hint answers its block combination in the answer's `blocks` list in `vector_drift/hints.toml` (at most 4 blocks). The Blocks tab loads these when a player applies the answer, and `tests/test_field_blocks_hints.py` checks that every answer has its blocks, that they give the same force as its formulas, and that their formula flies home. The Field Blocks lesson's pages are `[blocks_lesson]` in `vector_drift/tutorial.toml`; `tests/test_blocks_lesson_data.py` flies each of them and checks that every page misses with its own values and reaches the planet with its reference solution.
 
 ## License and Asset Notes
 
