@@ -134,8 +134,8 @@ def test_guides_are_drawn_above_the_arrows_and_under_the_objects_preview_and_shi
     real_base = scene._plot_base_surface
     monkeypatch.setattr(scene, "_plot_base_surface", lambda: order.append("arrows") or real_base())
     real_guides = draw.GuideLayer.draw
-    monkeypatch.setattr(draw.GuideLayer, "draw", lambda self, *a: order.append("guides") or
-                        real_guides(self, *a))
+    monkeypatch.setattr(draw.GuideLayer, "draw", lambda self, *a, **k: order.append("guides") or
+                        real_guides(self, *a, **k))
     real_section, real_preview = scene._draw_section, scene._draw_preview
     monkeypatch.setattr(scene, "_draw_section", lambda *a, **k: order.append("section") or
                         real_section(*a, **k))

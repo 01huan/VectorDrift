@@ -442,6 +442,24 @@ class GameBuilderMixin:
         """The Text tab's editor gets keys and clicks only while it is shown."""
         return not self.on_blocks_tab
 
+    # --- guides on the map --------------------------------------------------------------------
+    def builder_guide_groups(self):
+        """(blocks, alpha) of the Blocks tab's guides on the map.
+
+        Only on the Blocks tab while setting up and while the blocks match the
+        formulas: the selected block at full strength over the others, drawn
+        faint; with nothing selected every block at full strength.
+        """
+        if not (self.builder_active and self.builder_state == SYNCED):
+            return []
+        from .block_guides_draw import FAINT_ALPHA
+        blocks = self.block_list.blocks
+        selected = self.block_list.selected
+        if selected is None:
+            return [(blocks, 255)]
+        others = blocks[:selected] + blocks[selected + 1:]
+        return ([(others, FAINT_ALPHA)] if others else []) + [((blocks[selected],), 255)]
+
     # --- drawing ---------------------------------------------------------------------------
     def _draw_editor_panel(self, surface):
         """The editor (Text tab) or the Builder (Blocks tab), with the tabs on the title bar."""

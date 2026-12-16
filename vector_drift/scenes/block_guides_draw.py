@@ -7,8 +7,9 @@ with px(). Everything is drawn on one layer the size of the plot, so nothing
 spills outside the map, and the layer is redrawn only when the blocks, the
 plot or the zoom change.
 
-The game screen draws its ``guide_blocks`` with this above the field arrows
-and under the map objects, the preview and the ship
+The game screen draws its ``guide_blocks`` (the lesson's block pages) and
+the Blocks tab's blocks (game_builder.builder_guide_groups) with this above
+the field arrows and under the map objects, the preview and the ship
 (game_render_world._draw_plot).
 """
 
@@ -26,6 +27,7 @@ LINE_W = 2.0                            # logical px
 DASH, DASH_GAP = 10.0, 7.0              # logical px
 DOT_R = 4.5                             # the Swirl center
 HEAD = 9.0                              # the Swirl arrowhead
+FAINT_ALPHA = 100                       # whole-layer fade of the blocks not selected (Blocks tab)
 
 
 def line_width():
@@ -55,14 +57,19 @@ class GuideLayer:
         self._key = None
         self._layer = None
 
-    def draw(self, surface, blocks, vp):
-        """The guides of ``blocks`` on ``surface``, in ``vp``'s plot (a coords.Viewport)."""
+    def draw(self, surface, blocks, vp, alpha=255):
+        """The guides of ``blocks`` on ``surface``, in ``vp``'s plot (a coords.Viewport).
+
+        ``alpha`` (0-255) fades the whole drawing: the game's Blocks tab draws
+        the blocks it has not selected fainter (FAINT_ALPHA).
+        """
         plot = pygame.Rect(vp.rect)
         key = (tuple(blocks), tuple(plot), vp.zoom)
         if key != self._key:
             self._key = key
             self._layer = self._build(blocks, vp, plot)
         if self._layer is not None:
+            self._layer.set_alpha(alpha)
             surface.blit(self._layer, plot.topleft)
 
     def _build(self, blocks, vp, plot):
@@ -105,4 +112,4 @@ class GuideLayer:
         pygame.draw.polygon(layer, color, [tip, left, right])
 
 
-__all__ = ["GUIDE_COLOR", "GuideLayer", "line_width"]
+__all__ = ["GUIDE_COLOR", "FAINT_ALPHA", "GuideLayer", "line_width"]
