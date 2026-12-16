@@ -490,8 +490,9 @@ def describe(block):
     """One line of English for a block, for the lessons and the Builder's block list.
 
     "Swirl around (-6, 0), counterclockwise", "Pull toward y = 0.5 - 0.25x",
-    "Switch: only where x > 3". Details at their default value (a strength
-    of 1, Fx as the target) are left out; Push always gives both components.
+    "Switch: only where x > 3, on Fx". A strength of 1 is left out; Push
+    always gives both components, Ramp and Switch always the component they
+    act on, Swirl always its direction.
     """
     p, o = block.params, block.options
     kind = block.kind
@@ -509,11 +510,13 @@ def describe(block):
             text += f", strength sx {fmt_number(p['sx'])}, sy {fmt_number(p['sy'])}"
         return text
     var = o["var"]
-    on_fy = [("target", "on Fy"), ("k", f"strength {fmt_number(p['k'])}")]
+    # Always the component: two blocks of one field may differ only there.
+    target = ", on " + ("Fx" if o["target"] == "fx" else "Fy")
+    strength = _extras(block, [("k", f"strength {fmt_number(p['k'])}")])
     if kind == "ramp":
-        return f"Ramp: grows along {var}, zero at {var} = {fmt_number(p['c'])}" + _extras(block, on_fy)
+        return f"Ramp: grows along {var}, zero at {var} = {fmt_number(p['c'])}" + target + strength
     sign = ">" if o["side"] == "above" else "<"
-    return f"Switch: only where {var} {sign} {fmt_number(p['c'])}" + _extras(block, on_fy)
+    return f"Switch: only where {var} {sign} {fmt_number(p['c'])}" + target + strength
 
 
 __all__ = [
