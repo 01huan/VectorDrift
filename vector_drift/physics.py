@@ -731,7 +731,7 @@ class Flight:
     def shield_pulse(self):
         if not self.running or self.shield_pulse_charges <= 0:
             return False
-        self.shield_remaining = max(self.shield_remaining, 3.0)
+        self.shield_remaining = max(self.shield_remaining, SHIELD_DURATION)
         self.shield_pulse_charges -= 1
         return True
 

@@ -222,6 +222,46 @@ def test_the_shield_bubble_shows_while_the_shield_is_active(monkeypatch):
     assert seen
 
 
+def test_a_shield_pickup_shows_no_bubble_before_it_is_taken(monkeypatch):
+    scene = _crossing("shield", 98790)
+    seen = []
+    monkeypatch.setattr(sprites, "draw_shield", lambda *a, **k: seen.append(a[1]))
+    _seek(scene, 0)                                # before the pickup at t = 1
+    scene.draw(_surface())
+    assert not seen
+    _seek(scene, 1)                                # the moment it is taken
+    scene.draw(_surface())
+    assert seen
+
+
+def test_a_break_and_a_new_pickup_at_the_same_time_keep_the_new_shield():
+    level = _level(98791)
+    data.register_custom_level(level)
+    scene = _scene(level)
+    # Capped frames can stamp the break and the next pickup with one time;
+    # the break arrives last, as _reconcile_recorded_events adds it after
+    # the re-simulated events.
+    scene._pickup_sync_events = (
+        {"kind": "shield", "t": 1.0, "center": [0.0, 0.0]},
+        {"kind": "shield", "t": 2.0, "center": [2.0, 0.0]},
+        {"kind": "shield_used", "t": 2.0, "center": [1.0, 0.0]},
+    )
+    assert scene._shield_active(2.5)
+    assert not scene._shield_active(5.0)
+
+
+def test_a_pickup_during_a_pulse_restarts_the_shield():
+    level = _level(98792)
+    data.register_custom_level(level)
+    scene = _scene(level, ability_events=[{
+        "kind": "ability", "ability": "ability_shield_pulse", "name": "Shield Pulse",
+        "key": "V", "t": 1.0, "x": 0.0, "y": 0.0}])
+    scene._pickup_sync_events = ({"kind": "shield", "t": 2.0, "center": [0.0, 0.0]},)
+    # The pulse leaves 2 s at t = 2; the pickup starts a fresh 3 s.
+    assert scene._shield_active(4.9)
+    assert not scene._shield_active(5.0)
+
+
 def test_a_shield_break_ends_the_bubble(monkeypatch):
     level = _level(98785, pickups=(PickupSpec(center=(0.0, 0.0), radius=0.6,
                                               kind="shield"),))
@@ -243,6 +283,10 @@ def test_a_shield_break_ends_the_bubble(monkeypatch):
     scene._playback_time = scene._frame_times[2]           # the bumper used it up
     scene.draw(_surface())
     assert not seen
+    seen.clear()
+    scene._playback_time = scene._frame_times[1] + 0.5     # seek back before the break
+    scene.draw(_surface())
+    assert seen
 
 
 def test_a_shield_pulse_ability_shows_the_bubble(monkeypatch):
@@ -260,6 +304,63 @@ def test_a_shield_pulse_ability_shows_the_bubble(monkeypatch):
     scene._playback_time = 5.0
     scene.draw(_surface())
     assert not seen
+
+
+def test_a_shield_pulse_does_not_show_before_it_is_used(monkeypatch):
+    level = _level(98787)
+    data.register_custom_level(level)
+    scene = _scene(level, ability_events=[{
+        "kind": "ability", "ability": "ability_shield_pulse", "name": "Shield Pulse",
+        "key": "V", "t": 1.0, "x": 0.0, "y": 0.0}])
+    seen = []
+    monkeypatch.setattr(sprites, "draw_shield", lambda *a, **k: seen.append(a[1]))
+    scene._playback_time = 0.0                      # before the skill is used
+    scene.draw(_surface())
+    assert not seen
+    scene._playback_time = 1.0                      # the moment it is used
+    scene.draw(_surface())
+    assert seen
+
+
+def test_a_second_shield_pulse_does_not_extend_the_first(monkeypatch):
+    level = _level(98788)
+    data.register_custom_level(level)
+    scene = _scene(level, ability_events=[
+        {"kind": "ability", "ability": "ability_shield_pulse", "name": "Shield Pulse",
+         "key": "V", "t": 1.0, "x": 0.0, "y": 0.0},
+        {"kind": "ability", "ability": "ability_shield_pulse", "name": "Shield Pulse",
+         "key": "V", "t": 10.0, "x": 0.0, "y": 0.0}])
+    seen = []
+    monkeypatch.setattr(sprites, "draw_shield", lambda *a, **k: seen.append(a[1]))
+    scene._playback_time = 5.0                      # between the two pulses
+    scene.draw(_surface())
+    assert not seen
+    seen.clear()
+    scene._playback_time = 10.5                     # the second pulse is on
+    scene.draw(_surface())
+    assert seen
+
+
+def test_a_shield_pulse_on_a_time_freeze_record_starts_at_its_frame():
+    """Time Freeze repeats frame times, so playback runs on an index-based clock."""
+    level = _level(98789)
+    data.register_custom_level(level)
+    frames = [
+        {"t": 0.0, "x": -6.0, "y": 0.0, "vx": 1.0, "vy": 0.0, "fx": 0.0, "fy": 0.0},
+        {"t": config.DT, "x": -4.0, "y": 0.0, "vx": 1.0, "vy": 0.0, "fx": 0.0, "fy": 0.0},
+        {"t": config.DT, "x": -2.0, "y": 0.0, "vx": 1.0, "vy": 0.0, "fx": 0.0, "fy": 0.0},
+        {"t": 2 * config.DT, "x": 0.0, "y": 0.0, "vx": 1.0, "vy": 0.0, "fx": 0.0, "fy": 0.0},
+    ]
+    scene = _scene(level, frames=frames, ability_events=[{
+        "kind": "ability", "ability": "ability_shield_pulse", "name": "Shield Pulse",
+        "key": "V", "t": config.DT, "x": -2.0, "y": 0.0}])
+    assert scene._frame_times == [i / config.FPS for i in range(len(frames))]
+    pulse_at = scene._frame_times[2]        # the frame nearest the recorded spot
+    assert not scene._shield_active(scene._frame_times[1])   # same stamp, other frame
+    assert not scene._shield_active(pulse_at - 0.001)
+    assert scene._shield_active(pulse_at)   # not late by the frozen time
+    assert scene._shield_active(pulse_at + 3.0)   # a live 3 s spans 6 playback s here
+    assert not scene._shield_active(pulse_at + 6.0)
 
 
 def test_the_effects_fade_and_show_again_on_seek(monkeypatch):

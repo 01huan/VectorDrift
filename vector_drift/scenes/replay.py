@@ -49,6 +49,9 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
         self.player = ReplayPlayer(self.records[0] if self.records else None)
         self.paused = True
         self._frame_times = []
+        self._frame_ts = []           # the record's own frame times
+        self._index_clock = False      # playback runs on the index-based fallback
+        self._playback_scale = 1.0     # playback seconds per recorded second
         self._playback_time = 0.0
         self._t = 0.0
         self._mouse_pos = (-1, -1)      # for the hover coordinate readout
@@ -123,6 +126,9 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
             self.index = -1
             self.player = ReplayPlayer(None)
             self._frame_times = []
+            self._frame_ts = []
+            self._index_clock = False
+            self._playback_scale = 1.0
             self._playback_time = 0.0
             self._clear_level()
             self._update_controls()
@@ -133,7 +139,9 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
         self.player = ReplayPlayer(rec)
         self.player.seek(0)
         frames = self.player.record.frames if self.player.record else []
+        self._frame_ts = self._frame_seconds(frames)
         self._frame_times = self._make_frame_times(frames)
+        self._index_clock, self._playback_scale = self._playback_clock(frames)
         self._playback_time = self._frame_times[0] if self._frame_times else 0.0
         self.paused = True
         self._unbound = False  # Reset unbound state for new recording

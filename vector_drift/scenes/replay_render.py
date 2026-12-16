@@ -2,6 +2,7 @@
 
 import math
 import sys
+from bisect import bisect_left
 
 import pygame
 
@@ -299,15 +300,75 @@ class ReplayRenderMixin:
             except (pygame.error, TypeError, ValueError, OverflowError):
                 continue
 
-    def _shield_end(self):
-        """When the shield protecting the ship ends (None: no shield shown).
+    @staticmethod
+    def _event_spot(event):
+        """The recorded (x, y) of an ability event, or None if unreadable."""
+        try:
+            spot = (float(event.get("x", 0.0)), float(event.get("y", 0.0)))
+        except (TypeError, ValueError, OverflowError):
+            return None
+        return spot if all(math.isfinite(v) for v in spot) else None
+
+    def _playback_time_of(self, flight_time, spot=None):
+        """A recorded flight time on the playback clock.
+
+        The clocks agree on ordinary records. A Time Freeze record repeats
+        frame times and plays on an index-based fallback timeline
+        (replay_timeline._make_frame_times), so the frame at that flight
+        time is looked up - nearest to ``spot`` when several frames share
+        the stamp - and its playback time returned.
+        """
+        try:
+            flight_time = float(flight_time)
+        except (TypeError, ValueError, OverflowError):
+            return 0.0
+        frames = self.player.record.frames if self.player.record else []
+        frame_times = getattr(self, "_frame_times", None) or []
+        times = getattr(self, "_frame_ts", None)
+        if (not frames or times is None or len(times) != len(frames)
+                or len(frame_times) != len(frames)
+                or not getattr(self, "_index_clock", False)):
+            return flight_time
+        index = min(bisect_left(times, flight_time), len(times) - 1)
+        if spot is not None and times[index] == flight_time:
+            # Repeated stamps (Time Freeze): only the position tells the
+            # frames apart, so take the one nearest where the ability fired.
+            best, best_dist = index, None
+            i = index
+            while i < len(times) and times[i] == flight_time:
+                try:
+                    dx = float(getattr(frames[i], "x", 0.0)) - spot[0]
+                    dy = float(getattr(frames[i], "y", 0.0)) - spot[1]
+                    dist = dx * dx + dy * dy
+                except (TypeError, ValueError, OverflowError):
+                    dist = float("inf")
+                if best_dist is None or dist < best_dist:
+                    best, best_dist = i, dist
+                i += 1
+            index = best
+        return frame_times[index]
+
+    def _duration_scale(self):
+        """Playback seconds covered by one recorded second of an effect.
+
+        Ordinary records play at 1x. A Time Freeze record plays on the
+        index-based fallback timeline at config.FPS per kept frame, so a
+        live duration is stretched by how many flight seconds one kept
+        frame covers (replay_timeline._playback_clock, set in _load).
+        """
+        return getattr(self, "_playback_scale", 1.0)
+
+    def _shield_intervals(self):
+        """The [start, end) windows in which the shield protects the ship.
 
         Mirrors the live shield: a shield pickup (or a Shield Pulse ability)
-        protects for its duration, and the first bumper / map edge uses it up
-        (the record's shield_used event). Rebuilt from the events at the
-        playback position, so seeking shows the same bubble again.
+        protects for its duration from the moment it is taken, and the first
+        bumper / map edge uses it up (the record's shield_used event).
+        Rebuilt from the events, so seeking shows the same bubble again and
+        nothing before the shield was taken.
         """
-        entries = []
+        entries = []                            # (time, duration, replaces)
+        scale = self._duration_scale()          # freeze records play slower
         for event in getattr(self, "_pickup_sync_events", ()) or ():
             if not isinstance(event, dict):
                 continue
@@ -328,7 +389,7 @@ class ReplayRenderMixin:
                     duration = SHIELD_DURATION
                 if not math.isfinite(duration) or duration <= 0.0:
                     duration = SHIELD_DURATION
-            entries.append((when, duration))
+            entries.append((when, duration * scale, True))
         for event in getattr(self, "_ability_events", ()) or ():
             if not isinstance(event, dict) or event.get("ability") != "ability_shield_pulse":
                 continue
@@ -337,15 +398,31 @@ class ReplayRenderMixin:
             except (TypeError, ValueError, OverflowError):
                 continue
             if math.isfinite(when):
-                entries.append((when, SHIELD_DURATION))
-        entries.sort()
-        end = None
-        for when, duration in entries:
+                # Shield Pulse extends an active shield instead of replacing it.
+                # The event's flight time is put on the playback clock, which
+                # is what the bubble is tested against (they differ only on
+                # Time Freeze records).
+                entries.append((self._playback_time_of(when, self._event_spot(event)),
+                                SHIELD_DURATION * scale, False))
+        # At one timestamp a break happens before the next shield starts: a
+        # kept frame can hold both, and in the flight the break came first.
+        entries.sort(key=lambda entry: (entry[0], entry[1] > 0.0))
+        intervals = []
+        start = end = None
+        for when, duration, replaces in entries:
             if duration > 0.0:
-                end = max(end or 0.0, when + duration)
-            else:
-                end = when if end is None else min(end, when)
-        return end
+                if end is not None:
+                    intervals.append((start, min(end, when)))
+                new_end = when + duration
+                if not replaces and end is not None and end > when:
+                    new_end = max(end, new_end)
+                start, end = when, new_end
+            elif end is not None and when < end:  # the shield was used up
+                intervals.append((start, when))
+                start = end = None
+        if end is not None:
+            intervals.append((start, end))
+        return [(s, e) for s, e in intervals if e > s]
 
     def _shield_active(self, now):
         """Is the shield protecting the ship at playback time ``now``?"""
@@ -353,8 +430,9 @@ class ReplayRenderMixin:
             now = float(now)
         except (TypeError, ValueError, OverflowError):
             return False
-        end = self._shield_end()
-        return math.isfinite(now) and end is not None and now < end
+        if not math.isfinite(now):
+            return False
+        return any(start <= now < end for start, end in self._shield_intervals())
 
     def _draw_shield_fx(self, surface, ship_pos, now):
         """The shield bubble around the ship, like the live game draws it."""

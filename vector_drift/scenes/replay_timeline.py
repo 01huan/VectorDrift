@@ -25,12 +25,48 @@ def draw_text(*a, **k):
 class ReplayTimelineMixin:
 
     @staticmethod
+    def _frame_seconds(frames):
+        """Every frame's recorded time, or None when one is unreadable."""
+        times = []
+        for frame in frames or ():
+            try:
+                times.append(float(getattr(frame, "t", 0.0)))
+            except (TypeError, ValueError, OverflowError):
+                return None
+        return times
+
+    @staticmethod
+    def _repeats(times):
+        """Whether any frame time is not strictly after the previous one."""
+        return any(later <= earlier for earlier, later in zip(times, times[1:]))
+
+    @staticmethod
     def _make_frame_times(frames):
-        times = [float(frame.t) for frame in frames]
-        if all(later > earlier for earlier, later in zip(times, times[1:])):
+        times = ReplayTimelineMixin._frame_seconds(frames) or []
+        if not ReplayTimelineMixin._repeats(times):
             return times
         start = times[0] if times else 0.0
         return [start + i / config.FPS for i in range(len(frames))]
+
+    @staticmethod
+    def _playback_clock(frames):
+        """(index_based, seconds_scale) for this record's playback clock.
+
+        Repeated frame times (Time Freeze) cannot drive playback, so
+        _make_frame_times gives every kept frame an equal share at
+        config.FPS. The flight recorded one frame per physics step (thinned
+        records keep every k-th), so one kept frame covers the median
+        positive gap between frame times: a live duration spans
+        (1 / FPS) / gap times as much playback time.
+        """
+        times = ReplayTimelineMixin._frame_seconds(frames) or []
+        if not ReplayTimelineMixin._repeats(times):
+            return False, 1.0
+        deltas = sorted(b - a for a, b in zip(times, times[1:]) if b > a)
+        step = deltas[len(deltas) // 2] if deltas else config.DT
+        if not (math.isfinite(step) and step > 0.0):
+            step = config.DT
+        return True, (1.0 / config.FPS) / step
 
     def _seek_index(self, index):
         frame = self.player.seek(index)
