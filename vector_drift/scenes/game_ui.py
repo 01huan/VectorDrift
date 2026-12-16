@@ -22,7 +22,7 @@ from . import game_functions as gfunc
 from . import pickup_effects as pfx
 log = logging.getLogger(__name__)
 
-from .game_layout import ARRIVED, FLIGHT, SETUP
+from .game_layout import ARRIVED, FLIGHT, SETUP, map_modal_open
 
 
 class GameUIMixin:
@@ -35,7 +35,11 @@ class GameUIMixin:
         self._draw_plot(surface)
         self._draw_section_label(surface)
         self._draw_panel(surface)
-        self._draw_builder_overlays(surface)    # the Blocks tab's boxes on the map (game_builder)
+        # The Blocks tab's boxes on the map (game_builder): under a dialog, but over the coin
+        # count they may cover in the top-right corner while nothing else is open.
+        boxes_on_top = not map_modal_open(self)
+        if not boxes_on_top:
+            self._draw_builder_overlays(surface)
         self._draw_fly_texts(surface)
         if self.ai_popup:
             self._draw_ai_popup(surface)
@@ -49,6 +53,8 @@ class GameUIMixin:
             self.daily_popup.draw(surface)
         self._draw_builder_confirm(surface)     # Replace / Cancel (game_builder)
         self._draw_coins(surface)
+        if boxes_on_top:
+            self._draw_builder_overlays(surface)
         self._draw_ability_tooltip(surface)
         self._draw_coordinate_readout(surface)
         self._draw_object_tooltip(surface)

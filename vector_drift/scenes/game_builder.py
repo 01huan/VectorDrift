@@ -24,9 +24,17 @@ The Blocks tab, under the title bar:
                 step, recorded when it is let go
 
 The selected block's editor (block_editor.BlockEditor: every parameter and
-option) floats on the map's left edge beside its row, wider than the left
-panel so the sliders have room; so does the add menu beside its button.
-Neither box shows in flight.
+option) floats on the map, wider than the left panel so the sliders have
+room; so does the add menu. Neither box shows in flight.
+
+Where a box goes is decided once, when it opens (a block selected, the add
+menu opened): the map corner that covers least of the ship's launch point,
+the target, the trajectory preview and the selected block's key points
+(box_place.place_box). An open box never moves by itself, so a slider
+dragged while the preview changes stays under the mouse. Its title bar
+drags it, kept whole inside the window; after a drag every box of this
+level opens where the last one was dragged (a new GameScene, that is the
+next level, places them again; nothing is saved).
 
 The blocks and the formulas are compared at every frame (builder.sync_state),
 never flagged:
@@ -48,6 +56,8 @@ switch, to look.
 import pygame
 
 from .. import config
+from ..block_guides import GuideCenter, block_guides
+from ..box_place import place_box
 from ..builder import DETACHED, EMPTY, SYNCED, TYPED, BlockList
 from ..config import px
 from ..field_blocks import BLOCK_IDS, BLOCK_OPTIONS, BLOCK_PARAMS, block_spec, describe
@@ -55,7 +65,7 @@ from ..i18n import verbatim
 from ..preferences import EDITOR_MODES
 from ..ui import Button, draw_text, fit_text, wrap_text
 from .block_editor import BlockEditor
-from .game_layout import FLIGHT, LEGEND_LABEL_Y, SETUP
+from .game_layout import LEGEND_LABEL_Y, SETUP
 
 TAB_W = (64, 76)                    # logical px of the Text and Blocks tabs
 TAB_H = 22
@@ -85,7 +95,6 @@ CONFIRM_PAD = 24
 CONFIRM_BUTTON = (130, 38)
 
 # Floating on the map: the selected block's editor and the add menu
-FLOAT_X = 12                        # from the panel's right edge
 FLOAT_W = 360
 FLOAT_PAD = 12
 FLOAT_TITLE_H = 30
@@ -94,7 +103,9 @@ CLOSE_W = 22                        # the close cross in a floating box's corner
 MENU_ITEM_H = 46
 MENU_NAME_SIZE = 15
 MENU_SUMMARY_SIZE = 13
-EDGE = 8                            # floating boxes keep this far from the window edges
+EDGE = 8                            # floating boxes keep this far from the map's edges
+AVOID_SHIP_M = 1.0                  # a box keeps off this far around the launch point (m)
+AVOID_TARGET_M = 0.5                # ... and this far beyond the target's radius (m)
 
 
 def _draw_cross(surface, center, color, half=5):
@@ -133,6 +144,9 @@ class GameBuilderMixin:
         self._drag_before = None        # the editor's lines when a slider drag began
         self.reuse_button = Button((0, 0, 0, px(ADD_H)), REUSE_LABEL, style="primary", font_size=ADD_SIZE)
         self.builder_confirm = None     # the Replace / Cancel dialog's buttons while it is up
+        self._float_topleft = None      # where the open box went when it opened
+        self._dragged_topleft = None    # where a box was last dragged to on this level
+        self._box_drag = None           # the grab offset while a title bar is dragged
 
     @property
     def on_blocks_tab(self):
@@ -194,15 +208,94 @@ class GameBuilderMixin:
     def formula_top(self):
         return self.builder_rect.bottom - px(INSET) - 2 * px(FORMULA_H)
 
-    def _float_rect(self, anchor_y, height):
-        """A box on the map's left edge at ``anchor_y``, kept inside the window."""
-        top = min(max(anchor_y, px(EDGE)), config.WINDOW_H - height - px(EDGE))
-        return pygame.Rect(config.PANEL_W + px(FLOAT_X), top, px(FLOAT_W), height)
+    # --- where a floating box goes -----------------------------------------------------------
+    def _float_rect(self, height, block=None):
+        """The open box, ``height`` px tall: placed when it opened, then kept inside the window.
+
+        ``block`` is the block whose editor it is (its key points are kept
+        clear), None for the add menu.
+        """
+        if self._float_topleft is None:
+            self._float_topleft = self._choose_float_topleft(height, block)
+        x, y = self._float_topleft
+        w = px(FLOAT_W)
+        x = min(max(x, 0), config.WINDOW_W - w)
+        y = min(max(y, 0), config.WINDOW_H - height)
+        return pygame.Rect(x, y, w, height)
+
+    def _choose_float_topleft(self, height, block):
+        if self._dragged_topleft is not None:
+            return self._dragged_topleft
+        circles, points = self._float_avoid(block)
+        return place_box(tuple(config.PLOT_RECT), (px(FLOAT_W), height), px(EDGE), circles, points)
+
+    def _float_avoid(self, block):
+        """Screen circles (launch point, target) and points (preview, key points) to keep clear."""
+        update = getattr(self, "_update_preview", None)
+        if update is not None:
+            update()                    # the formulas may have changed since the last frame
+        cam = self.camera
+        circles, points = [], []
+
+        def screen(point):
+            try:
+                return cam.to_screen(*point)
+            except (TypeError, ValueError, OverflowError):
+                return None
+
+        level = self.level
+        for center, radius in ((self.launch_pos, AVOID_SHIP_M),
+                               (level.target_center, level.target_radius + AVOID_TARGET_M)):
+            at = screen(center)
+            if at is not None:
+                circles.append((*at, cam.length(radius)))
+        preview = getattr(self, "preview", None)
+        world = list(preview.points) if preview is not None else []
+        if block is not None:
+            world += [g.point for g in block_guides(block) if isinstance(g, GuideCenter)]
+        points = [at for at in map(screen, world) if at is not None]
+        return circles, points
+
+    def _box_closed(self):
+        """The open box closed or gives way to another: the next one is placed again."""
+        self._float_topleft = None
+        self._box_drag = None
+
+    def _open_box_rect(self):
+        if not self.builder_active:
+            return None
+        return self.add_menu_rect() if self.add_menu_open else self.block_editor_rect()
+
+    def _title_rect(self, box):
+        """The part of a box's title bar that drags it (not its close cross)."""
+        return pygame.Rect(box.x, box.y, self._close_rect(box).x - box.x, px(FLOAT_TITLE_H))
+
+    def _box_drag_event(self, event):
+        """Dragging a box by its title bar; True while the drag owns the mouse."""
+        if self._box_drag is not None:
+            if event.type == pygame.MOUSEMOTION:
+                box = self._open_box_rect()
+                if box is None:
+                    self._box_drag = None
+                    return False
+                dx, dy = self._box_drag
+                x = min(max(event.pos[0] - dx, 0), config.WINDOW_W - box.w)
+                y = min(max(event.pos[1] - dy, 0), config.WINDOW_H - box.h)
+                self._float_topleft = self._dragged_topleft = (x, y)
+                return True
+            if event.type == pygame.MOUSEBUTTONUP and event.button == 1:
+                self._box_drag = None
+            return event.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP, pygame.MOUSEWHEEL)
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            box = self._open_box_rect()
+            if box is not None and self._title_rect(box).collidepoint(event.pos):
+                self._box_drag = (event.pos[0] - box.x, event.pos[1] - box.y)
+                return True
+        return False
 
     def add_menu_rect(self):
-        self._place_add_button()
         height = px(FLOAT_TITLE_H) + len(BLOCK_IDS) * px(MENU_ITEM_H) + px(FLOAT_PAD) // 2
-        return self._float_rect(self.add_button.rect.y - px(FLOAT_TITLE_H), height)
+        return self._float_rect(height)
 
     def add_menu_item_rect(self, index):
         box = self.add_menu_rect()
@@ -225,19 +318,22 @@ class GameBuilderMixin:
         index = self.block_list.selected
         if index is None:
             self.block_editor = self._block_editor_key = None
+            if not self.add_menu_open:
+                self._box_closed()
             return None
         block = self.block_list.blocks[index]
-        if self._block_editor_key == (index, block) and self.block_editor is not None:
-            return self.block_editor
         names = list(BLOCK_OPTIONS[block.kind]) + list(BLOCK_PARAMS[block.kind])
         rows_h = len(names) * px(34)
         height = px(FLOAT_TITLE_H) + rows_h + px(FLOAT_PAD)
-        box = self._float_rect(self.block_row_rect(index).y - px(FLOAT_PAD), height)
+        box = self._float_rect(height, block)
+        key = (index, block, tuple(box.topleft))
+        if self._block_editor_key == key and self.block_editor is not None:
+            return self.block_editor
         area = pygame.Rect(box.x + px(FLOAT_PAD), box.y + px(FLOAT_TITLE_H),
                            box.w - 2 * px(FLOAT_PAD), rows_h)
         editor = BlockEditor(block, names, area, on_change=self._block_edited)
         editor.box = box
-        self.block_editor, self._block_editor_key = editor, (index, block)
+        self.block_editor, self._block_editor_key = editor, key
         return editor
 
     def _block_edited(self, block):
@@ -246,7 +342,8 @@ class GameBuilderMixin:
         if index is None:
             return
         self.block_list.replace(index, block)
-        self._block_editor_key = (index, block)     # same editor: keep the drag going
+        if self.block_editor is not None:           # same editor: keep the drag going
+            self._block_editor_key = (index, block, tuple(self.block_editor.box.topleft))
         dragging = self.block_editor is not None and self.block_editor._dragging is not None
         if dragging and self._drag_before is None:
             self._drag_before = list(self.editor.lines)
@@ -281,10 +378,13 @@ class GameBuilderMixin:
         self.add_menu_open = False
         if not self.block_list.add(kind):
             return False
+        self._box_closed()                          # the new block's editor is placed anew
         self._blocks_changed()
         return True
 
     def remove_block(self, index):
+        if index == self.block_list.selected:
+            self._box_closed()
         self.block_list.remove(index)
         self._blocks_changed()
 
@@ -292,6 +392,8 @@ class GameBuilderMixin:
         """Select row ``index``; the lit row again (or None) unselects."""
         if index is not None and index == self.block_list.selected:
             index = None
+        if index != self.block_list.selected or self.add_menu_open:
+            self._box_closed()
         self.block_list.select(index)
         self.add_menu_open = False
 
@@ -324,6 +426,7 @@ class GameBuilderMixin:
                 return True
         if not self.builder_active:
             self.add_menu_open = False
+            self._box_drag = None
             return False
         if self.builder_state == DETACHED:
             self.add_menu_open = False
@@ -384,6 +487,8 @@ class GameBuilderMixin:
         return box is not None and not self.add_menu_open and box.collidepoint(pos)
 
     def _blocks_tab_event(self, event):
+        if self._box_drag_event(event):
+            return True
         down = event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
         if self.add_menu_open:
             if down:
@@ -435,6 +540,7 @@ class GameBuilderMixin:
         return False
 
     def _open_add_menu(self):
+        self._box_closed()
         self.block_list.select(None)
         self.add_menu_open = True
 
