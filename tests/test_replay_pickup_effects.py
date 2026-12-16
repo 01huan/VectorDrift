@@ -201,6 +201,67 @@ def test_unbound_flashes_the_map_edge():
     assert changed[plot.left + 20:plot.right - 20, plot.top + 20:plot.top + 40].any()
 
 
+def test_the_shield_bubble_shows_while_the_shield_is_active(monkeypatch):
+    scene = _crossing("shield", 98784)
+    seen = []
+    monkeypatch.setattr(sprites, "draw_shield", lambda *a, **k: seen.append(a[1]))
+    _seek(scene, 1)
+    scene.draw(_surface())
+    assert seen                                   # a bubble around the ship
+    seen.clear()
+    scene._playback_time = scene._frame_times[1] + 1.0
+    scene.draw(_surface())
+    assert seen                                   # still protected
+    seen.clear()
+    scene._playback_time = scene._frame_times[1] + 5.0
+    scene.draw(_surface())
+    assert not seen                               # the 3 s are over
+    seen.clear()
+    _seek(scene, 1)                               # seek back: shown again
+    scene.draw(_surface())
+    assert seen
+
+
+def test_a_shield_break_ends_the_bubble(monkeypatch):
+    level = _level(98785, pickups=(PickupSpec(center=(0.0, 0.0), radius=0.6,
+                                              kind="shield"),))
+    data.register_custom_level(level)
+    frames = [
+        {"t": 0.0, "x": -6.0, "y": 0.0, "vx": 6.0, "vy": 0.0, "fx": 0.0, "fy": 0.0},
+        {"t": 1.0, "x": 0.0, "y": 0.0, "vx": 6.0, "vy": 0.0, "fx": 0.0, "fy": 0.0},
+        {"t": 2.0, "x": 3.0, "y": 0.0, "vx": 6.0, "vy": 0.0, "fx": 0.0, "fy": 0.0},
+        {"t": 3.0, "x": 6.0, "y": 0.0, "vx": 6.0, "vy": 0.0, "fx": 0.0, "fy": 0.0},
+    ]
+    scene = _scene(level, frames=frames,
+                   pickup_events=[{"kind": "shield_used", "center": [3.0, 0.0]}])
+    seen = []
+    monkeypatch.setattr(sprites, "draw_shield", lambda *a, **k: seen.append(a[1]))
+    scene._playback_time = scene._frame_times[1] + 0.5     # taken, not hit yet
+    scene.draw(_surface())
+    assert seen
+    seen.clear()
+    scene._playback_time = scene._frame_times[2]           # the bumper used it up
+    scene.draw(_surface())
+    assert not seen
+
+
+def test_a_shield_pulse_ability_shows_the_bubble(monkeypatch):
+    level = _level(98786)
+    data.register_custom_level(level)
+    scene = _scene(level, ability_events=[{
+        "kind": "ability", "ability": "ability_shield_pulse", "name": "Shield Pulse",
+        "key": "V", "t": 1.0, "x": 0.0, "y": 0.0}])
+    seen = []
+    monkeypatch.setattr(sprites, "draw_shield", lambda *a, **k: seen.append(a[1]))
+    scene._playback_time = 1.5
+    scene.draw(_surface())
+    assert seen
+    seen.clear()
+    scene._playback_time = 5.0
+    scene.draw(_surface())
+    assert not seen
+
+
 def test_the_effects_fade_and_show_again_on_seek(monkeypatch):
     scene = _crossing("shield", 98774)
     _seek(scene, 1)

@@ -10,7 +10,7 @@ from ..config import px
 from ..coordinate_readout import draw_coordinate_readout
 from ..daily_level import is_daily_level
 from ..data import SHIPS, level_number
-from ..pickups import EXTRATIME_DURATION, SHOCKWAVE_BLAST_RADIUS
+from ..pickups import EXTRATIME_DURATION, SHIELD_DURATION, SHOCKWAVE_BLAST_RADIUS
 from ..ui import fit_text, wrap_text
 from . import ability_effects as afx
 from . import pickup_effects as pfx
@@ -299,6 +299,73 @@ class ReplayRenderMixin:
             except (pygame.error, TypeError, ValueError, OverflowError):
                 continue
 
+    def _shield_end(self):
+        """When the shield protecting the ship ends (None: no shield shown).
+
+        Mirrors the live shield: a shield pickup (or a Shield Pulse ability)
+        protects for its duration, and the first bumper / map edge uses it up
+        (the record's shield_used event). Rebuilt from the events at the
+        playback position, so seeking shows the same bubble again.
+        """
+        entries = []
+        for event in getattr(self, "_pickup_sync_events", ()) or ():
+            if not isinstance(event, dict):
+                continue
+            kind = event.get("kind")
+            if kind not in ("shield", "shield_used"):
+                continue
+            try:
+                when = float(event.get("t", 0.0))
+            except (TypeError, ValueError, OverflowError):
+                continue
+            if not math.isfinite(when):
+                continue
+            duration = 0.0                       # shield_used: used up
+            if kind == "shield":
+                try:
+                    duration = float(event.get("shield_duration", SHIELD_DURATION))
+                except (TypeError, ValueError, OverflowError):
+                    duration = SHIELD_DURATION
+                if not math.isfinite(duration) or duration <= 0.0:
+                    duration = SHIELD_DURATION
+            entries.append((when, duration))
+        for event in getattr(self, "_ability_events", ()) or ():
+            if not isinstance(event, dict) or event.get("ability") != "ability_shield_pulse":
+                continue
+            try:
+                when = float(event.get("t", 0.0))
+            except (TypeError, ValueError, OverflowError):
+                continue
+            if math.isfinite(when):
+                entries.append((when, SHIELD_DURATION))
+        entries.sort()
+        end = None
+        for when, duration in entries:
+            if duration > 0.0:
+                end = max(end or 0.0, when + duration)
+            else:
+                end = when if end is None else min(end, when)
+        return end
+
+    def _shield_active(self, now):
+        """Is the shield protecting the ship at playback time ``now``?"""
+        try:
+            now = float(now)
+        except (TypeError, ValueError, OverflowError):
+            return False
+        end = self._shield_end()
+        return math.isfinite(now) and end is not None and now < end
+
+    def _draw_shield_fx(self, surface, ship_pos, now):
+        """The shield bubble around the ship, like the live game draws it."""
+        if not self._shield_active(now):
+            return
+        try:
+            sprites.draw_shield(surface, ship_pos,
+                                0.6 * self._viewport.length(self._ship.length), self._t)
+        except (pygame.error, TypeError, ValueError, OverflowError):
+            pass
+
     def _draw_money_fx(self, surface, frame):
         """The "+N" of taken coins, rebuilt from the playback position.
 
@@ -450,6 +517,7 @@ class ReplayRenderMixin:
                 pass
             self._draw_pickup_fx(surface, cur)
             sprites.draw_ship(surface, ship_pos, heading, self._viewport.length(self._ship.length), self._ship)
+            self._draw_shield_fx(surface, ship_pos, self._playback_time)
             self._draw_ability_fx(surface, cur)
             self._draw_fly_texts(surface, cur)
 

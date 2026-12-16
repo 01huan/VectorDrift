@@ -26,9 +26,11 @@ from .replay_render import ReplayRenderMixin
 from .replay_timeline import ReplayTimelineMixin
 
 # Pickup events that leave something visible: the ones a replay shows as an
-# effect even when the capped frames missed the pickup. "shield_used" only
-# breaks the shield (a sound in the live game), so it draws nothing.
+# effect even when the capped frames missed the pickup. "shield_used" draws
+# nothing of its own (the live game only plays a sound) but it ends the shield
+# bubble, so it is placed on the timeline too (TIMED_EVENT_KINDS).
 EFFECT_EVENT_KINDS = ("shockwave", "shield", "extratime", "money", "life", "unbound")
+TIMED_EVENT_KINDS = EFFECT_EVENT_KINDS + ("shield_used",)
 
 
 class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Scene):
@@ -335,11 +337,13 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
             kind = ev.get("kind")
             key = center_key(ev.get("center"))
             # The event names its pickup by centre: that one was taken.
-            for p in pickups:
-                if getattr(p, "consumed", False):
-                    continue
-                if key is not None and center_key(getattr(p, "center", None)) == key:
-                    p.consumed = True
+            # (A shield break names where the ship was hit, not a pickup.)
+            if kind in EFFECT_EVENT_KINDS:
+                for p in pickups:
+                    if getattr(p, "consumed", False):
+                        continue
+                    if key is not None and center_key(getattr(p, "center", None)) == key:
+                        p.consumed = True
             # Shockwave: reuse the shared blast rule on the obstacles left.
             if kind == "shockwave" and key is not None:
                 try:
@@ -530,8 +534,9 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
         for ev in recorded:
             kind = ev.get("kind")
             key = center_key(ev.get("center"))
-            if (kind not in EFFECT_EVENT_KINDS or key is None or key not in known
-                    or (kind, key) in seen):
+            if kind not in TIMED_EVENT_KINDS or key is None or (kind, key) in seen:
+                continue
+            if kind != "shield_used" and key not in known:
                 continue
             when = self._nearest_segment_time(frames, key)
             if when is None:
