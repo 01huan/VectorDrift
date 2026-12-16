@@ -18,7 +18,10 @@ The Blocks tab, under the title bar:
   + Add block   opens a menu of the five blocks (name and summary from
                 field_blocks.toml); the one picked is added last with its
                 defaults and selected. Dim at MAX_BLOCKS (4).
-  formulas      Fx = ..., Fy = ..., read only, at the bottom
+  formulas      Fx = ..., Fy = ..., read only, at the bottom: what the
+                blocks write into the editor at every change ("0" and "0"
+                with no blocks), as one undo step; a slider drag is one
+                step, recorded when it is let go
 
 The selected block's editor (block_editor.BlockEditor: every parameter and
 option) floats on the map's left edge beside its row, wider than the left
@@ -104,6 +107,7 @@ class GameBuilderMixin:
         self.add_menu_open = False
         self.block_editor = None        # BlockEditor of the selected block, or None
         self._block_editor_key = None   # (index, block) it was made for
+        self._drag_before = None        # the editor's lines when a slider drag began
 
     @property
     def on_blocks_tab(self):
@@ -196,12 +200,34 @@ class GameBuilderMixin:
             return
         self.block_list.replace(index, block)
         self._block_editor_key = (index, block)     # same editor: keep the drag going
-        self._blocks_changed()
+        dragging = self.block_editor is not None and self.block_editor._dragging is not None
+        if dragging and self._drag_before is None:
+            self._drag_before = list(self.editor.lines)
+        self._blocks_changed(record=not dragging)
+
+    def _end_slider_drag(self):
+        """The slider was let go: the whole drag becomes one undo step of the editor."""
+        before, self._drag_before = self._drag_before, None
+        final = list(self.editor.lines)
+        if before is None or before == final:
+            return
+        self.editor.lines = before          # put the text from before the drag back quietly ...
+        self.editor.set_lines(final)        # ... so writing the result again records one step
 
     # --- changes to the list -----------------------------------------------------------------
-    def _blocks_changed(self):
-        """The list changed: the session keeps it (Session.blocks)."""
+    def _blocks_changed(self, record=True):
+        """The list changed: the session keeps it and the editor gets compose(blocks).
+
+        The formulas go into the editor as one undo step (Ctrl+Z on the Text
+        tab takes them back); while a slider is dragged they follow it
+        unrecorded, and letting go records the whole drag once
+        (_end_slider_drag). The preview, PROBLEMS and the arrows follow the
+        editor as they always do.
+        """
         self.session.blocks = self.block_list.to_dicts()
+        formulas = list(self.block_list.formulas())
+        if self.editor.lines != formulas:
+            self.editor.set_lines(formulas, record=record)
 
     def add_block(self, kind):
         """Add a ``kind`` block with its defaults, last, selected; False when the list is full."""
@@ -285,6 +311,8 @@ class GameBuilderMixin:
                 self.select_block(None)
                 return True
             if editor.handle_event(event):
+                if self._drag_before is not None and editor._dragging is None:
+                    self._end_slider_drag()
                 return True
             if down and box.collidepoint(event.pos):
                 return True                 # a click on the box is the box's
