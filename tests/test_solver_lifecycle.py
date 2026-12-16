@@ -47,11 +47,19 @@ def _wait_for_children(before, timeout_s=30.0):
     return False
 
 
+# Leaving the level only cancels the solve: the workers still start up and finish the
+# batch already handed to them before the pool shuts down. On a busy machine that takes
+# seconds (3.27 s at most measured under load); a solve that never stops still fails.
+STOP_TIMEOUT_S = 30.0               # the same as _wait_for_children
+
+
 def _stops_within(job, timeout_s):
-    deadline = time.monotonic() + timeout_s
+    """Whether ``job`` stops within ``timeout_s``, and how many seconds were waited."""
+    start = time.monotonic()
+    deadline = start + timeout_s
     while job.running and time.monotonic() < deadline:
         time.sleep(0.05)
-    return not job.running
+    return not job.running, time.monotonic() - start
 
 
 @pytest.mark.parametrize("leave", ["switch", "quit"])
@@ -68,8 +76,12 @@ def test_leaving_game_scene_stops_solver_and_workers(small_pool, leave):
     else:
         manager.quit()
 
-    assert _stops_within(job, 5.0)
-    assert not (set(multiprocessing.active_children()) - before)
+    stopped, waited = _stops_within(job, STOP_TIMEOUT_S)
+    workers = set(multiprocessing.active_children()) - before
+    assert stopped, (f"the solver was still running after {waited:.1f} s "
+                     f"(job.running={job.running}, {len(workers)} worker(s) left)")
+    assert not workers, (f"{len(workers)} worker(s) still alive after the solver stopped "
+                         f"in {waited:.1f} s")
 
 
 def test_game_scene_solver_job_has_no_budgets(monkeypatch):
