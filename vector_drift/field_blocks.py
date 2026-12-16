@@ -40,6 +40,7 @@ BLOCK_OPTIONS = {
 }
 
 GRID_TOLERANCE = 1e-9           # a default counts as on the step grid this close
+MAX_BLOCKS = 4                  # the most blocks one field (the Builder, a Hint answer) holds
 
 
 class FieldBlockFormatError(ValueError):
@@ -529,7 +530,7 @@ def describe(block):
 
 
 __all__ = [
-    "BLOCKS_PATH", "BLOCK_IDS", "BLOCK_PARAMS", "BLOCK_OPTIONS",
+    "BLOCKS_PATH", "BLOCK_IDS", "BLOCK_PARAMS", "BLOCK_OPTIONS", "MAX_BLOCKS",
     "FieldBlockFormatError", "ParamSpec", "OptionSpec", "BlockSpec",
     "parse_blocks", "load_blocks", "blocks", "block_spec",
     "BlockError", "Block", "snap", "fmt_number", "describe", "DESCRIBE_TEMPLATES",

@@ -10,6 +10,7 @@ import pytest
 from vector_drift.data import (LEVELS, SHIPS, default_ship_id, get_level, section_count,
                                section_level)
 from vector_drift.expr_parser import parse_expression
+from vector_drift.field_blocks import Block
 from vector_drift.hints import (HintFormatError, SectionedHint, get_hint, hint_sections,
                                 load_hints, parse_hints)
 from vector_drift.level_presets import RANDOM_LEVEL_ID, is_dynamic_level
@@ -122,6 +123,54 @@ def test_answer_label_is_optional():
     ])}})
 
     assert [a.label for a in hints[3].answers] == ["Top Shockwave", None]
+
+
+# --- an answer's blocks (the Builder loads them on Apply) ---------------------------------
+PUSH = {"kind": "push", "options": {}, "params": {"fx": 5, "fy": 0}}
+
+
+def test_answer_blocks_are_optional_and_read_as_blocks():
+    hints = parse_hints({"level": {"3": _level(answers=[
+        {"fx": "5", "fy": "0", "blocks": [PUSH]},
+        {"fx": "5", "fy": "0"},
+    ])}})
+    with_blocks, without = hints[3].answers
+    assert with_blocks.blocks == (Block("push", params={"fx": 5, "fy": 0}),)
+    assert without.blocks is None
+
+
+def _blocks_answer(blocks):
+    return {"level": {"2": _level(answers=[{"fx": "5", "fy": "0"}, {"fx": "5", "fy": "0", "blocks": blocks}])}}
+
+
+@pytest.mark.parametrize("blocks, message", [
+    ("push", r"level 2: answer 2 'blocks' must be a list"),
+    ([], r"level 2: answer 2 'blocks' must be a list of 1-4 blocks"),
+    ([PUSH] * 5, r"level 2: answer 2 'blocks' must be a list of 1-4 blocks"),
+    (["push"], r"level 2: answer 2 block 1: a saved block must be a table"),
+    ([PUSH, {"kind": "spin"}], r"level 2: answer 2 block 2: unknown block kind 'spin'"),
+    ([{"kind": "pull", "options": {"axis": "z"}}], r"level 2: answer 2 block 1: pull option axis"),
+    ([{"kind": "push", "params": {"k": 1}}], r"level 2: answer 2 block 1: push has no param 'k'"),
+    ([{"kind": "push", "size": 1}], r"level 2: answer 2 block 1: push: unknown keys"),
+])
+def test_bad_answer_blocks_name_the_level_answer_and_block(blocks, message):
+    with pytest.raises(HintFormatError, match=message):
+        parse_hints(_blocks_answer(blocks))
+
+
+def test_bad_answer_blocks_in_a_section_name_the_section():
+    bad = _level(answers=[{"fx": "5", "fy": "0", "blocks": [{"kind": "spin"}]}])
+    with pytest.raises(HintFormatError, match=rf"level {MULTI_ID} section 2: answer 1 block 1"):
+        parse_hints({"level": {str(MULTI_ID): {"section": {"1": _level(), "2": bad}}}})
+
+
+def test_answer_blocks_are_read_from_the_file(tmp_path):
+    path = tmp_path / "hints.toml"
+    path.write_text('[level.1]\nsteps = ["x"]\nanswer_note = "x"\nanswers = [\n'
+                    '  { fx = "5", fy = "0", blocks = [\n'
+                    '    { kind = "push", options = {}, params = { fx = 5, fy = 0 } },\n'
+                    '  ] },\n]\n', encoding="utf-8")
+    assert load_hints(path)[1].answers[0].blocks == (Block("push", params={"fx": 5}),)
 
 
 # --- multi-section levels: [level.N.section.K] ----------------------------------------

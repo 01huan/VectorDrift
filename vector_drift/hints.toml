@@ -5,6 +5,11 @@
 # K = 1 .. its number of sections; it cannot also have the plain keys above.
 # tests/test_hints.py checks that every answer actually reaches the target
 # (for a section: that section's target, flown from that section's start).
+# Each answer also lists the field `blocks` that build it (1-4, each with its
+# kind, options and params, as in field_blocks.toml): Apply on the editor's
+# Blocks tab loads them. `blocks` is optional to the game, but
+# tests/test_field_blocks_hints.py requires it and checks that the blocks give
+# the same force as the answer and fly home.
 
 [level.1]
 steps = [
@@ -13,7 +18,9 @@ steps = [
 ]
 answer_note = "Any positive Fx works, as long as it is not too small to arrive in time."
 answers = [
-  { fx = "5", fy = "0" },
+  { fx = "5", fy = "0", blocks = [
+    { kind = "push", options = {}, params = { fx = 5, fy = 0 } },
+  ] },
 ]
 
 [level.2]
@@ -25,7 +32,9 @@ steps = [
 ]
 answer_note = "A swirl centered at (-6, 0)."
 answers = [
-  { fx = "-y", fy = "x + 6" },
+  { fx = "-y", fy = "x + 6", blocks = [
+    { kind = "swirl", options = { direction = "ccw" }, params = { a = -6, b = 0, sx = 1, sy = 1 } },
+  ] },
 ]
 
 [level.3]
@@ -37,8 +46,14 @@ steps = [
 ]
 answer_note = "Two mirrored routes:"
 answers = [
-  { label = "Top Shockwave", fx = "3", fy = "-x - 2y" },
-  { label = "Bottom Shockwave", fx = "3", fy = "x - 2y" },
+  { label = "Top Shockwave", fx = "3", fy = "-x - 2y", blocks = [
+    { kind = "push", options = {}, params = { fx = 3, fy = 0 } },
+    { kind = "pull", options = { axis = "y" }, params = { c = 0, m = -0.5, k = 2 } },
+  ] },
+  { label = "Bottom Shockwave", fx = "3", fy = "x - 2y", blocks = [
+    { kind = "push", options = {}, params = { fx = 3, fy = 0 } },
+    { kind = "pull", options = { axis = "y" }, params = { c = 0, m = 0.5, k = 2 } },
+  ] },
 ]
 
 [level.4]
@@ -50,8 +65,14 @@ steps = [
 ]
 answer_note = "A spring toward the line y = 0.5 - x/4, with a steady push to the right. Pushing harder needs a stiffer spring:"
 answers = [
-  { label = "Fx = 2, k = 2", fx = "2", fy = "1 - 0.5x - 2y" },
-  { label = "Fx = 3, k = 3", fx = "3", fy = "1.5 - 0.75x - 3y" },
+  { label = "Fx = 2, k = 2", fx = "2", fy = "1 - 0.5x - 2y", blocks = [
+    { kind = "push", options = {}, params = { fx = 2, fy = 0 } },
+    { kind = "pull", options = { axis = "y" }, params = { c = 0.5, m = -0.25, k = 2 } },
+  ] },
+  { label = "Fx = 3, k = 3", fx = "3", fy = "1.5 - 0.75x - 3y", blocks = [
+    { kind = "push", options = {}, params = { fx = 3, fy = 0 } },
+    { kind = "pull", options = { axis = "y" }, params = { c = 0.5, m = -0.25, k = 3 } },
+  ] },
 ]
 
 [level.5]
@@ -63,8 +84,12 @@ steps = [
 ]
 answer_note = "A swirl centered at (-6.7, 0), flattened by a bigger y term. Flip both signs to go over the top instead:"
 answers = [
-  { label = "Flat ellipse, under the rocks", fx = "-2y", fy = "x + 6.7" },
-  { label = "Flat ellipse, over the rocks", fx = "2y", fy = "-x - 6.7" },
+  { label = "Flat ellipse, under the rocks", fx = "-2y", fy = "x + 6.7", blocks = [
+    { kind = "swirl", options = { direction = "ccw" }, params = { a = -6.7, b = 0, sx = 2, sy = 1 } },
+  ] },
+  { label = "Flat ellipse, over the rocks", fx = "2y", fy = "-x - 6.7", blocks = [
+    { kind = "swirl", options = { direction = "cw" }, params = { a = -6.7, b = 0, sx = 2, sy = 1 } },
+  ] },
 ]
 
 [level.6]
@@ -76,8 +101,14 @@ steps = [
 ]
 answer_note = "Two springs: toward x = 0 and toward y = -6 (or y = 6), with the y spring 4 times as strong."
 answers = [
-  { label = "Under the wall", fx = "-0.25x", fy = "-6 - y" },
-  { label = "Over the wall", fx = "-0.25x", fy = "6 - y" },
+  { label = "Under the wall", fx = "-0.25x", fy = "-6 - y", blocks = [
+    { kind = "pull", options = { axis = "x" }, params = { c = 0, m = 0, k = 0.25 } },
+    { kind = "pull", options = { axis = "y" }, params = { c = -6, m = 0, k = 1 } },
+  ] },
+  { label = "Over the wall", fx = "-0.25x", fy = "6 - y", blocks = [
+    { kind = "pull", options = { axis = "x" }, params = { c = 0, m = 0, k = 0.25 } },
+    { kind = "pull", options = { axis = "y" }, params = { c = 6, m = 0, k = 1 } },
+  ] },
 ]
 
 [level.7]
@@ -88,8 +119,12 @@ steps = [
 ]
 answer_note = "The Level 2 swirl turned around, centered at (6, 0). Mirror it to use the bottom Shield:"
 answers = [
-  { label = "Top Shield", fx = "-y", fy = "x - 6" },
-  { label = "Bottom Shield", fx = "y", fy = "6 - x" },
+  { label = "Top Shield", fx = "-y", fy = "x - 6", blocks = [
+    { kind = "swirl", options = { direction = "ccw" }, params = { a = 6, b = 0, sx = 1, sy = 1 } },
+  ] },
+  { label = "Bottom Shield", fx = "y", fy = "6 - x", blocks = [
+    { kind = "swirl", options = { direction = "cw" }, params = { a = 6, b = 0, sx = 1, sy = 1 } },
+  ] },
 ]
 
 [level.8.section.1]
@@ -99,7 +134,9 @@ steps = [
 ]
 answer_note = "Any positive Fx works, as long as it is not too small to arrive in time."
 answers = [
-  { fx = "5", fy = "0" },
+  { fx = "5", fy = "0", blocks = [
+    { kind = "push", options = {}, params = { fx = 5, fy = 0 } },
+  ] },
 ]
 
 [level.8.section.2]
@@ -109,7 +146,9 @@ steps = [
 ]
 answer_note = "Any positive Fx works, as long as it is not too small to arrive in time."
 answers = [
-  { fx = "5", fy = "0" },
+  { fx = "5", fy = "0", blocks = [
+    { kind = "push", options = {}, params = { fx = 5, fy = 0 } },
+  ] },
 ]
 
 [level.9.section.1]
@@ -119,8 +158,12 @@ steps = [
 ]
 answer_note = "The swirl around (0, -4.5). Its mirror goes round the left side:"
 answers = [
-  { label = "Right side", fx = "-y - 4.5", fy = "x" },
-  { label = "Left side", fx = "y + 4.5", fy = "-x" },
+  { label = "Right side", fx = "-y - 4.5", fy = "x", blocks = [
+    { kind = "swirl", options = { direction = "ccw" }, params = { a = 0, b = -4.5, sx = 1, sy = 1 } },
+  ] },
+  { label = "Left side", fx = "y + 4.5", fy = "-x", blocks = [
+    { kind = "swirl", options = { direction = "cw" }, params = { a = 0, b = -4.5, sx = 1, sy = 1 } },
+  ] },
 ]
 
 [level.9.section.2]
@@ -131,7 +174,10 @@ steps = [
 ]
 answer_note = "A steady push up, with a spring toward the line x = y/2:"
 answers = [
-  { fx = "-2x + y", fy = "2" },
+  { fx = "-2x + y", fy = "2", blocks = [
+    { kind = "pull", options = { axis = "x" }, params = { c = 0, m = 0.5, k = 2 } },
+    { kind = "push", options = {}, params = { fx = 0, fy = 2 } },
+  ] },
 ]
 
 [level.10.section.1]
@@ -142,7 +188,10 @@ steps = [
 ]
 answer_note = "A spring toward the line y = -x/2 with k = 3, and a steady push to the right:"
 answers = [
-  { fx = "2", fy = "-1.5x - 3y" },
+  { fx = "2", fy = "-1.5x - 3y", blocks = [
+    { kind = "push", options = {}, params = { fx = 2, fy = 0 } },
+    { kind = "pull", options = { axis = "y" }, params = { c = 0, m = -0.5, k = 3 } },
+  ] },
 ]
 
 [level.10.section.2]
@@ -153,7 +202,9 @@ steps = [
 ]
 answer_note = "The swirl around (-6, -2.5):"
 answers = [
-  { fx = "-y - 2.5", fy = "x + 6" },
+  { fx = "-y - 2.5", fy = "x + 6", blocks = [
+    { kind = "swirl", options = { direction = "ccw" }, params = { a = -6, b = -2.5, sx = 1, sy = 1 } },
+  ] },
 ]
 
 [level.11.section.1]
@@ -163,7 +214,10 @@ steps = [
 ]
 answer_note = "Level 6's arch, over the top of the wall:"
 answers = [
-  { fx = "-0.25x", fy = "6 - y" },
+  { fx = "-0.25x", fy = "6 - y", blocks = [
+    { kind = "pull", options = { axis = "x" }, params = { c = 0, m = 0, k = 0.25 } },
+    { kind = "pull", options = { axis = "y" }, params = { c = 6, m = 0, k = 1 } },
+  ] },
 ]
 
 [level.11.section.2]
@@ -173,7 +227,10 @@ steps = [
 ]
 answer_note = "The same arch, flipped under the wall:"
 answers = [
-  { fx = "-0.25x", fy = "-6 - y" },
+  { fx = "-0.25x", fy = "-6 - y", blocks = [
+    { kind = "pull", options = { axis = "x" }, params = { c = 0, m = 0, k = 0.25 } },
+    { kind = "pull", options = { axis = "y" }, params = { c = -6, m = 0, k = 1 } },
+  ] },
 ]
 
 [level.11.section.3]
@@ -184,7 +241,10 @@ steps = [
 ]
 answer_note = "The section 1 arch with an x spring twice as strong:"
 answers = [
-  { fx = "-0.5x", fy = "6 - y" },
+  { fx = "-0.5x", fy = "6 - y", blocks = [
+    { kind = "pull", options = { axis = "x" }, params = { c = 0, m = 0, k = 0.5 } },
+    { kind = "pull", options = { axis = "y" }, params = { c = 6, m = 0, k = 1 } },
+  ] },
 ]
 
 [level.12.section.1]
@@ -196,7 +256,10 @@ steps = [
 ]
 answer_note = "A switch at x = 0: a spring on the left, a push down on the right:"
 answers = [
-  { fx = "-x + abs(x)", fy = "-10(x + abs(x))" },
+  { fx = "-x + abs(x)", fy = "-10(x + abs(x))", blocks = [
+    { kind = "switch", options = { target = "fx", var = "x", side = "below" }, params = { c = 0, k = 1 } },
+    { kind = "switch", options = { target = "fy", var = "x", side = "above" }, params = { c = 0, k = -10 } },
+  ] },
 ]
 
 [level.12.section.2]
@@ -206,7 +269,10 @@ steps = [
 ]
 answer_note = "The section 1 formula with the switch moved to x = 3:"
 answers = [
-  { fx = "-(x - 3) + abs(x - 3)", fy = "-10((x - 3) + abs(x - 3))" },
+  { fx = "-(x - 3) + abs(x - 3)", fy = "-10((x - 3) + abs(x - 3))", blocks = [
+    { kind = "switch", options = { target = "fx", var = "x", side = "below" }, params = { c = 3, k = 1 } },
+    { kind = "switch", options = { target = "fy", var = "x", side = "above" }, params = { c = 3, k = -10 } },
+  ] },
 ]
 
 [level.13.section.1]
@@ -218,7 +284,10 @@ steps = [
 ]
 answer_note = "A switch at y = 0: a spring below the wall, a push to the left above it:"
 answers = [
-  { fx = "-4(y + abs(y))", fy = "-y + abs(y)" },
+  { fx = "-4(y + abs(y))", fy = "-y + abs(y)", blocks = [
+    { kind = "switch", options = { target = "fx", var = "y", side = "above" }, params = { c = 0, k = -4 } },
+    { kind = "switch", options = { target = "fy", var = "y", side = "below" }, params = { c = 0, k = 1 } },
+  ] },
 ]
 
 [level.13.section.2]
@@ -229,7 +298,10 @@ steps = [
 ]
 answer_note = "A switch at y = -1: a spring below it, a push to the right above it:"
 answers = [
-  { fx = "10((y + 1) + abs(y + 1))", fy = "-(y + 1) + abs(y + 1)" },
+  { fx = "10((y + 1) + abs(y + 1))", fy = "-(y + 1) + abs(y + 1)", blocks = [
+    { kind = "switch", options = { target = "fx", var = "y", side = "above" }, params = { c = -1, k = 10 } },
+    { kind = "switch", options = { target = "fy", var = "y", side = "below" }, params = { c = -1, k = 1 } },
+  ] },
 ]
 
 [level.13.section.3]
@@ -239,7 +311,9 @@ steps = [
 ]
 answer_note = "Level 10's swirl, flipped upside down:"
 answers = [
-  { fx = "y - 2.5", fy = "-x - 7" },
+  { fx = "y - 2.5", fy = "-x - 7", blocks = [
+    { kind = "swirl", options = { direction = "cw" }, params = { a = -7, b = 2.5, sx = 1, sy = 1 } },
+  ] },
 ]
 
 [level.14.section.1]
@@ -251,7 +325,10 @@ steps = [
 ]
 answer_note = "A spring toward x = 4, with a push up only outside the right edge:"
 answers = [
-  { fx = "4 - x", fy = "0.25((x - 10) + abs(x - 10))" },
+  { fx = "4 - x", fy = "0.25((x - 10) + abs(x - 10))", blocks = [
+    { kind = "pull", options = { axis = "x" }, params = { c = 4, m = 0, k = 1 } },
+    { kind = "switch", options = { target = "fy", var = "x", side = "above" }, params = { c = 10, k = 0.25 } },
+  ] },
 ]
 
 [level.14.section.2]
@@ -262,7 +339,10 @@ steps = [
 ]
 answer_note = "Straight up first, then bending right:"
 answers = [
-  { fx = "y + 7", fy = "2" },
+  { fx = "y + 7", fy = "2", blocks = [
+    { kind = "ramp", options = { target = "fx", var = "y" }, params = { c = -7, k = 1 } },
+    { kind = "push", options = {}, params = { fx = 0, fy = 2 } },
+  ] },
 ]
 
 [level.14.section.3]
@@ -273,5 +353,8 @@ steps = [
 ]
 answer_note = "A switch at x = -2 with a steady push up:"
 answers = [
-  { fx = "(x + 2) + abs(x + 2)", fy = "3" },
+  { fx = "(x + 2) + abs(x + 2)", fy = "3", blocks = [
+    { kind = "switch", options = { target = "fx", var = "x", side = "above" }, params = { c = -2, k = 1 } },
+    { kind = "push", options = {}, params = { fx = 0, fy = 3 } },
+  ] },
 ]
