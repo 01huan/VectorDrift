@@ -1,5 +1,6 @@
 """Trajectory preview: the first 1.5 s of the next launch, exactly as it will fly."""
 
+import math
 from dataclasses import replace
 from types import SimpleNamespace
 
@@ -114,6 +115,78 @@ def test_sampled_points_are_evenly_spaced_in_time():
     assert dots[0] == preview.points[0]
     assert len(dots) == 16                      # 0.0, 0.1, ... 1.5 s
     assert dots[1] == preview.points[12]        # 0.1 s = 12 steps of 1/120 s
+
+
+def test_without_a_teleport_the_path_is_one_stroke():
+    preview = compute_preview(_flight(1, "1", "0"))
+    assert preview.breaks == ()
+    assert preview.strokes(0.1) == (preview.sampled(0.1),)
+
+
+def test_a_teleport_splits_the_path():
+    preview = compute_preview(_flight(4, "5", "5"))     # through a wormhole
+    assert preview.breaks
+    strokes = preview.strokes(0.1)
+    assert len(strokes) > 1
+    assert tuple(p for stroke in strokes for p in stroke) == preview.sampled(0.1)
+
+
+def test_a_stroke_starts_again_where_the_ship_came_out():
+    points = tuple((float(i), 2.0 * i) for i in range(30))
+    preview = TrajectoryPreview(points, 0.1, Outcome.RUNNING, breaks=(13,))
+    assert preview.strokes(0.1) == (points[:13], points[13:])
+
+
+@pytest.mark.parametrize("breaks, split", [
+    ((13,), 24),          # between samples 12 and 24: splits at the next sample
+    ((24,), 24),          # exactly on a sample: that sample starts the new stroke
+    ((25,), 36),
+])
+def test_a_break_splits_at_the_first_sample_after_it(breaks, split):
+    points = tuple((float(i), 2.0 * i) for i in range(48))
+    preview = TrajectoryPreview(points, 1 / 120, Outcome.RUNNING, breaks=breaks)
+    strokes = preview.strokes(0.1)                  # stride 12: samples 0, 12, 24, 36
+    assert tuple(p for stroke in strokes for p in stroke) == preview.sampled(0.1)
+    assert strokes[0][-1] == points[split - 12] and strokes[1][0] == points[split]
+
+
+def test_a_break_after_the_last_sample_does_not_split():
+    points = tuple((float(i), 0.0) for i in range(30))
+    preview = TrajectoryPreview(points, 0.1, Outcome.RUNNING, breaks=(31,))
+    assert preview.strokes(0.1) == (points,)
+
+
+@pytest.mark.parametrize("points", [(), ((1.0, 2.0),)])
+def test_a_preview_too_short_to_split_is_one_stroke(points):
+    assert TrajectoryPreview(points, 0.1, Outcome.RUNNING).strokes(0.1) == (
+        (points,) if points else ())
+
+
+def test_the_path_keeps_every_step():
+    preview = compute_preview(_flight(1, "1", "0"))
+    assert preview.strokes() == (preview.points,)
+    assert len(preview.points) > 10 * len(preview.sampled(0.1))
+
+
+def _off_chord(point, a, b):
+    """Distance from point to the straight segment a-b."""
+    (ax, ay), (bx, by), (px, py) = a, b, point
+    dx, dy = bx - ax, by - ay
+    length2 = dx * dx + dy * dy
+    t = 0.0 if length2 == 0 else max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / length2))
+    return math.hypot(ax + t * dx - px, ay + t * dy - py)
+
+
+def test_the_path_is_the_flown_curve_not_chords_between_the_dots():
+    preview = compute_preview(_flight(1, "-y", "x"))    # a curving flight
+    raw = preview.points
+    stride = max(1, round(0.1 / preview.dt))
+    off = 0.0
+    for i in range(0, len(raw) - stride, stride):        # every pair of neighbouring dots
+        a, b = raw[i], raw[i + stride]
+        off = max(off, max(_off_chord(p, a, b) for p in raw[i + 1:i + stride]))
+    assert off > 1e-3        # the ship really leaves the straight line between two dots
+    assert set(preview.strokes()[0]) - set(preview.sampled(0.1))   # the path keeps the in-between points
 
 
 # --- the game screen: same as the real flight -----------------------------------------------
