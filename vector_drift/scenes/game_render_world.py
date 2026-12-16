@@ -21,6 +21,17 @@ from ._errors import PHYSICS_ERRORS as _PHYSICS_ERRORS, RENDER_ERRORS as _RENDER
 
 
 class GameWorldRenderMixin:
+    guide_blocks = ()               # field blocks whose guides the map shows (block pages)
+
+    def _draw_block_guides(self, surface):
+        """The guides of ``guide_blocks``: above the field arrows, under everything else."""
+        if not self.guide_blocks:
+            return
+        layer = getattr(self, "_guide_layer", None)
+        if layer is None:
+            from .block_guides_draw import GuideLayer
+            layer = self._guide_layer = GuideLayer()
+        layer.draw(surface, self.guide_blocks, self.camera)
 
     def _plot_base_surface(self):
         """Background + arrow field + tick labels as one opaque surface (cached)."""
@@ -299,6 +310,7 @@ class GameWorldRenderMixin:
                 old_px = self._offset_px(old_offset)
             else:
                 offset = (0.0, 0.0)
+                self._draw_block_guides(surface)
                 hb = self.history_bounds
                 if zoomed:
                     self._draw_world_trails(surface, plot, current=False)
