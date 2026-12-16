@@ -22,6 +22,7 @@ import pygame
 from .. import config
 from ..config import px
 from ..i18n import translate
+from ..physics import Outcome
 from ..tutorial import tutorial
 from ..ui import Button
 from ..ui_fonts import draw_text
@@ -52,6 +53,7 @@ class BasicsScene(TutorialGameScene):
         self.editor.placeholders = self.step.placeholders
         # Play is off while a line is empty, so PROBLEMS must explain why.
         self.editor.require_lines = self.step.kind == "play"
+        self.show_lives = self.step.show_lives   # the timeout example draws the row
         if self.step.kind == "card":
             self.caption = (self.step.text, self.step.point)
         self.next_button = Button((0, 0, px(110), px(36)), "Next", style="primary", font_size=16)
@@ -111,6 +113,9 @@ class BasicsScene(TutorialGameScene):
         self.state = HOLD
         beat = self.step.beats[self.beat]
         self.caption = (beat.text, beat.point)
+        if self.show_lives and outcome is Outcome.TIMEOUT:
+            # The example shows what a miss costs; the tutorial never runs out.
+            self.lives = max(1, self.lives - 1)
         self._refresh_buttons()
 
     def _apply_pending(self):

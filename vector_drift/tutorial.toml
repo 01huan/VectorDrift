@@ -42,10 +42,11 @@ map = { start = [-7.0, 0.0], target = [7.0, 0.0], target_radius = 1.0, time_limi
 kind = "demo"
 title = "Time's up"
 force = ["1", "0"]
+show_lives = true
 map = { start = [-7.0, 0.0], target = [7.0, 0.0], target_radius = 1.0, time_limit = 4.0 }
 beat = [
   { launch = true, point = "ship", text = """Time's up. Every launch has a time limit (the timer at the top left).
-When it runs out, the next launch starts right here, at rest.""" },
+When it runs out, the next launch starts right here, at rest. It costs one life too: a ship icon at the top left goes dark. Run out of lives and the game ends.""" },
   { launch = true, point = "", text = "It flew on from where it stopped." },
 ]
 

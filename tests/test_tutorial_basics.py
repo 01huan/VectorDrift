@@ -187,6 +187,21 @@ def test_step2_is_a_read_only_demo():
     assert scene.editor.lines == ["1", "0"]
 
 
+def test_step2_shows_a_life_lost():
+    _, scene = _open(1)
+    assert scene.show_lives
+    lives = scene.lives
+    _run(scene, lambda: scene.state == HOLD)
+    assert scene.lives == lives - 1
+    assert "life" in scene.caption[0]
+    _draw(scene)
+
+
+def test_the_other_steps_keep_lives_hidden():
+    for index in (0, 2, 3):
+        assert not _open(index)[1].show_lives
+
+
 def test_step2_times_out_then_flies_on_and_reaches():
     mgr, scene = _open(1)
     _run(scene, lambda: scene.state == HOLD)
