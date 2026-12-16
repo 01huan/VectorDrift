@@ -196,3 +196,30 @@ def test_leaving_stops_the_page():
     scene.page.game.on_exit = lambda: stopped.append(True)
     manager.switch(TutorialMenuScene(manager))
     assert stopped
+
+
+# --- any lesson ------------------------------------------------------------------------------------
+def test_it_shows_the_vector_field_lesson_unless_given_another():
+    _, scene = _open()
+    assert scene.lesson is tutorial().lesson
+
+
+def test_it_shows_the_lesson_it_is_given():
+    from dataclasses import replace
+    other = replace(tutorial().lesson, title="Another lesson", pages=tutorial().lesson.pages[1:])
+    manager = _manager()
+    scene = LessonScene(manager, 0, lesson=other)
+    manager.switch(scene)
+    assert scene.lesson is other and scene.page.spec is other.pages[0]
+    assert scene.counter_text == "1 / 2"
+    _draw(scene)
+    _press(scene, "Next")
+    assert _labels(scene) == ["Back", "Prev", "Done"]
+
+
+def test_done_goes_where_the_caller_says():
+    manager = _manager()
+    scene = LessonScene(manager, 2, done=TutorialMenuScene)
+    manager.switch(scene)
+    _press(scene, "Done")
+    assert isinstance(manager.scene, TutorialMenuScene)

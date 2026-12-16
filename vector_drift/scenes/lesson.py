@@ -1,4 +1,8 @@
-"""The lesson "What is a vector field?": three pages from tutorial.toml's [lesson].
+"""A lesson screen: the pages of one lesson from tutorial.toml, one at a time.
+
+It shows "What is a vector field?" ([lesson]) unless given another lesson,
+such as "Field Blocks" ([blocks_lesson]): every lesson shares this layout and
+paging, and its pages (lesson_pages.make_page) decide what they hold.
 
   header - Back on the left, the lesson's title, the page number on the right.
   left   - the page's title and text, and below them what the page works with.
@@ -9,8 +13,8 @@
            of Next.
 
 Back and Esc return to the Tutorial menu, or to ``after(manager)`` when the
-caller gave one (the first Start passes level select); Done goes to level
-select. Each
+caller gave one (the first Start passes level select); Done goes to
+``done(manager)``, level select unless the caller says otherwise. Each
 page (lesson_pages.py) runs a TutorialGameScene, so nothing counts for coins,
 progress, replays or achievements. The session's formulas, ship and level are
 borrowed once for the whole lesson and given back however it is left.
@@ -44,10 +48,11 @@ class LessonScene(Scene):
     music = "level"
     counts_for_progress = False         # achievements ignore this screen
 
-    def __init__(self, manager, index=0, after=None):
+    def __init__(self, manager, index=0, after=None, lesson=None, done=None):
         super().__init__(manager)
         self.after = after              # after(manager): where Back and Esc go; None: the menu
-        self.lesson = tutorial().lesson
+        self.done = done                # done(manager): where Done goes; None: level select
+        self.lesson = lesson if lesson is not None else tutorial().lesson
         self.restore = borrow_session(self.session)
         self.map_rect = R(*MAP)
         self._full = self._surface((config.WINDOW_W, config.WINDOW_H))
@@ -122,6 +127,10 @@ class LessonScene(Scene):
         self._leave(TutorialMenuScene)
 
     def to_levels(self):
+        """Done: ``done`` when given, else level select."""
+        if self.done is not None:
+            self._leave(self.done)
+            return
         from .levels import LevelSelectScene
         self._leave(LevelSelectScene)
 
