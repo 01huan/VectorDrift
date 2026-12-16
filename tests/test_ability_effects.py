@@ -188,3 +188,144 @@ def test_the_flash_only_shows_while_it_lasts():
     assert len(afx.effects_at(events, 1.0)) == 1        # starts
     assert len(afx.effects_at(events, 1.5)) == 1        # still showing
     assert len(afx.effects_at(events, 1.0 + afx.ABILITY_FX_S)) == 0   # over
+
+
+def test_using_phase_shift_is_recorded():
+    _mgr, scene = _game_scene({"ability_phase": 1})
+    scene._try_launch()
+    assert scene._use_ability_key(pygame.K_g) is True
+    assert [e["ability"] for e in scene._replay_ability_events] == ["ability_phase"]
+
+
+def test_phase_on_a_time_freeze_record_lasts_its_steps():
+    """Time Freeze repeats frame times, so the playback clock is stretched."""
+    mgr = _manager()
+    mgr.session.replays = [{
+        "level_id": 1,
+        "ship_id": "ship01",
+        "fx_text": "0",
+        "fy_text": "0",
+        "outcome": "timeout",
+        "frames": [
+            {"t": 0.0, "x": -7, "y": 0, "vx": 0, "vy": 0, "fx": 0, "fy": 0},
+            {"t": config.DT, "x": -6, "y": 0, "vx": 1, "vy": 0, "fx": 0, "fy": 0},
+            {"t": config.DT, "x": -5, "y": 0, "vx": 1, "vy": 0, "fx": 0, "fy": 0},
+            {"t": 2 * config.DT, "x": -4, "y": 0, "vx": 1, "vy": 0, "fx": 0, "fy": 0},
+        ],
+        "ability_events": [{"kind": "ability", "ability": "ability_phase",
+                            "name": "Phase Shift", "key": "G", "t": config.DT,
+                            "x": -5, "y": 0}],
+    }]
+    scene = ReplayScene(mgr)
+    start = scene._frame_times[2]           # the frame nearest the recorded spot
+    assert not scene._phase_active(scene._frame_times[1])   # same stamp, other frame
+    assert scene._phase_active(start)
+    assert scene._phase_active(start + 2.5)  # a live 2.5 s spans 5 playback s here
+    assert not scene._phase_active(start + 5.0)
+
+
+def test_a_thinned_time_freeze_record_plays_at_real_speed():
+    """Capped records keep every k-th frame, so one frame is several steps."""
+    mgr = _manager()
+    step = 2 * config.DT            # thinned to every second frame
+    frames = [
+        {"t": 0.0, "x": -7, "y": 0, "vx": 0, "vy": 0, "fx": 0, "fy": 0},
+        {"t": 0.0, "x": -6, "y": 0, "vx": 1, "vy": 0, "fx": 0, "fy": 0},
+        {"t": step, "x": -5, "y": 0, "vx": 1, "vy": 0, "fx": 0, "fy": 0},
+        {"t": 2 * step, "x": -4, "y": 0, "vx": 1, "vy": 0, "fx": 0, "fy": 0},
+    ]
+    mgr.session.replays = [{
+        "level_id": 1, "ship_id": "ship01", "fx_text": "0", "fy_text": "0",
+        "outcome": "timeout", "frames": frames,
+    }]
+    scene = ReplayScene(mgr)
+    assert scene._index_clock is True
+    assert scene._playback_scale == pytest.approx(1.0)   # a kept frame is 1/FPS s
+    assert scene._playback_time_of(0.0, (-6.0, 0.0)) == scene._frame_times[1]
+
+
+def test_switching_records_resets_the_playback_clock():
+    mgr = _manager()
+    mgr.session.replays = [
+        {
+            "level_id": 1, "ship_id": "ship01", "fx_text": "0", "fy_text": "0",
+            "outcome": "timeout",
+            "frames": [
+                {"t": 0.0, "x": -7, "y": 0, "vx": 0, "vy": 0, "fx": 0, "fy": 0},
+                {"t": 0.0, "x": -6, "y": 0, "vx": 1, "vy": 0, "fx": 0, "fy": 0},
+            ],
+        },
+        {
+            "level_id": 1, "ship_id": "ship01", "fx_text": "0", "fy_text": "0",
+            "outcome": "timeout",
+            "frames": [
+                {"t": 0, "x": -7, "y": 0, "vx": 0, "vy": 0, "fx": 0, "fy": 0},
+                {"t": 1, "x": -6, "y": 0, "vx": 1, "vy": 0, "fx": 0, "fy": 0},
+            ],
+        },
+    ]
+    scene = ReplayScene(mgr)
+    assert scene._index_clock is True
+    scene._load(1)
+    assert scene._index_clock is False
+    assert scene._playback_scale == 1.0
+
+
+def test_overlapping_phase_uses_merge():
+    events = [
+        {"kind": "ability", "ability": "ability_phase", "name": "Phase Shift",
+         "key": "G", "t": 1.0, "x": 0.0, "y": 0.0},
+        {"kind": "ability", "ability": "ability_phase", "name": "Phase Shift",
+         "key": "G", "t": 2.0, "x": 0.0, "y": 0.0},
+    ]
+    mgr = _manager()
+    mgr.session.replays = [{
+        "level_id": 1, "ship_id": "ship01", "fx_text": "0", "fy_text": "0",
+        "outcome": "timeout",
+        "frames": [
+            {"t": 0, "x": -7, "y": 0, "vx": 0, "vy": 0, "fx": 0, "fy": 0},
+            {"t": 3, "x": -6, "y": 0, "vx": 1, "vy": 0, "fx": 0, "fy": 0},
+        ],
+        "ability_events": events,
+    }]
+    scene = ReplayScene(mgr)
+    assert scene._phase_active(4.4)      # 2 + 2.5 = 4.5: the second use extends
+    assert not scene._phase_active(4.5)
+
+
+def test_the_replay_draws_the_phase_aura_while_it_lasts(monkeypatch):
+    from vector_drift import sprites
+    calls = []
+    monkeypatch.setattr(sprites, "draw_phase", lambda *a, **k: calls.append(a[1]))
+    mgr = _manager()
+    mgr.session.replays = [{
+        "level_id": 1,
+        "ship_id": "ship01",
+        "fx_text": "0",
+        "fy_text": "0",
+        "outcome": "timeout",
+        "frames": [
+            {"t": 0, "x": -7, "y": 0, "vx": 0, "vy": 0, "fx": 0, "fy": 0},
+            {"t": 1, "x": -6, "y": 0, "vx": 1, "vy": 0, "fx": 0, "fy": 0},
+            {"t": 2, "x": -5, "y": 0, "vx": 1, "vy": 0, "fx": 0, "fy": 0},
+            {"t": 4, "x": -4, "y": 0, "vx": 1, "vy": 0, "fx": 0, "fy": 0},
+        ],
+        "ability_events": [{"kind": "ability", "ability": "ability_phase",
+                            "name": "Phase Shift", "key": "G", "t": 1.0,
+                            "x": -6, "y": 0}],
+    }]
+    scene = ReplayScene(mgr)
+    surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
+    scene.player.index = 0
+    scene._playback_time = scene._frame_times[0] + 0.5   # before the use: no aura
+    scene.draw(surface)
+    assert not calls
+    scene.player.index = 2
+    scene._playback_time = scene._frame_times[2]         # t = 2: still phased
+    scene.draw(surface)
+    assert calls
+    calls.clear()
+    scene.player.index = 3
+    scene._playback_time = scene._frame_times[3]         # t = 4: 2.5 s are over
+    scene.draw(surface)
+    assert not calls

@@ -12,6 +12,7 @@ from ..coordinate_readout import draw_coordinate_readout
 from ..daily_level import is_daily_level
 from ..data import SHIPS, level_number
 from ..pickups import EXTRATIME_DURATION, SHIELD_DURATION, SHOCKWAVE_BLAST_RADIUS
+from ..physics import PHASE_DURATION
 from ..ui import fit_text, wrap_text
 from . import ability_effects as afx
 from . import pickup_effects as pfx
@@ -444,6 +445,55 @@ class ReplayRenderMixin:
         except (pygame.error, TypeError, ValueError, OverflowError):
             pass
 
+    def _phase_intervals(self):
+        """The [start, end) windows in which Phase Shift protects the ship.
+
+        The live flight keeps ``phase_remaining`` for PHASE_DURATION seconds
+        after each use (overlapping uses extend it) and draws the phase aura
+        around the ship meanwhile. The replay rebuilds the same windows from
+        the recorded ability events, so seeking shows the aura again.
+        """
+        starts = []
+        scale = self._duration_scale()          # freeze records play slower
+        for event in getattr(self, "_ability_events", ()) or ():
+            if not isinstance(event, dict) or event.get("ability") != "ability_phase":
+                continue
+            try:
+                when = float(event.get("t", 0.0))
+            except (TypeError, ValueError, OverflowError):
+                continue
+            if math.isfinite(when):
+                starts.append(self._playback_time_of(when, self._event_spot(event)))
+        intervals = []
+        for when in sorted(starts):
+            end = when + PHASE_DURATION * scale
+            if intervals and when <= intervals[-1][1]:
+                # phase_remaining = max(remaining, duration): uses merge.
+                intervals[-1] = (intervals[-1][0], max(intervals[-1][1], end))
+            else:
+                intervals.append((when, end))
+        return intervals
+
+    def _phase_active(self, now):
+        """Is Phase Shift protecting the ship at playback time ``now``?"""
+        try:
+            now = float(now)
+        except (TypeError, ValueError, OverflowError):
+            return False
+        if not math.isfinite(now):
+            return False
+        return any(start <= now < end for start, end in self._phase_intervals())
+
+    def _draw_phase_fx(self, surface, ship_pos, now):
+        """The phase aura around the ship, like the live game draws it."""
+        if not self._phase_active(now):
+            return
+        try:
+            sprites.draw_phase(surface, ship_pos,
+                               0.65 * self._viewport.length(self._ship.length), self._t)
+        except (pygame.error, TypeError, ValueError, OverflowError):
+            pass
+
     def _draw_money_fx(self, surface, frame):
         """The "+N" of taken coins, rebuilt from the playback position.
 
@@ -596,6 +646,7 @@ class ReplayRenderMixin:
             self._draw_pickup_fx(surface, cur)
             sprites.draw_ship(surface, ship_pos, heading, self._viewport.length(self._ship.length), self._ship)
             self._draw_shield_fx(surface, ship_pos, self._playback_time)
+            self._draw_phase_fx(surface, ship_pos, self._playback_time)
             self._draw_ability_fx(surface, cur)
             self._draw_fly_texts(surface, cur)
 

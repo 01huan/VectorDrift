@@ -31,6 +31,10 @@ _FORCE_ERRORS = (ArithmeticError, ValueError, TypeError, OverflowError,
 # Closest look at a suspected pole: well above float error at |coords| <= 10 m.
 _POLE_PROBE_MIN_M = 1e-12
 
+# Phase Shift: how long one use lets the ship pass through bumpers (s). The
+# replay draws the phase aura for the same span from its recorded events.
+PHASE_DURATION = 2.5
+
 
 def _evaluates(function, point):
     try:
@@ -765,7 +769,7 @@ class Flight:
         self.time_freeze_charges -= 1
         return True
 
-    def phase_shift(self, duration=2.5):
+    def phase_shift(self, duration=PHASE_DURATION):
         if self.phase_charges <= 0 or not self.running:
             return False
         try:
