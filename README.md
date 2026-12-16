@@ -345,7 +345,7 @@ The six-panel opening is drawn from original artwork, with placeholder text show
 
 The first time you press **Start**, the game takes you through the story, then **Basics**, then **What is a vector field?**, and only then opens the level selector. Leaving one part early still moves on to the next one.
 
-The **Tutorial** button on the level selector opens a small menu. It offers three choices, **Story**, **Basics** and **What is a vector field?** Each path teaches the same physics used in the real game.
+The **Tutorial** button on the level selector opens a small menu. It offers four choices, **Story**, **Basics**, **What is a vector field?** and **Field Blocks**. Each path teaches the same physics used in the real game.
 
 **Story** plays the opening story again. Use it whenever you want to revisit the six comic panels; it returns to the Tutorial menu when the last panel ends.
 
@@ -356,6 +356,18 @@ The lesson is a three-page guide:
 1. **A force at every point** — the wind-map idea: a vector attached to every position.
 2. **Different rules, different fields** — watch the same ship fly through constant, pulling and swirling fields.
 3. **Try it yourself** — edit the formulas on a small map and see the result immediately.
+
+**Field Blocks** builds force fields from blocks instead of typed formulas, for players who would rather not start from algebra. It has 7 pages, one block each, every page with a planet to reach:
+
+1. **Push: the same force everywhere**
+2. **Pull: toward a line**
+3. **Adding blocks**
+4. **Swirl: around a center**
+5. **Stretching a swirl**
+6. **Ramp: grows with position**
+7. **Switch: one side only**
+
+On each page you move sliders (and pick options such as the swirl's direction) for one block, while the field arrows, the block's guide lines on the map and the formula Fx = …, Fy = … all change with it. Some pages add a fixed block, shown as a read-only line. **Launch** flies with endless lives; afterwards the ship goes back to the start with your values kept, and **Reset** restores the page's own values. The trajectory preview follows your setting in **Settings → Display**. **Next** works at any time, so no page has to be cleared first. Reaching the planet clears the page: its title gets a check mark, the menu button shows your progress (for example **Field Blocks (3/7)**), and the record is saved with your progress. Like the other lesson, it earns no coins, XP or achievements and records no replays. The first **Start** does not include it.
 
 There is also a field guide popup with live demos of every object, so you never have to guess what a pickup or a wormhole does.
 
@@ -411,7 +423,7 @@ Display mode, display size (75%, 90%, 100%), music, sound and key bindings are a
 | Browse pages | Left / Right arrows, mouse wheel, or the on-screen arrows |
 | Open the level selector | Levels button on the main menu |
 | LAN Match (2-4 players) | LAN Match button on the main menu |
-| Tutorial button | Open the Tutorial menu: Story, Basics, or the lesson |
+| Tutorial button | Open the Tutorial menu: Story, Basics, or one of the two lessons |
 
 ### In a level
 
@@ -501,7 +513,7 @@ VectorDrift/
 │   ├── make_music.py           Synthesizes the music tracks
 │   ├── make_sounds.py          Synthesizes the sound effects
 │   └── check_daily.py          Checks the daily generator
-├── tests/                      238 test modules + conftest, 4,750 collected tests
+├── tests/                      245 test modules + conftest, 5,165 collected tests
 └── vector_drift/
     ├── config.py               Layout, physics, economy and daily constants
     ├── expr_lexer/parser/grammar/evaluator/registry.py   The formula language
@@ -534,11 +546,11 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The suite contains 238 test modules plus a shared conftest; `pytest` collects 4,750 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`), which is how CI runs the suite.
+The suite contains 245 test modules plus a shared conftest; `pytest` collects 5,165 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`), which is how CI runs the suite.
 
 To extend the game: add fixed levels to `data_levels.py`; add a random difficulty in `level_presets.py`; add a pickup with one effect function, one renderer and one placement rule; add a solver template to `solver/templates.py`; add a translation in `translations.py` (and the Japanese/Korean catalogues); add art or audio to `assets/` using the slot names documented in the asset READMEs. Each of these is designed as a registry or a data table, so new content does not require rewriting the game loop.
 
-The field blocks that a force field can be built from (Push, Pull, Swirl, Ramp and Switch) are defined in `vector_drift/field_blocks.toml` (names, summaries, parameter ranges) and `vector_drift/field_blocks.py` (the formula each block writes). When you add a fixed level, give each of its Hint answers its block combination in `tests/test_field_blocks_hints.py` as well, so every reference answer can be built from blocks.
+The field blocks that a force field can be built from (Push, Pull, Swirl, Ramp and Switch) are defined in `vector_drift/field_blocks.toml` (names, summaries, parameter ranges) and `vector_drift/field_blocks.py` (the formula each block writes). When you add a fixed level, give each of its Hint answers its block combination in `tests/test_field_blocks_hints.py` as well, so every reference answer can be built from blocks. The Field Blocks lesson's pages are `[blocks_lesson]` in `vector_drift/tutorial.toml`; `tests/test_blocks_lesson_data.py` flies each of them and checks that every page misses with its own values and reaches the planet with its reference solution.
 
 ## License and Asset Notes
 
