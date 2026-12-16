@@ -34,6 +34,7 @@ class GameUIMixin:
         self._draw_plot(surface)
         self._draw_section_label(surface)
         self._draw_panel(surface)
+        self._draw_builder_overlays(surface)    # the Blocks tab's boxes on the map (game_builder)
         self._draw_fly_texts(surface)
         if self.ai_popup:
             self._draw_ai_popup(surface)

@@ -16,7 +16,11 @@ class GameCoordinateRenderMixin:
         """Where the readout may follow the mouse, or None while it may not."""
         if self.state == PANNING or map_modal_open(self):
             return None
-        return getattr(self, "_mouse_pos", (-1, -1))
+        pos = getattr(self, "_mouse_pos", (-1, -1))
+        overlay = getattr(self, "builder_overlay_at", None)
+        if overlay is not None and overlay(pos):
+            return None                          # on the Blocks tab's box, not the map
+        return pos
 
     def _coordinate_point(self):
         """The world point under the mouse, or None (off the plot, or hidden)."""

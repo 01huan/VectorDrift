@@ -1,0 +1,193 @@
+"""The Blocks tab: the blocks list, the add menu and the selected block's editor floating on the map."""
+
+from types import SimpleNamespace
+
+import pygame
+import pytest
+
+from vector_drift import config
+from vector_drift.field_blocks import BLOCK_IDS, BLOCK_OPTIONS, BLOCK_PARAMS, MAX_BLOCKS, Block, describe
+from vector_drift.scenes import game as game_module
+from vector_drift.scenes.base import SceneManager
+from vector_drift.scenes.game import FLIGHT, SETUP, GameScene
+
+pytestmark = pytest.mark.usefixtures("pygame_display")
+
+PUSH = Block("push", params={"fx": 2})
+PULL = Block("pull", params={"c": 0.5, "m": -0.25, "k": 2})
+SWIRL = Block("swirl", params={"a": -6, "b": -2.5})
+SWITCH = Block("switch", options={"target": "fy"}, params={"c": 3, "k": -10})
+
+
+@pytest.fixture(autouse=True)
+def builder_on(monkeypatch):
+    monkeypatch.setattr(config, "BUILDER_TAB", True)
+    monkeypatch.setattr(game_module, "run_solver_async", lambda solver, level, **kw: SimpleNamespace(
+        running=True, cancel=lambda: None, error=None, result=None))
+
+
+def _scene(blocks=(), level_id=12):
+    audio = SimpleNamespace(play=lambda *a, **k: None, start_loop=lambda *a, **k: None,
+                            stop_loop=lambda *a, **k: None, toggle_mute=lambda: None)
+    manager = SceneManager(audio)
+    manager.screen = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
+    manager.session.level_id = level_id
+    manager.session.blocks = [b.to_dict() for b in blocks]
+    scene = GameScene(manager)
+    manager.switch(scene)
+    scene.set_editor_mode("blocks")
+    return scene
+
+
+def _press(scene, pos):
+    scene._mouse_pos = pos
+    scene.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=pos, rel=(0, 0), buttons=(0, 0, 0)))
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=pos, button=1))
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, pos=pos, button=1))
+
+
+def _add_rect(scene):
+    scene._place_add_button()           # it follows the list
+    return scene.add_button.rect
+
+
+def _draw(scene):
+    scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
+
+
+def test_the_list_comes_from_the_session():
+    scene = _scene([PUSH, SWIRL])
+    assert scene.block_list.blocks == (PUSH, SWIRL)
+    assert scene.block_list.selected is None and scene.block_editor_rect() is None
+    _draw(scene)
+
+
+def test_the_add_menu_offers_the_five_blocks_and_adds_one_selected():
+    scene = _scene([PUSH])
+    _press(scene, _add_rect(scene).center)
+    assert scene.add_menu_open
+    menu = scene.add_menu_rect()
+    assert menu.x >= config.PANEL_W and menu.right <= config.WINDOW_W and menu.bottom <= config.WINDOW_H
+    _draw(scene)
+    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("swirl")).center)
+    assert not scene.add_menu_open
+    assert scene.block_list.blocks == (PUSH, Block("swirl"))
+    assert scene.block_list.selected == 1
+    assert scene.session.blocks == [PUSH.to_dict(), Block("swirl").to_dict()]
+
+
+def test_a_click_beside_the_add_menu_only_closes_it():
+    scene = _scene([PUSH])
+    _press(scene, _add_rect(scene).center)
+    _press(scene, (config.WINDOW_W - 40, config.WINDOW_H - 40))
+    assert not scene.add_menu_open and scene.block_list.blocks == (PUSH,)
+
+
+def test_four_blocks_dim_the_add_button():
+    scene = _scene([PUSH, PULL, SWIRL, SWITCH])
+    assert MAX_BLOCKS == 4
+    scene._place_add_button()
+    assert not scene.add_button.enabled
+    _press(scene, _add_rect(scene).center)
+    assert not scene.add_menu_open and len(scene.block_list.blocks) == 4
+
+
+def test_a_click_selects_a_row_and_the_lit_row_again_unselects_it():
+    scene = _scene([PUSH, SWIRL])
+    _press(scene, scene.block_row_rect(1).center)
+    assert scene.block_list.selected == 1
+    _press(scene, scene.block_row_rect(1).center)
+    assert scene.block_list.selected is None
+
+
+def test_the_cross_removes_a_block():
+    scene = _scene([PUSH, SWIRL])
+    _press(scene, scene.block_row_rect(1).center)
+    _press(scene, scene.block_remove_rect(0).center)
+    assert scene.block_list.blocks == (SWIRL,) and scene.block_list.selected == 0
+    assert scene.session.blocks == [SWIRL.to_dict()]
+
+
+@pytest.mark.parametrize("block", [PUSH, PULL, SWIRL, SWITCH, Block("ramp")], ids=lambda b: b.kind)
+def test_the_selected_blocks_editor_floats_on_the_map_with_every_control(block):
+    scene = _scene([block])
+    _press(scene, scene.block_row_rect(0).center)
+    box = scene.block_editor_rect()
+    assert box.x > config.PANEL_W and box.right <= config.WINDOW_W
+    assert box.y >= 0 and box.bottom <= config.WINDOW_H
+    names = [row.name for row in scene.block_editor.rows]
+    assert names == list(BLOCK_OPTIONS[block.kind]) + list(BLOCK_PARAMS[block.kind])
+    _draw(scene)
+
+
+def test_dragging_a_slider_changes_the_block_and_the_session():
+    scene = _scene([PUSH, SWIRL])
+    _press(scene, scene.block_row_rect(1).center)
+    slider = next(row.slider for row in scene.block_editor.rows if row.name == "a")
+    left, right, y = slider.track()
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=(right, y), button=1))
+    scene.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=(left, y), rel=(0, 0), buttons=(1, 0, 0)))
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, pos=(left, y), button=1))
+    moved = scene.block_list.blocks[1]
+    assert moved.params["a"] == slider.min and moved.params["b"] == SWIRL.params["b"]
+    assert scene.session.blocks[1] == moved.to_dict()
+    assert scene.block_list.selected == 1
+
+
+def test_a_toggle_changes_an_option():
+    scene = _scene([SWIRL])
+    _press(scene, scene.block_row_rect(0).center)
+    row = next(row for row in scene.block_editor.rows if row.name == "direction")
+    _press(scene, row.buttons[row.values.index("cw")].rect.center)
+    assert scene.block_list.blocks[0].options["direction"] == "cw"
+    assert "clockwise" in describe(scene.block_list.blocks[0])
+
+
+def test_the_floating_box_close_cross_unselects():
+    scene = _scene([SWIRL])
+    _press(scene, scene.block_row_rect(0).center)
+    _press(scene, scene._close_rect(scene.block_editor_rect()).center)
+    assert scene.block_list.selected is None
+
+
+def test_four_rows_the_add_button_and_the_formulas_fit_the_tab():
+    scene = _scene([PUSH, PULL, SWIRL, SWITCH])
+    _press(scene, scene.block_row_rect(2).center)
+    area = scene.builder_rect
+    scene._place_add_button()
+    assert scene.block_row_rect(3).bottom <= scene.add_button.rect.y
+    assert scene.add_button.rect.bottom <= scene.formula_top()
+    assert scene.formula_top() + 2 * config.px(20) <= area.bottom
+    _draw(scene)
+
+
+def test_in_flight_nothing_floats_and_the_list_takes_no_clicks():
+    scene = _scene([PUSH])
+    _press(scene, scene.block_row_rect(0).center)
+    scene.editor.set_lines(["5", "0"])
+    scene._try_launch()
+    assert scene.state == FLIGHT
+    assert not scene.builder_active
+    assert not scene.builder_overlay_at(scene.block_editor_rect().center)
+    _press(scene, scene.block_remove_rect(0).center)
+    assert scene.block_list.blocks == (PUSH,)
+    _draw(scene)
+
+
+def test_the_map_readout_hides_under_a_floating_box():
+    scene = _scene([SWIRL])
+    _press(scene, scene.block_row_rect(0).center)
+    inside = scene.block_editor_rect().center
+    scene._mouse_pos = inside
+    assert scene._coordinate_readout_pos() is None and scene._hovered_object() is None
+    scene.set_editor_mode("text")
+    assert scene._coordinate_readout_pos() == inside
+
+
+def test_the_text_tab_keeps_the_list_but_shows_none_of_it():
+    scene = _scene([SWIRL])
+    _press(scene, scene.block_row_rect(0).center)
+    scene.set_editor_mode("text")
+    assert scene.state == SETUP and not scene.builder_active
+    _press(scene, scene.block_row_rect(0).center)       # now the editor's line
+    assert scene.block_list.blocks == (SWIRL,)
