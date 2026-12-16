@@ -28,6 +28,8 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
 
     def __init__(self, manager):
         super().__init__(manager)
+        from .. import tips
+        tips.show(manager, tips.REPLAYS)
         # A daily replay whose map cannot be rebuilt (another generator
         # version, a broken day) is not listed.
         self.records = [rec for rec in (getattr(self.session, "replays", None) or [])

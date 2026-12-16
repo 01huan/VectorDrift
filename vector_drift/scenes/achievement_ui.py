@@ -8,7 +8,8 @@ silver, gold, platinum).
 ToastStack is owned by the SceneManager, so a popup shows over any scene:
 it slides up from the bottom edge, stays a few seconds and slides back
 down; several unlocks at once stack upward. A level up pops up the same way
-(push_level_up), with a level badge instead of an achievement icon.
+(push_level_up), with a level badge instead of an achievement icon, and so do
+the one-time contextual tips (push_tip, see tips.py).
 """
 
 import math
@@ -22,7 +23,7 @@ from ..achievements import ACHIEVEMENTS, FAILURE, MECHANICS, PROGRESS, SKILL, di
 from ..config import px
 from ..image_assets import AssetSpec, load_image, register
 from ..image_assets import COIN_TRADE
-from ..ui import draw_icon_row, draw_text, get_font
+from ..ui import draw_icon_row, draw_text, get_font, wrap_text
 
 SS = 4                                  # icons are drawn this many times larger, then smoothed
 CATEGORY_COLORS = {
@@ -137,10 +138,16 @@ class LevelUpToast:
     coins: int
 
 
+@dataclass(frozen=True)
+class TipToast:
+    """A one-time contextual tip shown as a short card (see tips.py)."""
+    text: str
+
+
 class ToastStack:
     def __init__(self):
-        self.shown = []                 # [[achievement or LevelUpToast, tier, seconds shown]]
-        self.waiting = []               # [(achievement or LevelUpToast, tier)]
+        self.shown = []                 # [[achievement, LevelUpToast or TipToast, tier, seconds shown]]
+        self.waiting = []               # [(achievement, LevelUpToast or TipToast, tier)]
 
     def push(self, achievement, tier=0):
         self.waiting.append((achievement, tier))
@@ -166,6 +173,11 @@ class ToastStack:
         self.waiting.append((LevelUpToast(level, coins), 0))
         self._fill()
         return True
+
+    def push_tip(self, text):
+        """Queue a one-time contextual tip (see tips.py)."""
+        self.waiting.append((TipToast(text), 0))
+        self._fill()
 
     def _fill(self):
         while self.waiting and len(self.shown) < MAX_SHOWN:
@@ -195,6 +207,9 @@ class ToastStack:
             surface.blit(panel, card)
             pygame.draw.rect(surface, config.PANEL_EDGE, card, width=max(1, px(1)), border_radius=px(4))
             icon = pygame.Rect(card.x + px(12), card.y + px(12), h - px(24), h - px(24))
+            if isinstance(item, TipToast):
+                _draw_tip(surface, card, item)
+                continue
             if isinstance(item, LevelUpToast):
                 _draw_level_up(surface, card, icon, item)
                 continue
@@ -205,6 +220,41 @@ class ToastStack:
             room = card.right - px(12) - tx
             size = next((s for s in NAME_SIZES if get_font(s, "bold").size(name)[0] <= room), NAME_SIZES[-1])
             draw_text(surface, name, (tx, card.y + px(34)), size, config.TEXT, kind="bold")
+
+
+TIP_SIZES = (13, 12, 11)        # a long tip steps down until it fits two lines
+TIP_MAX_LINES = 2
+
+
+def _tip_lines(text, room):
+    """The tip's (font size, wrapped lines): the first size that fits two lines.
+
+    A text too long even at the smallest size is cut with an ellipsis; the
+    shipped texts are kept short enough that this does not happen.
+    """
+    for size in TIP_SIZES:
+        lines = wrap_text(text, size, room, translate=False)
+        if len(lines) <= TIP_MAX_LINES:
+            return size, lines
+    lines = lines[:TIP_MAX_LINES]
+    lines[-1] = lines[-1].rstrip() + "…"
+    return size, lines
+
+
+def _draw_tip(surface, card, toast):
+    """A tip: an info badge and the wrapped line, kept to two lines."""
+    from ..i18n import translate
+    icon = pygame.Rect(card.x + px(12), card.y + px(12), card.h - px(24), card.h - px(24))
+    pygame.draw.circle(surface, config.ACCENT, icon.center, icon.w // 2, max(2, px(2)))
+    draw_text(surface, "i", icon.center, 18, config.ACCENT, kind="bold", anchor="center")
+    tx = icon.right + px(12)
+    draw_text(surface, translate("TIP"), (tx, card.y + px(16)), 11, config.TEXT_DIM, kind="bold")
+    size, lines = _tip_lines(translate(toast.text), card.right - px(12) - tx)
+    y = card.y + px(34)
+    step = get_font(size).get_linesize()
+    for line in lines:
+        draw_text(surface, line, (tx, y), size, config.TEXT)
+        y += step
 
 
 def _draw_level_up(surface, card, icon, toast):

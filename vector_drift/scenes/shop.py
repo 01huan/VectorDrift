@@ -46,6 +46,8 @@ class ShopScene(Scene):
 
     def __init__(self, manager):
         super().__init__(manager)
+        from .. import tips
+        tips.show(manager, tips.SHOP)
         self.background = render.make_space_background((config.WINDOW_W, config.WINDOW_H), seed=7,
                                                        star_count=220)
         # Bottom-left, like Main Menu on level select, clear of the coin balance.

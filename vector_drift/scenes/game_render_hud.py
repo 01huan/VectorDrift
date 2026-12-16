@@ -173,6 +173,10 @@ class GameHudRenderMixin:
         """True once the player owns any charge; before that the slots are noise."""
         return any(charge_count(self.session, ability.id) for ability in all_abilities())
 
+    def _ability_slots_shown(self):
+        """Whether the slots are drawn (and so can be hovered or clicked)."""
+        return self.show_abilities and self._has_ability_charge()
+
     def _draw_ability_slots(self, surface):
         if not self._has_ability_charge():
             # Seven empty slots teach nothing: say where abilities come from.
@@ -188,7 +192,7 @@ class GameHudRenderMixin:
             surface.blit(slot, rect)
 
     def _hovered_ability(self):
-        if not self.show_abilities or not self._has_ability_charge():
+        if not self._ability_slots_shown():
             return None
         pos = getattr(self, "_mouse_pos", (-1, -1))
         for ability, rect in self._ability_slots():

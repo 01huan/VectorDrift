@@ -65,6 +65,7 @@ class Session(ReplaysPropertiesMixin):
     level_source: str | None = None  # where the current level was launched from
     level_select_page: tuple | None = None  # (page, level_id) level select last showed; this launch only
     seen_intro: bool = False        # the intro story has started once (saved; first Start plays it)
+    tips_seen: set = field(default_factory=set)  # tip ids already shown (saved; merged, never a conflict)
     player_key: str | None = None   # local id of this player (community statistics); saved
     achievements: dict = field(default_factory=dict)          # achievement id -> ISO time unlocked (saved)
     achievement_progress: dict = field(default_factory=dict)  # counters toward achievements (saved)

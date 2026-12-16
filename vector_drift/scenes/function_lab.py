@@ -139,6 +139,8 @@ class FunctionLabScene(Scene):
         written (e.g. handed over from a replay); ``back_to`` is a factory for
         the scene the back button returns to instead of the level select."""
         super().__init__(manager)
+        from .. import tips
+        tips.show(manager, tips.LAB)
         self.back_to = back_to
         self.background = render.make_space_background((config.WINDOW_W, config.WINDOW_H),
                                                        seed=9, star_count=200)

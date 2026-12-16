@@ -173,6 +173,8 @@ class DailyScene(Scene):
 
     def __init__(self, manager):
         super().__init__(manager)
+        from .. import tips
+        tips.show(manager, tips.DAILY)
         self.background = render.make_space_background((config.WINDOW_W, config.WINDOW_H), seed=5,
                                                        star_count=260)
         self.play_button = Button((px(LEFT_X), px(PLAY_Y), px(LEFT_W), px(PLAY_H)), "Play",

@@ -32,6 +32,8 @@ class LevelEditorScene(EditorFilesMixin, EditorObjectsMixin, EditorSectionsMixin
 
     def __init__(self, manager, level=None):
         super().__init__(manager)
+        from .. import tips
+        tips.show(manager, tips.EDITOR)
         self.level = level
         # Use the same viewport as the game scene for consistent coordinates
         self.viewport = Viewport()

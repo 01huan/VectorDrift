@@ -36,6 +36,7 @@ import logging
 
 import pygame
 
+from .. import tips
 from ..config import MAX_PX_CULL, OUTLINE, px
 from ..trajectory_preview import compute_preview
 from .game_layout import SETUP
@@ -87,6 +88,8 @@ class GamePreviewMixin:
             return
         self._preview_key = key
         self.preview = self._compute_preview()
+        if self.preview is not None:
+            tips.show(self.manager, tips.PREVIEW)
 
     # --- drawing ----------------------------------------------------------------------
     def _draw_preview(self, surface):

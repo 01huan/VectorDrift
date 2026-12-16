@@ -67,6 +67,9 @@ IMPORTED_FUNCTION_KEY = "imported_function_id"
 # Whether the intro story has started (Session.seen_intro), saved the same way.
 # Missing means not seen. Applying a save keeps it if either side saw it.
 SEEN_INTRO_KEY = "seen_intro"
+# Tip ids already shown (Session.tips_seen), saved the same way. Applying a
+# save merges the two sides: a tip seen anywhere stays seen.
+TIPS_SEEN_KEY = "tips_seen"
 # Local id of the player (Session.player_key): the community statistics use
 # it to count the different players who cleared a level.  It rides along in
 # the profile's stats, so no extra column is needed.
@@ -242,6 +245,12 @@ def _apply_profile_stats(session: Any, stats: dict | None) -> None:
     session.clear_rewarded_levels = rewarded
     saved_intro = stats.pop(SEEN_INTRO_KEY, False) is True
     session.seen_intro = bool(getattr(session, "seen_intro", False)) or saved_intro
+    saved_tips = stats.pop(TIPS_SEEN_KEY, None)
+    if isinstance(saved_tips, (list, tuple, set, frozenset)):
+        current = getattr(session, "tips_seen", None)
+        current = set(current) if isinstance(current, (list, tuple, set, frozenset)) else set()
+        session.tips_seen = {tip for tip in current if isinstance(tip, str)} | {
+            tip for tip in saved_tips if isinstance(tip, str)}
     saved_player_key = stats.pop(PLAYER_KEY_KEY, None)
     if saved_player_key:
         _set_quietly(session, "player_key", str(saved_player_key))
@@ -350,8 +359,9 @@ def apply_profile_to_session(session: Any, profile: PlayerProfile, user_id: str,
     previous_user = getattr(session, "user_id", None)
     if previous_user is not None and previous_user != user_id:
         # Another player's profile: do not inherit the remaining ability uses
-        # of the account that was signed in before.
+        # (or the seen tips) of the account that was signed in before.
         session.ability_charges = {}
+        session.tips_seen = set()
     session.money = Money(profile.money)
     session.owned_ships = set(profile.owned_ships) or {"ship01"}
     session.purchased_items = set(profile.purchased_items)
@@ -393,6 +403,9 @@ def profiles_equal(a: Any, b: Any, *, include_preferences: bool = False) -> bool
 
     def _stats(profile):
         # seen_intro is merged (either side True), so it never needs a choice.
+        # The tips are merged too, so they are ignored when looking for a
+        # conflict; an upload check (include_preferences) still sees them, or
+        # a tips-only change would never reach the cloud.
         stats = dict(getattr(profile, "stats", {}) or {})
         stats.pop(SEEN_INTRO_KEY, None)
         if not include_preferences:
@@ -400,6 +413,7 @@ def profiles_equal(a: Any, b: Any, *, include_preferences: bool = False) -> bool
             # prevents a false conflict when one device has a newer language
             # code than the other device's save.
             stats.pop(LANGUAGE_KEY, None)
+            stats.pop(TIPS_SEEN_KEY, None)
         # The player id is an installation detail, not game progress: two
         # devices signed into the same account each generate their own id and
         # must not be treated as a local/cloud conflict.
@@ -475,6 +489,8 @@ def session_to_profile(session: Any, user_id: str) -> PlayerProfile:
     stats = {**(session.stats or {}),
              CLEAR_REWARDED_KEY: sorted(getattr(session, "clear_rewarded_levels", ()) or ()),
              SEEN_INTRO_KEY: bool(getattr(session, "seen_intro", False)),
+             TIPS_SEEN_KEY: sorted(tip for tip in (getattr(session, "tips_seen", ()) or ())
+                                   if isinstance(tip, str)),
              ACHIEVEMENTS_KEY: dict(getattr(session, "achievements", None) or {}),
              ACHIEVEMENT_PROGRESS_KEY: dict(getattr(session, "achievement_progress", None) or {}),
              XP_TOTAL_KEY: int(getattr(session, "xp_total", 0) or 0),
@@ -530,6 +546,7 @@ def reset_session_to_guest(session: Any) -> None:
     session.clear_rewarded_levels = set()
     session.ability_charges = {}
     session.seen_intro = False          # the next Start plays the intro again
+    session.tips_seen = set()           # the one-time tips may show again
     session.achievements = {}
     session.achievement_progress = {}
     session.xp_total = 0

@@ -466,6 +466,17 @@ ZH_TW: dict[str, str] = {
     "{line} is empty - type a formula": "{line} 是空的——請輸入公式",
     # game_render_hud.py — no ability charge yet
     "Abilities are sold in the Shop": "能力可在商店購買",
+    # tips.py — one-time contextual tips
+    "TIP": "提示",
+    "Each failed launch costs one life (top left). At zero the run ends.": "每次失敗的發射會扣一條生命（左上角）。歸零時這輪就結束。",
+    "The dots are the next 1.5 s of flight. Turn them off in Settings > Display.": "點狀路徑是飛船接下來 1.5 秒的飛行軌跡。可在 設定 > 顯示 中關閉。",
+    "Abilities are used in flight: press the key on the slot.": "能力要在飛行中使用：按下槽位上的按鍵。",
+    "Coins buy ability charges here.": "金幣可以在這裡購買能力充能。",
+    "Function Lab: type any Fx/Fy and fly it - no level, no lives.": "函數實驗室：輸入任意 Fx/Fy 就能試飛——沒有關卡，也沒有生命。",
+    "Level Editor: build a map, save it, then play it.": "關卡編輯器：建立地圖、儲存，然後玩自己設計的關卡。",
+    "LAN Match: race another player on the same network.": "區網對戰：在同一區網內和另一位玩家競速。",
+    "Replays: your recent launches are kept here - pick one.": "重播紀錄：你最近的發射都保存在這裡，選一筆就能重看。",
+    "Daily Challenge: a new map every day, the same for everyone.": "每日挑戰：每天一張新地圖，所有人都玩同一張。",
 
     # game_render_hud.py / game_render_section.py
     "DAILY": "每日",

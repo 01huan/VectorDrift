@@ -135,6 +135,8 @@ class AccountScene(Scene):
             self.status = f"Logout finished with warning: {exc}"
 
         # 1. 先將目前登入帳號的遊戲進度保存到本地 guest_profile.json
+        #    提示（tips_seen）屬於帳號，不經 guest 存檔交給下一個登入的帳號。
+        self.session.tips_seen = set()
         try:
             from vector_drift.account.integration import save_guest_profile
             save_guest_profile(self.session)

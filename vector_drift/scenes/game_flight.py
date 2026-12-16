@@ -3,7 +3,7 @@ import logging
 
 import pygame
 
-from .. import (config, daily_records)
+from .. import (config, daily_records, tips)
 from ..data import (custom_level_to_snapshot, is_custom_map, section_level, section_shift)
 from .. import achievements, progression, xp
 from ..daily_level import is_daily_level
@@ -64,6 +64,11 @@ class GameFlightMixin:
         if self.pause_menu is not None:
             self._handle_pause_event(event)
             return                      # modal: nothing behind it takes input
+        if (event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
+                and self._ability_slots_shown()
+                and any(rect.collidepoint(event.pos) for _ability, rect in self._ability_slots())):
+            # A slot is used by its key during the flight, not by clicking it.
+            tips.show(self.manager, tips.ABILITY_USE)
         # While the editor's autocomplete is open it owns the keys it uses
         # (Tab/Enter apply, Up/Down choose, Esc closes) before the launch and
         # pause shortcuts see them.  Mouse events keep the normal widget order
@@ -334,6 +339,7 @@ class GameFlightMixin:
     def _spend_life(self):
         """A missed launch costs one life."""
         self.lives -= 1
+        tips.show(self.manager, tips.LIFE_LOST)
 
     def _miss_banner(self, reason, where):
         """The banner after a missed launch: (title, subtitle, seconds shown)."""

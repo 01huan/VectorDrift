@@ -74,6 +74,8 @@ class VersusLobbyScene(LobbyNetMixin, LobbyPickerMixin, Scene):
     def __init__(self, manager, peer=None, seat=None, names=None, map_choice=None,
                  duration=None, seat_map=None, renumbered=None):
         super().__init__(manager)
+        from .. import tips
+        tips.show(manager, tips.VERSUS)
         self.background = render.make_space_background(
             (config.WINDOW_W, config.WINDOW_H), seed=9, star_count=240)
         self.mode = "choose"          # choose | host | join | ready
