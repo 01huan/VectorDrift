@@ -63,6 +63,7 @@ class LessonScene(Scene):
         self.next_button = Button(R(x + w - BUTTON_SIZE[0], BUTTONS_Y, *BUTTON_SIZE), "Next",
                                   font_size=17)
         self.mouse = (-1, -1)
+        self.cleared = set()            # pages (0-based) whose planet was reached
         self.page = None
         self._open_page(index)
 
@@ -79,6 +80,13 @@ class LessonScene(Scene):
         self.index = index
         self.next_button.label = "Done" if self.on_last_page else "Next"
         self.page = make_page(self, self.lesson.pages[index])
+
+    def is_cleared(self, index):
+        """Whether page ``index`` (0-based) has been cleared."""
+        return index in self.cleared
+
+    def mark_cleared(self, index):
+        self.cleared.add(index)
 
     @property
     def on_last_page(self):
@@ -174,7 +182,7 @@ class LessonScene(Scene):
         draw_text(surface, self.counter_text, (self.map_rect.right, px(HEADER_Y)), 17, config.TEXT_DIM,
                   kind="bold", anchor="midright")
         x, width = px(COLUMN[0]), px(COLUMN[1])
-        draw_text(surface, self.page.spec.title, (x, px(TITLE_Y)), 22, config.ACCENT, kind="bold")
+        draw_text(surface, self.page.title, (x, px(TITLE_Y)), 22, config.ACCENT, kind="bold")
         draw_rich(surface, self.page.spec.text, (x, px(TEXT_Y)), width, TEXT_SIZE)
         self._draw_map(surface)
         self.page.draw(surface)
@@ -191,4 +199,4 @@ class LessonScene(Scene):
         pygame.draw.rect(surface, FRAME_EDGE, self.map_rect, max(1, px(1)))
 
 
-__all__ = ["LessonScene", "MAP", "COLUMN", "CONTROLS_Y"]
+__all__ = ["LessonScene", "MAP", "COLUMN", "CONTROLS_Y", "BUTTONS_Y", "BUTTON_SIZE"]

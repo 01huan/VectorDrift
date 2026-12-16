@@ -1,7 +1,9 @@
-"""The pages of the lesson "What is a vector field?" (shown by lesson.LessonScene).
+"""The pages of a lesson (shown by lesson.LessonScene), by kind.
 
-A page runs a game scene (``game``), whose plot the lesson draws as the map,
-and draws what belongs to it alone.
+"read", "examples" and "try" are the pages of "What is a vector field?";
+"block" is a page of "Field Blocks" (lesson_block_page.py). A page runs a
+game scene (``game``), whose plot the lesson draws as the map, and draws what
+belongs to it alone.
 """
 
 import pygame
@@ -95,6 +97,11 @@ class LessonPageView:
 
     def _make_game(self):
         raise NotImplementedError
+
+    @property
+    def title(self):
+        """The page's title as the lesson shows it."""
+        return self.spec.title
 
     def handle_event(self, event):
         pass
@@ -236,6 +243,9 @@ PAGES = {"read": ReadPage, "examples": ExamplesPage, "try": TryPage}
 
 
 def make_page(screen, spec):
+    if spec.kind == "block":
+        from .lesson_block_page import BlockPageView
+        return BlockPageView(screen, spec)
     return PAGES[spec.kind](screen, spec)
 
 
