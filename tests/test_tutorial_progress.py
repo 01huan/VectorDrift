@@ -171,6 +171,16 @@ def test_switching_accounts_does_not_carry_progress_over():
     assert session.tutorial_progress == {}
 
 
+def test_the_blocks_lesson_keeps_its_own_progress():
+    """It counts cleared pages by id; the main lesson's page must not resume it."""
+    from vector_drift.scenes.tutorial_menu import open_blocks_lesson
+    manager = _manager()
+    manager.session.tutorial_progress = {"lesson": 2}
+    scene = open_blocks_lesson(manager)
+    assert scene.index == 0
+    assert manager.session.tutorial_progress == {"lesson": 2}
+
+
 def test_the_tutorial_menu_marks_progress():
     from vector_drift.scenes.tutorial_menu import TutorialMenuScene
     manager = _manager()

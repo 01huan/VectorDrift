@@ -61,6 +61,9 @@ class LessonScene(Scene):
         self.after = after              # after(manager): where Back and Esc go; None: the menu
         self.done = done                # done(manager): where Done goes; None: level select
         self.lesson = lesson if lesson is not None else tutorial().lesson
+        # Only the main lesson resumes; the others keep their own progress
+        # (the blocks lesson counts cleared pages by id).
+        self.track_progress = lesson is None
         self.restore = borrow_session(self.session)
         self.map_rect = R(*MAP)
         self._full = self._surface((config.WINDOW_W, config.WINDOW_H))
@@ -77,6 +80,8 @@ class LessonScene(Scene):
 
     def _resume_index(self, index):
         """Where to reopen: the first page not done yet, unless the lesson is done."""
+        if not self.track_progress:
+            return index
         saved = (getattr(self.session, "tutorial_progress", None) or {}).get("lesson", 0)
         if (index == 0 and isinstance(saved, int) and not isinstance(saved, bool)
                 and 0 < saved < len(self.lesson.pages)):
@@ -85,6 +90,8 @@ class LessonScene(Scene):
 
     def _mark_progress(self, value):
         """Remember the pages completed (the Tutorial menu resumes from it)."""
+        if not self.track_progress:
+            return
         progress = dict(getattr(self.session, "tutorial_progress", None) or {})
         saved = progress.get("lesson", 0)
         progress["lesson"] = max(saved if isinstance(saved, int) else 0, value)
