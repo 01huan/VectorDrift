@@ -46,6 +46,7 @@ class GameUIMixin:
             self.hint_popup.draw(surface)
         if self.daily_popup is not None:
             self.daily_popup.draw(surface)
+        self._draw_builder_confirm(surface)     # Replace / Cancel (game_builder)
         self._draw_coins(surface)
         self._draw_ability_tooltip(surface)
         self._draw_coordinate_readout(surface)

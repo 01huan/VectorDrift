@@ -64,6 +64,8 @@ class GameFlightMixin:
         if self.pause_menu is not None:
             self._handle_pause_event(event)
             return                      # modal: nothing behind it takes input
+        if self._builder_confirm_event(event):
+            return                      # modal: Replace / Cancel (game_builder)
         # While the editor's autocomplete is open it owns the keys it uses
         # (Tab/Enter apply, Up/Down choose, Esc closes) before the launch and
         # pause shortcuts see them.  Mouse events keep the normal widget order

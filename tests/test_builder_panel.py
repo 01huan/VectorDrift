@@ -6,7 +6,7 @@ import pygame
 import pytest
 
 from vector_drift import config
-from vector_drift.field_blocks import BLOCK_IDS, BLOCK_OPTIONS, BLOCK_PARAMS, MAX_BLOCKS, Block, describe
+from vector_drift.field_blocks import BLOCK_IDS, BLOCK_OPTIONS, BLOCK_PARAMS, MAX_BLOCKS, Block, compose, describe
 from vector_drift.scenes import game as game_module
 from vector_drift.scenes.base import SceneManager
 from vector_drift.scenes.game import FLIGHT, SETUP, GameScene
@@ -33,6 +33,7 @@ def _scene(blocks=(), level_id=12):
     manager.screen = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
     manager.session.level_id = level_id
     manager.session.blocks = [b.to_dict() for b in blocks]
+    manager.session.fx_text, manager.session.fy_text = compose(blocks)     # as the Builder left them
     scene = GameScene(manager)
     manager.switch(scene)
     scene.set_editor_mode("blocks")

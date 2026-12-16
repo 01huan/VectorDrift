@@ -26,7 +26,20 @@ The Blocks tab, under the title bar:
 The selected block's editor (block_editor.BlockEditor: every parameter and
 option) floats on the map's left edge beside its row, wider than the left
 panel so the sliders have room; so does the add menu beside its button.
-Neither is shown in flight.
+Neither box shows in flight.
+
+The blocks and the formulas are compared at every frame (builder.sync_state),
+never flagged:
+
+  edited by hand  the editor no longer holds compose(blocks): the list and
+                  the block editor are dim and locked, a line says so, and
+                  "Use blocks again" writes the blocks' formulas over the
+                  editor (one undo step, so Ctrl+Z on the Text tab undoes it)
+  typed, no blocks  a line warns that adding a block replaces the typed
+                  formula, and + Add block first asks Replace / Cancel: a
+                  formula typed by hand may have taken long to write
+
+The formulas section shows only while the blocks and the editor agree.
 
 In flight the formulas are locked on both tabs as usual; the tabs still
 switch, to look.
@@ -35,12 +48,12 @@ switch, to look.
 import pygame
 
 from .. import config
-from ..builder import BlockList
+from ..builder import DETACHED, EMPTY, SYNCED, TYPED, BlockList
 from ..config import px
 from ..field_blocks import BLOCK_IDS, BLOCK_OPTIONS, BLOCK_PARAMS, block_spec, describe
 from ..i18n import verbatim
 from ..preferences import EDITOR_MODES
-from ..ui import Button, draw_text, fit_text
+from ..ui import Button, draw_text, fit_text, wrap_text
 from .block_editor import BlockEditor
 from .game_layout import FLIGHT, LEGEND_LABEL_Y, SETUP
 
@@ -60,6 +73,16 @@ ADD_SIZE = 14
 FORMULA_H = 20
 FORMULA_SIZE = 13
 SECTION_GAP = 8
+MESSAGE_SIZE = 13                   # the line above the list (edited by hand, typed)
+MESSAGE_H = 18
+
+DETACHED_TEXT = "The formula was edited by hand, so the blocks no longer match."
+TYPED_TEXT = "Adding a block replaces the formula you typed."
+REUSE_LABEL = "Use blocks again"
+CONFIRM_TITLE = "Replace your formula?"
+CONFIRM_W, CONFIRM_H = 440, 180     # the Replace / Cancel dialog
+CONFIRM_PAD = 24
+CONFIRM_BUTTON = (130, 38)
 
 # Floating on the map: the selected block's editor and the add menu
 FLOAT_X = 12                        # from the panel's right edge
@@ -108,6 +131,8 @@ class GameBuilderMixin:
         self.block_editor = None        # BlockEditor of the selected block, or None
         self._block_editor_key = None   # (index, block) it was made for
         self._drag_before = None        # the editor's lines when a slider drag began
+        self.reuse_button = Button((0, 0, 0, px(ADD_H)), REUSE_LABEL, style="primary", font_size=ADD_SIZE)
+        self.builder_confirm = None     # the Replace / Cancel dialog's buttons while it is up
 
     @property
     def on_blocks_tab(self):
@@ -125,9 +150,29 @@ class GameBuilderMixin:
         """The Blocks tab takes clicks: it is shown and the ship is being set up."""
         return self.on_blocks_tab and self.state == SETUP
 
+    # --- do the blocks and the formulas agree? ----------------------------------------------
+    @property
+    def builder_state(self):
+        """builder.SYNCED, EMPTY, TYPED or DETACHED: the blocks beside the editor's formulas."""
+        return self.block_list.state(self.editor.lines)
+
+    @property
+    def blocks_editable(self):
+        """The list and the block editor take changes: Blocks tab, setting up, not edited by hand."""
+        return self.builder_active and self.builder_state != DETACHED
+
+    def builder_message_lines(self):
+        """The line above the list, wrapped (none while the blocks and the formulas agree)."""
+        text = {DETACHED: DETACHED_TEXT, TYPED: TYPED_TEXT}.get(self.builder_state)
+        if text is None:
+            return []
+        return wrap_text(text, MESSAGE_SIZE, self.builder_rect.w - 2 * px(INSET))
+
     # --- the Blocks tab's layout -------------------------------------------------------------
     def _list_top(self):
-        return self.builder_rect.y + px(INSET)
+        lines = self.builder_message_lines()
+        top = self.builder_rect.y + px(INSET)
+        return top + (len(lines) * px(MESSAGE_H) + px(SECTION_GAP) if lines else 0)
 
     def block_row_rect(self, index):
         area = self.builder_rect
@@ -142,7 +187,9 @@ class GameBuilderMixin:
         area = self.builder_rect
         top = self._list_top() + len(self.block_list.blocks) * px(ROW_H) + px(6)
         self.add_button.rect = pygame.Rect(area.x + px(INSET), top, area.w - 2 * px(INSET), px(ADD_H))
-        self.add_button.enabled = self.block_list.can_add and self.builder_active
+        self.add_button.enabled = self.block_list.can_add and self.blocks_editable
+        self.reuse_button.rect = pygame.Rect(self.add_button.rect)
+        self.reuse_button.enabled = self.builder_active
 
     def formula_top(self):
         return self.builder_rect.bottom - px(INSET) - 2 * px(FORMULA_H)
@@ -278,11 +325,58 @@ class GameBuilderMixin:
         if not self.builder_active:
             self.add_menu_open = False
             return False
+        if self.builder_state == DETACHED:
+            self.add_menu_open = False
+            self._place_add_button()
+            if self.reuse_button.handle_event(event) == "click":
+                self.audio.play("click")
+                self.use_blocks_again()
+                return True
+            return False
         return self._blocks_tab_event(event)
+
+    def use_blocks_again(self):
+        """Write the blocks' formulas over the hand-edited ones (one undo step)."""
+        self.editor.set_lines(list(self.block_list.formulas()))
+
+    # --- Replace / Cancel: adding a block over a typed formula ------------------------------
+    def confirm_rect(self):
+        rect = pygame.Rect(0, 0, px(CONFIRM_W), px(CONFIRM_H))
+        rect.center = (config.WINDOW_W // 2, config.WINDOW_H // 2)
+        return rect
+
+    def _ask_replace(self):
+        card = self.confirm_rect()
+        bw, bh = px(CONFIRM_BUTTON[0]), px(CONFIRM_BUTTON[1])
+        y = card.bottom - px(CONFIRM_PAD) - bh
+        gap = px(12)
+        self.builder_confirm = {
+            "cancel": Button((card.centerx - gap // 2 - bw, y, bw, bh), "Cancel", style="plain",
+                             font_size=16),
+            "replace": Button((card.centerx + gap // 2, y, bw, bh), "Replace", style="danger",
+                              font_size=16),
+        }
+
+    def _builder_confirm_event(self, event):
+        """The Replace / Cancel dialog owns every event while it is up; True then."""
+        if self.builder_confirm is None:
+            return False
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+            self.audio.play("click")
+            self.builder_confirm = None
+            return True
+        for action, button in self.builder_confirm.items():
+            if button.handle_event(event) == "click":
+                self.audio.play("click")
+                self.builder_confirm = None
+                if action == "replace":
+                    self._open_add_menu()   # the block picked there replaces the typed formula
+                return True
+        return True
 
     def builder_overlay_at(self, pos):
         """True when ``pos`` is on a box floating on the map (the add menu, the block editor)."""
-        if not self.builder_active:
+        if not self.builder_active or self.builder_state == DETACHED:
             return False
         if self.add_menu_open and self.add_menu_rect().collidepoint(pos):
             return True
@@ -320,7 +414,10 @@ class GameBuilderMixin:
         result = self.add_button.handle_event(event)
         if result == "click":
             self.audio.play("click")
-            self._open_add_menu()
+            if self.builder_state == TYPED:
+                self._ask_replace()         # never lose a typed formula to one stray click
+            else:
+                self._open_add_menu()
             return True
         if result == "disabled":
             self.audio.play("error")
@@ -368,8 +465,14 @@ class GameBuilderMixin:
 
     def _draw_builder(self, surface, area):
         """The Blocks tab in the left panel: the blocks list, + Add block, the formulas."""
-        active = self.builder_active
+        active = self.blocks_editable
         selected = self.block_list.selected
+        state = self.builder_state
+        y = area.y + px(INSET)
+        for line in self.builder_message_lines():
+            draw_text(surface, line, (area.x + px(INSET), y + px(MESSAGE_H) // 2), MESSAGE_SIZE,
+                      config.WARNING, anchor="midleft", translate=False)
+            y += px(MESSAGE_H)
         for k, block in enumerate(self.block_list.blocks):
             row = self.block_row_rect(k)
             if k == selected and active:
@@ -382,8 +485,12 @@ class GameBuilderMixin:
             _draw_cross(surface, self.block_remove_rect(k).center,
                         config.TEXT_DIM if active else config.TEXT_FAINT, half=4)
         self._place_add_button()
-        self.add_button.draw(surface)
-        self._draw_builder_formulas(surface, area)
+        if state == DETACHED:
+            self.reuse_button.draw(surface)
+        else:
+            self.add_button.draw(surface)
+        if state in (SYNCED, EMPTY):
+            self._draw_builder_formulas(surface, area)
 
     def _draw_builder_formulas(self, surface, area):
         """Fx = ..., Fy = ...: what the blocks write into the editor, read only."""
@@ -398,18 +505,36 @@ class GameBuilderMixin:
             y += px(FORMULA_H)
 
     def _draw_builder_overlays(self, surface):
-        """The boxes floating on the map: the add menu or the selected block's editor."""
-        if not self.builder_active:
-            return
-        if self.add_menu_open:
+        """The boxes floating on the map: the add menu or the selected block's editor (dim when
+        the formula was edited by hand)."""
+        if self.builder_active and self.add_menu_open:
             self._draw_add_menu(surface)
+        elif self.builder_active:
+            editor = self._sync_block_editor()
+            if editor is not None:
+                editor.enabled = self.blocks_editable
+                box = editor.box
+                self._draw_float_box(surface, box, verbatim(describe(editor.block)))
+                editor.draw(surface)
+
+    def _draw_builder_confirm(self, surface):
+        """The Replace / Cancel dialog over the whole screen."""
+        if self.builder_confirm is None:
             return
-        editor = self._sync_block_editor()
-        if editor is None:
-            return
-        box = editor.box
-        self._draw_float_box(surface, box, verbatim(describe(editor.block)))
-        editor.draw(surface)
+        shade = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
+        shade.fill((5, 8, 18, 200))
+        surface.blit(shade, (0, 0))
+        card = self.confirm_rect()
+        pygame.draw.rect(surface, config.PANEL_BG, card, border_radius=px(6))
+        pygame.draw.rect(surface, config.WARNING, card, width=max(1, px(1)), border_radius=px(6))
+        x, y = card.x + px(CONFIRM_PAD), card.y + px(CONFIRM_PAD)
+        draw_text(surface, CONFIRM_TITLE, (x, y), 22, config.WARNING, kind="bold")
+        y += px(40)
+        for line in wrap_text(TYPED_TEXT, 16, card.w - 2 * px(CONFIRM_PAD)):
+            draw_text(surface, line, (x, y), 16, config.TEXT, translate=False)
+            y += px(22)
+        for button in self.builder_confirm.values():
+            button.draw(surface)
 
     def _draw_float_box(self, surface, box, title):
         pygame.draw.rect(surface, config.EDITOR_BG, box, border_radius=px(6))
