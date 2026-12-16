@@ -50,6 +50,7 @@ Plain English: "wherever the ship is, push it back toward the centre." That is a
 - [Obstacles, Portals and Pickups](#obstacles-portals-and-pickups)
 - [Checkpoints and Multi-Screen Levels](#checkpoints-and-multi-screen-levels)
 - [The Formula Language](#the-formula-language)
+- [The Blocks Tab](#the-blocks-tab)
 - [Hints and the AI Solver](#hints-and-the-ai-solver)
 - [Levels and Procedural Generation](#levels-and-procedural-generation)
 - [Daily Challenge](#daily-challenge)
@@ -203,6 +204,18 @@ These are real, tested answers from the campaign, included to show how much vari
 | 14 — Boomerang | `4 - x` | `0.25((x - 10) + abs(x - 10))` | Push upward only beyond the right edge. |
 
 The editor shows syntax colours, underlines the first error, and limits typed input to 1,000 characters. A preview can run a flight without spending a life, and the "Save" action in the Function Lab stores a named `Fx`/`Fy` pair for reuse in any level.
+
+## The Blocks Tab
+
+On fixed campaign levels, the Daily Challenge and random levels, the editor has two tabs: **Text** (the two formula boxes) and **Blocks**. Text is the default, and the game remembers the tab you used last. The Blocks tab builds a field from the same blocks as the Field Blocks lesson (Push, Pull, Swirl, Ramp, Switch), for players who would rather not start from algebra:
+
+- **+ Add block** adds a block to a list of at most 4. Select a block in the list and its sliders and options appear in a box on the map, beside the field they change; the block's guide lines are drawn on the map, the selected one brighter than the rest.
+- Every change writes the formulas `Fx = …` and `Fy = …` into the editor, shown read-only under the list. The sync goes one way only, blocks to formulas. Dragging a slider counts as one undo step when you let go, so Ctrl+Z on the Text tab undoes it.
+- If you edit the formulas by hand on the Text tab, the blocks no longer match them. The list and the block box turn dim and locked, a line says so, and **Use blocks again** writes the blocks' formulas back (one undo step). Typing them back exactly matches the blocks again: nothing is stored, the game just compares the two.
+- If you typed a formula and the list is empty, adding a block asks first whether to replace your formula.
+- On the Blocks tab, **Apply** on a Hint answer loads that answer's blocks, and their formulas may read differently from the Hint's text with the same force (for example `-(x - 6)` for `6 - x`). On the Text tab Apply fills in the Hint's text as before.
+
+The tab is only an aid for writing the formulas. Flights, records, achievements, XP, coins and replays treat a field built from blocks exactly like a typed one and do not mark it. While the ship flies, neither tab takes input, but you can still switch between them.
 
 ## Hints and the AI Solver
 
@@ -550,7 +563,7 @@ The suite contains 246 test modules plus a shared conftest; `pytest` collects 5,
 
 To extend the game: add fixed levels to `data_levels.py`; add a random difficulty in `level_presets.py`; add a pickup with one effect function, one renderer and one placement rule; add a solver template to `solver/templates.py`; add a translation in `translations.py` (and the Japanese/Korean catalogues); add art or audio to `assets/` using the slot names documented in the asset READMEs. Each of these is designed as a registry or a data table, so new content does not require rewriting the game loop.
 
-The field blocks that a force field can be built from (Push, Pull, Swirl, Ramp and Switch) are defined in `vector_drift/field_blocks.toml` (names, summaries, parameter ranges) and `vector_drift/field_blocks.py` (the formula each block writes). When you add a fixed level, give each of its Hint answers its block combination in `tests/test_field_blocks_hints.py` as well, so every reference answer can be built from blocks. The Field Blocks lesson's pages are `[blocks_lesson]` in `vector_drift/tutorial.toml`; `tests/test_blocks_lesson_data.py` flies each of them and checks that every page misses with its own values and reaches the planet with its reference solution.
+The field blocks that a force field can be built from (Push, Pull, Swirl, Ramp and Switch) are defined in `vector_drift/field_blocks.toml` (names, summaries, parameter ranges) and `vector_drift/field_blocks.py` (the formula each block writes). When you add a fixed level, give each of its Hint answers its block combination in the answer's `blocks` list in `vector_drift/hints.toml` (at most 4 blocks). The Blocks tab loads these when a player applies the answer, and `tests/test_field_blocks_hints.py` checks that every answer has its blocks, that they give the same force as its formulas, and that their formula flies home. The Field Blocks lesson's pages are `[blocks_lesson]` in `vector_drift/tutorial.toml`; `tests/test_blocks_lesson_data.py` flies each of them and checks that every page misses with its own values and reaches the planet with its reference solution.
 
 ## License and Asset Notes
 
