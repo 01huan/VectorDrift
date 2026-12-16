@@ -232,3 +232,109 @@ force = ["-x", "-y"]
 map = { start = [-7.0, 0.0], time_limit = 20.0 }
 text = """Type any rule for Fx and Fy. The arrows change as you type. Press Play to watch the ship fly. There is no planet here.
 You can use: x and y, numbers, + - * / ^ and brackets, pi and e, and the functions sin, cos, tan, cot, sec, csc, arcsin, arccos, arctan, sinh, cosh, tanh, exp, log, ln, log10, sqrt, abs, floor, ceil, min, max."""
+
+# The lesson "Field Blocks" (scenes/lesson.py with block pages): one block per page.
+# Each page: the map, the blocks always there ("fixed", read only), the block the player
+# adjusts ("block", as it starts), the names of its params and options the player may change
+# ("editable") and a reference solution ("solution": those names' values). Every page has
+# been flown: the page's own values miss, the solution reaches the planet
+# (tests/test_blocks_lesson_data.py checks both).
+[blocks_lesson]
+title = "Field Blocks"
+
+[[blocks_lesson.page]]
+kind = "block"
+title = "Push: the same force everywhere"
+text = "A field can be built from blocks. Each block adds something to Fx and Fy. The simplest block is Push: the same arrow at every point, so the ship flies in a straight line in the direction of the arrow."
+goal = "Aim the push at the planet."
+map = { start = [-6.0, -3.0], target = [5.0, 3.0] }
+fixed = []
+block = { kind = "push", params = { fx = 3.0, fy = 0.0 } }
+editable = ["fx", "fy"]
+solution = { fx = 5.5, fy = 3.0 }
+
+[[blocks_lesson.page]]
+kind = "block"
+title = "Pull: toward a line"
+text = "Pull drags the ship toward a line, harder the farther away it is. The ship overshoots and swings to the other side, as far as it started. Here the line is x = c, and the force is Fx = k(c - x). Writing c - x instead of -x is how you move a field: replace x with x - c."
+goal = "Move the line so the swing reaches the planet."
+map = { start = [-6.0, 0.0], target = [4.0, 0.0] }
+fixed = []
+block = { kind = "pull", options = { axis = "x" }, params = { c = -3.0, m = 0.0, k = 1.0 } }
+editable = ["c", "k"]
+solution = { c = 0.0, k = 1.0 }
+
+[[blocks_lesson.page]]
+kind = "block"
+title = "Adding blocks"
+text = "Blocks add up. A fixed Push carries the ship to the right, while a Pull keeps dragging it toward the tilted line y = mx + c, so the ship rides along the line. (Two Pulls, one sideways and one up and down, add up to a pull toward a single point.)"
+goal = "Tilt and move the line so it runs from the ship to the planet."
+map = { start = [-6.0, -2.0], target = [6.0, 4.0] }
+fixed = [{ kind = "push", params = { fx = 3.0, fy = 0.0 } }]
+block = { kind = "pull", options = { axis = "y" }, params = { c = 0.0, m = 0.0, k = 2.0 } }
+editable = ["c", "m"]
+solution = { c = 1.0, m = 0.5 }
+
+[[blocks_lesson.page]]
+kind = "block"
+title = "Swirl: around a center"
+text = "Swirl pushes the ship sideways around a center point (a, b). The ship starts off at a right angle to the line from the center, and drifts outward with every lap. Direction picks counterclockwise or clockwise."
+goal = "Place the center so the ship curves into the planet."
+map = { start = [-7.0, 0.0], target = [-2.5, -3.7] }
+fixed = []
+block = { kind = "swirl", options = { direction = "ccw" }, params = { a = 0.0, b = 0.0, sx = 1.0, sy = 1.0 } }
+editable = ["a", "b", "direction"]
+solution = { a = -4.0, b = 2.4, direction = "ccw" }
+
+[[blocks_lesson.page]]
+kind = "block"
+title = "Stretching a swirl"
+text = "A swirl has two strengths, one for Fx and one for Fy. Equal strengths make a round spiral. Make the Fx strength bigger and the spiral gets wider than it is tall. Only the ratio changes the shape; making both bigger just makes the ship faster."
+goal = "Flatten the spiral so it slips between the rocks."
+fixed = []
+block = { kind = "swirl", options = { direction = "ccw" }, params = { a = -6.0, b = 0.0, sx = 1.0, sy = 1.0 } }
+editable = ["sx", "sy"]
+solution = { sx = 2.0, sy = 1.0 }
+
+[blocks_lesson.page.map]
+start = [-7.0, 0.0]
+target = [6.0, 0.0]
+# Two rows of rocks, at y = 4.5 and y = -4.5, x from -5.5 to 4.1 every 1.6.
+obstacles = [
+  { center = [-5.5, 4.5], radius = 0.8 },
+  { center = [-3.9, 4.5], radius = 0.8 },
+  { center = [-2.3, 4.5], radius = 0.8 },
+  { center = [-0.7, 4.5], radius = 0.8 },
+  { center = [0.9, 4.5], radius = 0.8 },
+  { center = [2.5, 4.5], radius = 0.8 },
+  { center = [4.1, 4.5], radius = 0.8 },
+  { center = [-5.5, -4.5], radius = 0.8 },
+  { center = [-3.9, -4.5], radius = 0.8 },
+  { center = [-2.3, -4.5], radius = 0.8 },
+  { center = [-0.7, -4.5], radius = 0.8 },
+  { center = [0.9, -4.5], radius = 0.8 },
+  { center = [2.5, -4.5], radius = 0.8 },
+  { center = [4.1, -4.5], radius = 0.8 },
+]
+
+[[blocks_lesson.page]]
+kind = "block"
+title = "Ramp: grows with position"
+text = "Ramp is a force that grows steadily as the ship moves along x or y. Here Fx = k(y - c): zero on the line y = c, and stronger the higher the ship goes. A fixed Push lifts the ship, so the higher it climbs, the harder it is pushed to the right."
+goal = "Set where the ramp starts and how steep it is."
+map = { start = [-6.0, -5.0], target = [4.0, 3.0] }
+fixed = [{ kind = "push", params = { fx = 0.0, fy = 2.0 } }]
+block = { kind = "ramp", options = { target = "fx", var = "y" }, params = { c = 0.0, k = 1.0 } }
+editable = ["c", "k"]
+solution = { c = -5.0, k = 2.0 }
+
+[[blocks_lesson.page]]
+kind = "block"
+title = "Switch: one side only"
+text = "Switch is a Ramp that only works on one side of a line. It uses abs: (x - c) + |x - c| is 0 when x < c, and 2(x - c) when x > c. A fixed Push carries the ship to the right; once it passes x = c, the switch turns on."
+goal = "Make the ship turn down into the planet after it passes the line."
+map = { start = [-6.0, 0.0], target = [5.0, -4.0] }
+fixed = [{ kind = "push", params = { fx = 3.0, fy = 0.0 } }]
+block = { kind = "switch", options = { target = "fy", var = "x", side = "above" }, params = { c = 0.0, k = 1.0 } }
+editable = ["c", "k"]
+solution = { c = 0.0, k = -5.0 }
