@@ -4,7 +4,7 @@ On fixed, daily and random levels (never custom or community levels, LAN
 Match, the tutorial or the lessons) the editor's title bar holds two tabs:
 Text, the Fx / Fy editor as always, and Blocks, the Builder. The tab the
 player picks is saved (preferences.editor_mode) and used on the next level.
-config.BUILDER_TAB hides the tabs until the whole Builder works.
+config.BUILDER_TAB = False hides the tabs (the editor alone).
 
 The formulas in the editor stay the only truth. The Builder writes
 compose(blocks) into the editor; launch, preview, PROBLEMS, replays and

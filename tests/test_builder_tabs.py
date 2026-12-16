@@ -56,11 +56,17 @@ def _draw(scene):
     scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
 
 
-def test_the_tabs_are_off_until_the_builder_is_done():
-    assert config.BUILDER_TAB is False
+def test_the_tabs_are_on():
+    assert config.BUILDER_TAB is True
     scene = _scene(1)
-    assert not scene.builder_tabs_shown
-    assert scene.editor_mode == "text"
+    assert scene.builder_tabs_shown and scene.editor_mode == "text"
+    _draw(scene)
+
+
+def test_the_switch_still_hides_them(monkeypatch):
+    monkeypatch.setattr(config, "BUILDER_TAB", False)
+    scene = _scene(1)
+    assert not scene.builder_tabs_shown and scene.editor_mode == "text"
     _draw(scene)
 
 
@@ -130,7 +136,8 @@ def test_the_preference_only_takes_text_or_blocks(tmp_path):
     assert GamePreferences(path).editor_mode == "text"
 
 
-def test_with_the_tabs_hidden_a_saved_blocks_choice_still_opens_text(tmp_path):
+def test_with_the_tabs_hidden_a_saved_blocks_choice_still_opens_text(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "BUILDER_TAB", False)
     manager = _manager(tmp_path)
     manager.preferences.editor_mode = "blocks"
     assert _scene(1, manager).editor_mode == "text"

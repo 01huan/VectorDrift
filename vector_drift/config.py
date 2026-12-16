@@ -234,8 +234,8 @@ BANNER_DURATION = 1.8               # life-lost banner (s)
 WIN_DELAY = 0.8                     # pause on target before Win screen (s)
 CHECKPOINT_PAN_DURATION = 1.2       # camera pan to the next section (s, ease-in-out)
 # The editor's Text / Blocks tabs (the block Builder) on fixed, daily and
-# random levels. Off until every part of the Builder works.
-BUILDER_TAB = False
+# random levels. False hides them (the editor alone, as before the Builder).
+BUILDER_TAB = True
 
 # --- Level select ------------------------------------------------------------
 # Level numbers shown even before they exist (as "Coming soon" cards).  The
