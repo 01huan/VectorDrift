@@ -10,7 +10,7 @@ import pygame
 
 from .. import config, render
 from ..config import px
-from ..ui import Button, draw_panel_box, draw_text
+from ..ui import Button, draw_panel_box, draw_text, icon_surface
 from .base import Scene
 
 CARD_W = 460
@@ -39,6 +39,21 @@ class TutorialMenuScene(Scene):
         for label, action, style in ROWS:
             self.buttons.append((Button((x, y, bw, bh), label, style=style, font_size=18), action))
             y += bh + gap
+        # "basics"/"lesson" -> "done" (a check) or "resume" (starts where it stopped).
+        self.marks = {}
+        self._read_progress()
+
+    def _read_progress(self):
+        from ..tutorial import tutorial
+        progress = dict(getattr(self.session, "tutorial_progress", None) or {})
+        totals = {"basics": len(tutorial().basics), "lesson": len(tutorial().lesson.pages)}
+        for action, total in totals.items():
+            saved = progress.get(action, 0)
+            saved = saved if isinstance(saved, int) and not isinstance(saved, bool) else 0
+            if saved >= total:
+                self.marks[action] = "done"
+            elif saved > 0:
+                self.marks[action] = "resume"
 
     def _go(self, action):
         self.audio.play("click")
@@ -69,5 +84,16 @@ class TutorialMenuScene(Scene):
         draw_panel_box(surface, self.card)
         draw_text(surface, "Tutorial", (self.card.centerx, self.card.y + px(TITLE_Y)), 30,
                   config.ACCENT, kind="bold", anchor="center")
-        for button, _action in self.buttons:
+        for button, action in self.buttons:
             button.draw(surface)
+            mark = self.marks.get(action)
+            if mark is None:
+                continue
+            # Left of the row, in the card's margin: never over the label.
+            spot = (button.rect.left - px(6), button.rect.centery)
+            if mark == "done":
+                check = icon_surface("check", px(16), config.SUCCESS)
+                surface.blit(check, check.get_rect(midright=spot))
+            else:
+                draw_text(surface, "Resume", spot, 13, config.TEXT_DIM, kind="bold",
+                          anchor="midright")

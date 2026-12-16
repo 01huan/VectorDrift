@@ -59,7 +59,22 @@ class LessonScene(Scene):
                                   font_size=17)
         self.mouse = (-1, -1)
         self.page = None
-        self._open_page(index)
+        self._open_page(self._resume_index(index))
+
+    def _resume_index(self, index):
+        """Where to reopen: the first page not done yet, unless the lesson is done."""
+        saved = (getattr(self.session, "tutorial_progress", None) or {}).get("lesson", 0)
+        if (index == 0 and isinstance(saved, int) and not isinstance(saved, bool)
+                and 0 < saved < len(self.lesson.pages)):
+            return saved
+        return index
+
+    def _mark_progress(self, value):
+        """Remember the pages completed (the Tutorial menu resumes from it)."""
+        progress = dict(getattr(self.session, "tutorial_progress", None) or {})
+        saved = progress.get("lesson", 0)
+        progress["lesson"] = max(saved if isinstance(saved, int) else 0, value)
+        self.session.tutorial_progress = progress
 
     @staticmethod
     def _surface(size):
@@ -150,8 +165,10 @@ class LessonScene(Scene):
         elif button is self.prev_button:
             self._open_page(self.index - 1)
         elif self.on_last_page:
+            self._mark_progress(len(self.lesson.pages))
             self.to_levels()
         else:
+            self._mark_progress(self.index + 1)
             self._open_page(self.index + 1)
 
     def update(self, dt):

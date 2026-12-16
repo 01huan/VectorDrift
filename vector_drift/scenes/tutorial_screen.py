@@ -147,7 +147,7 @@ class TutorialScene(Scene):
         self._dimmed = pygame.Surface(self.frame.size, 0, self._full)
         self.inner_manager = _InnerManager(self, self._full)
         self.inner = None
-        self._set_inner(BasicsScene(self.inner_manager, index))
+        self._set_inner(BasicsScene(self.inner_manager, self._resume_index(index)))
         self.exit_button = Button((0, 0, px(EXIT_SIZE[0]), px(EXIT_SIZE[1])), "Exit", style="plain",
                                   font_size=15)
         self.exit_button.rect.right = self.frame.right
@@ -215,6 +215,14 @@ class TutorialScene(Scene):
         if self.list_scroll != before:
             self._layout_list()
             self.hover = self._item_at(self._mouse)     # the rows moved under the mouse
+
+    def _resume_index(self, index):
+        """Where to reopen: the first step not done yet, unless the walkthrough is done."""
+        saved = (getattr(self.session, "tutorial_progress", None) or {}).get("basics", 0)
+        if (index == 0 and isinstance(saved, int) and not isinstance(saved, bool)
+                and 0 < saved < len(tutorial().basics)):
+            return saved
+        return index
 
     # --- the walkthrough inside -------------------------------------------------------
     def _set_inner(self, scene):

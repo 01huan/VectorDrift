@@ -83,6 +83,13 @@ class BasicsScene(TutorialGameScene):
     def _empty_line(self):
         return any(not line.strip() for line in self.editor.lines)
 
+    def _mark_progress(self, value):
+        """Remember the steps completed (the Tutorial menu resumes from it)."""
+        progress = dict(getattr(self.session, "tutorial_progress", None) or {})
+        saved = progress.get("basics", 0)
+        progress["basics"] = max(saved if isinstance(saved, int) else 0, value)
+        self.session.tutorial_progress = progress
+
     def _refresh_buttons(self):
         super()._refresh_buttons()
         step = getattr(self, "step", None)
@@ -149,9 +156,11 @@ class BasicsScene(TutorialGameScene):
             self._start_beat(self.beat + 1)
             return
         if self.index + 1 < len(self.steps):
+            self._mark_progress(self.index + 1)
             self.audio.stop_loop("thruster_loop")
             self.manager.switch(BasicsScene(self.manager, self.index + 1, restore=self.restore))
             return
+        self._mark_progress(len(self.steps))
         self.leave()
 
     def update(self, dt):
@@ -196,6 +205,7 @@ class BasicsScene(TutorialGameScene):
                 return
             if self.card_button.handle_event(event) == "click":
                 self.audio.play("click")
+                self._mark_progress(len(self.steps))
                 self.leave()
                 return
         elif self.can_next:
