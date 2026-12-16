@@ -12,6 +12,11 @@ paging, and its pages (lesson_pages.make_page) decide what they hold.
   bottom - Prev and Next; page 1 has no Prev, the last page has Done instead
            of Next.
 
+A page that has a planet is cleared when the ship reaches it
+(mark_cleared). With ``save_clears`` (the Field Blocks lesson) that is kept
+in the session's blocks_lesson_cleared as 1-based page numbers and saved at
+once, like seen_intro; otherwise only while the screen is open.
+
 Back and Esc return to the Tutorial menu, or to ``after(manager)`` when the
 caller gave one (the first Start passes level select); Done goes to
 ``done(manager)``, level select unless the caller says otherwise. Each
@@ -23,6 +28,7 @@ borrowed once for the whole lesson and given back however it is left.
 import pygame
 
 from .. import config
+from ..account.integration import save_progress
 from ..config import px
 from ..tutorial import tutorial
 from ..ui import Button
@@ -48,8 +54,9 @@ class LessonScene(Scene):
     music = "level"
     counts_for_progress = False         # achievements ignore this screen
 
-    def __init__(self, manager, index=0, after=None, lesson=None, done=None):
+    def __init__(self, manager, index=0, after=None, lesson=None, done=None, save_clears=False):
         super().__init__(manager)
+        self.save_clears = save_clears  # keep cleared pages in the session and save them
         self.after = after              # after(manager): where Back and Esc go; None: the menu
         self.done = done                # done(manager): where Done goes; None: level select
         self.lesson = lesson if lesson is not None else tutorial().lesson
@@ -83,10 +90,20 @@ class LessonScene(Scene):
 
     def is_cleared(self, index):
         """Whether page ``index`` (0-based) has been cleared."""
+        if self.save_clears:
+            return index + 1 in self.session.blocks_lesson_cleared
         return index in self.cleared
 
     def mark_cleared(self, index):
-        self.cleared.add(index)
+        """Page ``index`` (0-based) was cleared: recorded (and saved) the first time only."""
+        if not self.save_clears:
+            self.cleared.add(index)
+            return
+        record = self.session.blocks_lesson_cleared
+        if index + 1 in record:
+            return
+        record.add(index + 1)
+        save_progress(self.manager.account, self.session)
 
     @property
     def on_last_page(self):

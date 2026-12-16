@@ -67,6 +67,10 @@ IMPORTED_FUNCTION_KEY = "imported_function_id"
 # Whether the intro story has started (Session.seen_intro), saved the same way.
 # Missing means not seen. Applying a save keeps it if either side saw it.
 SEEN_INTRO_KEY = "seen_intro"
+# The pages of the lesson "Field Blocks" whose planet the player has reached
+# (Session.blocks_lesson_cleared, 1-based page numbers), saved like seen_intro.
+# Missing means none. Applying a save keeps every page either side cleared.
+BLOCKS_LESSON_CLEARED_KEY = "blocks_lesson_cleared"
 # Local id of the player (Session.player_key): the community statistics use
 # it to count the different players who cleared a level.  It rides along in
 # the profile's stats, so no extra column is needed.
@@ -209,6 +213,21 @@ def _random_maps_cleared_from(stats: dict, records: Any) -> int:
     return 0
 
 
+def _page_numbers(raw):
+    """Saved page numbers as a set of ints >= 1; anything else is dropped."""
+    pages = set()
+    for value in (raw if isinstance(raw, (list, tuple, set, frozenset)) else ()):
+        if isinstance(value, bool):
+            continue
+        try:
+            number = int(value)
+        except (TypeError, ValueError, OverflowError):
+            continue
+        if number >= 1 and number == float(value):
+            pages.add(number)
+    return pages
+
+
 def _session_class():
     from vector_drift.scenes.base import Session
 
@@ -242,6 +261,8 @@ def _apply_profile_stats(session: Any, stats: dict | None) -> None:
     session.clear_rewarded_levels = rewarded
     saved_intro = stats.pop(SEEN_INTRO_KEY, False) is True
     session.seen_intro = bool(getattr(session, "seen_intro", False)) or saved_intro
+    session.blocks_lesson_cleared = (set(getattr(session, "blocks_lesson_cleared", None) or ())
+                                     | _page_numbers(stats.pop(BLOCKS_LESSON_CLEARED_KEY, None)))
     saved_player_key = stats.pop(PLAYER_KEY_KEY, None)
     if saved_player_key:
         _set_quietly(session, "player_key", str(saved_player_key))
@@ -392,9 +413,11 @@ def profiles_equal(a: Any, b: Any, *, include_preferences: bool = False) -> bool
         return v
 
     def _stats(profile):
-        # seen_intro is merged (either side True), so it never needs a choice.
+        # seen_intro and the cleared lesson pages are merged (either side),
+        # so they never need a choice.
         stats = dict(getattr(profile, "stats", {}) or {})
         stats.pop(SEEN_INTRO_KEY, None)
+        stats.pop(BLOCKS_LESSON_CLEARED_KEY, None)
         if not include_preferences:
             # Language is an app preference, not progress.  Ignoring it here
             # prevents a false conflict when one device has a newer language
@@ -475,6 +498,7 @@ def session_to_profile(session: Any, user_id: str) -> PlayerProfile:
     stats = {**(session.stats or {}),
              CLEAR_REWARDED_KEY: sorted(getattr(session, "clear_rewarded_levels", ()) or ()),
              SEEN_INTRO_KEY: bool(getattr(session, "seen_intro", False)),
+             BLOCKS_LESSON_CLEARED_KEY: sorted(getattr(session, "blocks_lesson_cleared", None) or ()),
              ACHIEVEMENTS_KEY: dict(getattr(session, "achievements", None) or {}),
              ACHIEVEMENT_PROGRESS_KEY: dict(getattr(session, "achievement_progress", None) or {}),
              XP_TOTAL_KEY: int(getattr(session, "xp_total", 0) or 0),
@@ -530,6 +554,7 @@ def reset_session_to_guest(session: Any) -> None:
     session.clear_rewarded_levels = set()
     session.ability_charges = {}
     session.seen_intro = False          # the next Start plays the intro again
+    session.blocks_lesson_cleared = set()
     session.achievements = {}
     session.achievement_progress = {}
     session.xp_total = 0

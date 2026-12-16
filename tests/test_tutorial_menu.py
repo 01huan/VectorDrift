@@ -56,7 +56,7 @@ def test_the_tutorial_button_on_level_select_opens_the_menu():
 def test_the_buttons_from_top_to_bottom():
     _, scene = _open()
     assert [b.label for b, _action in scene.buttons] == [
-        "Story", "Basics", "What is a vector field?", "Back"]
+        "Story", "Basics", "What is a vector field?", "Field Blocks (0/7)", "Back"]
     tops = [b.rect.top for b, _action in scene.buttons]
     assert tops == sorted(tops)
     for (a, _), (b, _) in zip(scene.buttons, scene.buttons[1:]):

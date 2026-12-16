@@ -3,6 +3,9 @@
 Story plays the opening story; however it ends, it comes back to this menu.
 Basics opens the tutorial screen directly, without the story.
 "What is a vector field?" opens the lesson (lesson.LessonScene) on page 1.
+"Field Blocks" opens the lesson "Field Blocks" on page 1, its button showing
+how many pages are cleared, "Field Blocks (3/7)", or a check mark once all
+are; Back, Esc and Done there come back to this menu.
 Back and Esc return to level select.
 """
 
@@ -10,6 +13,8 @@ import pygame
 
 from .. import config, render
 from ..config import px
+from ..i18n import t, translate, verbatim
+from ..tutorial import tutorial
 from ..ui import Button, draw_panel_box, draw_text
 from .base import Scene
 
@@ -20,7 +25,24 @@ PAD = 32
 TITLE_Y = 46
 # Temporary: Story and Basics split; revert to a single "Story & Basics" later.
 ROWS = (("Story", "story", "primary"), ("Basics", "basics", "primary"),
-        ("What is a vector field?", "lesson", "primary"), ("Back", "back", "plain"))
+        ("What is a vector field?", "lesson", "primary"), ("Field Blocks", "blocks", "primary"),
+        ("Back", "back", "plain"))
+
+
+def blocks_lesson_label(session):
+    """The Field Blocks button: "Field Blocks (n/7)", or "Field Blocks \u2713" when all are cleared."""
+    total = len(tutorial().blocks_lesson.pages)
+    done = len({n for n in session.blocks_lesson_cleared if 1 <= n <= total})
+    if done == total:
+        return verbatim(translate("Field Blocks") + " \u2713")
+    return t("Field Blocks ({done}/{total})", done=done, total=total)
+
+
+def open_blocks_lesson(manager, index=0):
+    """The lesson "Field Blocks" on page ``index``; Back, Esc and Done lead back to the menu."""
+    from .lesson import LessonScene
+    return LessonScene(manager, index, lesson=tutorial().blocks_lesson, done=TutorialMenuScene,
+                       save_clears=True)
 
 
 class TutorialMenuScene(Scene):
@@ -37,6 +59,8 @@ class TutorialMenuScene(Scene):
         x, y = self.card.centerx - bw // 2, self.card.y + px(TOP)
         self.buttons = []               # (button, action)
         for label, action, style in ROWS:
+            if action == "blocks":
+                label = blocks_lesson_label(self.session)
             self.buttons.append((Button((x, y, bw, bh), label, style=style, font_size=18), action))
             y += bh + gap
 
@@ -51,6 +75,8 @@ class TutorialMenuScene(Scene):
         elif action == "lesson":
             from .lesson import LessonScene
             self.manager.switch(LessonScene(self.manager))
+        elif action == "blocks":
+            self.manager.switch(open_blocks_lesson(self.manager))
         else:
             from .levels import LevelSelectScene
             self.manager.switch(LevelSelectScene(self.manager))
