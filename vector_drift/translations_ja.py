@@ -1112,7 +1112,7 @@ JA: dict[str, str] = {
     "Stop": "停止",
     "Back to start": "スタート地点へ戻る",
     "Push: the same force everywhere": "プッシュ（Push）：どこでも同じ力",
-    "A field can be built from blocks. Each block adds something to Fx and Fy. The simplest block is Push: the same arrow at every point, so the ship flies in a straight line in the direction of the arrow. In any level, the Blocks tab above the editor lets you build a field from these blocks.": "力場はブロックを組み合わせて作れます。ブロックはそれぞれ Fx と Fy に何かを足します。いちばん簡単なブロックはプッシュです。どの点でも同じ矢印なので、宇宙船は矢印の向きにまっすぐ飛びます。どのステージでも、エディター上の「ブロック」タブで、これらのブロックから力場を組み立てられます。",
+    "A field can be built from blocks. Each block adds something to Fx and Fy. The simplest block is Push: the same arrow at every point, so the ship flies in a straight line in the direction of the arrow. In the levels and the daily challenge, the Blocks tab above the editor lets you build a field from these blocks.": "力場はブロックを組み合わせて作れます。ブロックはそれぞれ Fx と Fy に何かを足します。いちばん簡単なブロックはプッシュです。どの点でも同じ矢印なので、宇宙船は矢印の向きにまっすぐ飛びます。ステージとデイリーチャレンジでは、エディター上の「ブロック」タブで、これらのブロックから力場を組み立てられます。",
     "Aim the push at the planet.": "プッシュを惑星に向けよう。",
     "Pull: toward a line": "プル（Pull）：直線へ引き寄せる",
     "Pull drags the ship toward a line, harder the farther away it is. The ship overshoots and swings to the other side, as far as it started. Here the line is x = c, and the force is Fx = k(c - x). Writing c - x instead of -x is how you move a field: replace x with x - c.": "プルは宇宙船を直線へ引き寄せます。離れているほど強く引きます。宇宙船は行き過ぎて反対側へ振れ、出発したときと同じだけ離れます。ここでの直線は x = c で、力は Fx = k(c - x) です。-x の代わりに c - x と書くのが、力場を動かす方法です。x を x - c に置き換えましょう。",

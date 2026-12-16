@@ -156,8 +156,9 @@ def test_the_shipped_pages_are_as_specified():
     push, pull, adding, swirl, stretch, ramp, switch = PAGES
     assert push.editable == ("fx", "fy") and push.fixed == ()
     # The first page points to the Builder on the game screen.
-    assert push.text.endswith(" In any level, the Blocks tab above the editor lets you build a field "
-                              "from these blocks.")
+    # Only the levels and the daily challenge have it, not custom or community levels.
+    assert push.text.endswith(" In the levels and the daily challenge, the Blocks tab above the "
+                              "editor lets you build a field from these blocks.")
     assert pull.block == Block("pull", options={"axis": "x"}, params={"c": -3, "m": 0, "k": 1})
     assert pull.editable == ("c", "k")
     assert adding.fixed == (Block("push", params={"fx": 3, "fy": 0}),)

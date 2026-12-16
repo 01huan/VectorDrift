@@ -920,7 +920,7 @@ ZH_TW: dict[str, str] = {
     "Stop": "停止",
     "Back to start": "回到起點",
     "Push: the same force everywhere": "推力（Push）：處處相同的力",
-    "A field can be built from blocks. Each block adds something to Fx and Fy. The simplest block is Push: the same arrow at every point, so the ship flies in a straight line in the direction of the arrow. In any level, the Blocks tab above the editor lets you build a field from these blocks.": "力場可以用積木組出來。每塊積木都會在 Fx 和 Fy 上加一些東西。最簡單的積木是推力：每一點的箭頭都一樣，所以飛船會沿著箭頭的方向直線飛行。在任何關卡中，都可以用編輯器上方的「積木」分頁，以這些積木組出力場。",
+    "A field can be built from blocks. Each block adds something to Fx and Fy. The simplest block is Push: the same arrow at every point, so the ship flies in a straight line in the direction of the arrow. In the levels and the daily challenge, the Blocks tab above the editor lets you build a field from these blocks.": "力場可以用積木組出來。每塊積木都會在 Fx 和 Fy 上加一些東西。最簡單的積木是推力：每一點的箭頭都一樣，所以飛船會沿著箭頭的方向直線飛行。在關卡和每日挑戰中，都可以用編輯器上方的「積木」分頁，以這些積木組出力場。",
     "Aim the push at the planet.": "把推力對準星球。",
     "Pull: toward a line": "拉力（Pull）：拉向一條線",
     "Pull drags the ship toward a line, harder the farther away it is. The ship overshoots and swings to the other side, as far as it started. Here the line is x = c, and the force is Fx = k(c - x). Writing c - x instead of -x is how you move a field: replace x with x - c.": "拉力把飛船拉向一條線，離得越遠拉得越用力。飛船會衝過頭，擺到另一側，擺得和出發時一樣遠。這裡的線是 x = c，力是 Fx = k(c - x)。寫成 c - x 而不是 -x，就是移動力場的方法：把 x 換成 x - c。",

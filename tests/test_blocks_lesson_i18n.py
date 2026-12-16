@@ -134,3 +134,12 @@ def _manager():
     manager = SceneManager(audio)
     manager.screen = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
     return manager
+
+
+def test_korean_lesson_texts_keep_a_space_after_each_sentence():
+    catalog = i18n._CATALOGS["ko"]
+    for page in tutorial().blocks_lesson.pages:
+        text = catalog[page.text]
+        # a space follows a sentence's period: never "다.단"
+        assert not any(text[k] == "." and "\uac00" <= text[k + 1] <= "\ud7a3"
+                       for k in range(len(text) - 1)), (page.id, text)
