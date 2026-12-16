@@ -321,6 +321,24 @@ def test_panel_shows_every_ability_slot_in_shop_order(monkeypatch):
 
 
 @pytest.mark.usefixtures("pygame_display")
+def test_no_charge_shows_one_line_instead_of_seven_empty_slots(monkeypatch):
+    from vector_drift.abilities import all_abilities
+
+    scene = _game_scene({})
+    texts, _screen = _drawn_texts(scene, monkeypatch)
+    assert "Abilities are sold in the Shop" in texts
+    assert "ABILITIES" not in texts
+    for ability in all_abilities():
+        assert ability.key not in texts                 # no empty slot
+    # Nothing there to hover either.
+    ability, rect = scene._ability_slots()[2]
+    scene.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=rect.center, rel=(0, 0),
+                                          buttons=(0, 0, 0)))
+    texts, _screen = _drawn_texts(scene, monkeypatch)
+    assert f"{ability.name} ({ability.key})" not in texts
+
+
+@pytest.mark.usefixtures("pygame_display")
 def test_empty_slots_are_faded():
     from vector_drift.scenes import game_render_hud as hud
 
@@ -342,7 +360,7 @@ def test_empty_slots_are_faded():
 
 @pytest.mark.usefixtures("pygame_display")
 def test_hovering_a_slot_shows_its_name_and_description(monkeypatch):
-    scene = _game_scene({})
+    scene = _game_scene({"ability_magnet": 1})            # slots appear once owned
     ability, rect = scene._ability_slots()[2]             # Magnet
     scene.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=rect.center, rel=(0, 0),
                                           buttons=(0, 0, 0)))

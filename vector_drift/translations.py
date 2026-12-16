@@ -464,6 +464,8 @@ ZH_TW: dict[str, str] = {
     "Number too large at launch point": "起點處數值過大",
     # ui_editor_draw.py — a required line is still empty (the tutorial)
     "{line} is empty - type a formula": "{line} 是空的——請輸入公式",
+    # game_render_hud.py — no ability charge yet
+    "Abilities are sold in the Shop": "能力可在商店購買",
 
     # game_render_hud.py / game_render_section.py
     "DAILY": "每日",

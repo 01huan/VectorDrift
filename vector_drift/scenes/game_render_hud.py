@@ -169,7 +169,16 @@ class GameHudRenderMixin:
         abilities = all_abilities()
         return list(zip(abilities, ability_slot_rects(len(abilities))))
 
+    def _has_ability_charge(self):
+        """True once the player owns any charge; before that the slots are noise."""
+        return any(charge_count(self.session, ability.id) for ability in all_abilities())
+
     def _draw_ability_slots(self, surface):
+        if not self._has_ability_charge():
+            # Seven empty slots teach nothing: say where abilities come from.
+            draw_text(surface, "Abilities are sold in the Shop", (px(PAD), px(ABILITY_LABEL_Y)),
+                      11, config.TEXT_DIM, kind="bold", anchor="midleft")
+            return
         draw_text(surface, "ABILITIES", (px(PAD), px(ABILITY_LABEL_Y)), 11, config.TEXT_DIM,
                   kind="bold", anchor="midleft")
         for ability, rect in self._ability_slots():
@@ -179,7 +188,7 @@ class GameHudRenderMixin:
             surface.blit(slot, rect)
 
     def _hovered_ability(self):
-        if not self.show_abilities:
+        if not self.show_abilities or not self._has_ability_charge():
             return None
         pos = getattr(self, "_mouse_pos", (-1, -1))
         for ability, rect in self._ability_slots():

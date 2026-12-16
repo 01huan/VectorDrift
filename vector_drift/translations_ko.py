@@ -857,6 +857,7 @@ KO: dict[str, str] = {
     "Show the answer?": "정답을 볼까요?",
     "No problems": "문제 없음",
     "{line} is empty - type a formula": "{line} 칸이 비어 있습니다. 수식을 입력하세요",
+    "Abilities are sold in the Shop": "능력은 상점에서 구매할 수 있습니다",
     "PROBLEMS": "문제",
     "Element guide": "요소 안내",
     "Click a row to watch": "항목을 클릭해 보세요",

@@ -106,6 +106,7 @@ JA: dict[str, str] = {
     "Show the answer?": "解答を表示しますか？",
     "No problems": "問題なし",
     "{line} is empty - type a formula": "{line} が空です。式を入力してください",
+    "Abilities are sold in the Shop": "アビリティはショップで購入できます",
     "PROBLEMS": "問題",
     "Element guide": "要素ガイド",
     "Click a row to watch": "項目をクリックして再生",
