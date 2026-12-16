@@ -1,4 +1,4 @@
-"""Field guide: what every rock, portal and pickup does, shown as a looping clip.
+"""Field guide: what every rock, portal, pickup and map marker does, as a looping clip.
 
 The tutorial screen's element list opens an item in a small popup
 (tutorial_screen.DemoPopup); the popup plays it with GuideDemoScene: the
@@ -134,6 +134,10 @@ def draw_card_icon(surface, icon, center, radius, t=0.0):
     """The card's picture, drawn with the game's own sprites."""
     if icon == "rock":
         sprites.draw_obstacle(surface, center, radius, t, seed=0)
+    elif icon == "planet":
+        sprites.draw_target(surface, center, radius, t)
+    elif icon == "launch":
+        sprites.draw_start_marker(surface, center, radius, t)
     elif icon == "holes":
         r = round(radius * 0.62)
         sprites.draw_hole(surface, (center[0] - r - px(6), center[1]), r, t, "black", 1)

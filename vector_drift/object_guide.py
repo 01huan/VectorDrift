@@ -15,7 +15,7 @@ Adding a hoverable object stays small:
 
 The strings are English source text.  ``ui.draw_text`` / ``ui.wrap_text``
 translate them through the active language catalog, so the note follows the
-game's language setting like every other label.  The first five descriptions
+game's language setting like every other label.  Many of these descriptions
 are the very strings the tutorial's element guide uses (``tutorial.toml``),
 so what the game says while playing and what the tutorial teaches agree.
 """

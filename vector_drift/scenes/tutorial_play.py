@@ -86,6 +86,9 @@ class TutorialGameScene(GameScene):
     def _record_community_stat(self, kind):
         pass
 
+    def _claim_coin(self, key):
+        return False                    # a tutorial run never pays coins
+
     def _record_function_usage(self, success):
         pass
 

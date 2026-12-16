@@ -96,10 +96,13 @@ def test_the_walkthrough_inside_has_no_exit_button_of_its_own():
 def test_the_list_follows_the_guide_categories():
     _, scene = _open()
     guide = tutorial().guide
-    assert [name for name, _ in scene.headers] == [c.name for c in guide] == ["Obstacles", "Portals", "Pickups"]
+    assert [name for name, _ in scene.headers] == [c.name for c in guide] == [
+        "Obstacles", "Portals", "Pickups", "Map"]
     assert [item.name for item, _ in scene.items] == [i.name for c in guide for i in c.items]
-    for _, rect in scene.items:
-        assert scene.list_rect.contains(rect)
+    # The rows are taller than the panel: it scrolls, starting at the top.
+    assert scene.max_list_scroll > 0
+    assert scene.list_rect.contains(scene.items[0][1])
+    assert scene.list_rect.collidepoint(scene.items[-1][1].midtop) is False
 
 
 def test_every_list_label_stays_inside_the_list_panel(monkeypatch):
@@ -114,16 +117,70 @@ def test_every_list_label_stays_inside_the_list_panel(monkeypatch):
         _, scene = _open()
         _draw(scene)
         # Everything drawn after the list's title belongs to the list.
-        started, checked = False, 0
+        started, checked, visible = False, 0, 0
         for text, rect in drawn:
             if text == "ELEMENT GUIDE":
                 started = True
             if started:
-                assert scene.list_rect.contains(rect), (text, rect)
+                # The list clips vertically, but no label may leave it sideways.
+                assert scene.list_rect.left <= rect.left and rect.right <= scene.list_rect.right, (text, rect)
+                if scene.list_rect.contains(rect):
+                    visible += 1
                 checked += 1
         assert checked > len(scene.items)          # the rows were really drawn
+        assert visible > 4                         # and many of them are on screen
     finally:
         i18n.preferences().set_language("en")
+
+
+def test_the_wheel_scrolls_the_element_list():
+    _, scene = _open()
+    assert scene.list_scroll == 0
+    pos = scene.list_rect.center
+    scene.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=pos, rel=(0, 0), buttons=(0, 0, 0)))
+    scene.handle_event(pygame.event.Event(pygame.MOUSEWHEEL, x=0, y=-1))
+    assert scene.list_scroll > 0
+    for _ in range(20):
+        scene.handle_event(pygame.event.Event(pygame.MOUSEWHEEL, x=0, y=-1))
+    assert scene.list_scroll == scene.max_list_scroll
+    assert scene.list_rect.contains(scene.items[-1][1])
+
+
+def test_hover_follows_the_rows_after_scrolling():
+    _, scene = _open()
+    item, row = scene.items[0]
+    pos = row.center
+    scene.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=pos, rel=(0, 0), buttons=(0, 0, 0)))
+    assert scene.hover is item
+    scene.handle_event(pygame.event.Event(pygame.MOUSEWHEEL, x=0, y=-1))
+    assert scene.hover is scene._item_at(pos)
+    assert scene.hover is not item               # the rows really moved under the mouse
+
+
+def test_the_wheel_stops_at_both_ends():
+    _, scene = _open()
+    pos = scene.list_rect.center
+    scene.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=pos, rel=(0, 0), buttons=(0, 0, 0)))
+    for _ in range(20):
+        scene.handle_event(pygame.event.Event(pygame.MOUSEWHEEL, x=0, y=-1))
+    assert scene.list_scroll == scene.max_list_scroll
+    for _ in range(20):
+        scene.handle_event(pygame.event.Event(pygame.MOUSEWHEEL, x=0, y=1))
+    assert scene.list_scroll == 0
+
+
+def test_the_rows_are_clipped_to_the_rows_area(monkeypatch):
+    _, scene = _open()
+    clips = []
+    real = ts.TutorialScene._draw_row
+
+    def spy(self, surface, item, rect):
+        clips.append(surface.get_clip())
+        return real(self, surface, item, rect)
+
+    monkeypatch.setattr(ts.TutorialScene, "_draw_row", spy)
+    _draw(scene)
+    assert clips and all(clip == scene._list_view_rect() for clip in clips)
 
 
 def test_hovering_a_list_item_marks_it():
@@ -381,6 +438,9 @@ def test_one_popup_at_a_time(monkeypatch):
 def test_a_popup_sits_left_of_the_list_beside_its_row_and_on_screen():
     _, scene = _open()
     for item, row in scene.items:
+        scene._scroll_list(row.bottom - scene.list_rect.bottom)     # bring it into view
+        row = next(r for it, r in scene.items if it is item)
+        assert scene.list_rect.contains(row)
         _click(scene, row.center)
         popup = scene.popup
         assert popup.item is item
@@ -529,6 +589,8 @@ def test_leaving_gives_the_session_back_even_after_popups(how):
 # --- nothing counts in the popup -------------------------------------------------------------------
 def _watch_every_demo(scene):
     for item, row in scene.items:
+        scene._scroll_list(row.bottom - scene.list_rect.bottom)     # bring it into view
+        row = next(r for it, r in scene.items if it is item)
         _click(scene, row.center)
         demo = scene.popup.demo
         for _ in range(len(item.parts) * 150):
@@ -557,6 +619,7 @@ def test_the_same_demos_would_count_outside_the_tutorial(monkeypatch):
 
 def test_the_help_card_points_at_the_list():
     help_card = tutorial().basics[3]
-    assert ("Want to know what a rock, portal or pickup does? Click it in the **Element guide** on the right."
+    assert ("Want to know what a rock, portal or pickup does? In the game, hover over it on "
+            "the map; in this tutorial, click it in the **Element guide** on the right."
             in help_card.text)
     assert "Tutorial menu" not in help_card.text and "Field guide" not in help_card.text

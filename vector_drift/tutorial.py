@@ -24,8 +24,8 @@ TUTORIAL_SHIP_ID = "ship01"
 NO_TARGET = (1.0e6, 1.0e6)
 STEP_KINDS = ("play", "demo", "card")
 POINTS = ("", "ship", "start", "hint")
-PICKUP_KINDS = ("shockwave", "extratime", "shield", "unbound")
-ICONS = ("rock", "holes") + PICKUP_KINDS
+PICKUP_KINDS = ("shockwave", "extratime", "shield", "unbound", "money", "life")
+ICONS = ("rock", "holes", "planet", "launch") + PICKUP_KINDS
 PAGE_KINDS = ("read", "examples", "try")
 MAP_KEYS = ("start", "target", "target_radius", "time_limit", "obstacles", "pickups", "holes")
 

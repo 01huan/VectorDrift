@@ -16,7 +16,8 @@ from vector_drift.tutorial import tutorial
 
 pytestmark = pytest.mark.usefixtures("pygame_display")
 
-ALL_ITEMS = ["Rock", "Black / white hole", "Shockwave", "Extratime", "Unbound", "Shield"]
+ALL_ITEMS = ["Rock", "Black / white hole", "Shockwave", "Extratime", "Unbound", "Shield",
+             "Money", "Life", "Planet", "Launch point"]
 
 
 def _manager():
@@ -159,6 +160,24 @@ def test_shield_plays_both_parts_in_turn():
     assert scene.flight.running and scene.flight.vy < 0
     _next_clip(scene)
     assert scene.part_index == 0                    # and round again
+
+
+def test_the_money_clip_collects_the_coin_but_pays_nothing():
+    mgr, scene = _open("Money")
+    money = mgr.session.money
+    collected = set(mgr.session.collected_money_pickups)
+    _until_hold(scene)
+    assert all(p.consumed for p in scene.pickups)
+    assert mgr.session.money == money
+    assert mgr.session.collected_money_pickups == collected
+
+
+def test_the_life_clip_collects_the_life():
+    mgr, scene = _open("Life")
+    lives = scene.lives
+    _until_hold(scene)
+    assert all(p.consumed for p in scene.pickups)
+    assert scene.lives == lives                  # already full: capped, never lost
 
 
 # --- nothing counts --------------------------------------------------------------------------

@@ -14,7 +14,7 @@
 #   target_radius - m (default 1.0)
 #   time_limit   - s per launch (default 10)
 #   obstacles    - [{ center = [x, y], radius = r }]
-#   pickups      - [{ center = [x, y], kind = "shockwave" | "extratime" | "shield" | "unbound" }]
+#   pickups      - [{ center = [x, y], kind = "shockwave" | "extratime" | "shield" | "unbound" | "money" | "life" }]
 #   holes        - [{ black = [x, y], white = [x, y], radius = r }]
 # A force is two formulas, force = ["Fx", "Fy"] (never shown in a demo popup).
 
@@ -68,7 +68,7 @@ point = "hint"
 button = "Start playing"
 text = """Stuck? **Hint** gives step-by-step tips for the level - click it now to see one.
 Press **Esc** at any time for the menu (restart, levels, quit).
-Want to know what a rock, portal or pickup does? Click it in the **Element guide** on the right."""
+Want to know what a rock, portal or pickup does? In the game, hover over it on the map; in this tutorial, click it in the **Element guide** on the right."""
 map = { start = [-7.0, 0.0], target = [7.0, 0.0], target_radius = 1.0, time_limit = 10.0 }
 
 # The Hint button on this card opens these pages (the last one is the note).
@@ -81,7 +81,7 @@ answer_note = "Any positive Fx reaches the planet, as long as it is not too smal
 
 # --- Element demos (the list on the tutorial screen) -----------------------
 # Categories in order, as the list groups them; each item is one row (icon =
-# what its picture shows: "rock", "holes" or a pickup kind). Clicking it opens
+# what its picture shows: "rock", "holes", "planet", "launch" or a pickup kind). Clicking it opens
 # a popup that loops its parts one after another: each part flies `force` for
 # `cap` seconds (or until the flight ends), holds, and starts over.
 # show_timer = true shows the flight clock in the popup.
@@ -176,6 +176,53 @@ force = ["0", "5"]
 cap = 3.2
 start = [0.0, 0.0]
 pickups = [{ center = [0.0, 2.0], kind = "shield" }]
+
+[[guide.category.item]]
+name = "Money"
+icon = "money"
+
+[[guide.category.item.part]]
+text = "Collects one coin."
+force = ["5", "0"]
+cap = 2.4
+start = [-7.0, 0.0]
+pickups = [{ center = [0.0, 0.0], kind = "money" }]
+
+[[guide.category.item]]
+name = "Life"
+icon = "life"
+
+[[guide.category.item.part]]
+text = "Restores one life, up to the level's maximum."
+force = ["5", "0"]
+cap = 2.4
+start = [-7.0, 0.0]
+pickups = [{ center = [0.0, 0.0], kind = "life" }]
+
+[[guide.category]]
+name = "Map"
+
+[[guide.category.item]]
+name = "Planet"
+icon = "planet"
+
+[[guide.category.item.part]]
+text = "Reach the planet to clear the level."
+force = ["5", "0"]
+cap = 3.0
+start = [-7.0, 0.0]
+target = [-2.0, 0.0]
+target_radius = 1.0
+
+[[guide.category.item]]
+name = "Launch point"
+icon = "launch"
+
+[[guide.category.item.part]]
+text = "Your ship launches here from rest."
+force = ["0", "5"]
+cap = 1.5
+start = [-7.0, 0.0]
 
 # --- The lesson ------------------------------------------------------------
 # Pages in order:

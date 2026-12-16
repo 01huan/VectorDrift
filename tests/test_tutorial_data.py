@@ -55,9 +55,21 @@ def test_basics_has_four_steps_in_order():
 
 def test_guide_categories_and_items():
     guide = tutorial().guide
-    assert [c.name for c in guide] == ["Obstacles", "Portals", "Pickups"]
-    assert [i.name for i in guide[2].items] == ["Shockwave", "Extratime", "Unbound", "Shield"]
+    assert [c.name for c in guide] == ["Obstacles", "Portals", "Pickups", "Map"]
+    assert [i.name for i in guide[2].items] == ["Shockwave", "Extratime", "Unbound", "Shield",
+                                               "Money", "Life"]
+    assert [i.name for i in guide[3].items] == ["Planet", "Launch point"]
     assert len(item("Shield").parts) == 2
+
+
+def test_shared_guide_texts_match_the_hover_notes():
+    """The tutorial and the in-game hover notes say the same thing."""
+    from vector_drift import object_guide
+
+    assert item("Money").parts[0].text == object_guide.PICKUP_GUIDES["money"].text
+    assert item("Life").parts[0].text == object_guide.PICKUP_GUIDES["life"].text
+    assert item("Planet").parts[0].text == object_guide.PLANET_GUIDE.text
+    assert item("Launch point").parts[0].text == object_guide.LAUNCH_GUIDE.text
 
 
 def test_no_ability_in_the_guide():
@@ -90,7 +102,7 @@ def test_basics_1_says_what_the_mass_means_for_the_force():
 
 
 @pytest.mark.parametrize("language", ["zh-TW", "ja", "ko"])
-def test_every_basics_text_is_in_the_catalogs(language):
+def test_every_tutorial_text_is_in_the_catalogs(language):
     """A one-character drift in a long key would silently fall back to English."""
     from vector_drift import i18n
     texts = []
@@ -98,6 +110,10 @@ def test_every_basics_text_is_in_the_catalogs(language):
         texts += [s.text, s.success, *(b.text for b in s.beats)]
         if s.hint is not None:
             texts += [*s.hint.steps, s.hint.answer_note]
+    for cat in tutorial().guide:
+        texts.append(cat.name)
+        for it in cat.items:
+            texts += [it.name, *(p.text for p in it.parts)]
     catalog = i18n._CATALOGS[language]
     assert [t for t in texts if t and t not in catalog] == []
 
@@ -235,6 +251,21 @@ def test_unbound_flies_past_the_top_edge():
     assert flight.running and flight.unbound
     assert flight.outcome is not Outcome.OUT_OF_BOUNDS
     assert flight.y > config.WORLD_HALF_H
+
+
+def test_planet_clip_reaches_the_planet_within_its_cap():
+    part = item("Planet").parts[0]
+    flight = fly(part.map.level(), part.force, cap=part.cap)
+    assert flight.outcome is Outcome.REACHED
+    assert flight.time < part.cap
+
+
+def test_launch_point_clip_starts_at_the_pad_from_rest():
+    part = item("Launch point").parts[0]
+    flight = fly(part.map.level(), part.force, cap=part.cap)
+    assert flight.running                       # no target: still flying at the cap
+    assert flight.trail[0] == part.map.start
+    assert flight.y > part.map.start[1]          # pushed up from the pad
 
 
 def test_shield_passes_through_one_rock():

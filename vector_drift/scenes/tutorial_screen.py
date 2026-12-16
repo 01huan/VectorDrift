@@ -13,7 +13,7 @@ Start passes the lesson); the screen does not know which flow it is in.
             arrows, ship and buttons all shrink together and stay sharp; mouse
             positions are mapped back to full-size coordinates before the
             walkthrough sees them. Ordinary levels never go through this.
-  list    - the elements of tutorial.toml's [guide] (rocks, portals, pickups),
+  list    - the elements of tutorial.toml's [guide] (rocks, portals, pickups, map markers),
             grouped by category, each with its card icon and name under the
             "Element guide" title; marked until its first demo opens. Usable
             on every step.
@@ -66,6 +66,7 @@ LIST_TITLE_H = 46               # "Element guide" + "Click a row to watch"
 LIST_HEADER_H = 28              # a category name
 LIST_ROW_H = 44                 # one element
 LIST_GAP = 10                   # between categories
+LIST_SCROLL_STEP = 30           # logical px per wheel notch
 ICON_R = 13
 ICON_X, NAME_X = 26, 54         # in a row: icon centre, name start (room for the two holes)
 FRAME_EDGE = (60, 80, 120)
@@ -153,6 +154,8 @@ class TutorialScene(Scene):
         self.exit_button.rect.centery = px(HEADER_Y)
         self.headers = []               # (category name, (x, y))
         self.items = []                 # (guide item, row rect)
+        self.list_scroll = 0            # the list scrolls when its rows overflow
+        self.max_list_scroll = 0
         self._layout_list()
         self.hover = None
         self.seen_popup = False         # the list is marked until its first demo opens
@@ -165,9 +168,37 @@ class TutorialScene(Scene):
         surface = pygame.Surface(size)
         return surface.convert() if pygame.display.get_surface() is not None else surface
 
+    def _list_content_h(self):
+        """Height of every category header and element row."""
+        total = 0
+        for k, cat in enumerate(tutorial().guide):
+            if k:
+                total += px(LIST_GAP)
+            total += px(LIST_HEADER_H) + px(LIST_ROW_H) * len(cat.items)
+        return total
+
+    def _list_view_h(self):
+        """Height of the list's rows area (under the title and subtitle)."""
+        return self.list_rect.h - px(2 * LIST_PAD + LIST_TITLE_H)
+
+    def _list_view_rect(self):
+        """The list's rows area: what the rows are clipped to and clicked in."""
+        return pygame.Rect(self.list_rect.x, self.list_rect.y + px(LIST_PAD + LIST_TITLE_H),
+                           self.list_rect.w, self._list_view_h())
+
+    def _item_at(self, pos):
+        """The element row under ``pos``, if it is inside the rows area."""
+        if not self._list_view_rect().collidepoint(pos):
+            return None
+        return next((item for item, rect in self.items if rect.collidepoint(pos)), None)
+
     def _layout_list(self):
         x, w = self.list_rect.x + px(LIST_PAD), self.list_rect.w - 2 * px(LIST_PAD)
-        y = self.list_rect.y + px(LIST_PAD) + px(LIST_TITLE_H)
+        self.max_list_scroll = max(0, self._list_content_h() - self._list_view_h())
+        self.list_scroll = max(0, min(self.list_scroll, self.max_list_scroll))
+        y = self.list_rect.y + px(LIST_PAD) + px(LIST_TITLE_H) - self.list_scroll
+        self.headers = []
+        self.items = []
         for k, cat in enumerate(tutorial().guide):
             if k:
                 y += px(LIST_GAP)
@@ -176,6 +207,14 @@ class TutorialScene(Scene):
             for item in cat.items:
                 self.items.append((item, pygame.Rect(x, y, w, px(LIST_ROW_H))))
                 y += px(LIST_ROW_H)
+
+    def _scroll_list(self, dy):
+        """Scroll the element list by ``dy`` px, clamped to its ends."""
+        before = self.list_scroll
+        self.list_scroll = max(0, min(self.max_list_scroll, self.list_scroll + dy))
+        if self.list_scroll != before:
+            self._layout_list()
+            self.hover = self._item_at(self._mouse)     # the rows moved under the mouse
 
     # --- the walkthrough inside -------------------------------------------------------
     def _set_inner(self, scene):
@@ -261,9 +300,9 @@ class TutorialScene(Scene):
             return
         if event.type == pygame.MOUSEMOTION:
             self._mouse = event.pos
-            self.hover = next((item for item, rect in self.items if rect.collidepoint(event.pos)), None)
+            self.hover = self._item_at(event.pos)
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            item = next((item for item, rect in self.items if rect.collidepoint(event.pos)), None)
+            item = self._item_at(event.pos)
             if item is not None:
                 self._click_item(item)
                 return
@@ -278,7 +317,9 @@ class TutorialScene(Scene):
                 self.inner.handle_event(self._to_inner(event))
             return
         if event.type == pygame.MOUSEWHEEL:
-            if self.frame.collidepoint(self._mouse):
+            if self.list_rect.collidepoint(self._mouse):
+                self._scroll_list(-event.y * px(LIST_SCROLL_STEP))
+            elif self.frame.collidepoint(self._mouse):
                 self.inner.handle_event(event)
             return
         self.inner.handle_event(event)                          # keys and typed text
@@ -340,10 +381,28 @@ class TutorialScene(Scene):
                   anchor="midleft")
         draw_text(surface, "Click a row to watch", (x, y + px(28)), 11, config.TEXT_DIM,
                   anchor="midleft")
+        clip = surface.get_clip()
+        surface.set_clip(self._list_view_rect().clip(clip))
         for name, pos in self.headers:
             draw_text(surface, name, pos, 13, config.ACCENT, kind="bold", anchor="midleft")
         for item, rect in self.items:
             self._draw_row(surface, item, rect)
+        surface.set_clip(clip)
+        self._draw_list_scrollbar(surface)
+
+    def _draw_list_scrollbar(self, surface):
+        """A slim bar on the list's right edge when the rows overflow."""
+        if self.max_list_scroll <= 0:
+            return
+        track = pygame.Rect(0, 0, px(4), self._list_view_h())
+        track.topright = (self.list_rect.right - px(4),
+                          self.list_rect.y + px(LIST_PAD + LIST_TITLE_H))
+        thumb_h = max(px(24), track.h * self._list_view_h()
+                      // (self._list_view_h() + self.max_list_scroll))
+        thumb_y = track.y + (track.h - thumb_h) * self.list_scroll // self.max_list_scroll
+        pygame.draw.rect(surface, config.EDITOR_BORDER, track, border_radius=px(2))
+        pygame.draw.rect(surface, config.ACCENT, (track.x, thumb_y, track.w, thumb_h),
+                         border_radius=px(2))
 
     def _row_state(self, item):
         if self.popup is not None and self.popup.item is item:
