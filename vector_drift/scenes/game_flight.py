@@ -88,6 +88,8 @@ class GameFlightMixin:
             return
         # The run button sits inside the editor's header, so it gets the event first.
         result = self.run_button.handle_event(event)
+        if result is None and self._builder_handle_event(event):
+            return
         if result == "click":
             if self.state == SETUP:
                 self._try_launch()
@@ -113,7 +115,7 @@ class GameFlightMixin:
                 else:
                     self._validate()        # click, wheel, release: at once
                 return
-            if self.editor.handle_event(event):
+            if self._editor_takes_input() and self.editor.handle_event(event):
                 return
 
         if self.level_button.handle_event(event) == "click":
