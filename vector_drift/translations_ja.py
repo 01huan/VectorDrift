@@ -347,7 +347,10 @@ JA: dict[str, str] = {
     "Pulls toward the line x = 0, harder the farther away. The ship swings back and forth.": "x = 0 の線へ引き寄せます。離れるほど強く引き、宇宙船は行ったり来たりします。",
     "Always pushes sideways, turning the ship around (0, 0). It never pulls inward, so the ship curves around the center while drifting outward.": "常に横方向へ押すため、宇宙船は (0, 0) の周りを回ります。内側へ引くことはないので、中心の周りを曲がりながら外側へ流れていきます。",
     "Try it yourself": "自分で試してみよう",
-    "Type any rule for Fx and Fy. The arrows change as you type. Press Play to watch the ship fly. There is no planet here.\nYou can use: x and y, numbers, + - * / ^ and brackets, pi and e, and the functions sin, cos, tan, cot, sec, csc, arcsin, arccos, arctan, sinh, cosh, tanh, exp, log, ln, log10, sqrt, abs, floor, ceil, min, max.": "Fx と Fy に好きなルールを入力してください。入力に合わせて矢印が変わります。プレイを押すと宇宙船の飛行が見られます。ここには惑星はありません。\n使えるもの：x と y、数値、+ - * / ^ と括弧、pi と e、そして sin、cos、tan、cot、sec、csc、arcsin、arccos、arctan、sinh、cosh、tanh、exp、log、ln、log10、sqrt、abs、floor、ceil、min、max の関数。",
+    "Type any rule for Fx and Fy. The arrows change as you type. Press Play to watch the ship fly. There is no planet here.\nTask: reach 10 m/s without leaving the map. A stronger spring is faster: try Fx = -2.5x, Fy = 0. x, y, numbers, pi, e and + - * / ^ work too; every function is under Show all functions.": "Fx と Fy に好きなルールを入力してください。入力に合わせて矢印が変わります。プレイを押すと宇宙船の飛行が見られます。ここには惑星はありません。\nタスク：マップを出ずに 10 m/s に達しましょう。ばねが強いほど速くなります：Fx = -2.5x、Fy = 0 を試してみてください。x、y、数値、pi、e、+ - * / ^ も使えます。すべての関数は「すべての関数を表示」にあります。",
+    "10 m/s! A stronger force accelerates the ship more (F = ma).": "10 m/s！強い力ほど加速が大きくなります（F = ma）。",
+    "Show all functions": "すべての関数を表示",
+    "Hide functions": "関数を隠す",
     # field_readout.py — caption when the mouse is not over the lesson map
     "Point at the map to read the force.": "マップ上にマウスを合わせると、その地点の力を確認できます。",
 

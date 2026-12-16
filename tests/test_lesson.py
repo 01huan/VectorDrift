@@ -7,6 +7,7 @@ import pytest
 
 from vector_drift import config
 from vector_drift.scenes import lesson as lesson_module
+from vector_drift.scenes import lesson_pages
 from vector_drift.scenes.base import SceneManager
 from vector_drift.scenes.lesson import LessonScene
 from vector_drift.scenes.levels import LevelSelectScene
@@ -53,6 +54,52 @@ def _draw(scene):
     surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
     scene.draw(surface)
     return surface
+
+
+# --- page 3: the task and the function list ---------------------------------------------------
+def test_the_try_page_hides_and_shows_the_function_list():
+    _, scene = _open(2)
+    page = scene.page
+    assert page.functions_button.label == "Show all functions"
+    _click(scene, page.functions_button.rect.center)
+    assert page.show_functions
+    assert page.functions_button.label == "Hide functions"
+    _draw(scene)
+    _click(scene, page.functions_button.rect.center)
+    assert not page.show_functions
+
+
+def _fly(scene, fx, fy, frames=600):
+    game = scene.page.game
+    game.editor.set_lines([fx, fy])
+    game._on_text_change(game.editor)
+    game._try_launch()
+    for _ in range(frames):
+        scene.update(1 / 60)
+        if game.fast:
+            break
+    return game
+
+
+def test_the_try_page_marks_the_task_done_at_10m_s(monkeypatch):
+    _, scene = _open(2)
+    shown = []
+    real = lesson_pages.fit_text
+    monkeypatch.setattr(lesson_pages, "fit_text",
+                        lambda text, *a, **k: shown.append(text) or real(text, *a, **k))
+    _draw(scene)
+    assert shown == []                          # not done yet: no line
+    game = _fly(scene, "-2.5x", "0")
+    assert game.fast and game.max_speed >= 10.0
+    _draw(scene)
+    assert shown == [tutorial().lesson.pages[2].success]
+
+
+def test_the_default_pull_does_not_complete_the_task():
+    """The prefilled -x, -y peaks at 7 m/s: the task must not pass by itself."""
+    _, scene = _open(2)
+    game = _fly(scene, "-x", "-y")
+    assert not game.fast and game.max_speed < 10.0
 
 
 # --- how it is reached ------------------------------------------------------------------------

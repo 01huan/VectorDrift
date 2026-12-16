@@ -116,6 +116,7 @@ class LessonPage:
     force: tuple = ()               # read: the field shown; try: the editor's first formulas
     examples: tuple = ()            # examples: LessonExample
     map: TutorialMap | None = None  # try: where (and how long) the ship flies
+    success: str = ""               # try: shown once the task is done
 
 
 @dataclass(frozen=True)
@@ -346,7 +347,8 @@ def _parse_page(n, entry):
     kind = entry.get("kind")
     if kind not in PAGE_KINDS:
         raise TutorialFormatError(f"{where}: 'kind' must be one of {list(PAGE_KINDS)}")
-    extra = {"read": ("force",), "examples": ("example",), "try": ("force", "map")}[kind]
+    extra = {"read": ("force",), "examples": ("example",),
+             "try": ("force", "map", "success")}[kind]
     _only(where, entry, ("kind", "title", "text") + extra)
     page = dict(kind=kind, title=_text(where, entry, "title"), text=_text(where, entry, "text"))
     if "force" in extra:
@@ -362,6 +364,7 @@ def _parse_page(n, entry):
         _only(at, fly_map, ("start", "time_limit"))
         _number(at, fly_map, "time_limit")          # no default here: the page says how long
         page["map"] = _parse_map(at, fly_map)
+        page["success"] = _text(where, entry, "success", required=False)
     return LessonPage(**page)
 
 

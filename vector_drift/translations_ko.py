@@ -150,7 +150,10 @@ KO: dict[str, str] = {
     "Pulls toward the line x = 0, harder the farther away. The ship swings back and forth.": "x = 0인 선 쪽으로 끌어당깁니다. 멀어질수록 더 강하게 당겨 우주선이 앞뒤로 왕복합니다.",
     "Always pushes sideways, turning the ship around (0, 0). It never pulls inward, so the ship curves around the center while drifting outward.": "항상 옆으로 밀어 우주선이 (0, 0) 주위를 돌게 합니다. 안쪽으로 당기지는 않으므로 중심 주위를 휘면서 바깥쪽으로 흘러갑니다.",
     "Try it yourself": "직접 해 보세요",
-    "Type any rule for Fx and Fy. The arrows change as you type. Press Play to watch the ship fly. There is no planet here.\nYou can use: x and y, numbers, + - * / ^ and brackets, pi and e, and the functions sin, cos, tan, cot, sec, csc, arcsin, arccos, arctan, sinh, cosh, tanh, exp, log, ln, log10, sqrt, abs, floor, ceil, min, max.": "Fx와 Fy에 원하는 규칙을 입력하세요. 입력에 따라 화살표가 바뀝니다. 시작 버튼을 누르면 우주선이 날아가는 모습을 볼 수 있습니다. 여기에는 행성이 없습니다.\n사용할 수 있는 것: x와 y, 숫자, + - * / ^와 괄호, pi와 e, 그리고 sin, cos, tan, cot, sec, csc, arcsin, arccos, arctan, sinh, cosh, tanh, exp, log, ln, log10, sqrt, abs, floor, ceil, min, max 함수.",
+    "Type any rule for Fx and Fy. The arrows change as you type. Press Play to watch the ship fly. There is no planet here.\nTask: reach 10 m/s without leaving the map. A stronger spring is faster: try Fx = -2.5x, Fy = 0. x, y, numbers, pi, e and + - * / ^ work too; every function is under Show all functions.": "Fx와 Fy에 원하는 규칙을 입력하세요. 입력에 따라 화살표가 바뀝니다. 시작 버튼을 누르면 우주선이 날아가는 모습을 볼 수 있습니다. 여기에는 행성이 없습니다.\n과제: 지도를 벗어나지 않고 10 m/s에 도달하세요. 스프링이 강할수록 빨라집니다: Fx = -2.5x, Fy = 0을 시도해 보세요. x, y, 숫자, pi, e, + - * / ^도 사용할 수 있습니다. 모든 함수는 '모든 함수 보기'에 있습니다.",
+    "10 m/s! A stronger force accelerates the ship more (F = ma).": "10 m/s! 힘이 클수록 가속도가 커집니다(F = ma).",
+    "Show all functions": "모든 함수 보기",
+    "Hide functions": "함수 숨기기",
     # field_readout.py — caption when the mouse is not over the lesson map
     "Point at the map to read the force.": "지도 위에 마우스를 올리면 그 지점의 힘을 읽을 수 있습니다.",
 

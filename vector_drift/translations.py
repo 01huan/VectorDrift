@@ -155,7 +155,10 @@ ZH_TW: dict[str, str] = {
     "Pulls toward the line x = 0, harder the farther away. The ship swings back and forth.": "把飛船拉向 x = 0 這條線，離得越遠拉力越強，飛船便來回擺盪。",
     "Always pushes sideways, turning the ship around (0, 0). It never pulls inward, so the ship curves around the center while drifting outward.": "力總是往側向推，讓飛船繞著 (0, 0) 旋轉。它不會向內拉，因此飛船會一邊繞著中心彎曲，一邊向外飄。",
     "Try it yourself": "自己試試看",
-    "Type any rule for Fx and Fy. The arrows change as you type. Press Play to watch the ship fly. There is no planet here.\nYou can use: x and y, numbers, + - * / ^ and brackets, pi and e, and the functions sin, cos, tan, cot, sec, csc, arcsin, arccos, arctan, sinh, cosh, tanh, exp, log, ln, log10, sqrt, abs, floor, ceil, min, max.": "隨意為 Fx 與 Fy 寫一個規則，箭頭會隨著你輸入而改變。按下開始遊玩，就能看飛船飛行。這裡沒有星球。\n你可以使用：x 與 y、數字、+ - * / ^ 與括號、pi 與 e，以及 sin、cos、tan、cot、sec、csc、arcsin、arccos、arctan、sinh、cosh、tanh、exp、log、ln、log10、sqrt、abs、floor、ceil、min、max 這些函數。",
+    "Type any rule for Fx and Fy. The arrows change as you type. Press Play to watch the ship fly. There is no planet here.\nTask: reach 10 m/s without leaving the map. A stronger spring is faster: try Fx = -2.5x, Fy = 0. x, y, numbers, pi, e and + - * / ^ work too; every function is under Show all functions.": "隨意為 Fx 與 Fy 寫一個規則，箭頭會隨著你輸入而改變。按下開始遊玩，就能看飛船飛行。這裡沒有星球。\n任務：在不離開地圖的情況下達到 10 m/s。彈簧越強速度越快：試試 Fx = -2.5x、Fy = 0。x、y、數字、pi、e 與 + - * / ^ 也都能用；所有函數都在「顯示所有函數」底下。",
+    "10 m/s! A stronger force accelerates the ship more (F = ma).": "10 m/s！力越強，加速度越大（F = ma）。",
+    "Show all functions": "顯示所有函數",
+    "Hide functions": "收起函數",
     # field_readout.py — caption when the mouse is not over the lesson map
     "Point at the map to read the force.": "將滑鼠移到地圖上，即可讀取該點的力。",
 

@@ -2,13 +2,11 @@
 
 import copy
 import math
-import re
 
 import pytest
 
 from vector_drift import config
 from vector_drift.data_models import SHIPS
-from vector_drift.expr_registry import CONSTANTS, FUNCTIONS
 from vector_drift.physics import Flight, Outcome
 from vector_drift.tutorial import TutorialFormatError, force_field, parse_tutorial, tutorial
 
@@ -167,21 +165,22 @@ def test_page_2():
 def test_page_3():
     assert page(3).force == ("-x", "-y")
     assert page(3).map.start == (-7.0, 0.0) and page(3).map.time_limit == 20.0
+    assert page(3).success == "10 m/s! A stronger force accelerates the ship more (F = ma)."
     assert page(3).text == (
         "Type any rule for Fx and Fy. The arrows change as you type. Press Play to watch the ship fly. "
         "There is no planet here.\n"
-        "You can use: x and y, numbers, + - * / ^ and brackets, pi and e, and the functions sin, cos, "
-        "tan, cot, sec, csc, arcsin, arccos, arctan, sinh, cosh, tanh, exp, log, ln, log10, sqrt, abs, floor, ceil, min, max.")
+        "Task: reach 10 m/s without leaving the map. A stronger spring is faster: try Fx = -2.5x, "
+        "Fy = 0. x, y, numbers, pi, e and + - * / ^ work too; every function is under "
+        "Show all functions.")
 
 
-def test_page_3_lists_exactly_the_functions_and_constants_the_game_knows():
-    """Adding or removing a function in expr_registry means changing this page's text."""
-    listed = re.search(r"brackets, (?P<constants>[^.]+?), and the functions (?P<functions>[^.]+)\.",
-                       page(3).text)
-    constants = re.split(r", | and ", listed["constants"])
-    functions = listed["functions"].split(", ")
-    assert sorted(constants) == sorted(CONSTANTS)
-    assert sorted(functions) == sorted(FUNCTIONS)
+def test_page_3_keeps_the_function_list_out_of_the_text():
+    """The full list lives under the try page's Show all functions button."""
+    from vector_drift.scenes.formula_help import function_signatures
+
+    assert "sin, cos" not in page(3).text
+    assert "sqrt" not in page(3).text
+    assert "sqrt(x)" in function_signatures()
 
 
 # --- page 2's examples, flown ---------------------------------------------------------------

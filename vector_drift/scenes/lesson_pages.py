@@ -4,15 +4,18 @@ A page runs a game scene (``game``), whose plot the lesson draws as the map,
 and draws what belongs to it alone.
 """
 
+import math
+
 import pygame
 
 from .. import config, sprites
 from ..config import px
 from ..field_readout import map_point, readout_text, world_point
 from ..tutorial import GuideItem, TutorialMap
-from ..ui import Button
+from ..ui import Button, fit_text, wrap_text
 from ..ui_fonts import draw_text
 from .field_guide import GuideDemoScene
+from .formula_help import function_signatures
 from .game_layout import SETUP
 from .tutorial_play import TutorialGameScene, draw_rich
 
@@ -64,8 +67,12 @@ class ExampleScene(GuideDemoScene):
 class TryScene(TutorialGameScene):
     """The player's formulas on an empty map: Play, Stop, and again from the start."""
 
+    FAST_SPEED = 10.0               # m/s: the try page's task
+
     def __init__(self, manager, spec, restore):
         super().__init__(manager, spec.map.level(spec.title), spec.force[0], spec.force[1], restore)
+        self.max_speed = 0.0
+        self.fast = False           # the task was reached (kept across launches)
 
     def _end_flight(self, outcome):
         """However the flight ended, the ship just stays there until the next Play."""
@@ -73,6 +80,15 @@ class TryScene(TutorialGameScene):
         self._sync_trail()
         self.state = SETUP
         self._validate()                    # the next launch is from the start: check there
+
+    def update(self, dt):
+        flying = self.flight is not None and self.flight.running
+        super().update(dt)
+        flight = self.flight
+        if flying and flight is not None:      # the last step's speed counts too
+            self.max_speed = max(self.max_speed, math.hypot(flight.vx, flight.vy))
+            if self.max_speed >= self.FAST_SPEED:
+                self.fast = True
 
     def _draw_section(self, surface, level, pickups, holes, offset, **kwargs):
         kwargs.setdefault("target", False)  # there is no planet here
@@ -215,21 +231,53 @@ class ExamplesPage(LessonPageView):
 
 
 class TryPage(LessonPageView):
-    """Page 3: the game's own editor, Play and Stop on an empty map."""
+    """Page 3: the game's own editor, Play and Stop on an empty map, the function list."""
+
+    FUNCTIONS_H = 34
 
     def __init__(self, screen, spec):
         super().__init__(screen, spec)
         self._place_editor()
+        self.show_functions = False
+        self.functions_button = Button(
+            (self.screen.column.x, self.game.editor.rect.bottom + px(10),
+             self.screen.column.w, px(self.FUNCTIONS_H)),
+            "Show all functions", style="plain", font_size=14)
 
     def _make_game(self):
         return TryScene(self.screen.manager, self.spec, self.screen.restore)
 
     def handle_event(self, event):
+        if self.functions_button.handle_event(event) == "click":
+            self.screen.audio.play("click")
+            self.show_functions = not self.show_functions
+            self.functions_button.label = ("Hide functions" if self.show_functions
+                                           else "Show all functions")
+            return
         self.game.handle_event(event)
 
     def draw(self, surface):
         self._draw_editor(surface)
         self.game.run_button.draw(surface)
+        self.functions_button.draw(surface)
+        if self.show_functions:
+            self._draw_functions(surface)
+        if self.game.fast and self.spec.success:
+            # One line under the map: the map's bottom is just above the buttons.
+            text = fit_text(self.spec.success, self.screen.map_rect.w, 15)
+            draw_text(surface, text, (self.screen.map_rect.x, self.screen.map_rect.bottom + px(10)),
+                      15, config.SUCCESS)
+
+    def _draw_functions(self, surface):
+        """Every function signature, wrapped under its button (from the registry)."""
+        x = self.screen.column.x
+        y = self.functions_button.rect.bottom + px(8)
+        clip = surface.get_clip()
+        surface.set_clip(self.screen.column.clip(clip))   # never under Prev / Next
+        for line in wrap_text(function_signatures(), 13, self.screen.column.w):
+            draw_text(surface, line, (x, y), 13, config.TEXT_DIM)
+            y += px(17)
+        surface.set_clip(clip)
 
 
 PAGES = {"read": ReadPage, "examples": ExamplesPage, "try": TryPage}
