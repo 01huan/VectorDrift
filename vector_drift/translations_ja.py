@@ -1168,4 +1168,15 @@ JA: dict[str, str] = {
     "Works where": "働く範囲",
     "Above the line (greater than c)": "直線より上（c より大きい）",
     "Below the line (less than c)": "直線より下（c より小さい）",
+    # field_blocks.describe() — one line per block (numbers, x, y, Fx, Fy stay as they are)
+    "Push: Fx = {fx}, Fy = {fy}": "プッシュ：Fx = {fx}、Fy = {fy}",
+    "Pull toward {axis} = {line}": "プル：{axis} = {line} へ引き寄せる",
+    "Swirl around ({a}, {b}), counterclockwise": "渦：({a}, {b}) の周りを反時計回り",
+    "Swirl around ({a}, {b}), clockwise": "渦：({a}, {b}) の周りを時計回り",
+    ", strength sx {sx}, sy {sy}": "、強さ sx {sx}・sy {sy}",
+    "Ramp: grows along {var}, zero at {var} = {c}": "傾斜：{var} に沿って強くなり、{var} = {c} でゼロ",
+    "Switch: only where {var} > {c}": "スイッチ：{var} > {c} の所だけ",
+    "Switch: only where {var} < {c}": "スイッチ：{var} < {c} の所だけ",
+    ", on {component}": "、{component} に作用",
+    ", strength {k}": "、強さ {k}",
 }

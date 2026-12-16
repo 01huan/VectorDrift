@@ -976,4 +976,15 @@ ZH_TW: dict[str, str] = {
     "Works where": "作用範圍",
     "Above the line (greater than c)": "線的上方（大於 c）",
     "Below the line (less than c)": "線的下方（小於 c）",
+    # field_blocks.describe() — one line per block (numbers, x, y, Fx, Fy stay as they are)
+    "Push: Fx = {fx}, Fy = {fy}": "推力：Fx = {fx}，Fy = {fy}",
+    "Pull toward {axis} = {line}": "拉力：拉向 {axis} = {line}",
+    "Swirl around ({a}, {b}), counterclockwise": "漩渦：繞著 ({a}, {b})，逆時針",
+    "Swirl around ({a}, {b}), clockwise": "漩渦：繞著 ({a}, {b})，順時針",
+    ", strength sx {sx}, sy {sy}": "，強度 sx {sx}、sy {sy}",
+    "Ramp: grows along {var}, zero at {var} = {c}": "斜坡：沿 {var} 增強，在 {var} = {c} 為零",
+    "Switch: only where {var} > {c}": "開關：只在 {var} > {c} 的地方",
+    "Switch: only where {var} < {c}": "開關：只在 {var} < {c} 的地方",
+    ", on {component}": "，作用在 {component}",
+    ", strength {k}": "，強度 {k}",
 }

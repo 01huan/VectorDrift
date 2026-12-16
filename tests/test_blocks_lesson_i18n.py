@@ -6,7 +6,7 @@ import pygame
 import pytest
 
 from vector_drift import config, i18n
-from vector_drift.field_blocks import blocks
+from vector_drift.field_blocks import DESCRIBE_TEMPLATES, Block, blocks, describe
 from vector_drift.scenes.base import SceneManager, Session
 from vector_drift.scenes.tutorial_menu import TutorialMenuScene, blocks_lesson_label, open_blocks_lesson
 from vector_drift.tutorial import tutorial
@@ -37,7 +37,7 @@ def _lesson_texts():
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
-@pytest.mark.parametrize("text", _block_texts() + _lesson_texts())
+@pytest.mark.parametrize("text", _block_texts() + _lesson_texts() + list(DESCRIBE_TEMPLATES))
 def test_every_text_has_a_translation(language, text):
     catalog = i18n._CATALOGS[language]
     assert text in catalog and catalog[text].strip() and catalog[text] != text
@@ -83,6 +83,49 @@ def test_every_page_and_the_menu_draw(language, pygame_display):
         manager.switch(scene)
         scene.update(0.0)
         scene.draw(surface)
+
+
+# One block of each kind, with every optional part of its description written.
+DESCRIBED = [
+    Block("push", params={"fx": -2.5, "fy": 3}),
+    Block("pull", options={"axis": "x"}, params={"c": 4, "m": -0.5, "k": 2}),
+    Block("swirl", params={"a": -6.7, "b": 2.5, "sx": 2}),
+    Block("swirl", options={"direction": "cw"}, params={"a": 6}),
+    Block("ramp", options={"target": "fy", "var": "y"}, params={"c": -7, "k": 0.5}),
+    Block("switch", options={"target": "fy", "side": "below"}, params={"c": 3, "k": -10}),
+    Block("switch", options={"side": "above"}, params={"c": 10}),
+]
+ENGLISH_WORDS = ("Push", "Pull", "Swirl", "Ramp", "Switch", "toward", "around", "clockwise",
+                 "strength", "grows", "zero", "only where", ", on ")
+
+
+def _numbers_and_names(text):
+    import re
+    return re.findall(r"-?\d+(?:\.\d+)?|(?<![A-Za-z])F?[xy](?![A-Za-z])", text)
+
+
+@pytest.mark.parametrize("language", LANGUAGES, indirect=True)
+@pytest.mark.parametrize("block", DESCRIBED, ids=lambda b: b.kind)
+def test_describe_speaks_the_language_and_keeps_numbers_and_names(language, block):
+    text = describe(block)
+    i18n.set_language("en")
+    english = describe(block)
+    i18n.set_language(language)
+    assert text != english
+    for word in ENGLISH_WORDS:
+        assert word not in text, (word, text)
+    # Numbers, x, y, Fx and Fy are written as they are, none lost.
+    assert sorted(_numbers_and_names(text)) == sorted(_numbers_and_names(english))
+
+
+@pytest.mark.parametrize("language", LANGUAGES, indirect=True)
+def test_the_fixed_line_is_translated_whole(language, pygame_display):
+    manager = _manager()
+    scene = open_blocks_lesson(manager, 2)
+    manager.switch(scene)
+    (line,) = scene.page.fixed_lines()
+    assert line == f"{describe(tutorial().blocks_lesson.pages[2].fixed[0])} {i18n.translate('(fixed)')}"
+    assert "Push" not in line
 
 
 def _manager():

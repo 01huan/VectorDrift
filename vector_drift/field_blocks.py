@@ -15,6 +15,8 @@ from functools import lru_cache
 from pathlib import Path
 from types import MappingProxyType
 
+from .i18n import t
+
 BLOCKS_PATH = Path(__file__).resolve().parent / "field_blocks.toml"
 
 BLOCK_IDS = ("push", "pull", "swirl", "ramp", "switch")
@@ -471,57 +473,65 @@ def _line(c, m, var):
     return _sum([fmt_number(c) if c else "", _times(m, var) if m else ""])
 
 
-def _extras(block, parts):
-    """Details at their default value are left out; the rest follow after commas."""
-    spec = block_spec(block.kind)
-    defaults = {p.name: p.default for p in spec.params}
-    out = []
-    for name, text in parts:
-        if name in block.params and block.params[name] == defaults[name]:
-            continue
-        if name in block.options and block.options[name] == next(
-                o.default for o in spec.options if o.name == name):
-            continue
-        out.append(text)
-    return "".join(f", {text}" for text in out)
+# Every sentence describe() writes, as English templates and catalog keys of
+# their own (i18n.t): numbers, x, y, Fx and Fy are filled in and never translated.
+PUSH_TEXT = "Push: Fx = {fx}, Fy = {fy}"
+PULL_TEXT = "Pull toward {axis} = {line}"
+SWIRL_TEXT = {"ccw": "Swirl around ({a}, {b}), counterclockwise",
+              "cw": "Swirl around ({a}, {b}), clockwise"}
+SWIRL_STRENGTH_TEXT = ", strength sx {sx}, sy {sy}"
+RAMP_TEXT = "Ramp: grows along {var}, zero at {var} = {c}"
+SWITCH_TEXT = {"above": "Switch: only where {var} > {c}",
+               "below": "Switch: only where {var} < {c}"}
+TARGET_TEXT = ", on {component}"
+STRENGTH_TEXT = ", strength {k}"
+DESCRIBE_TEMPLATES = (PUSH_TEXT, PULL_TEXT, *SWIRL_TEXT.values(), SWIRL_STRENGTH_TEXT,
+                      RAMP_TEXT, *SWITCH_TEXT.values(), TARGET_TEXT, STRENGTH_TEXT)
+
+
+def _strength(block):
+    """", strength k" in the current language, or "" when k is at its default (1)."""
+    default = next(p.default for p in block_spec(block.kind).params if p.name == "k")
+    k = block.params["k"]
+    return "" if k == default else t(STRENGTH_TEXT, k=fmt_number(k))
 
 
 def describe(block):
-    """One line of English for a block, for the lessons and the Builder's block list.
+    """One line for a block in the current language, for the lessons and the Builder's list.
 
     "Swirl around (-6, 0), counterclockwise", "Pull toward y = 0.5 - 0.25x",
     "Switch: only where x > 3, on Fx". A strength of 1 is left out; Push
     always gives both components, Ramp and Switch always the component they
-    act on, Swirl always its direction.
+    act on, Swirl always its direction. The sentences are DESCRIBE_TEMPLATES,
+    translated by i18n.t; the numbers, x, y, Fx and Fy are never translated.
     """
     p, o = block.params, block.options
     kind = block.kind
     if kind == "push":
-        return f"Push: Fx = {fmt_number(p['fx'])}, Fy = {fmt_number(p['fy'])}"
+        return t(PUSH_TEXT, fx=fmt_number(p["fx"]), fy=fmt_number(p["fy"]))
     if kind == "pull":
         axis = o["axis"]
         other = "y" if axis == "x" else "x"
-        text = f"Pull toward {axis} = {_line(p['c'], p['m'], other)}"
-        return text + _extras(block, [("k", f"strength {fmt_number(p['k'])}")])
+        return t(PULL_TEXT, axis=axis, line=_line(p["c"], p["m"], other)) + _strength(block)
     if kind == "swirl":
-        turn = "counterclockwise" if o["direction"] == "ccw" else "clockwise"
-        text = f"Swirl around ({fmt_number(p['a'])}, {fmt_number(p['b'])}), {turn}"
+        text = t(SWIRL_TEXT[o["direction"]], a=fmt_number(p["a"]), b=fmt_number(p["b"]))
         if (p["sx"], p["sy"]) != (1.0, 1.0):
-            text += f", strength sx {fmt_number(p['sx'])}, sy {fmt_number(p['sy'])}"
+            text += t(SWIRL_STRENGTH_TEXT, sx=fmt_number(p["sx"]), sy=fmt_number(p["sy"]))
         return text
     var = o["var"]
     # Always the component: two blocks of one field may differ only there.
-    target = ", on " + ("Fx" if o["target"] == "fx" else "Fy")
-    strength = _extras(block, [("k", f"strength {fmt_number(p['k'])}")])
+    target = t(TARGET_TEXT, component="Fx" if o["target"] == "fx" else "Fy")
     if kind == "ramp":
-        return f"Ramp: grows along {var}, zero at {var} = {fmt_number(p['c'])}" + target + strength
-    sign = ">" if o["side"] == "above" else "<"
-    return f"Switch: only where {var} {sign} {fmt_number(p['c'])}" + target + strength
+        text = t(RAMP_TEXT, var=var, c=fmt_number(p["c"]))
+    else:
+        text = t(SWITCH_TEXT[o["side"]], var=var, c=fmt_number(p["c"]))
+    return text + target + _strength(block)
 
 
 __all__ = [
     "BLOCKS_PATH", "BLOCK_IDS", "BLOCK_PARAMS", "BLOCK_OPTIONS",
     "FieldBlockFormatError", "ParamSpec", "OptionSpec", "BlockSpec",
     "parse_blocks", "load_blocks", "blocks", "block_spec",
-    "BlockError", "Block", "snap", "fmt_number", "describe", "block_terms", "compose",
+    "BlockError", "Block", "snap", "fmt_number", "describe", "DESCRIBE_TEMPLATES",
+    "block_terms", "compose",
 ]

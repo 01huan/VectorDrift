@@ -1137,4 +1137,15 @@ KO: dict[str, str] = {
     "Works where": "작동 범위",
     "Above the line (greater than c)": "직선 위쪽 (c보다 큼)",
     "Below the line (less than c)": "직선 아래쪽 (c보다 작음)",
+    # field_blocks.describe() — one line per block (numbers, x, y, Fx, Fy stay as they are)
+    "Push: Fx = {fx}, Fy = {fy}": "밀기: Fx = {fx}, Fy = {fy}",
+    "Pull toward {axis} = {line}": "당기기: {axis} = {line} 쪽으로",
+    "Swirl around ({a}, {b}), counterclockwise": "소용돌이: ({a}, {b}) 중심으로 반시계 방향",
+    "Swirl around ({a}, {b}), clockwise": "소용돌이: ({a}, {b}) 중심으로 시계 방향",
+    ", strength sx {sx}, sy {sy}": ", 세기 sx {sx}, sy {sy}",
+    "Ramp: grows along {var}, zero at {var} = {c}": "경사: {var} 방향으로 세지며 {var} = {c}에서는 힘이 없음",
+    "Switch: only where {var} > {c}": "스위치: {var} > {c}인 곳에서만",
+    "Switch: only where {var} < {c}": "스위치: {var} < {c}인 곳에서만",
+    ", on {component}": ", {component}에 작용",
+    ", strength {k}": ", 세기 {k}",
 }
