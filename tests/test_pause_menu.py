@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import pygame
 import pytest
 
+from vector_drift import config
 from vector_drift.physics import Outcome
 from vector_drift.scenes import game as game_module
 from vector_drift.scenes.base import SceneManager
@@ -112,6 +113,31 @@ def solver_stops(monkeypatch):
     return stopped
 
 
+def test_formula_help_opens_from_the_pause_menu_and_esc_closes_it():
+    scene = _scene(1)
+    _key(scene, pygame.K_ESCAPE)
+    _press(scene, "help")
+    assert scene.pause_help is not None
+    scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
+    _key(scene, pygame.K_ESCAPE)
+    assert scene.pause_help is None and scene.pause_menu is not None
+
+
+def test_formula_help_is_modal_over_the_pause_menu():
+    scene = _scene(1)
+    _key(scene, pygame.K_ESCAPE)
+    _press(scene, "help")
+    resume = next(button for button, action in scene.pause_menu.buttons() if action == "resume")
+    _click(scene, resume.rect)                       # the row behind the help
+    assert scene.pause_menu is not None and scene.pause_help is not None
+    _key(scene, pygame.K_RETURN)                     # other keys are swallowed too
+    assert scene.pause_menu is not None and scene.pause_help is not None
+    _key(scene, pygame.K_ESCAPE)
+    assert scene.pause_help is None and scene.pause_menu is not None
+    _key(scene, pygame.K_ESCAPE)
+    assert scene.pause_menu is None
+
+
 def test_esc_opens_and_closes_the_menu_in_setup():
     scene = _scene(1)
     _key(scene, pygame.K_ESCAPE)
@@ -176,7 +202,7 @@ def test_abort_flight_is_only_offered_during_a_flight():
     lives = scene.lives
     flight = scene.flight
     _key(scene, pygame.K_ESCAPE)
-    assert _actions(scene) == ["resume", "abort", "restart", "levels", "settings", "menu", "quit"]
+    assert _actions(scene) == ["resume", "abort", "restart", "levels", "settings", "help", "menu", "quit"]
     _press(scene, "abort")
     assert scene.pause_menu is None
     assert flight.outcome is Outcome.ABORTED
@@ -193,7 +219,7 @@ def test_restart_replays_the_level_with_full_lives_and_the_same_formulas(level_i
     scene._on_text_change(scene.editor)
 
     _key(scene, pygame.K_ESCAPE)
-    assert _actions(scene) == ["resume", "restart", "levels", "settings", "menu", "quit"]
+    assert _actions(scene) == ["resume", "restart", "levels", "settings", "help", "menu", "quit"]
     _press(scene, "restart")
     fresh = manager.scene
     assert isinstance(fresh, GameScene) and fresh is not scene

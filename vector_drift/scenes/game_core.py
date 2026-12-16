@@ -45,6 +45,7 @@ class GameCoreMixin:
             self.session.level_source = _src
         self.pause_menu = None          # Esc menu; while open the level is paused
         self.pause_settings = None
+        self.pause_help = None          # formula reference over the pause menu
         self.radio = FlightRadio(self.audio) if hasattr(self.audio, "radio_position") else None
         self.full_level = self._load_level()
         # Multi-section levels: self.level is always the CURRENT section as an

@@ -479,6 +479,14 @@ ZH_TW: dict[str, str] = {
     "Daily Challenge: a new map every day, the same for everyone.": "每日挑戰：每天一張新地圖，所有人都玩同一張。",
     # levels.py — the Continue button
     "Continue: level {level}": "繼續：第 {level} 關",
+    # formula_help.py — the in-level reference
+    "Formula help": "公式速查",
+    "Syntax": "語法",
+    "Examples": "範例",
+    "x and y are the ship's position; pi and e are constants. Use + - * / ^, brackets, and put a number next to anything to multiply (2x, 3sin(x)). The Fx and Fy boxes already have their '='.": "x 與 y 是飛船的位置；pi 與 e 是常數。可用 + - * / ^、括號，數字緊鄰任何東西就代表相乘（2x、3sin(x)）。Fx 與 Fy 方框已經含 '='。",
+    "Pull to the centre": "拉向中心",
+    "A swirl": "漩渦",
+    "Up, bending with x": "向上，並隨 x 彎曲",
 
     # game_render_hud.py / game_render_section.py
     "DAILY": "每日",

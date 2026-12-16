@@ -1,5 +1,5 @@
-"""Pause menu for the level screen: Resume, Abort flight, Restart, Levels, Settings, Main Menu, Quit,
-plus Music / Sound on-off switches."""
+"""Pause menu for the level screen: Resume, Abort flight, Restart, Levels, Settings, Formula help,
+Main Menu, Quit, plus Music / Sound on-off switches."""
 
 import pygame
 
@@ -15,7 +15,7 @@ PAD = 28
 
 class PauseMenu:
     """handle_event only reports what the player asked for -- "resume", "abort",
-    "restart", "levels", "settings", "menu" or "quit" -- and the GameScene decides what
+    "restart", "levels", "settings", "help", "menu" or "quit" -- and the GameScene decides what
     happens. Quit asks first ("Quit VectorDrift?"); Cancel / Esc go back.
     The bottom row holds two switches, reported as "toggle_music" /
     "toggle_sfx"; they keep the menu open (GameScene calls set_audio after).
@@ -30,7 +30,7 @@ class PauseMenu:
         if in_flight:
             rows.append(("Abort flight", "abort", "danger"))
         rows += [("Restart", "restart", "plain"), (back, "levels", "plain"),
-                 ("Settings", "settings", "plain"),
+                 ("Settings", "settings", "plain"), ("Formula help", "help", "plain"),
                  ("Main Menu", "menu", "plain"), ("Quit", "quit", "plain")]
 
         bw, bh, gap = px(BUTTON_W), px(BUTTON_H), px(GAP)

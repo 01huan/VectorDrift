@@ -16,6 +16,7 @@ from ..ui import coin_price_parts, get_font
 from .base import back_label
 from .daily_answer_popup import DailyAnswerPopup
 from .hint_popup import HintPopup, confirm_text
+from .formula_help import FormulaHelp
 from .pause_menu import PauseMenu
 from . import game_functions as gfunc
 from . import pickup_effects as pfx
@@ -51,6 +52,8 @@ class GameUIMixin:
         self._draw_object_tooltip(surface)
         if self.pause_menu is not None:
             self.pause_menu.draw(surface)
+        if self.pause_help is not None:
+            self.pause_help.draw(surface)
 
     def _draw_coins(self, surface):
         """Available balance, top-right of the plot, above every other layer.
@@ -88,11 +91,16 @@ class GameUIMixin:
 
     def _close_pause(self):
         self.pause_menu = None
+        self.pause_help = None
         if self.state == FLIGHT:
             self.audio.start_loop("thruster_loop")
         self._update_cursor()
 
     def _handle_pause_event(self, event):
+        if self.pause_help is not None:
+            if self.pause_help.handle_event(event) == "close":
+                self.pause_help = None
+            return
         if self.pause_settings is not None:
             self.pause_settings.handle_event(event)
             return
@@ -122,6 +130,8 @@ class GameUIMixin:
         elif action == "settings":
             from .settings import SettingsScene
             self.pause_settings = SettingsScene(self.manager, on_back=self._close_pause_settings)
+        elif action == "help":
+            self.pause_help = FormulaHelp()
         elif action == "abort":
             self.pause_menu = None
             self._abort()
