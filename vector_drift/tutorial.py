@@ -76,7 +76,6 @@ class BasicsStep:
     success: str = ""               # play: shown on arrival
     force: tuple = ()               # demo: ("Fx", "Fy"), read only
     beats: tuple = ()               # demo: Beat per caption
-    show_lives: bool = False        # demo: draw the lives row (a timeout dims one)
     point: str = ""                 # card: what the arrow marks
     button: str = ""                # card: its one button
     hint: LevelHint | None = None   # card: a demo Hint the player can open
@@ -254,7 +253,7 @@ def _parse_step(n, entry):
     if kind not in STEP_KINDS:
         raise TutorialFormatError(f"{where}: 'kind' must be one of {list(STEP_KINDS)}")
     common = ("kind", "title", "text", "map")
-    extra = {"play": ("placeholders", "success"), "demo": ("force", "beat", "show_lives"),
+    extra = {"play": ("placeholders", "success"), "demo": ("force", "beat"),
              "card": ("point", "button", "hint")}[kind]
     _only(where, entry, common + extra)
     step = dict(kind=kind, title=_text(where, entry, "title"),
@@ -279,10 +278,7 @@ def _parse_step(n, entry):
             beats.append(Beat(beat["launch"], point, _text(at, beat, "text")))
         if not beats:
             raise TutorialFormatError(f"{where}: needs at least one beat")
-        show_lives = entry.get("show_lives", False)
-        if not isinstance(show_lives, bool):
-            raise TutorialFormatError(f"{where}: 'show_lives' must be true or false")
-        step.update(force=_force(where, entry), beats=tuple(beats), show_lives=show_lives)
+        step.update(force=_force(where, entry), beats=tuple(beats))
     else:
         point = entry.get("point", "")
         if point not in POINTS:
