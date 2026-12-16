@@ -76,6 +76,7 @@ def test_texts_match_the_spec():
     assert "one life" in step(2).beats[0].text
     assert step(3).beats[0].text == "Out of bounds. The ship left the map."
     assert step(4).button == "Start playing" and step(4).point == "hint"
+    assert step(4).hint is not None and step(4).hint.steps and not step(4).hint.answers
     assert item("Shockwave").parts[0].text == "Blasts every rock within 3 m."
     assert item("Extratime").parts[0].show_timer
 
@@ -95,6 +96,8 @@ def test_every_basics_text_is_in_the_catalogs(language):
     texts = []
     for s in tutorial().basics:
         texts += [s.text, s.success, *(b.text for b in s.beats)]
+        if s.hint is not None:
+            texts += [*s.hint.steps, s.hint.answer_note]
     catalog = i18n._CATALOGS[language]
     assert [t for t in texts if t and t not in catalog] == []
 

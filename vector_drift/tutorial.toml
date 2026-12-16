@@ -66,10 +66,18 @@ kind = "card"
 title = "Help"
 point = "hint"
 button = "Start playing"
-text = """Stuck? **Hint** gives step-by-step tips for the level.
+text = """Stuck? **Hint** gives step-by-step tips for the level - click it now to see one.
 Press **Esc** at any time for the menu (restart, levels, quit).
 Want to know what a rock, portal or pickup does? Click it in the **Element guide** on the right."""
 map = { start = [-7.0, 0.0], target = [7.0, 0.0], target_radius = 1.0, time_limit = 10.0 }
+
+# The Hint button on this card opens these pages (the last one is the note).
+[basics.step.hint]
+steps = [
+  "The planet is straight to your right, on the same line as the ship (y = 0).",
+  "Push only to the right: type 5 in Fx and keep Fy = 0.",
+]
+answer_note = "Any positive Fx reaches the planet, as long as it is not too small. On a real level the last page shows the full answer (free on levels 1 and 2)."
 
 # --- Element demos (the list on the tutorial screen) -----------------------
 # Categories in order, as the list groups them; each item is one row (icon =

@@ -14,6 +14,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from .data_models import HoleSpec, LevelSpec, ObstacleSpec, PickupSpec
+from .hints import LevelHint
 
 TUTORIAL_PATH = Path(__file__).resolve().parent / "tutorial.toml"
 TUTORIAL_LEVEL_ID = 0           # never a campaign, random or custom level id
@@ -76,6 +77,7 @@ class BasicsStep:
     show_lives: bool = False        # demo: draw the lives row (a timeout dims one)
     point: str = ""                 # card: what the arrow marks
     button: str = ""                # card: its one button
+    hint: LevelHint | None = None   # card: a demo Hint the player can open
 
 
 @dataclass(frozen=True)
@@ -235,7 +237,7 @@ def _parse_step(n, entry):
         raise TutorialFormatError(f"{where}: 'kind' must be one of {list(STEP_KINDS)}")
     common = ("kind", "title", "text", "map")
     extra = {"play": ("placeholders", "success"), "demo": ("force", "beat", "show_lives"),
-             "card": ("point", "button")}[kind]
+             "card": ("point", "button", "hint")}[kind]
     _only(where, entry, common + extra)
     step = dict(kind=kind, title=_text(where, entry, "title"),
                 text=_text(where, entry, "text", required=kind != "demo"),
@@ -267,8 +269,25 @@ def _parse_step(n, entry):
         point = entry.get("point", "")
         if point not in POINTS:
             raise TutorialFormatError(f"{where}: 'point' must be one of {list(POINTS)}")
-        step.update(point=point, button=_text(where, entry, "button"))
+        step.update(point=point, button=_text(where, entry, "button"),
+                    hint=_parse_step_hint(where, entry))
     return BasicsStep(**step)
+
+
+def _parse_step_hint(where, entry):
+    """The demo Hint a card step can open: pages and a note, nothing to apply."""
+    hint = entry.get("hint")
+    if hint is None:
+        return None
+    where = f"{where} hint"
+    hint = _table(where, hint)
+    _only(where, hint, ("steps", "answer_note"))
+    steps = hint.get("steps")
+    if (not isinstance(steps, list) or not steps
+            or not all(isinstance(s, str) and s.strip() for s in steps)):
+        raise TutorialFormatError(f"{where}: 'steps' must be a non-empty list of non-empty strings")
+    return LevelHint(level_id=TUTORIAL_LEVEL_ID, steps=tuple(steps),
+                     answer_note=_text(where, hint, "answer_note"), answers=())
 
 
 def _parse_part(where, entry):

@@ -9,7 +9,8 @@ Steps and texts come from tutorial.toml (tutorial.py):
          own. Each beat is one caption with Next; a flight that ends stops
          on its last frame until Next, then the usual rules apply (a time
          up resumes where the ship stopped, anything else goes back to start).
-  card - a card with one button; the Hint button is marked, not usable.
+  card - a card with one button; when the step has a hint, the Hint button
+         opens it (pages and a note, nothing to pay or apply).
 Esc or Exit leaves to level select at any time.
 
 Players see it inside the tutorial screen (tutorial_screen.TutorialScene),
@@ -27,6 +28,7 @@ from ..tutorial import tutorial
 from ..ui import Button
 from ..ui_fonts import draw_text
 from .game_layout import ARRIVED, FLIGHT, RUN_GREEN, SETUP
+from .hint_popup import HintPopup
 from .tutorial_play import (TutorialGameScene, draw_attention_ring, draw_pointer, draw_rich,
                             rich_height)
 
@@ -56,6 +58,8 @@ class BasicsScene(TutorialGameScene):
         self.show_lives = self.step.show_lives   # the timeout example draws the row
         if self.step.kind == "card":
             self.caption = (self.step.text, self.step.point)
+            self.ai_button.label = "Hint"
+            self.ai_button.enabled = self.step.hint is not None
         self.next_button = Button((0, 0, px(110), px(36)), "Next", style="primary", font_size=16)
         self.exit_button = Button((config.WINDOW_W - px(110), px(12), px(96), px(34)), "Exit",
                                   style="plain", font_size=15)
@@ -158,12 +162,38 @@ class BasicsScene(TutorialGameScene):
                 self._start_beat(0)
 
     # --- input ------------------------------------------------------------------------
+    def _handle_hint_event(self, event):
+        """The Help card's demo Hint: page and close only, nothing is paid."""
+        popup = self.hint_popup
+        action = popup.handle_event(event)
+        if action is None:
+            return
+        self.audio.play("click")
+        if action == "next":
+            popup.page = min(popup.answer_page, popup.page + 1)
+        elif action == "prev":
+            popup.page = max(0, popup.page - 1)
+        elif action == "close":
+            self.hint_popup = None
+        elif action == "cancel":
+            popup.confirming = False
+        elif action == "confirm":
+            popup.confirming = False
+            popup.page = popup.answer_page
+
     def handle_event(self, event):
+        if self.hint_popup is not None:
+            self._handle_hint_event(event)
+            return
         if self.show_exit and self.exit_button.handle_event(event) == "click":
             self.audio.play("click")
             self.leave()
             return
         if self.step.kind == "card":
+            if self.step.hint is not None and self.ai_button.handle_event(event) == "click":
+                self.audio.play("click")
+                self.hint_popup = HintPopup(self.step.hint)
+                return
             if self.card_button.handle_event(event) == "click":
                 self.audio.play("click")
                 self.leave()
@@ -195,6 +225,9 @@ class BasicsScene(TutorialGameScene):
             self.exit_button.draw(surface)
         if self.step.kind == "card":
             self._draw_card(surface, plot)
+            if self.hint_popup is not None:
+                self.hint_popup.answer_price = 0     # nothing to pay in the tutorial
+                self.hint_popup.draw(surface)
             return
         width = plot.w - 2 * px(40)
         text_w = width - 2 * px(BOX_PAD)
@@ -248,9 +281,9 @@ class BasicsScene(TutorialGameScene):
             draw_pointer(surface, button.midtop, self.t, length=34)
 
     def _draw_card(self, surface, plot):
-        # The Hint button, marked but not usable (hidden everywhere else in the tutorial).
+        # The Hint button: opens the demo hint when the step has one.
         self.ai_button.label = "Hint"
-        self.ai_button.enabled = False
+        self.ai_button.enabled = self.step.hint is not None
         self.ai_button.draw(surface)
         mark = self.ai_button.rect.inflate(px(8), px(8))
         pygame.draw.rect(surface, (255, 214, 102), mark, max(2, px(2)), border_radius=px(6))

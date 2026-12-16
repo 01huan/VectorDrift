@@ -240,11 +240,28 @@ def test_step3_goes_out_of_bounds_and_back_to_start():
 
 
 # --- step 4: Help ---------------------------------------------------------------------------
-def test_step4_marks_the_hint_button_and_starts_playing():
+def _key(scene, key):
+    scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=key, mod=0,
+                                         unicode="", scancode=0))
+
+
+def test_step4_opens_a_demo_hint_and_starts_playing():
     mgr, scene = _open(3)
     assert scene.caption[1] == "hint"
     _draw(scene)
-    assert not scene.ai_button.enabled                     # marked, not usable
+    assert scene.ai_button.enabled                         # this time it is usable
+    click = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1,
+                               pos=scene.ai_button.rect.center)
+    scene.handle_event(click)
+    assert scene.hint_popup is not None
+    _draw(scene)
+    # The pages run to the note; Esc closes the popup, not the tutorial.
+    _key(scene, pygame.K_RETURN)
+    _key(scene, pygame.K_RETURN)
+    assert scene.hint_popup.page == scene.hint_popup.answer_page
+    _draw(scene)
+    _key(scene, pygame.K_ESCAPE)
+    assert scene.hint_popup is None and mgr.scene is scene
     pos = scene.card_button.rect.center
     scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=pos))
     scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, button=1, pos=pos))
