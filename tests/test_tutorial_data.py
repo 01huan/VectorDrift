@@ -68,7 +68,9 @@ def test_no_ability_in_the_guide():
 def test_texts_match_the_spec():
     assert step(1).placeholders == ("5", "0")
     assert step(1).success == "Home! Reach the planet to clear a level."
-    assert "Type **Fx = 5** and **Fy = 0**, then press the green **Play** button" in step(1).text
+    assert "Type **5** in the Fx box" in step(1).text
+    assert "Press **Tab** (or click the Fy box) and type **0**" in step(1).text
+    assert "lights up once both lines have a formula" in step(1).text
     assert step(2).beats[1].text == "It flew on from where it stopped."
     assert step(3).beats[0].text == "Out of bounds. The ship left the map."
     assert step(4).button == "Start playing" and step(4).point == "hint"
@@ -80,8 +82,19 @@ def test_basics_1_says_what_the_mass_means_for_the_force():
     text = step(1).text
     assert ("The ship starts at rest and follows the arrows. "
             "Your ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.\n"
-            "Type **Fx = 5**") in text
+            "Type **5** in the Fx box") in text
     assert len(text.splitlines()) == 3
+
+
+@pytest.mark.parametrize("language", ["zh-TW", "ja", "ko"])
+def test_every_basics_text_is_in_the_catalogs(language):
+    """A one-character drift in a long key would silently fall back to English."""
+    from vector_drift import i18n
+    texts = []
+    for s in tutorial().basics:
+        texts += [s.text, s.success, *(b.text for b in s.beats)]
+    catalog = i18n._CATALOGS[language]
+    assert [t for t in texts if t and t not in catalog] == []
 
 
 def test_maps_are_ordinary_tutorial_levels():

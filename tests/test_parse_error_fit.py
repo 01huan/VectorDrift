@@ -40,6 +40,7 @@ MESSAGES = [
     "Write 10pi or pi^10",
     "Number too large at launch point",
     "Undefined at launch point (-12.50, -7.25)",
+    "Fy is empty - type a formula",
 ]
 
 

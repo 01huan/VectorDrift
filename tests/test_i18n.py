@@ -211,6 +211,17 @@ def test_dynamic_strings_are_translated_precisely(monkeypatch, tmp_path):
     assert i18n.translate("uses 5 · users 3") == "使用 5 次 · 玩家 3 人"
 
 
+@pytest.mark.parametrize("language", ["zh-TW", "ja", "ko"])
+def test_an_empty_required_line_message_is_translated(language, monkeypatch, tmp_path):
+    """The formatted message must resolve through its catalog template."""
+    prefs = i18n.LanguagePreferences(tmp_path / "settings.json", system_locale=lambda: "en_US")
+    prefs.set_language(language)
+    monkeypatch.setattr(i18n, "_preferences", prefs)
+    message = i18n.translate("Fy is empty - type a formula")
+    assert message != "Fy is empty - type a formula"
+    assert "Fy" in message
+
+
 @pytest.mark.parametrize("language", ["ja", "ko"])
 def test_japanese_and_korean_catalogs_translate_and_keep_native_names(monkeypatch, tmp_path, language):
     prefs = i18n.LanguagePreferences(tmp_path / "settings.json", system_locale=lambda: language)

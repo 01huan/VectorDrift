@@ -52,11 +52,11 @@ class CodeEditorInputMixin:
                 self._dragging = True
             self._blink = 0.0
             return True
-        # Clicking a problem jumps to it, like an IDE.
-        listed = [i for i, e in enumerate(self.errors) if e]
-        for k, i in enumerate(listed):
+        # Clicking a problem jumps to it, like an IDE. The rows are the ones
+        # the panel draws (an empty required line has its own row too).
+        for k, (i, (_msg, at)) in enumerate(self.problem_entries()):
             if self.problem_rect(k).collidepoint(pos):
-                self._goto(i, self.errors[i][1])
+                self._goto(i, at)
                 return True
         return self.rect.collidepoint(pos)
 

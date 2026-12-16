@@ -50,6 +50,8 @@ class BasicsScene(TutorialGameScene):
         fx, fy = self.step.force or ("", "")
         super().__init__(manager, self.step.map.level(self.step.title), fx, fy, restore)
         self.editor.placeholders = self.step.placeholders
+        # Play is off while a line is empty, so PROBLEMS must explain why.
+        self.editor.require_lines = self.step.kind == "play"
         if self.step.kind == "card":
             self.caption = (self.step.text, self.step.point)
         self.next_button = Button((0, 0, px(110), px(36)), "Next", style="primary", font_size=16)

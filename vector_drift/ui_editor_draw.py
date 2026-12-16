@@ -124,7 +124,7 @@ class CodeEditorDrawMixin:
         pygame.draw.line(surface, config.EDITOR_BORDER, (r.x, top), (r.right - 1, top), max(1, px(1)))
         head = draw_text(surface, "PROBLEMS", (r.x + px(10), top + self.PROB_HEADER_H // 2 + px(1)), 11,
                          config.TEXT_DIM, kind="bold", anchor="midleft")
-        listed = [(i, e) for i, e in enumerate(self.errors) if e] if self.enabled else []
+        listed = self.problem_entries()
         if not listed:
             pr = self.problem_rect(0)
             ok = (pr.x + px(16), pr.centery)

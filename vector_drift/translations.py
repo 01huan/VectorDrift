@@ -136,7 +136,7 @@ ZH_TW: dict[str, str] = {
     "A switch at x = -2 with a steady push up:": "在 x = -2 設開關，搭配穩定的向上推力：",
 
     # tutorial.toml — basics (multi-line strings keep their newlines)
-    "Your ship has no engine. You can't push it - but you can shape the space around it.\nFx and Fy are the two parts of the force at every point of the map. The arrows show that force. The ship starts at rest and follows the arrows. Your ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.\nType **Fx = 5** and **Fy = 0**, then press the green **Play** button at the top right of the Fx/Fy box.": "你的飛船沒有引擎，無法自己推進——但你可以塑造它周圍的空間。\nFx 與 Fy 是地圖上每一點的力分量，箭頭顯示的就是這個力。飛船一開始是靜止的，會順著箭頭移動。飛船質量為 1 kg，所以 1 N 的力會產生 1 m/s² 的加速度。\n輸入 **Fx = 5** 與 **Fy = 0**，然後按下 Fx/Fy 方框右上角的綠色 **開始遊玩** 按鈕。",
+    "Your ship has no engine. You can't push it - but you can shape the space around it.\nFx and Fy are the two parts of the force at every point of the map. The arrows show that force. The ship starts at rest and follows the arrows. Your ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.\nType **5** in the Fx box. Press **Tab** (or click the Fy box) and type **0**. The green **Play** button at the top right of the Fx/Fy box lights up once both lines have a formula.": "你的飛船沒有引擎，無法自己推進——但你可以塑造它周圍的空間。\nFx 與 Fy 是地圖上每一點的力分量，箭頭顯示的就是這個力。飛船一開始是靜止的，會順著箭頭移動。飛船質量為 1 kg，所以 1 N 的力會產生 1 m/s² 的加速度。\n在 **Fx** 方框輸入 **5**。按 **Tab**（或點一下 Fy 方框）輸入 **0**。兩行都有公式後，右上角的綠色 **開始遊玩** 按鈕才會亮起。",
     "Time's up. Every launch has a time limit (the timer at the top left).\nWhen it runs out, the next launch starts right here, at rest.": "時間到。每次發射都有時間限制（左上角的計時器）。\n時間用完時，下一次發射會從目前位置重新開始，並以靜止狀態出發。",
     "After flying out of the map, the next launch starts back at the start.\nThe same happens if the force becomes infinite or cannot be computed (diverged), or if you press Stop.": "飛出地圖後，下一次發射會回到起點重新開始。\n如果力變成無限大或無法計算（發散），或是你按下停止，也會有一樣的結果。",
     "Stuck? **Hint** gives step-by-step tips for the level.\nPress **Esc** at any time for the menu (restart, levels, quit).\nWant to know what a rock, portal or pickup does? Click it in the **Element guide** on the right.": "卡住了嗎？**提示** 會逐步說明過關技巧。\n隨時按 **Esc** 開啟選單（重新開始、關卡、離開）。\n想知道岩石、傳送門或拾取物有什麼作用？在右側的 **元素指南** 中點選它。",
@@ -459,6 +459,8 @@ ZH_TW: dict[str, str] = {
     "Solver Error: {error}": "解題器錯誤：{error}",
     # game_core.py — pre-launch formula checks shown in PROBLEMS
     "Number too large at launch point": "起點處數值過大",
+    # ui_editor_draw.py — a required line is still empty (the tutorial)
+    "{line} is empty - type a formula": "{line} 是空的——請輸入公式",
 
     # game_render_hud.py / game_render_section.py
     "DAILY": "每日",

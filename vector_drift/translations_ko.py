@@ -131,7 +131,7 @@ KO: dict[str, str] = {
     "Fy = 3 pushes up everywhere, so the ship rises straight into the black hole and leaves the white hole still moving up at about 6.9 m/s. Fx = (x + 2) + abs(x + 2) then bends it right through the Shield and the corner wall into the planet.": "Fy = 3은 어디서나 위로 밀기 때문에 우주선이 곧바로 블랙홀로 상승하고 약 6.9 m/s로 위로 움직이며 화이트홀을 나옵니다. 그다음 Fx = (x + 2) + abs(x + 2)가 우주선을 오른쪽으로 휘게 해 보호막과 모서리 벽을 지나 행성에 들어가게 합니다.",
     "A switch at x = -2 with a steady push up:": "x = -2의 스위치에 꾸준한 위쪽 추력을 더한 것입니다:",
     # tutorial.toml
-    "Your ship has no engine. You can't push it - but you can shape the space around it.\nFx and Fy are the two parts of the force at every point of the map. The arrows show that force. The ship starts at rest and follows the arrows. Your ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.\nType **Fx = 5** and **Fy = 0**, then press the green **Play** button at the top right of the Fx/Fy box.": "우주선에는 엔진이 없습니다. 스스로 밀 수는 없지만 주변 공간을 빚을 수 있습니다.\nFx와 Fy는 지도 모든 지점에서 힘의 두 성분입니다. 화살표가 그 힘을 보여 줍니다. 우주선은 정지 상태에서 시작해 화살표를 따라 움직입니다. 우주선의 질량은 1 kg이므로 1 N의 힘은 1 m/s²의 가속도를 만듭니다.\n**Fx = 5**와 **Fy = 0**을 입력한 다음 Fx/Fy 상자 오른쪽 위의 초록색 **시작** 버튼을 누르세요.",
+    "Your ship has no engine. You can't push it - but you can shape the space around it.\nFx and Fy are the two parts of the force at every point of the map. The arrows show that force. The ship starts at rest and follows the arrows. Your ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.\nType **5** in the Fx box. Press **Tab** (or click the Fy box) and type **0**. The green **Play** button at the top right of the Fx/Fy box lights up once both lines have a formula.": "우주선에는 엔진이 없습니다. 스스로 밀 수는 없지만 주변 공간을 빚을 수 있습니다.\nFx와 Fy는 지도 모든 지점에서 힘의 두 성분입니다. 화살표가 그 힘을 보여 줍니다. 우주선은 정지 상태에서 시작해 화살표를 따라 움직입니다. 우주선의 질량은 1 kg이므로 1 N의 힘은 1 m/s²의 가속도를 만듭니다.\n**Fx** 상자에 **5**를 입력하세요. **Tab**을 누르거나 Fy 상자를 클릭한 뒤 **0**을 입력하세요. 두 줄 모두에 수식이 있으면 오른쪽 위의 초록색 **시작** 버튼이 켜집니다.",
     "Time's up. Every launch has a time limit (the timer at the top left).\nWhen it runs out, the next launch starts right here, at rest.": "시간 초과. 발사마다 시간 제한이 있습니다(왼쪽 위 타이머).\n시간이 다 되면 다음 발사가 바로 이 자리에서 정지 상태로 시작됩니다.",
     "After flying out of the map, the next launch starts back at the start.\nThe same happens if the force becomes infinite or cannot be computed (diverged), or if you press Stop.": "지도 밖으로 날아가면 다음 발사는 처음 위치에서 다시 시작됩니다.\n힘이 무한대가 되거나 계산할 수 없게 되면(발산), 또는 정지를 누르면 같은 일이 일어납니다.",
     "Stuck? **Hint** gives step-by-step tips for the level.\nPress **Esc** at any time for the menu (restart, levels, quit).\nWant to know what a rock, portal or pickup does? Click it in the **Element guide** on the right.": "막히셨나요? **힌트**가 단계별로 도움을 줍니다.\n언제든 **Esc**를 누르면 메뉴(다시 시작, 단계, 종료)가 열립니다.\n바위, 웜홀, 아이템의 기능이 궁금하다면 오른쪽의 **요소 안내**에서 클릭해 보세요.",
@@ -853,6 +853,7 @@ KO: dict[str, str] = {
     "Show answer": "정답 보기",
     "Show the answer?": "정답을 볼까요?",
     "No problems": "문제 없음",
+    "{line} is empty - type a formula": "{line} 칸이 비어 있습니다. 수식을 입력하세요",
     "PROBLEMS": "문제",
     "Element guide": "요소 안내",
     "Click a row to watch": "항목을 클릭해 보세요",

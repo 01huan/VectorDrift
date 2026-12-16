@@ -71,6 +71,9 @@ class CodeEditor(CodeEditorHistoryMixin, CodeEditTextMixin,
         # typed in for the player. Only the tutorial sets them.
         self.placeholders = tuple(placeholders or ())
         self.errors = [None] * self.n        # (message, pos) per line
+        # When True, an empty line is listed in PROBLEMS: the owner blocks
+        # Play on it (the tutorial does), so the panel must not say "No problems".
+        self.require_lines = False
         self.line = 0
         self.col = 0
         self.anchor = None                   # selection anchor column on the current line
@@ -109,6 +112,23 @@ class CodeEditor(CodeEditorHistoryMixin, CodeEditTextMixin,
     def problem_rect(self, k):
         top = self.body.bottom + self.PROB_HEADER_H
         return pygame.Rect(self.rect.x, top + k * self.PROB_ROW_H, self.rect.w, self.PROB_ROW_H)
+
+    def problem_entries(self):
+        """The PROBLEMS rows in order: (line, (message, pos)) each.
+
+        Real parse errors first per line, plus - when the owner requires every
+        line (the tutorial) - a row for each empty one. The painter and the
+        click handler share this list, so row k always jumps to what it shows.
+        """
+        if not self.enabled:
+            return []
+        listed = [(i, e) for i, e in enumerate(self.errors) if e]
+        if self.require_lines:
+            listed += [(i, (f"{self.prefixes[i]} is empty - type a formula", 0))
+                       for i in range(self.n)
+                       if not self.lines[i].strip() and not self.errors[i]]
+            listed.sort(key=lambda item: item[0])
+        return listed
 
     @property
     def header_rect(self):

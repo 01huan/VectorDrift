@@ -103,6 +103,38 @@ def test_step1_play_is_off_while_a_line_is_empty():
     assert scene.flight is None
 
 
+def _problem_texts(scene, monkeypatch):
+    """Every string the editor's PROBLEMS panel draws in one frame."""
+    from vector_drift import ui_editor_draw
+    drawn = []
+    real = ui_editor_draw.draw_text
+    monkeypatch.setattr(ui_editor_draw, "draw_text",
+                        lambda s, text, *a, **k: drawn.append(text) or real(s, text, *a, **k))
+    _draw(scene)
+    return drawn
+
+
+def test_step1_problems_explain_why_play_is_off(monkeypatch):
+    """Never the contradiction of a disabled Play button and "No problems"."""
+    _, scene = _open(0)
+    texts = _problem_texts(scene, monkeypatch)
+    assert "No problems" not in texts
+    assert "Fx is empty - type a formula" in texts
+    assert "Fy is empty - type a formula" in texts
+    _type(scene, "5", "")
+    texts = _problem_texts(scene, monkeypatch)
+    assert "Fy is empty - type a formula" in texts
+    assert "Fx is empty - type a formula" not in texts
+    # A parser error and an empty line are listed together, each exactly once.
+    _type(scene, "(", "")
+    error = scene.editor.errors[0][0]
+    texts = _problem_texts(scene, monkeypatch)
+    assert texts.count(error) == 1
+    assert texts.count("Fy is empty - type a formula") == 1
+    _type(scene, "5", "0")
+    assert "No problems" in _problem_texts(scene, monkeypatch)
+
+
 def test_step1_fx5_fy0_reaches_the_planet():
     _, scene = _open(0)
     _type(scene, "5", "0")
