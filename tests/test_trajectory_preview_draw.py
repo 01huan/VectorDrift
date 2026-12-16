@@ -81,6 +81,46 @@ def test_the_path_is_split_at_a_wormhole(monkeypatch):
     assert len(lines) == len(scene.preview.strokes()) > 1
 
 
+
+def _segment_alphas(monkeypatch, scene):
+    """The warm path's segments as drawn: [(alpha, start point)], in drawing order."""
+    segments = []
+    real = pygame.draw.line
+    warm = game_preview.DOT_COLOR[:3]
+    monkeypatch.setattr(game_preview.pygame.draw, "line",
+                        lambda surf, color, a, b, width=1: (segments.append((color[3], a))
+                                                            if tuple(color[:3]) == warm else None)
+                        or real(surf, color, a, b, width))
+    scene._preview_layer = None
+    scene._draw_preview(_screen())
+    return segments
+
+
+def test_the_path_fades_by_flight_time_across_a_wormhole(monkeypatch):
+    """After a jump the path goes on fading where it was, not from full brightness again."""
+    scene = _scene(4)
+    scene.editor.set_lines(["5", "5"])
+    scene._on_text_change(scene.editor)
+    scene.update(0.0)
+    preview = scene.preview
+    (jump,) = preview.breaks
+    alphas = [alpha for alpha, _a in _segment_alphas(monkeypatch, scene)]
+    total = len(preview.points) - 1             # one segment per physics step but the jump
+    assert len(alphas) == total - 1
+    before, after = alphas[jump - 2], alphas[jump - 1]     # the last segment before, first after
+    assert after <= before                       # it goes on fading ...
+    assert after < alphas[0]                     # ... instead of starting bright again
+    assert alphas == sorted(alphas, reverse=True)
+
+
+def test_the_fade_follows_the_step_index_over_the_whole_path(monkeypatch):
+    scene = _scene()
+    alphas = [alpha for alpha, _a in _segment_alphas(monkeypatch, scene)]
+    last = len(scene.preview.points) - 1
+    assert alphas[0] == round(170 * 1.0)
+    assert alphas[-1] == round(170 * (1.0 - game_preview.PATH_FADE * (last - 1) / last))
+
+
 def test_the_dots_land_where_the_points_are():
     scene = _scene()
     screen = _screen()
