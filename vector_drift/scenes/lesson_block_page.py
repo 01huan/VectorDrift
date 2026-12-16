@@ -17,18 +17,23 @@ with the values kept, so the next try can start at once (a reached planet
 first gets its moment). Reaching the planet clears the page
 (LessonScene.mark_cleared). Reset puts the page's own values back and the
 ship at the start, stopping a flight in progress.
+
+The path the last flight took (reached, missed or stopped) stays on the map,
+faint like the game's earlier legs of a run (HISTORY_ALPHA) but pale blue,
+apart from the gold preview, so the player can compare it with the preview
+of the values they are trying next. The next Launch and Reset clear it.
 """
 
 import pygame
 
 from .. import config
-from ..config import px
+from ..config import MAX_PX_CULL, px
 from ..field_blocks import compose, describe
 from ..i18n import translate, verbatim
 from ..physics import Outcome
 from ..ui import Button, draw_text, fit_text, wrap_text
 from .block_editor import BlockEditor
-from .game_layout import ARRIVED, FLIGHT, OUTCOME_TEXT, SETUP
+from .game_layout import ARRIVED, FLIGHT, HISTORY_ALPHA, OUTCOME_TEXT, SETUP
 from .lesson import BUTTON_SIZE, BUTTONS_Y, COLUMN, TEXT_SIZE, TEXT_Y
 from .lesson_pages import LessonPageView
 from .tutorial_play import TutorialGameScene, rich_height
@@ -41,6 +46,15 @@ CLEARED_SIZE = 18
 CLEARED_COLOR = config.VELOCITY_VEC
 CHECK = " ✓"               # after a cleared page's title
 MAP_BUTTON_GAP = 12
+LAST_PATH_COLOR = (190, 220, 255)   # pale blue: apart from the gold preview and the gold trail
+LAST_PATH_ALPHA = HISTORY_ALPHA     # as faint as the game's earlier legs of a run
+LAST_PATH_W = 2.4                   # logical px, like the trail
+
+
+def path_runs(points, breaks):
+    """``points`` split where a wormhole jump starts a new run (``breaks``: those indices)."""
+    cut = sorted({0, *breaks, len(points)})
+    return [list(points[lo:hi]) for lo, hi in zip(cut, cut[1:]) if hi > lo]
 
 
 class BlockMapScene(TutorialGameScene):
@@ -53,6 +67,8 @@ class BlockMapScene(TutorialGameScene):
         super().__init__(manager, spec.map.level(spec.title), fx, fy, restore)
         self.guide_blocks = tuple(blocks)
         self.on_reached = on_reached
+        self.last_path = None           # (points, breaks) of the last flight, or None
+        self._last_path_layer = None
 
     def set_blocks(self, blocks):
         """The blocks changed: new formulas, arrows and guides."""
@@ -60,9 +76,61 @@ class BlockMapScene(TutorialGameScene):
         self.editor.set_lines(list(compose(blocks)))
         self._on_text_change(self.editor)
 
+    # --- the last flight's path -----------------------------------------------------------
+    def _keep_path(self):
+        flight = self.flight
+        if flight is not None and len(flight.trail) > 1:
+            self.last_path = (list(flight.trail), list(getattr(flight, "trail_breaks", ())))
+            self._last_path_layer = None
+
+    def clear_last_path(self):
+        self.last_path = None
+        self._last_path_layer = None
+
+    def _try_launch(self):
+        self.clear_last_path()
+        super()._try_launch()
+
+    def stop_flight(self):
+        """Stop: the ship back at the start, the part it flew kept as the last path."""
+        self._keep_path()
+        self.banner = None
+        self.back_to_start()
+
+    def _draw_preview(self, surface):
+        """The last flight's path first, so the preview of the next one lies on it."""
+        self._draw_last_path(surface)
+        super()._draw_preview(surface)
+
+    def _draw_last_path(self, surface):
+        if self.last_path is None:
+            return
+        vp = self.camera
+        plot = pygame.Rect(vp.rect)
+        key = (id(self.last_path), plot.size, vp.zoom)
+        if self._last_path_layer is None or self._last_path_layer[0] != key:
+            layer = pygame.Surface(plot.size, pygame.SRCALPHA)
+            width = max(1, round(LAST_PATH_W * config.UI_SCALE))
+            color = (*LAST_PATH_COLOR, LAST_PATH_ALPHA)
+            for run in path_runs(*self.last_path):
+                line = []
+                for x, y in run:
+                    try:
+                        sx, sy = vp.to_screen(x, y)
+                        line.append((min(max(sx - plot.x, -MAX_PX_CULL), plot.w + MAX_PX_CULL),
+                                     min(max(sy - plot.y, -MAX_PX_CULL), plot.h + MAX_PX_CULL)))
+                    except (TypeError, ValueError, OverflowError):
+                        continue
+                if len(line) > 1:
+                    pygame.draw.lines(layer, color, False, line, width)
+            self._last_path_layer = (key, layer)
+        surface.blit(self._last_path_layer[1], plot.topleft)
+
+    # --- how a flight ends -----------------------------------------------------------------
     def _end_flight(self, outcome):
         self.audio.stop_loop("thruster_loop")
         self._sync_trail()
+        self._keep_path()
         if outcome is Outcome.REACHED:
             self.state = ARRIVED            # the planet's moment, then back to the start
             self.arrive_timer = config.WIN_DELAY
@@ -170,9 +238,7 @@ class BlockPageView(LessonPageView):
 
     def stop(self):
         """End the flight: the ship back at the start, the values kept."""
-        game = self.game
-        game.banner = None
-        game.back_to_start()
+        self.game.stop_flight()
         self._lock()
 
     def reset(self):
@@ -180,6 +246,7 @@ class BlockPageView(LessonPageView):
         self.block = self.spec.block
         self.game.banner = None
         self.game.back_to_start()
+        self.game.clear_last_path()
         self.game.set_blocks(self.blocks)
         self._lock()
 

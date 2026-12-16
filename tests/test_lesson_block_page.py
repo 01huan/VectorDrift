@@ -331,3 +331,93 @@ def test_describe_is_the_fixed_text():
     spec = LESSON.pages[RAMP]
     _, scene = _open(RAMP)
     assert scene.page.fixed_lines() == [f"{describe(spec.fixed[0])} (fixed)"]
+
+
+# --- the last flight's path ---------------------------------------------------------------------------
+def _path_lines(monkeypatch, scene):
+    """The polylines drawn for the last flight's path this frame: [(color, points)]."""
+    from vector_drift.scenes import lesson_block_page as module
+    drawn = []
+    real = module.pygame.draw.lines
+    monkeypatch.setattr(module.pygame.draw, "lines",
+                        lambda surf, color, closed, pts, width=1: drawn.append((tuple(color), list(pts)))
+                        or real(surf, color, closed, pts, width))
+    scene.page.game._last_path_layer = None
+    _draw(scene)
+    monkeypatch.undo()
+    return drawn
+
+
+def _miss(scene):
+    _press(scene, "Launch")
+    return _fly(scene)
+
+
+def test_the_last_path_looks_like_the_game_history_but_apart_from_the_preview():
+    from vector_drift.scenes import game_preview, lesson_block_page
+    from vector_drift.scenes.game_layout import HISTORY_ALPHA
+    assert lesson_block_page.LAST_PATH_ALPHA == HISTORY_ALPHA
+    color = lesson_block_page.LAST_PATH_COLOR
+    for other in (game_preview.DOT_COLOR[:3], config.TRAIL):
+        assert sum(abs(a - b) for a, b in zip(color, other)) > 150
+
+
+def test_a_missed_flight_leaves_its_path(monkeypatch):
+    _, scene = _open(PUSH)
+    game = _miss(scene)
+    assert game.state == SETUP and game.last_path is not None
+    points, _breaks = game.last_path
+    assert len(points) > 10
+    from vector_drift.scenes import lesson_block_page
+    lines = _path_lines(monkeypatch, scene)
+    faint = [pts for color, pts in lines if color[:3] == lesson_block_page.LAST_PATH_COLOR]
+    assert faint and sum(len(p) for p in faint) >= 10
+
+
+def test_a_reached_flight_leaves_its_path_too():
+    _, scene = _open(PUSH)
+    _use_solution(scene)
+    _press(scene, "Launch")
+    game = _fly(scene)
+    _settle(scene)
+    assert game.state == SETUP and game.last_path is not None
+
+
+def test_a_stopped_flight_leaves_the_part_it_flew():
+    _, scene = _open(PULL)
+    _press(scene, "Launch")
+    for _ in range(30):
+        scene.update(1 / 60)
+    _press(scene, "Stop")
+    assert scene.page.game.last_path is not None
+
+
+def test_the_next_launch_clears_the_path(monkeypatch):
+    _, scene = _open(PUSH)
+    _miss(scene)
+    _press(scene, "Launch")
+    assert scene.page.game.last_path is None
+    from vector_drift.scenes import lesson_block_page
+    assert not [c for c, _p in _path_lines(monkeypatch, scene) if c[:3] == lesson_block_page.LAST_PATH_COLOR]
+
+
+def test_reset_clears_the_path():
+    _, scene = _open(PUSH)
+    _miss(scene)
+    _press(scene, "Reset")
+    assert scene.page.game.last_path is None
+
+
+def test_the_path_stays_while_the_values_change():
+    _, scene = _open(PUSH)
+    game = _miss(scene)
+    path = game.last_path
+    _use_solution(scene)
+    scene.update(0.0)
+    assert game.last_path is path and game.preview is not None      # to compare with the preview
+
+
+def test_a_wormhole_jump_splits_the_path():
+    from vector_drift.scenes.lesson_block_page import path_runs
+    runs = path_runs([(0, 0), (1, 0), (2, 0), (8, 5), (9, 5), (10, 5)], [3])
+    assert runs == [[(0, 0), (1, 0), (2, 0)], [(8, 5), (9, 5), (10, 5)]]
