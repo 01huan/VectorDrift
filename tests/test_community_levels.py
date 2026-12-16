@@ -265,8 +265,10 @@ def test_open_valid(monkeypatch):
                           "target_center": [7.0, 0.0], "target_radius": 1.0,
                           "obstacles": [{"center": [-1.0, 0.0], "radius": 0.5}],
                           "pickups": [{"center": [1.0, 0.0], "radius": 0.4, "kind": "unbound"}]}}
+    mgr.session.blocks = [{"kind": "push"}]
     scene._open(lvl)
     assert mgr.session.level_id == data.community_level_id("open-valid")
+    assert mgr.session.blocks == []
     assert isinstance(mgr.scene, FakeGame)
 
 

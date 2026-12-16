@@ -105,6 +105,7 @@ class WinScene(Scene):
             self.audio.play("click")
             from .game import GameScene
             self.session.fx_text = self.session.fy_text = ""     # a fresh run starts clean
+            self.session.blocks = []
             self.session.editor_history = None
             self.manager.switch(GameScene(self.manager))
         elif self.levels_button.handle_event(event) == "click":

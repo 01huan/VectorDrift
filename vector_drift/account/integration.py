@@ -583,6 +583,7 @@ def reset_session_to_guest(session: Any) -> None:
     session.cloud_save_pending = False
     session.fx_text = ""
     session.fy_text = ""
+    session.blocks = []
     session.random_seed = None
     session.level_id = 1
     session.ship_id = None

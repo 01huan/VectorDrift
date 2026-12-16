@@ -183,8 +183,7 @@ class GameUIMixin:
             self._buy_daily_answer()
         elif action == "apply":
             popup = self.daily_popup
-            self.editor.set_lines([popup.fx, popup.fy])
-            self._on_text_change(self.editor)
+            self._load_formulas(popup.fx, popup.fy)
             self.daily_popup = None
         else:                                   # "cancel" / "close"
             self.daily_popup = None
@@ -250,8 +249,7 @@ class GameUIMixin:
             self.hint_popup = None
         else:                                   # ("apply", index)
             answer = self.hint.answers[action[1]]
-            self.editor.set_lines([answer.fx, answer.fy])
-            self._on_text_change(self.editor)
+            self._load_formulas(answer.fx, answer.fy)
             self.hint_popup = None
 
     def _answer_price(self):
@@ -621,8 +619,7 @@ class GameUIMixin:
         if self.ai_result is None or self.ai_result.best is None:
             return
         best = self.ai_result.best
-        self.editor.set_lines([best.fx_text, best.fy_text])
-        self._on_text_change(self.editor)
+        self._load_formulas(best.fx_text, best.fy_text)
         self.ai_popup = False
         try:
             self.audio.play("click")

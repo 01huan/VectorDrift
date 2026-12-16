@@ -257,6 +257,14 @@ class GameCoreMixin:
         self._remember_editor_history()
         self._validate()
 
+    def _load_formulas(self, fx, fy):
+        """Formulas from elsewhere (the Lab, a Hint answer, the AI Solver, the daily
+        answer) into the editor, as one undo step. The blocks list is emptied:
+        those formulas were not built from it."""
+        self.session.blocks = []
+        self.editor.set_lines([fx, fy])
+        self._on_text_change(self.editor)
+
     def _remember_editor_history(self):
         self.session.editor_history = (self.level.id, tuple(self.editor.lines), self.editor.history)
 

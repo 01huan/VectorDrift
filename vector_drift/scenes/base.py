@@ -38,6 +38,10 @@ class Session(ReplaysPropertiesMixin):
     ship_id: str | None = None                      # the ship the current level flies (set by GameScene)
     fx_text: str = ""
     fy_text: str = ""
+    # The Builder's blocks (field_blocks.Block.to_dict() each), kept with the
+    # formulas and emptied or set wherever they are. The formulas stay the
+    # only truth: launch, preview, records and replays never read the blocks.
+    blocks: list = field(default_factory=list)
     editor_history: tuple | None = None             # (level_id, (fx, fy), editor history) kept for Retry
     param_values: dict = field(default_factory=dict)  # formula parameter (a, b, ...) -> slider value
     random_seed: int | None = None  # fixed layout for one dynamic-level run (retry/play again)

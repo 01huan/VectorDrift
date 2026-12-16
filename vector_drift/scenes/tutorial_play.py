@@ -22,7 +22,7 @@ from .game import GameScene
 from .game_layout import ARRIVED
 
 # Session fields a tutorial scene borrows and gives back.
-BORROWED = ("fx_text", "fy_text", "editor_history", "ship_id", "level_id", "random_seed")
+BORROWED = ("fx_text", "fy_text", "blocks", "editor_history", "ship_id", "level_id", "random_seed")
 POINTER = (255, 214, 102)           # the arrow that points things out
 
 
@@ -54,6 +54,7 @@ class TutorialGameScene(GameScene):
         self._tutorial_level = level
         session.ship_id = TUTORIAL_SHIP_ID
         session.fx_text, session.fy_text = fx, fy
+        session.blocks = []
         session.editor_history = None
         super().__init__(manager)
 
