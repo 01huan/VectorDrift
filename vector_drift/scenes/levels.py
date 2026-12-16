@@ -175,10 +175,47 @@ class LevelSelectScene(Scene):
         self.daily_button = Button((config.WINDOW_W - px(900), px(20), px(160), px(40)), "Daily",
                                    style="plain", font_size=17)
         self._rebuild_cards()
+        # One click from here to the next thing to play (bottom right, clear
+        # of the grid and of Main Menu on the other side).
+        self.continue_id = self._continue_level_id()
+        self.continue_button = Button(
+            (config.WINDOW_W - px(220), config.WINDOW_H - px(86), px(180), px(46)),
+            f"Continue: level {level_number(self.continue_id)}"
+            if self.continue_id is not None else "Continue",
+            style="primary", font_size=17)
+        self.continue_button.enabled = self.continue_id is not None
+
+    def _continue_level_id(self):
+        """The level Continue starts: the first campaign level not cleared yet.
+
+        With every campaign level cleared it is the last one played, so the
+        button still leads somewhere meaningful.
+        """
+        campaign = sorted(lid for lid in self.levels
+                          if not is_custom_level(lid) and not is_dynamic_level(lid))
+        cleared = getattr(self.session, "records", {}) or {}
+        for lid in campaign:
+            if lid not in cleared:
+                return lid
+        last = getattr(self.session, "level_id", None)
+        # Only a campaign level: a dynamic map (the random level) is not a
+        # "continue" target, even when it was the last thing played.
+        return last if last in campaign else (campaign[-1] if campaign else None)
+
+    def _start_continue(self):
+        if self.continue_id is not None:
+            self._start(self.continue_id)
+
+    def _page_of(self, level_id):
+        """The page showing ``level_id`` (the current one if it is not listed)."""
+        try:
+            return self.level_ids.index(level_id) // CARDS_PER_PAGE
+        except ValueError:
+            return self.page
 
     def _start(self, level_id):
         self.audio.play("click")
-        self.session.level_select_page = (self.page, level_id)
+        self.session.level_select_page = (self._page_of(level_id), level_id)
         start_level(self.manager, level_id)
 
     def _open_daily(self):
@@ -237,6 +274,7 @@ class LevelSelectScene(Scene):
             self.lab_button.handle_event(event)
             self.tutorial_button.handle_event(event)
             self.daily_button.handle_event(event)
+            self.continue_button.handle_event(event)
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             for lid, rect in self.cards:
                 if rect.collidepoint(event.pos):
@@ -282,6 +320,9 @@ class LevelSelectScene(Scene):
                 fallback = next(iter(self.levels))
                 self._start(self.session.level_id if self.session.level_id in self.levels else fallback)
                 return
+        if self.continue_button.handle_event(event) == "click":
+            self._start_continue()
+            return
         if self.menu_button.handle_event(event) == "click":
             self._to_menu()
         if self.shop_button.handle_event(event) == "click":
@@ -311,6 +352,7 @@ class LevelSelectScene(Scene):
         self.editor_button.draw(surface)
         self.lab_button.draw(surface)
         self.shop_button.draw(surface)
+        self.continue_button.draw(surface)
         self.menu_button.draw(surface)
 
     @property

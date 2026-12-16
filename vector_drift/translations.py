@@ -477,6 +477,8 @@ ZH_TW: dict[str, str] = {
     "LAN Match: race another player on the same network.": "區網對戰：在同一區網內和另一位玩家競速。",
     "Replays: your recent launches are kept here - pick one.": "重播紀錄：你最近的發射都保存在這裡，選一筆就能重看。",
     "Daily Challenge: a new map every day, the same for everyone.": "每日挑戰：每天一張新地圖，所有人都玩同一張。",
+    # levels.py — the Continue button
+    "Continue: level {level}": "繼續：第 {level} 關",
 
     # game_render_hud.py / game_render_section.py
     "DAILY": "每日",

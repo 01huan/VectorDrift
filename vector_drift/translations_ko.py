@@ -868,6 +868,7 @@ KO: dict[str, str] = {
     "LAN Match: race another player on the same network.": "LAN 매치: 같은 네트워크의 다른 플레이어와 겨룹니다.",
     "Replays: your recent launches are kept here - pick one.": "리플레이: 최근 발사가 여기에 저장됩니다. 하나를 골라 다시 보세요.",
     "Daily Challenge: a new map every day, the same for everyone.": "일일 도전: 매일 새로운 지도, 모두가 같은 지도로 도전합니다.",
+    "Continue: level {level}": "이어하기: 레벨 {level}",
     "PROBLEMS": "문제",
     "Element guide": "요소 안내",
     "Click a row to watch": "항목을 클릭해 보세요",

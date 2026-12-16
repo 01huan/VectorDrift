@@ -117,6 +117,7 @@ JA: dict[str, str] = {
     "LAN Match: race another player on the same network.": "LANマッチ：同じネットワークの相手と競います。",
     "Replays: your recent launches are kept here - pick one.": "リプレイ：最近の発射がここに保存されます。選ぶと再生できます。",
     "Daily Challenge: a new map every day, the same for everyone.": "デイリーチャレンジ：毎日新しいマップ。全員が同じマップで挑戦します。",
+    "Continue: level {level}": "続きから：レベル {level}",
     "PROBLEMS": "問題",
     "Element guide": "要素ガイド",
     "Click a row to watch": "項目をクリックして再生",

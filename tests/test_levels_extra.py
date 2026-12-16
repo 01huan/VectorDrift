@@ -15,6 +15,52 @@ def _manager():
     return SceneManager(audio)
 
 
+def test_continue_starts_the_first_uncleared_level():
+    mgr = _manager()
+    scene = LevelSelectScene(mgr)
+    mgr.switch(scene)
+    assert scene.continue_id == 1
+    assert scene.continue_button.label == "Continue: level 1"
+    pos = scene.continue_button.rect.center
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=pos))
+    from vector_drift.scenes.game import GameScene
+    assert isinstance(mgr.scene, GameScene)
+    assert mgr.session.level_id == 1
+
+
+def test_continue_skips_cleared_levels():
+    mgr = _manager()
+    mgr.session.records = {1: 12.5, 2: 9.0}
+    scene = LevelSelectScene(mgr)
+    mgr.switch(scene)
+    assert scene.continue_id == 3
+    assert scene.continue_button.label == "Continue: level 3"
+    pos = scene.continue_button.rect.center
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=pos))
+    assert mgr.session.level_id == 3
+
+
+def test_continue_after_everything_is_cleared_stays_in_the_campaign():
+    from vector_drift.data import all_levels
+    from vector_drift.level_presets import is_dynamic_level
+
+    mgr = _manager()
+    mgr.session.records = {lv.id: 1.0 for lv in all_levels() if not is_dynamic_level(lv.id)}
+    mgr.session.level_id = 999                       # the random level was played last
+    scene = LevelSelectScene(mgr)
+    assert scene.continue_id is not None and scene.continue_id != 999
+    assert not is_dynamic_level(scene.continue_id)
+
+
+@pytest.mark.parametrize("language", ["zh-TW", "ja", "ko"])
+def test_the_continue_label_is_translated(language, monkeypatch, tmp_path):
+    from vector_drift import i18n
+    prefs = i18n.LanguagePreferences(tmp_path / "settings.json", system_locale=lambda: language)
+    monkeypatch.setattr(i18n, "_preferences", prefs)
+    label = "Continue: level 3"
+    assert i18n.translate(label) != label
+
+
 def test_levels_rebuild_all_pages():
     mgr = _manager()
     scene = LevelSelectScene(mgr)
