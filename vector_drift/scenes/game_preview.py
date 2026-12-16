@@ -12,10 +12,16 @@ the pickups and rocks left, and the section on screen. One computation takes
 about 2 ms on level 14 (Boomerang), so it runs on the frame of the change,
 without a delay.
 
-Drawn as small half-transparent white dots, one every DOT_EVERY_S seconds of
-flight, so how close the dots sit shows where the ship is slow and where it
-speeds up. Above the field arrows and the map's objects, under the ship. No
-mark for how the flight ends: the preview shows the path, not the result.
+Drawn as a warm gold path with bright dots on it, one dot every DOT_EVERY_S
+seconds of flight, so how close the dots sit shows where the ship is slow and
+where it speeds up. The path runs through every physics step - the curve the
+ship really flies, not chords between the dots. It has a dark under-line and
+each dot an opaque core inside a dark ring (the field arrows are light, so a
+plain light mark would vanish among them), plus a soft glow. A wormhole jump
+splits the path instead of drawing a line across the map
+(trajectory_preview.TrajectoryPreview.strokes). Above the field arrows and
+the map's objects, under the ship. No mark for how the flight ends: the
+preview shows the path, not the result.
 
 Settings > Display > Trajectory preview turns it off (preferences
 trajectory_preview); off means nothing is computed at all, and a change made
@@ -30,13 +36,17 @@ import logging
 
 import pygame
 
-from ..config import px
+from ..config import MAX_PX_CULL, OUTLINE, px
 from ..trajectory_preview import compute_preview
 from .game_layout import SETUP
 
 DOT_EVERY_S = 0.1               # one dot per this many seconds of flight
-DOT_RADIUS = 2.5                # logical px
-DOT_COLOR = (255, 255, 255, 150)
+DOT_RADIUS = 3.0                # logical px: the bright core
+DOT_RING = 1.6                  # logical px: the dark ring around the core
+DOT_COLOR = (255, 206, 84, 255)  # warm gold: apart from the cool field arrows
+DOT_RING_COLOR = (*OUTLINE, 200)
+DOT_GLOW = (*DOT_COLOR[:3], 38)  # a soft halo, so the dot reads over anything
+PATH_FADE = 0.45                # how much the path line fades from the ship to its end
 
 log = logging.getLogger(__name__)
 
@@ -80,7 +90,7 @@ class GamePreviewMixin:
 
     # --- drawing ----------------------------------------------------------------------
     def _draw_preview(self, surface):
-        """The preview's dots on the plot (drawn once per preview, then blitted)."""
+        """The preview's path and dots on the plot (drawn once per preview, then blitted)."""
         preview = self.preview
         if preview is None or self.state != SETUP:
             return
@@ -90,16 +100,68 @@ class GamePreviewMixin:
         cached = getattr(self, "_preview_layer", None)
         if cached is None or cached[0] != key or cached[1] is not preview:
             layer = pygame.Surface(plot.size, pygame.SRCALPHA)
-            radius = max(1, px(DOT_RADIUS))
-            for x, y in preview.sampled(DOT_EVERY_S)[1:]:      # the ship covers the first
-                try:
-                    sx, sy = vp.to_screen(x, y)
-                    pygame.draw.circle(layer, DOT_COLOR, (round(sx) - plot.x, round(sy) - plot.y),
-                                       radius)
-                except (TypeError, ValueError, OverflowError):
-                    continue                # far off the map (Unbound): nothing to draw
+            core = max(1, px(DOT_RADIUS))
+            ring = max(1, px(DOT_RING))
+            glow = max(core + ring + 1, round(core * 2.2))
+            centers = self._preview_centers(preview, plot, vp, glow)
+            for center in centers:          # the halo first: a draw replaces pixels, not blends
+                pygame.draw.circle(layer, DOT_GLOW, center, glow)
+            strokes = [run for stroke in preview.strokes()     # every step: the real curve
+                       for run in self._screen_runs(stroke, plot, vp)]
+            self._draw_preview_path(layer, strokes)
+            for center in centers:
+                pygame.draw.circle(layer, DOT_RING_COLOR, center, core + ring)
+                pygame.draw.circle(layer, DOT_COLOR, center, core)
             cached = self._preview_layer = (key, preview, layer)
         surface.blit(cached[2], plot.topleft)
+
+    @staticmethod
+    def _preview_centers(preview, plot, vp, margin):
+        """Plot-local centers of the dots that can be drawn (the rest are off the map)."""
+        centers = []
+        for x, y in preview.sampled(DOT_EVERY_S)[1:]:          # the ship covers the first
+            try:
+                sx, sy = vp.to_screen(x, y)
+                center = (round(sx) - plot.x, round(sy) - plot.y)
+            except (TypeError, ValueError, OverflowError):
+                continue                    # far off the map (Unbound): nothing to draw
+            if (-margin <= center[0] <= plot.w + margin
+                    and -margin <= center[1] <= plot.h + margin):
+                centers.append(center)      # outside the layer it is invisible anyway
+        return centers
+
+    @staticmethod
+    def _screen_runs(points, plot, vp):
+        """World points as plot-local polylines, split where a point cannot be drawn.
+
+        Coordinates are clamped to the plot plus a cull margin (as the trails
+        are): pygame refuses coordinates that overflow a C int, and points
+        that far out cannot show anyway.
+        """
+        cull = MAX_PX_CULL
+        runs, run = [], []
+        for x, y in points:
+            try:
+                sx, sy = vp.to_screen(x, y)
+                run.append((min(max(round(sx) - plot.x, -cull), plot.w + cull),
+                            min(max(round(sy) - plot.y, -cull), plot.h + cull)))
+            except (TypeError, ValueError, OverflowError):
+                if len(run) > 1:
+                    runs.append(run)
+                run = []
+        if len(run) > 1:
+            runs.append(run)
+        return runs
+
+    def _draw_preview_path(self, layer, runs):
+        """The path under the dots: a dark under-line, then the warm line fading ahead."""
+        width = max(1, px(DOT_RADIUS * 0.5))
+        for run in runs:
+            pygame.draw.lines(layer, (*OUTLINE, 255), False, run, width + max(1, px(DOT_RING)))
+            last = len(run) - 1
+            for i, (a, b) in enumerate(zip(run, run[1:])):
+                fade = 1.0 - PATH_FADE * i / last
+                pygame.draw.line(layer, (*DOT_COLOR[:3], round(170 * fade)), a, b, width)
 
     def _compute_preview(self):
         """Fly the next launch ahead of time on copies of the pickups; None if that fails."""

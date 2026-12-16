@@ -36,17 +36,49 @@ def test_dots_are_one_tenth_of_a_second_apart_in_flight_time():
 
 def test_a_dot_is_drawn_at_each_sampled_point(monkeypatch):
     scene = _scene()
-    dots = []
+    drawn = []
     real = pygame.draw.circle
     monkeypatch.setattr(game_preview.pygame.draw, "circle",
-                        lambda surf, color, center, radius, *a: dots.append((color, radius)) or
-                        real(surf, color, center, radius, *a))
+                        lambda surf, color, center, radius, *a: drawn.append((color, center, radius))
+                        or real(surf, color, center, radius, *a))
     scene._draw_preview(_screen())
     expected = len(scene.preview.sampled(game_preview.DOT_EVERY_S)) - 1
-    assert len(dots) == expected > 0
-    color, radius = dots[0]
-    assert color[:3] == (255, 255, 255) and 0 < color[3] < 255          # half-transparent white
+    glows = [d for d in drawn if d[0] == game_preview.DOT_GLOW]
+    rings = [d for d in drawn if d[0] == game_preview.DOT_RING_COLOR]
+    cores = [d for d in drawn if d[0] == game_preview.DOT_COLOR]
+    assert len(glows) == len(rings) == len(cores) == expected > 0
+    color, center, radius = cores[0]
     assert radius == max(1, config.px(game_preview.DOT_RADIUS))
+    assert rings[0][2] > radius and glows[0][2] > rings[0][2]
+    assert glows[0][0][3] < rings[0][0][3] < color[3]              # fading halo, then solid
+
+
+def test_the_path_is_drawn_through_every_step_under_the_dots(monkeypatch):
+    scene = _scene()
+    lines = []
+    real = pygame.draw.lines
+    monkeypatch.setattr(game_preview.pygame.draw, "lines",
+                        lambda surf, color, closed, pts, width=1: lines.append((color, list(pts)))
+                        or real(surf, color, closed, pts, width))
+    scene._draw_preview(_screen())
+    dots = scene.preview.sampled(game_preview.DOT_EVERY_S)
+    assert len(lines) == 1 and len(lines[0][1]) == len(scene.preview.points) > len(dots)
+    assert lines[0][0][:3] == config.OUTLINE          # a dark under-line
+
+
+def test_the_path_is_split_at_a_wormhole(monkeypatch):
+    scene = _scene(4)
+    scene.editor.set_lines(["5", "5"])
+    scene._on_text_change(scene.editor)
+    scene.update(0.0)
+    lines = []
+    real = pygame.draw.lines
+    monkeypatch.setattr(game_preview.pygame.draw, "lines",
+                        lambda surf, color, closed, pts, width=1: lines.append((color, list(pts)))
+                        or real(surf, color, closed, pts, width))
+    scene._draw_preview(_screen())
+    assert scene.preview.breaks
+    assert len(lines) == len(scene.preview.strokes()) > 1
 
 
 def test_the_dots_land_where_the_points_are():
@@ -98,4 +130,7 @@ def test_points_far_off_the_map_are_skipped_without_error():
     from vector_drift.trajectory_preview import TrajectoryPreview
     far = [(0.0, 0.0)] + [(1e300, float("nan"))] * 30
     scene.preview = TrajectoryPreview(tuple(far), config.DT, Outcome.RUNNING)
+    scene._draw_preview(_screen())
+    huge = [(0.0, 0.0), (0.5, 0.5)] + [(1e300, -1e300)] * 30   # finite, but no C int holds it
+    scene.preview = TrajectoryPreview(tuple(huge), config.DT, Outcome.RUNNING)
     scene._draw_preview(_screen())
