@@ -1109,6 +1109,7 @@ JA: dict[str, str] = {
     "Field Blocks ({done}/{total})": "力場ブロック（{done}/{total}）",
     "Goal": "目標",
     "(fixed)": "（固定）",
+    "Stop": "停止",
     "Back to start": "スタート地点へ戻る",
     "Push: the same force everywhere": "プッシュ（Push）：どこでも同じ力",
     "A field can be built from blocks. Each block adds something to Fx and Fy. The simplest block is Push: the same arrow at every point, so the ship flies in a straight line in the direction of the arrow.": "力場はブロックを組み合わせて作れます。ブロックはそれぞれ Fx と Fy に何かを足します。いちばん簡単なブロックはプッシュです。どの点でも同じ矢印なので、宇宙船は矢印の向きにまっすぐ飛びます。",

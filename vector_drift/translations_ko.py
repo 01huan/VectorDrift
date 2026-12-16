@@ -1078,6 +1078,7 @@ KO: dict[str, str] = {
     "Field Blocks ({done}/{total})": "힘의 장 블록 ({done}/{total})",
     "Goal": "목표",
     "(fixed)": "(고정)",
+    "Stop": "정지",
     "Back to start": "시작 위치로 복귀",
     "Push: the same force everywhere": "밀기(Push): 어디서나 같은 힘",
     "A field can be built from blocks. Each block adds something to Fx and Fy. The simplest block is Push: the same arrow at every point, so the ship flies in a straight line in the direction of the arrow.": "힘의 장은 블록으로 만들 수 있습니다. 블록마다 Fx와 Fy에 무언가를 더합니다. 가장 간단한 블록은 밀기입니다. 모든 점에서 화살표가 같으므로 우주선은 화살표 방향으로 똑바로 날아갑니다.",

@@ -917,6 +917,7 @@ ZH_TW: dict[str, str] = {
     "Field Blocks ({done}/{total})": "力場積木（{done}/{total}）",
     "Goal": "目標",
     "(fixed)": "（固定）",
+    "Stop": "停止",
     "Back to start": "回到起點",
     "Push: the same force everywhere": "推力（Push）：處處相同的力",
     "A field can be built from blocks. Each block adds something to Fx and Fy. The simplest block is Push: the same arrow at every point, so the ship flies in a straight line in the direction of the arrow.": "力場可以用積木組出來。每塊積木都會在 Fx 和 Fy 上加一些東西。最簡單的積木是推力：每一點的箭頭都一樣，所以飛船會沿著箭頭的方向直線飛行。",

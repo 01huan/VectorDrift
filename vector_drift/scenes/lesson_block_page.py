@@ -10,11 +10,13 @@
                preview when the player's setting has it on
   under it     Reset and Launch
 
-Lives are endless. Launch flies; in flight the editor is locked. However the
-flight ends, the ship goes back to the start with the values kept, so the
-next try can start at once (a reached planet first gets its moment). Reaching
-the planet clears the page (LessonScene.mark_cleared). Reset puts the page's
-own values back and the ship at the start, stopping a flight in progress.
+Lives are endless. Launch flies; in flight the editor is locked and Launch
+becomes Stop, which ends the flight and puts the ship back at the start with
+the values kept. However the flight ends, the ship goes back to the start
+with the values kept, so the next try can start at once (a reached planet
+first gets its moment). Reaching the planet clears the page
+(LessonScene.mark_cleared). Reset puts the page's own values back and the
+ship at the start, stopping a flight in progress.
 """
 
 import pygame
@@ -26,7 +28,7 @@ from ..i18n import translate, verbatim
 from ..physics import Outcome
 from ..ui import Button, draw_text, fit_text, wrap_text
 from .block_editor import BlockEditor
-from .game_layout import ARRIVED, OUTCOME_TEXT, SETUP
+from .game_layout import ARRIVED, FLIGHT, OUTCOME_TEXT, SETUP
 from .lesson import BUTTON_SIZE, BUTTONS_Y, COLUMN, TEXT_SIZE, TEXT_Y
 from .lesson_pages import LessonPageView
 from .tutorial_play import TutorialGameScene, rich_height
@@ -158,10 +160,20 @@ class BlockPageView(LessonPageView):
         return [self.reset_button, self.launch_button]
 
     def launch(self):
+        """Launch while setting up; in flight the same button is Stop."""
         game = self.game
-        if game.state == SETUP and game.valid:
+        if game.state == FLIGHT:
+            self.stop()
+        elif game.state == SETUP and game.valid:
             game._try_launch()
             self._lock()
+
+    def stop(self):
+        """End the flight: the ship back at the start, the values kept."""
+        game = self.game
+        game.banner = None
+        game.back_to_start()
+        self._lock()
 
     def reset(self):
         self.editor.set_block(self.spec.block)
@@ -172,10 +184,14 @@ class BlockPageView(LessonPageView):
         self._lock()
 
     def _lock(self):
-        """The editor and Launch work only while setting up."""
-        setup = self.game.state == SETUP
+        """The editor works only while setting up; in flight Launch is Stop."""
+        state = self.game.state
+        setup = state == SETUP
         self.editor.enabled = setup
-        self.launch_button.enabled = setup and self.game.valid
+        flying = state == FLIGHT
+        self.launch_button.label = "Stop" if flying else "Launch"
+        self.launch_button.style = "danger" if flying else "primary"
+        self.launch_button.enabled = flying or (setup and self.game.valid)
 
     # --- the frame -------------------------------------------------------------------------
     def handle_event(self, event):

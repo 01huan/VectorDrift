@@ -32,7 +32,7 @@ def _lesson_texts():
     texts = [lesson.title]
     for page in lesson.pages:
         texts += [page.title, page.text, page.goal]
-    return texts + ["Goal", "(fixed)", "Cleared!", "Launch", "Reset", "Back to start",
+    return texts + ["Goal", "(fixed)", "Cleared!", "Launch", "Stop", "Reset", "Back to start",
                     "Field Blocks ({done}/{total})"]
 
 

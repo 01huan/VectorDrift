@@ -187,7 +187,36 @@ def test_launch_flies_and_locks_the_editor():
     assert game.state == FLIGHT
     scene.update(1 / 60)
     assert scene.page.editor.enabled is False
-    assert scene.page.launch_button.enabled is False
+    assert scene.page.launch_button.label == "Stop" and scene.page.launch_button.enabled
+
+
+def test_stop_ends_the_flight_and_keeps_the_values():
+    _, scene = _open(SWIRL)
+    page = scene.page
+    _use_solution(scene)
+    _press(scene, "Launch")
+    for _ in range(20):
+        scene.update(1 / 60)
+    _press(scene, "Stop")
+    game = page.game
+    assert game.state == SETUP and game.flight is None
+    assert tuple(game.launch_pos) == page.spec.map.start
+    assert page.editor.block == page.spec.solution               # the parameters are kept
+    assert page.formulas == compose([page.spec.solution])
+    scene.update(1 / 60)
+    assert page.launch_button.label == "Launch" and page.editor.enabled
+    assert not page.cleared
+
+
+def test_reset_in_flight_puts_the_values_back_to_the_page_defaults():
+    _, scene = _open(SWIRL)
+    page = scene.page
+    _use_solution(scene)
+    _press(scene, "Launch")
+    scene.update(1 / 60)
+    _press(scene, "Reset")
+    assert page.game.state == SETUP and page.editor.block == page.spec.block
+    assert scene.page.launch_button.label == "Launch"
 
 
 def test_a_miss_puts_the_ship_back_at_the_start_and_keeps_the_values():
