@@ -55,7 +55,7 @@ from ..i18n import verbatim
 from ..preferences import EDITOR_MODES
 from ..ui import Button, draw_text, fit_text, wrap_text
 from .block_editor import BlockEditor
-from .game_layout import FLIGHT, LEGEND_LABEL_Y, SETUP
+from .game_layout import LEGEND_LABEL_Y, SETUP
 
 TAB_W = (64, 76)                    # logical px of the Text and Blocks tabs
 TAB_H = 22
