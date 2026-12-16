@@ -10,11 +10,11 @@ from ..config import px
 from ..coordinate_readout import draw_coordinate_readout
 from ..daily_level import is_daily_level
 from ..data import SHIPS, level_number
-from ..pickups import SHOCKWAVE_BLAST_RADIUS
+from ..pickups import EXTRATIME_DURATION, SHIELD_DURATION, SHOCKWAVE_BLAST_RADIUS
 from ..ui import fit_text, wrap_text
 from . import ability_effects as afx
 from . import pickup_effects as pfx
-from .replay_data import START_MARKER_RADIUS_M, formula_texts, trail_strokes
+from .replay_data import START_MARKER_RADIUS_M, center_key, formula_texts, trail_strokes
 
 
 def _rm():
@@ -138,47 +138,242 @@ class ReplayRenderMixin:
         except (TypeError, ValueError, OverflowError):
             return color
 
-    def _draw_money_fx(self, surface, frame):
-        """The "+N" of a taken coin, rebuilt from the playback position.
+    def _pickup_radius(self, center):
+        """Radius (m) of the pickup at ``center`` (an event only names its centre)."""
+        key = center_key(center)
+        for pickup in getattr(self, "_base_pickups", ()) or ():
+            try:
+                if center_key(pickup.center) == key:
+                    return float(pickup.radius)
+            except (TypeError, ValueError, AttributeError):
+                continue
+        return pfx.DEFAULT_RADIUS_M
 
-        The record's coins vanish without any feedback, so the replay shows the
-        same floating "+N" the live game shows (the coin count itself never
-        jumps in a replay: presentation only, no coins are awarded here).
-        Effects are rebuilt from the re-simulated events every frame, so
-        seeking back and forth shows them again exactly as the live game did.
+    def _pickup_effects(self, frame):
+        """The live pickup effects rebuilt at the playback position.
+
+        Every effect is derived from the re-simulated events (each stamped
+        with the time it happened) and the playback time, so seeking shows
+        exactly the effects of that moment and seeking back shows them again.
+        Presentation only: nothing here changes the run or awards anything.
         """
+        effects = pfx.PickupEffects()
         events = getattr(self, "_pickup_sync_events", ())
         if not events:
-            return
+            return effects
+        # The playback clock, not the frame's own time: events are stamped
+        # with it, and a record with repeated times (Time Freeze) plays on an
+        # index-based fallback timeline (see replay_timeline._make_frame_times).
+        now = getattr(self, "_playback_time", None)
         try:
-            now = float(frame.get("t", 0.0))
-        except (TypeError, ValueError, AttributeError):
-            now = 0.0
+            now = (float(frame.get("t", 0.0)) if isinstance(frame, dict) else 0.0) if now is None else float(now)
+        except (TypeError, ValueError):
+            return effects
         if not math.isfinite(now):
-            return
+            return effects
         for event in events:
-            if not isinstance(event, dict) or event.get("kind") != "money":
+            if not isinstance(event, dict):
                 continue
+            kind = event.get("kind")
             try:
                 age = now - float(event.get("t", 0.0))
             except (TypeError, ValueError, OverflowError):
                 continue
-            if age < 0.0 or age >= pfx.FLY_S:
+            if age < 0.0:
+                continue
+            raw_center = event.get("center", (0.0, 0.0))
+            try:
+                center = (float(raw_center[0]), float(raw_center[1]))
+            except (TypeError, ValueError, IndexError, KeyError, OverflowError):
+                continue
+            radius = self._pickup_radius(center)
+            if kind in ("shockwave", "shield") and age < pfx.BURST_S:
+                blast = 0.0
+                if kind == "shockwave":
+                    try:
+                        blast = float(event.get("blast_radius", SHOCKWAVE_BLAST_RADIUS))
+                    except (TypeError, ValueError, OverflowError):
+                        blast = SHOCKWAVE_BLAST_RADIUS
+                    if not math.isfinite(blast) or blast <= 0.0:
+                        blast = SHOCKWAVE_BLAST_RADIUS
+                effects.effects.append(pfx.PickupEffect(
+                    "burst", kind, pfx.BURST_S, center=center, radius=radius,
+                    blast_radius=blast, age=age))
+            elif kind == "money" and age < pfx.FLY_S:
+                try:
+                    amount = int(event.get("amount", 1))
+                except (TypeError, ValueError, OverflowError):
+                    amount = 1
+                effects.effects.append(pfx.PickupEffect(
+                    "fly", kind, pfx.FLY_S, center=center, target=pfx.COINS,
+                    text=f"+{amount}", color=pfx.MONEY_COLOR, amount=amount, age=age))
+            elif kind == "extratime" and age < pfx.FLY_S:
+                try:
+                    seconds = float(event.get("extratime_duration", EXTRATIME_DURATION))
+                except (TypeError, ValueError, OverflowError):
+                    seconds = EXTRATIME_DURATION
+                if not math.isfinite(seconds) or seconds <= 0.0:
+                    seconds = EXTRATIME_DURATION
+                effects.effects.append(pfx.PickupEffect(
+                    "fly", kind, pfx.FLY_S, center=center, target=pfx.TIMER,
+                    text=f"+{round(seconds, 2):g}", color=pfx.EXTRATIME_COLOR,
+                    amount=seconds, age=age))
+            elif kind == "life" and age < pfx.LIFE_S:
+                effects.effects.append(pfx.PickupEffect(
+                    "life", kind, pfx.LIFE_S, center=center, radius=radius, age=age))
+            elif kind == "unbound" and age < pfx.EDGE_S:
+                effects.effects.append(pfx.PickupEffect(
+                    "edge", kind, pfx.EDGE_S,
+                    bounds=(config.WORLD_HALF_W, config.WORLD_HALF_H), age=age))
+        return effects
+
+    def _draw_pickup_fx(self, surface, frame, kinds=None):
+        """The pickup effects drawn on the map at the playback spot.
+
+        Mirrors GameScene._draw_pickup_fx: a burst (with the shockwave's blast
+        range), a floating life or the map edge flashing. ``kinds`` limits it
+        to some pickup kinds (None: every kind).
+        """
+        vp = self._viewport
+        for effect in self._pickup_effects(frame).effects:
+            if effect.style == "fly" or (kinds is not None and effect.kind not in kinds):
                 continue
             try:
-                amount = int(event.get("amount", 1))
-            except (TypeError, ValueError, OverflowError):
-                amount = 1
+                if effect.style == "burst":
+                    center = vp.to_screen(*effect.center)
+                    if effect.kind == "shockwave" and effect.blast_radius > 0:
+                        sprites.draw_shockwave_blast(
+                            surface, center, vp.length(effect.blast_radius),
+                            self._t, effect.progress)
+                    sprites.draw_pickup_burst(surface, center, vp.length(effect.radius),
+                                              self._t, effect.kind, effect.progress,
+                                              grow=pfx.BURST_SCALE)
+                elif effect.style == "life":
+                    sprites.draw_checkpoint_life(
+                        surface, vp.to_screen(*effect.center),
+                        vp.length(effect.radius * pfx.LIFE_RADIUS_SCALE), self._t,
+                        self._ship, fade=effect.progress)
+                elif effect.style == "edge":
+                    self._draw_edge_flash(surface, effect)
+            except (pygame.error, TypeError, ValueError, OverflowError, MemoryError):
+                pass
+
+    def _draw_edge_flash(self, surface, effect):
+        """Unbound: a bright frame moves out onto the map edge and fades."""
+        from .game_layout import UNBOUND_EDGE
+
+        hx, hy = effect.bounds
+        vp = self._viewport
+        left, top = vp.to_screen(-hx, hy)
+        right, bottom = vp.to_screen(hx, -hy)
+        p = effect.progress
+        width = max(2, px(pfx.EDGE_FLASH_WIDTH))
+        inset = width / 2 + px(pfx.EDGE_FLASH_IN) * (1.0 - p)
+        plot = pygame.Rect(vp.rect)
+        frame = pygame.Rect(round(left + inset - plot.x), round(top + inset - plot.y),
+                            round(right - left - 2 * inset), round(bottom - top - 2 * inset))
+        if frame.w <= 0 or frame.h <= 0:
+            return
+        layer = pygame.Surface(plot.size, pygame.SRCALPHA)
+        pygame.draw.rect(layer, (*UNBOUND_EDGE, round(255 * (1.0 - p))), frame, width)
+        surface.blit(layer, plot.topleft)
+
+    def _draw_fly_texts(self, surface, frame, kinds=None):
+        """The "+N" texts of taken pickups, rising and fading from the pickup.
+
+        The replay has no live HUD to fly to, so the text rises from where the
+        pickup was instead (same colour and size as the live game). ``kinds``
+        limits it to some pickup kinds (None: every kind).
+        """
+        vp = self._viewport
+        for effect in self._pickup_effects(frame).effects:
+            if effect.style != "fly" or (kinds is not None and effect.kind not in kinds):
+                continue
             try:
-                cx, cy = self._viewport.to_screen(*event.get("center", (0.0, 0.0)))
+                cx, cy = vp.to_screen(*effect.center)
+                if not (math.isfinite(cx) and math.isfinite(cy)):
+                    continue
+                p = effect.progress
+                draw_text(surface, effect.text, (cx, cy - px(30) * p), pfx.FLY_TEXT_SIZE,
+                          self._fade(effect.color, p), kind="bold", anchor="center")
+            except (pygame.error, TypeError, ValueError, OverflowError):
+                continue
+
+    def _shield_end(self):
+        """When the shield protecting the ship ends (None: no shield shown).
+
+        Mirrors the live shield: a shield pickup (or a Shield Pulse ability)
+        protects for its duration, and the first bumper / map edge uses it up
+        (the record's shield_used event). Rebuilt from the events at the
+        playback position, so seeking shows the same bubble again.
+        """
+        entries = []
+        for event in getattr(self, "_pickup_sync_events", ()) or ():
+            if not isinstance(event, dict):
+                continue
+            kind = event.get("kind")
+            if kind not in ("shield", "shield_used"):
+                continue
+            try:
+                when = float(event.get("t", 0.0))
             except (TypeError, ValueError, OverflowError):
                 continue
-            if not (math.isfinite(cx) and math.isfinite(cy)):
+            if not math.isfinite(when):
                 continue
-            p = age / pfx.FLY_S
-            color = self._fade(pfx.MONEY_COLOR, p)
-            draw_text(surface, f"+{amount}", (cx, cy - px(30) * p), pfx.FLY_TEXT_SIZE,
-                      color, kind="bold", anchor="center")
+            duration = 0.0                       # shield_used: used up
+            if kind == "shield":
+                try:
+                    duration = float(event.get("shield_duration", SHIELD_DURATION))
+                except (TypeError, ValueError, OverflowError):
+                    duration = SHIELD_DURATION
+                if not math.isfinite(duration) or duration <= 0.0:
+                    duration = SHIELD_DURATION
+            entries.append((when, duration))
+        for event in getattr(self, "_ability_events", ()) or ():
+            if not isinstance(event, dict) or event.get("ability") != "ability_shield_pulse":
+                continue
+            try:
+                when = float(event.get("t", 0.0))
+            except (TypeError, ValueError, OverflowError):
+                continue
+            if math.isfinite(when):
+                entries.append((when, SHIELD_DURATION))
+        entries.sort()
+        end = None
+        for when, duration in entries:
+            if duration > 0.0:
+                end = max(end or 0.0, when + duration)
+            else:
+                end = when if end is None else min(end, when)
+        return end
+
+    def _shield_active(self, now):
+        """Is the shield protecting the ship at playback time ``now``?"""
+        try:
+            now = float(now)
+        except (TypeError, ValueError, OverflowError):
+            return False
+        end = self._shield_end()
+        return math.isfinite(now) and end is not None and now < end
+
+    def _draw_shield_fx(self, surface, ship_pos, now):
+        """The shield bubble around the ship, like the live game draws it."""
+        if not self._shield_active(now):
+            return
+        try:
+            sprites.draw_shield(surface, ship_pos,
+                                0.6 * self._viewport.length(self._ship.length), self._t)
+        except (pygame.error, TypeError, ValueError, OverflowError):
+            pass
+
+    def _draw_money_fx(self, surface, frame):
+        """The "+N" of taken coins, rebuilt from the playback position.
+
+        The record's coins vanish without any feedback, so the replay shows the
+        same floating "+N" the live game shows (the coin count itself never
+        jumps in a replay: presentation only, no coins are awarded here).
+        """
+        self._draw_fly_texts(surface, frame, kinds=("money",))
 
     def _draw_shockwave_fx(self, surface, frame):
         """Rebuild the shockwave's explosion at the current playback position.
@@ -188,38 +383,7 @@ class ReplayRenderMixin:
         happened (the same effect as the live game). Seeking back and forth
         draws it again at the same place and over the same range.
         """
-        events = getattr(self, "_pickup_sync_events", ())
-        if not events:
-            return
-        try:
-            now = float(frame.get("t", 0.0))
-        except (TypeError, ValueError, AttributeError):
-            return
-        if not math.isfinite(now):
-            return
-        for event in events:
-            if not isinstance(event, dict) or event.get("kind") != "shockwave":
-                continue
-            try:
-                age = now - float(event.get("t", 0.0))
-            except (TypeError, ValueError, OverflowError):
-                continue
-            if age < 0.0 or age >= pfx.BURST_S:
-                continue
-            try:
-                blast = float(event.get("blast_radius", SHOCKWAVE_BLAST_RADIUS))
-                if not math.isfinite(blast) or blast <= 0.0:
-                    blast = SHOCKWAVE_BLAST_RADIUS
-                cx, cy = self._viewport.to_screen(*event.get("center", (0.0, 0.0)))
-            except (TypeError, ValueError, OverflowError):
-                continue
-            if not (math.isfinite(cx) and math.isfinite(cy)):
-                continue
-            try:
-                sprites.draw_shockwave_blast(
-                    surface, (cx, cy), self._viewport.length(blast), self._t, age / pfx.BURST_S)
-            except (pygame.error, TypeError, ValueError, OverflowError, MemoryError):
-                pass
+        self._draw_pickup_fx(surface, frame, kinds=("shockwave",))
 
     def _draw_ability_fx(self, surface, frame):
         """The flashes of the abilities that were used, at the playback spot.
@@ -351,10 +515,11 @@ class ReplayRenderMixin:
                 sprites.draw_vector(surface, ship_pos, (fx, fy), config.FORCE_VEC)
             except pygame.error:
                 pass
-            self._draw_shockwave_fx(surface, cur)
+            self._draw_pickup_fx(surface, cur)
             sprites.draw_ship(surface, ship_pos, heading, self._viewport.length(self._ship.length), self._ship)
+            self._draw_shield_fx(surface, ship_pos, self._playback_time)
             self._draw_ability_fx(surface, cur)
-            self._draw_money_fx(surface, cur)
+            self._draw_fly_texts(surface, cur)
 
         if prev_clip is not None:
             try:

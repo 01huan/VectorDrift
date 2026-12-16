@@ -108,6 +108,28 @@ def section_index_from(value):
     return value
 
 
+def plain_event(event):
+    """A pickup event as plain JSON data.
+
+    ``destroyed`` lists the obstacle specs a blast removed; only their
+    centres are stored (the replay re-derives the blast from its radius and
+    the level), so a record with a shockwave survives json.dumps and a profile
+    save instead of failing the whole save with a dataclass.
+    """
+    data = dict(event)
+    destroyed = data.get("destroyed")
+    if destroyed is not None:
+        centers = []
+        for item in (destroyed if isinstance(destroyed, (list, tuple)) else ()):
+            center = item.get("center") if isinstance(item, dict) else getattr(item, "center", item)
+            try:
+                centers.append([float(center[0]), float(center[1])])
+            except (TypeError, ValueError, IndexError, KeyError, OverflowError):
+                continue
+        data["destroyed"] = centers
+    return data
+
+
 def normalize_ability_events(data):
     """Clean the recorded ability uses of a launch.
 
@@ -178,7 +200,8 @@ class ReplayRecord:
             "seed": self.seed,
             "consumed_pickups": [list(c) for c in (self.consumed_pickups or [])],
             "obstacle_centers": [list(c) for c in (self.obstacle_centers or [])],
-            "pickup_events": [e if isinstance(e, dict) else dict(e) for e in (self.pickup_events or [])],
+            "pickup_events": [plain_event(e) for e in (self.pickup_events or [])
+                              if isinstance(e, dict)],
             "ability_events": normalize_ability_events(self.ability_events),
             "section_index": section_index_from(self.section_index),
         }

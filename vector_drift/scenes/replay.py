@@ -1,5 +1,7 @@
 """Replay viewer: fully re-renders a stored launch (ship, obstacles, pickups, field, trail)."""
 
+import math
+
 import pygame
 
 from .. import config, render
@@ -18,9 +20,17 @@ from .base import Scene
 from ..replay import ReplayPlayer, normalize_ability_events, section_index_from
 from .replay_camera import ReplayCameraMixin
 # Re-exported for callers/tests that historically imported these names here.
-from .replay_data import _get, formula_texts, trail_strokes
+from .replay_data import (_get, center_key, formula_texts, is_warp, segment_distance,
+                          trail_strokes)
 from .replay_render import ReplayRenderMixin
 from .replay_timeline import ReplayTimelineMixin
+
+# Pickup events that leave something visible: the ones a replay shows as an
+# effect even when the capped frames missed the pickup. "shield_used" draws
+# nothing of its own (the live game only plays a sound) but it ends the shield
+# bubble, so it is placed on the timeline too (TIMED_EVENT_KINDS).
+EFFECT_EVENT_KINDS = ("shockwave", "shield", "extratime", "money", "life", "unbound")
+TIMED_EVENT_KINDS = EFFECT_EVENT_KINDS + ("shield_used",)
 
 
 class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Scene):
@@ -55,7 +65,8 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
         self._pickups = ()
         self._holes = ()
         self._ability_events = ()     # the active abilities used in this launch
-        self._pickup_sync_events = () # the pickup events the replay has re-simulated so far
+        self._pickup_sync_events = () # the pickup events that happened so far
+        self._timeline_cache = None   # every pickup event of the shown record, once
         self._target_center = (0.0, 0.0)
         self._target_radius = 0.5
         self._start = (0.0, 0.0)
@@ -118,6 +129,7 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
             return
         self.index = max(0, min(len(self.records) - 1, idx))
         rec = self.records[self.index]
+        self._timeline_cache = None
         self.player = ReplayPlayer(rec)
         self.player.seek(0)
         frames = self.player.record.frames if self.player.record else []
@@ -181,6 +193,7 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
         self._max_force = 0.0
         self._ability_events = ()
         self._pickup_sync_events = ()
+        self._timeline_cache = None
         self._target_center = (0.0, 0.0)
         self._target_radius = 0.5
         self._start = (0.0, 0.0)
@@ -286,23 +299,67 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
             raw = None
         return tuple(normalize_ability_events(raw))
 
+    @staticmethod
+    def _recorded_pickup_events(rec):
+        """The pickup events this launch recorded (empty for old saves)."""
+        if rec is None:
+            return []
+        try:
+            raw = rec.get("pickup_events") if isinstance(rec, dict) else getattr(rec, "pickup_events", None)
+        except Exception:
+            raw = None
+        if not isinstance(raw, (list, tuple)):
+            return []                   # a damaged record must never take the game down
+        return [ev for ev in raw if isinstance(ev, dict)]
+
     def _apply_pickup_events_from_record(self, rec):
-        events = None
-        if isinstance(rec, dict):
-            events = rec.get("pickup_events")
-        else:
-            events = getattr(rec, "pickup_events", None)
-        if not events:
-            return False
+        """Whether this launch's record shows Unbound was activated."""
         unbound_activated = False
+        for ev in self._recorded_pickup_events(rec):
+            if ev.get("kind") == "unbound":
+                unbound_activated = True
+        return unbound_activated
+
+    def _apply_event_state(self, events):
+        """Take the pickups these events took and blast the obstacles they hit.
+
+        Applied in flight order from the launch state, so the shown state is
+        the state at the events' time: a replay that seeks back before a blast
+        shows the obstacle again. Idempotent (a taken pickup stays taken, a
+        blasted obstacle stays gone), which is what lets the same event be
+        applied again on the next drawn frame.
+        """
+        from ..pickups import SHOCKWAVE_BLAST_RADIUS, obstacles_hit_by_blast
+
+        pickups = list(self._pickups)
+        obstacles = tuple(self._obstacles)
         for ev in events:
             if not isinstance(ev, dict):
                 continue
             kind = ev.get("kind")
-            # Unbound: mark that unbound was activated during this flight.
-            if kind == "unbound":
-                unbound_activated = True
-        return unbound_activated
+            key = center_key(ev.get("center"))
+            # The event names its pickup by centre: that one was taken.
+            # (A shield break names where the ship was hit, not a pickup.)
+            if kind in EFFECT_EVENT_KINDS:
+                for p in pickups:
+                    if getattr(p, "consumed", False):
+                        continue
+                    if key is not None and center_key(getattr(p, "center", None)) == key:
+                        p.consumed = True
+            # Shockwave: reuse the shared blast rule on the obstacles left.
+            if kind == "shockwave" and key is not None:
+                try:
+                    blast = float(ev.get("blast_radius", SHOCKWAVE_BLAST_RADIUS))
+                except (TypeError, ValueError, OverflowError):
+                    blast = SHOCKWAVE_BLAST_RADIUS
+                if not math.isfinite(blast) or blast <= 0.0:
+                    blast = SHOCKWAVE_BLAST_RADIUS
+                try:
+                    obstacles, _destroyed = obstacles_hit_by_blast(key, blast, obstacles)
+                except (TypeError, ValueError, OverflowError):
+                    pass
+        self._pickups = tuple(pickups)
+        self._obstacles = tuple(obstacles)
 
     def _apply_initial_state_from_record(self, rec):
         # Mark pickups that were already consumed before this launch (from
@@ -349,40 +406,25 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
             self._apply_initial_state_from_record(rec)
         except Exception:
             pass
-        frames = []
-        if self.player is not None and self.player.record is not None:
-            frames = self.player.record.frames or []
-        end = 0
+        # Every event of the launch (re-simulated once, then cached), but
+        # only those that already happened at this playback position.
         try:
-            end = max(0, min(self.player.index + 1, len(frames)))
+            timeline = self._event_timeline()
         except Exception:
-            end = 0
-        prev = None
-        events = []
-        for i in range(end):
-            f = frames[i]
+            timeline = []
+        shown = []
+        for event in timeline:
             try:
-                x = f.x if hasattr(f, "x") else f.get("x", 0.0)
-                y = f.y if hasattr(f, "y") else f.get("y", 0.0)
-            except Exception:
-                x, y = 0.0, 0.0
-            xy = (float(x), float(y))
-            if prev is not None:
-                seg_t = _get(f, "t")
-                try:
-                    seg_t = float(seg_t)
-                except (TypeError, ValueError, OverflowError):
-                    seg_t = 0.0
-                try:
-                    events.extend(self._consume_segment(prev, xy, seg_t))
-                except Exception:
-                    pass
-            prev = xy
-        # The pickup events the replayed segments consumed, each stamped with
-        # the time they happened. The render layer uses them to rebuild the
-        # pickup effects (e.g. the "+N" coins) at the same playback position.
-        self._pickup_sync_events = events
-        # Re-apply recorded events (idempotent) for shockwave, unbound, etc.
+                if float(event.get("t", 0.0)) <= self._playback_time:
+                    shown.append(event)
+            except (TypeError, ValueError, OverflowError, AttributeError):
+                continue
+        self._pickup_sync_events = shown
+        try:
+            self._apply_event_state(shown)
+        except Exception:
+            pass
+        # Re-apply recorded events (idempotent) for unbound, etc.
         try:
             rec = self.records[self.index] if 0 <= self.index < len(self.records) else None
             unbound_activated = self._apply_pickup_events_from_record(rec)
@@ -390,6 +432,126 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
                 self._unbound = True
         except Exception:
             pass
+
+    def _event_timeline(self):
+        """Every pickup event of the shown launch, once, in flight order.
+
+        The whole record is re-simulated one segment at a time and cached:
+        the frames never change while a record is shown, and redoing this on
+        every drawn frame would be quadratic on a long replay. Each event
+        carries the time it happened; the events the capped frames missed are
+        added from the launch's own record (see _reconcile_recorded_events).
+        """
+        if self._timeline_cache is not None:
+            return self._timeline_cache
+        frames = []
+        if self.player is not None and self.player.record is not None:
+            frames = self.player.record.frames or []
+        rec = self.records[self.index] if 0 <= self.index < len(self.records) else None
+        saved = (self._pickups, self._obstacles)
+        events = []
+        try:
+            self._pickups = tuple(PickupState(p.center, p.radius, p.kind) for p in self._base_pickups)
+            self._obstacles = tuple(self._base_obstacles)
+            self._apply_initial_state_from_record(rec)
+            prev = None
+            for i, f in enumerate(frames):
+                try:
+                    x = f.x if hasattr(f, "x") else f.get("x", 0.0)
+                    y = f.y if hasattr(f, "y") else f.get("y", 0.0)
+                except Exception:
+                    x, y = 0.0, 0.0
+                xy = (float(x), float(y))
+                # A teleport is not flown: the ship jumps from the black hole
+                # to the white one, so the straight chord between those frames
+                # must not trigger pickups it never touched. Only the recorded
+                # warp flag is trusted: the distance heuristic the trail uses
+                # is a visual guess, too coarse to decide which pickups were
+                # really taken (a fast or thinned segment can look like a jump).
+                if prev is not None and not is_warp(f):
+                    # The playback clock, not the frame's own time: a record
+                    # with repeated times (Time Freeze) is played on the
+                    # index-based fallback timeline, and events must line up
+                    # with it (see replay_timeline._make_frame_times).
+                    seg_t = self._frame_times[i] if i < len(self._frame_times) else 0.0
+                    try:
+                        events.extend(self._consume_segment(prev, xy, seg_t))
+                    except Exception:
+                        pass
+                prev = xy
+            try:
+                events = self._reconcile_recorded_events(events, frames)
+            except Exception:
+                pass
+        finally:
+            self._pickups, self._obstacles = saved
+        self._timeline_cache = events
+        return events
+
+    def _nearest_segment_time(self, frames, key):
+        """Time of the saved segment that came closest to ``key``, or None.
+
+        The event happened where the ship flew nearest its pickup: measuring
+        to the segment (not the frame points) matches the collision rule, so
+        crossing the pickup between two saved frames still counts as near.
+        A record with no segment has no time to place an event.
+        """
+        best, best_dist = None, None
+        prev = None
+        for i, frame in enumerate(frames):
+            try:
+                xy = (float(_get(frame, "x")), float(_get(frame, "y")))
+            except (TypeError, ValueError, OverflowError):
+                prev = None
+                continue
+            if prev is not None and not is_warp(frame):
+                dist = segment_distance(prev, xy, key)
+                if math.isfinite(dist) and (best_dist is None or dist < best_dist):
+                    best = self._frame_times[i] if i < len(self._frame_times) else 0.0
+                    best_dist = dist
+            prev = xy
+        return best
+
+    def _reconcile_recorded_events(self, events, frames):
+        """Add the recorded events the frame replay missed, at their best time.
+
+        The frames are capped, so a segment between two saved frames can cut
+        the corner past a pickup the live ship really touched: that pickup's
+        effect would vanish from the replay. The launch's own record says it
+        happened, so it is placed at the saved segment nearest its pickup.
+        Events the replay reproduced anywhere in the launch are kept as they
+        are, with their exact time - never doubled.
+        """
+        rec = self.records[self.index] if 0 <= self.index < len(self.records) else None
+        recorded = self._recorded_pickup_events(rec)
+        if not recorded or not frames:
+            return events
+        seen = {(e.get("kind"), center_key(e.get("center")))
+                for e in events if isinstance(e, dict)}
+        # Only events naming one of the level's own pickups: a damaged record
+        # can list anything, and each one costs a scan of every segment.
+        known = {center_key(getattr(p, "center", None))
+                 for p in getattr(self, "_base_pickups", ()) or ()}
+        out = list(events)
+        for ev in recorded:
+            kind = ev.get("kind")
+            key = center_key(ev.get("center"))
+            if kind not in TIMED_EVENT_KINDS or key is None or (kind, key) in seen:
+                continue
+            if kind != "shield_used" and key not in known:
+                continue
+            when = self._nearest_segment_time(frames, key)
+            if when is None:
+                continue
+            synth = dict(ev)
+            synth["t"] = when
+            out.append(synth)
+            seen.add((kind, key))
+        try:
+            out.sort(key=lambda e: float(e.get("t", 0.0)))
+        except (TypeError, ValueError, OverflowError):
+            pass
+        return out
 
     def _consume_segment(self, p0, p1, seg_t=0.0):
         try:
