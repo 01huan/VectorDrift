@@ -1148,4 +1148,13 @@ KO: dict[str, str] = {
     "Switch: only where {var} < {c}": "스위치: {var} < {c}인 곳에서만",
     ", on {component}": ", {component}에 작용",
     ", strength {k}": ", 세기 {k}",
+    # scenes/game_builder.py — the editor's Text / Blocks tabs (the block Builder)
+    "Text": "텍스트",
+    "Blocks": "블록",
+    "+ Add block": "+ 블록 추가",
+    "The formula was edited by hand, so the blocks no longer match.": "수식을 직접 고쳐서 블록과 더 이상 맞지 않습니다.",
+    "Use blocks again": "블록 다시 사용",
+    "Adding a block replaces the formula you typed.": "블록을 추가하면 입력한 수식이 바뀝니다.",
+    "Replace your formula?": "수식을 바꿀까요?",
+    "Replace": "바꾸기",
 }

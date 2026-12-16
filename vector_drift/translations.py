@@ -987,4 +987,13 @@ ZH_TW: dict[str, str] = {
     "Switch: only where {var} < {c}": "開關：只在 {var} < {c} 的地方",
     ", on {component}": "，作用在 {component}",
     ", strength {k}": "，強度 {k}",
+    # scenes/game_builder.py — the editor's Text / Blocks tabs (the block Builder)
+    "Text": "文字",
+    "Blocks": "積木",
+    "+ Add block": "+ 新增積木",
+    "The formula was edited by hand, so the blocks no longer match.": "算式被手動改過，積木已經對不上了。",
+    "Use blocks again": "重新使用積木",
+    "Adding a block replaces the formula you typed.": "新增積木會取代你打的算式。",
+    "Replace your formula?": "要取代你的算式嗎？",
+    "Replace": "取代",
 }

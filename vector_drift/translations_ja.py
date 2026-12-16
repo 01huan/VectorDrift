@@ -1179,4 +1179,13 @@ JA: dict[str, str] = {
     "Switch: only where {var} < {c}": "スイッチ：{var} < {c} の所だけ",
     ", on {component}": "、{component} に作用",
     ", strength {k}": "、強さ {k}",
+    # scenes/game_builder.py — the editor's Text / Blocks tabs (the block Builder)
+    "Text": "テキスト",
+    "Blocks": "ブロック",
+    "+ Add block": "+ ブロックを追加",
+    "The formula was edited by hand, so the blocks no longer match.": "式が手で書き換えられたため、ブロックと一致しなくなりました。",
+    "Use blocks again": "ブロックを使い直す",
+    "Adding a block replaces the formula you typed.": "ブロックを追加すると、入力した式が置き換えられます。",
+    "Replace your formula?": "式を置き換えますか？",
+    "Replace": "置き換える",
 }
