@@ -1081,7 +1081,7 @@ KO: dict[str, str] = {
     "Stop": "정지",
     "Back to start": "시작 위치로 복귀",
     "Push: the same force everywhere": "밀기(Push): 어디서나 같은 힘",
-    "A field can be built from blocks. Each block adds something to Fx and Fy. The simplest block is Push: the same arrow at every point, so the ship flies in a straight line in the direction of the arrow.": "힘의 장은 블록으로 만들 수 있습니다. 블록마다 Fx와 Fy에 무언가를 더합니다. 가장 간단한 블록은 밀기입니다. 모든 점에서 화살표가 같으므로 우주선은 화살표 방향으로 똑바로 날아갑니다.",
+    "A field can be built from blocks. Each block adds something to Fx and Fy. The simplest block is Push: the same arrow at every point, so the ship flies in a straight line in the direction of the arrow. In any level, the Blocks tab above the editor lets you build a field from these blocks.": "힘의 장은 블록으로 만들 수 있습니다. 블록마다 Fx와 Fy에 무언가를 더합니다. 가장 간단한 블록은 밀기입니다. 모든 점에서 화살표가 같으므로 우주선은 화살표 방향으로 똑바로 날아갑니다.어느 단계에서든 편집기 위의 '블록' 탭에서 이 블록들로 힘의 장을 만들 수 있습니다.",
     "Aim the push at the planet.": "밀기를 행성 쪽으로 겨누세요.",
     "Pull: toward a line": "당기기(Pull): 직선 쪽으로",
     "Pull drags the ship toward a line, harder the farther away it is. The ship overshoots and swings to the other side, as far as it started. Here the line is x = c, and the force is Fx = k(c - x). Writing c - x instead of -x is how you move a field: replace x with x - c.": "당기기는 우주선을 직선 쪽으로 끌어당기며, 멀리 있을수록 더 세게 당깁니다. 우주선은 지나쳐서 반대쪽으로, 출발했을 때만큼 멀리 흔들려 갑니다. 여기서 직선은 x = c이고, 힘은 Fx = k(c - x)입니다. -x 대신 c - x라고 쓰는 것이 힘의 장을 옮기는 방법입니다: x를 x - c로 바꾸세요.",

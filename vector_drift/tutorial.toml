@@ -246,7 +246,7 @@ title = "Field Blocks"
 kind = "block"
 id = "push"
 title = "Push: the same force everywhere"
-text = "A field can be built from blocks. Each block adds something to Fx and Fy. The simplest block is Push: the same arrow at every point, so the ship flies in a straight line in the direction of the arrow."
+text = "A field can be built from blocks. Each block adds something to Fx and Fy. The simplest block is Push: the same arrow at every point, so the ship flies in a straight line in the direction of the arrow. In any level, the Blocks tab above the editor lets you build a field from these blocks."
 goal = "Aim the push at the planet."
 map = { start = [-6.0, -3.0], target = [5.0, 3.0] }
 fixed = []
