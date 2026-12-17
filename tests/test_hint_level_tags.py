@@ -148,3 +148,50 @@ def test_every_tagged_hint_is_translated_with_the_same_tags(language):
         elif sorted(i18n.LEVEL_TAG_RE.findall(catalog[text])) != tags:
             problems.append(f"tags differ: {text!r} -> {catalog[text]!r}")
     assert problems == []
+
+
+# --- hints fit the campaign order --------------------------------------------------------
+def _hint_texts_by_level():
+    """(level id, text) for every step, answer note and answer label in hints.toml."""
+    from vector_drift.hints import hint_sections, load_hints
+
+    for level_id, hint in load_hints().items():
+        for section in hint_sections(hint):
+            for text in (*section.steps, section.answer_note,
+                         *(answer.label for answer in section.answers if answer.label)):
+                yield level_id, text
+
+
+def test_a_hint_only_refers_to_levels_played_before_it():
+    later = [(level_id, int(ref), text[:60]) for level_id, text in _hint_texts_by_level()
+             for ref in i18n.LEVEL_TAG_RE.findall(text)
+             if data.level_number(int(ref)) >= data.level_number(level_id)]
+    assert later == []
+
+
+def test_the_swirl_hint_introduces_the_swirl():
+    from vector_drift.hints import get_hint
+
+    steps = get_hint(2).steps
+    assert steps[0] == ("A rock blocks the middle again. This level introduces a new kind of force: "
+                        "one that turns the ship around a point instead of pulling it toward a line.")
+    assert steps[1].startswith("Try a swirl")
+    assert "{level:15}" not in " ".join(steps)       # it does not say the pull cannot work
+
+
+def test_the_first_blast_hint_names_the_pull_from_first_pull():
+    from vector_drift.hints import get_hint
+
+    last = get_hint(3).steps[-1]
+    assert last.startswith("Together, Fy = -x - 2y works like a spring")
+    assert last.endswith("It is the pull from {level:15}, with the line tilted.")
+
+
+@pytest.mark.parametrize("language", ["zh-TW", "ja", "ko"])
+def test_the_new_swirl_and_first_blast_steps_are_translated(language):
+    from vector_drift.hints import get_hint
+
+    catalog = i18n._CATALOGS[language]
+    for text in (get_hint(2).steps[0], get_hint(3).steps[-1]):
+        assert text in catalog
+    assert not [key for key in catalog if key.startswith("A rock blocks the middle. Pushing")]

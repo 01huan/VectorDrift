@@ -213,7 +213,7 @@ JA: dict[str, str] = {
     "Add a steady push to the right, Fx = 3, so the ship travels across the map while it swings.": "一定の右向きの推力 Fx = 3 を加えると、宇宙船は揺れながらマップを横切ります。",
     "Push right while pulling toward the line y = 2:": "右へ押しながら、直線 y = 2 へ引き寄せます：",
     # hints.toml — level 2
-    "A rock blocks the middle. Pushing straight right, like in {level:1}, crashes into it. You need a curved path.": "中央に岩があります。{level:1}のようにまっすぐ右へ押すと衝突します。曲がった進路が必要です。",
+    "A rock blocks the middle again. This level introduces a new kind of force: one that turns the ship around a point instead of pulling it toward a line.": "また中央に岩があります。このステージでは新しい種類の力を紹介します。直線へ引き寄せるのではなく、宇宙船をある点の周りで回転させる力です。",
     "Try a swirl: F = (-y, x) always pushes sideways, turning the ship around the point (0, 0).": "渦を試してみましょう。F = (-y, x) は常に横方向へ押し、宇宙船を点 (0, 0) の周りで回転させます。",
     "The swirl only pushes sideways and never pulls inward, so inertia carries the ship outward: it spirals, getting wider. Centered at (0, 0), the ship starts 7 m away and the force is too strong, so it gets flung out.": "渦は横方向へ押すだけで内側へ引っ張らないため、慣性で宇宙船は外側へ運ばれ、渦巻きはどんどん広がります。中心を (0, 0) にすると、宇宙船は 7 m 離れた地点から始まり、力が強すぎて外へ飛び出してしまいます。",
     "Move the swirl center: replace x with (x - h) to center it at (h, 0). Put the center just to the right of the ship, so the spiral starts small and opens up around the rock.": "渦の中心を動かします。x を (x - h) に置き換えると中心が (h, 0) になります。中心を宇宙船の少し右に置けば、渦は小さく始まり、岩の周りで広がっていきます。",
@@ -222,7 +222,7 @@ JA: dict[str, str] = {
     "The planet is sealed by a ring of rocks. Grab a Shockwave first: it blasts nearby rocks and opens a gap.": "惑星は岩の輪に囲まれています。まず衝撃波を手に入れましょう。近くの岩を爆破して隙間を開けます。",
     "Plan the route: go up to the top Shockwave first, then come down to the planet. So Fy should push up on the left and down on the right. Fy = -x does exactly that, and a constant Fx moves you right.": "ルートを考えます。まず上方の衝撃波へ上がり、そこから惑星へ下ります。つまり Fy は左では上へ、右では下へ押す必要があります。Fy = -x がぴったりで、一定の Fx が右へ進ませます。",
     "But F = (3, -x) climbs too fast and flies off the top. Add -2y to pull the ship back down as it climbs.": "しかし F = (3, -x) は上昇が速すぎて上部へ飛び出します。-2y を加えると、上昇中に宇宙船を引き戻せます。",
-    "Together, Fy = -x - 2y works like a spring pulling the ship toward the slanted line y = -x/2: high on the left, low on the right.": "合わせると Fy = -x - 2y は、斜めの直線 y = -x/2（左が高く右が低い）へ宇宙船を引くバネのように働きます。",
+    "Together, Fy = -x - 2y works like a spring pulling the ship toward the slanted line y = -x/2: high on the left, low on the right. It is the pull from {level:15}, with the line tilted.": "合わせると Fy = -x - 2y は、斜めの直線 y = -x/2（左が高く右が低い）へ宇宙船を引くバネのように働きます。{level:15}の引き寄せを、直線を傾けて使ったものです。",
     "Two mirrored routes:": "2 つの対称なルート：",
     "Top Shockwave": "上方の衝撃波",
     "Bottom Shockwave": "下方の衝撃波",

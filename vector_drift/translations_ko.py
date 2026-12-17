@@ -17,7 +17,7 @@ KO: dict[str, str] = {
     "Add a steady push to the right, Fx = 3, so the ship travels across the map while it swings.": "일정한 오른쪽 추력 Fx = 3을 더하면 우주선이 휘어 움직이면서 지도를 가로질러 갑니다.",
     "Push right while pulling toward the line y = 2:": "오른쪽으로 밀면서 y = 2 선 쪽으로 당깁니다:",
     # hints.toml — level 2
-    "A rock blocks the middle. Pushing straight right, like in {level:1}, crashes into it. You need a curved path.": "가운데를 바위가 막고 있습니다. {level:1}처럼 곧바로 오른쪽으로 밀면 부딪힙니다. 휘어진 경로가 필요합니다.",
+    "A rock blocks the middle again. This level introduces a new kind of force: one that turns the ship around a point instead of pulling it toward a line.": "이번에도 가운데를 바위가 막고 있습니다. 이 단계에서는 새로운 종류의 힘을 소개합니다. 우주선을 선 쪽으로 당기는 대신 한 점을 중심으로 돌게 하는 힘입니다.",
     "Try a swirl: F = (-y, x) always pushes sideways, turning the ship around the point (0, 0).": "소용돌이를 써 보세요: F = (-y, x)는 항상 옆으로 밀어 우주선이 (0, 0)을 중심으로 회전하게 합니다.",
     "The swirl only pushes sideways and never pulls inward, so inertia carries the ship outward: it spirals, getting wider. Centered at (0, 0), the ship starts 7 m away and the force is too strong, so it gets flung out.": "소용돌이는 옆으로만 밀고 안으로 당기지 않기 때문에 관성이 우주선을 바깥으로 밀어냅니다. 즉 나선이 점점 커집니다. (0, 0)을 중심으로 하면 우주선은 7 m 떨어진 곳에서 시작하는데 힘이 너무 강해 바깥으로 튕겨 나갑니다.",
     "Move the swirl center: replace x with (x - h) to center it at (h, 0). Put the center just to the right of the ship, so the spiral starts small and opens up around the rock.": "소용돌이 중심을 옮기세요: x를 (x - h)로 바꾸면 중심이 (h, 0)에 놓입니다. 중심을 우주선 바로 오른쪽에 두면 나선이 작게 시작해 바위 주변으로 점점 벌어집니다.",
@@ -26,7 +26,7 @@ KO: dict[str, str] = {
     "The planet is sealed by a ring of rocks. Grab a Shockwave first: it blasts nearby rocks and opens a gap.": "행성이 바위 고리에 둘러싸여 있습니다. 먼저 충격파를 획득하세요. 주변 바위를 폭발시켜 틈을 엽니다.",
     "Plan the route: go up to the top Shockwave first, then come down to the planet. So Fy should push up on the left and down on the right. Fy = -x does exactly that, and a constant Fx moves you right.": "경로를 먼저 생각하세요: 위쪽 충격파까지 올라갔다가 아래로 내려와 행성에 닿아야 합니다. 그러려면 Fy가 왼쪽에서는 위로, 오른쪽에서는 아래로 밀어야 합니다. Fy = -x가 정확히 그렇게 하고, 일정한 Fx가 오른쪽으로 이동시킵니다.",
     "But F = (3, -x) climbs too fast and flies off the top. Add -2y to pull the ship back down as it climbs.": "하지만 F = (3, -x)는 너무 빨리 상승해 위로 튀어 나갑니다. 상승할 때 우주선을 다시 끌어내리려면 -2y를 더하세요.",
-    "Together, Fy = -x - 2y works like a spring pulling the ship toward the slanted line y = -x/2: high on the left, low on the right.": "함께 쓰면 Fy = -x - 2y는 기울어진 선 y = -x/2 쪽으로 우주선을 당기는 스프링처럼 작동합니다. 왼쪽은 높고 오른쪽은 낮습니다.",
+    "Together, Fy = -x - 2y works like a spring pulling the ship toward the slanted line y = -x/2: high on the left, low on the right. It is the pull from {level:15}, with the line tilted.": "함께 쓰면 Fy = -x - 2y는 기울어진 선 y = -x/2 쪽으로 우주선을 당기는 스프링처럼 작동합니다. 왼쪽은 높고 오른쪽은 낮습니다. {level:15}의 당김에서 선을 기울인 것입니다.",
     "Two mirrored routes:": "거울처럼 대칭인 두 경로:",
     "Top Shockwave": "위쪽 충격파",
     "Bottom Shockwave": "아래쪽 충격파",

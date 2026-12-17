@@ -25,7 +25,7 @@ answers = [
 
 [level.2]
 steps = [
-  "A rock blocks the middle. Pushing straight right, like in {level:1}, crashes into it. You need a curved path.",
+  "A rock blocks the middle again. This level introduces a new kind of force: one that turns the ship around a point instead of pulling it toward a line.",
   "Try a swirl: F = (-y, x) always pushes sideways, turning the ship around the point (0, 0).",
   "The swirl only pushes sideways and never pulls inward, so inertia carries the ship outward: it spirals, getting wider. Centered at (0, 0), the ship starts 7 m away and the force is too strong, so it gets flung out.",
   "Move the swirl center: replace x with (x - h) to center it at (h, 0). Put the center just to the right of the ship, so the spiral starts small and opens up around the rock.",
@@ -42,7 +42,7 @@ steps = [
   "The planet is sealed by a ring of rocks. Grab a Shockwave first: it blasts nearby rocks and opens a gap.",
   "Plan the route: go up to the top Shockwave first, then come down to the planet. So Fy should push up on the left and down on the right. Fy = -x does exactly that, and a constant Fx moves you right.",
   "But F = (3, -x) climbs too fast and flies off the top. Add -2y to pull the ship back down as it climbs.",
-  "Together, Fy = -x - 2y works like a spring pulling the ship toward the slanted line y = -x/2: high on the left, low on the right.",
+  "Together, Fy = -x - 2y works like a spring pulling the ship toward the slanted line y = -x/2: high on the left, low on the right. It is the pull from {level:15}, with the line tilted.",
 ]
 answer_note = "Two mirrored routes:"
 answers = [

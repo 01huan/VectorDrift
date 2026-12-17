@@ -21,7 +21,7 @@ ZH_TW: dict[str, str] = {
     "Add a steady push to the right, Fx = 3, so the ship travels across the map while it swings.": "再加上固定的向右推力 Fx = 3，讓飛船一邊擺盪、一邊橫越地圖。",
     "Push right while pulling toward the line y = 2:": "一邊往右推，一邊拉向 y = 2 這條線：",
     # hints.toml — level 2
-    "A rock blocks the middle. Pushing straight right, like in {level:1}, crashes into it. You need a curved path.": "中間有一塊岩石擋著。像{level:1}那樣直接往右推會撞上去，你需要一條彎曲的路徑。",
+    "A rock blocks the middle again. This level introduces a new kind of force: one that turns the ship around a point instead of pulling it toward a line.": "中間又有一塊岩石擋著。這一關要介紹一種新的力：它不是把飛船拉向一條線，而是讓飛船繞著一個點旋轉。",
     "Try a swirl: F = (-y, x) always pushes sideways, turning the ship around the point (0, 0).": "試試漩渦：F = (-y, x) 總是往側向推，讓飛船繞著 (0, 0) 旋轉。",
     "The swirl only pushes sideways and never pulls inward, so inertia carries the ship outward: it spirals, getting wider. Centered at (0, 0), the ship starts 7 m away and the force is too strong, so it gets flung out.": "漩渦只往側向推、不會向內拉，因此慣性會把飛船往外帶：它會呈螺旋狀向外擴大。以 (0, 0) 為中心時，飛船一開始距離中心 7 m，力又太強，所以被甩了出去。",
     "Move the swirl center: replace x with (x - h) to center it at (h, 0). Put the center just to the right of the ship, so the spiral starts small and opens up around the rock.": "移動漩渦中心：把 x 換成 (x - h)，中心就會落在 (h, 0)。把中心放在飛船右側一點，螺旋就會從小圈開始，繞著岩石慢慢張開。",
@@ -30,7 +30,7 @@ ZH_TW: dict[str, str] = {
     "The planet is sealed by a ring of rocks. Grab a Shockwave first: it blasts nearby rocks and opens a gap.": "星球被一圈岩石封住。先拿震波：它會炸掉附近的岩石，打開一個缺口。",
     "Plan the route: go up to the top Shockwave first, then come down to the planet. So Fy should push up on the left and down on the right. Fy = -x does exactly that, and a constant Fx moves you right.": "先規劃路線：往上到達上方的震波，再往下回到星球。所以 Fy 在左邊要往上推、在右邊要往下推。Fy = -x 正好做到這一點，而固定的 Fx 會讓你持續往右。",
     "But F = (3, -x) climbs too fast and flies off the top. Add -2y to pull the ship back down as it climbs.": "但 F = (3, -x) 爬得太快，會從上方飛出去。加上 -2y，在爬升時把飛船往下拉。",
-    "Together, Fy = -x - 2y works like a spring pulling the ship toward the slanted line y = -x/2: high on the left, low on the right.": "合起來，Fy = -x - 2y 就像一條彈簧，把飛船拉向斜線 y = -x/2：左邊高、右邊低。",
+    "Together, Fy = -x - 2y works like a spring pulling the ship toward the slanted line y = -x/2: high on the left, low on the right. It is the pull from {level:15}, with the line tilted.": "合起來，Fy = -x - 2y 就像一條彈簧，把飛船拉向斜線 y = -x/2：左邊高、右邊低。這就是{level:15}的拉力，只是把線傾斜了。",
     "Two mirrored routes:": "兩條鏡像路線：",
     "Top Shockwave": "上方震波",
     "Bottom Shockwave": "下方震波",
