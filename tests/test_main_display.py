@@ -82,11 +82,14 @@ def test_open_display_reports_a_window_that_cannot_be_opened(monkeypatch):
 
 def test_main_explains_a_window_that_cannot_be_opened(monkeypatch, capsys):
     # A window that cannot be opened is a setup problem: the player gets a
-    # readable message instead of a traceback.
-    def _no_display():
+    # readable message instead of a traceback. GameDisplay is what main()
+    # builds, so it is the one patched: patching open_display instead only
+    # worked when the saved preferences happened to use the auto/100 path,
+    # and otherwise the test fell into the real game loop.
+    def _no_display(mode, size):
         raise RuntimeError("Vector Drift cannot open a 1920x1080 window: nope")
 
-    monkeypatch.setattr(main, "open_display", _no_display)
+    monkeypatch.setattr(main, "GameDisplay", _no_display)
 
     assert main.main() == 1
     err = capsys.readouterr().err
