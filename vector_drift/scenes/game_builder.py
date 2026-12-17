@@ -306,7 +306,7 @@ class GameBuilderMixin:
 
     def add_menu_item_rect(self, index):
         """The rect of visible menu row ``index`` (0 is the first shown)."""
-        return self.block_menu.item_rect(self.add_menu_rect(), index)
+        return self.block_menu.item_rect(self.add_menu_rect(), index, self._menu_functions())
 
     def _close_rect(self, box):
         return pygame.Rect(box.right - px(CLOSE_W + 6), box.y + px(4), px(CLOSE_W), px(CLOSE_W))

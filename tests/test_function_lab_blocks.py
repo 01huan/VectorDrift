@@ -65,9 +65,9 @@ def _draw(scene):
 
 
 def _texts(scene, monkeypatch):
-    from vector_drift.scenes import function_lab, lab_blocks
+    from vector_drift.scenes import block_menu, function_lab, lab_blocks
     seen = []
-    for module in (function_lab, lab_blocks):
+    for module in (function_lab, lab_blocks, block_menu):
         real = module.draw_text
 
         def spy(surface, text, *a, _real=real, **k):
@@ -305,6 +305,31 @@ def test_with_the_tabs_hidden_the_lab_is_text_only(monkeypatch):
     scene.handle_event(pygame.event.Event(pygame.TEXTINPUT, text="x"))
     assert scene.editor.lines[0] == "x"
     _draw(scene)
+
+
+def test_the_add_menu_shows_a_functions_description(monkeypatch):
+    scene = _scene()
+    scene.session.function_library = [
+        make_function("vortex", "-y", "x", description="spins the ship around"),
+        make_function("plain", "x", "y"),
+    ]
+    _press(scene, _add_rect(scene).center)
+    texts = _texts(scene, monkeypatch)
+    assert any("spins the ship around" in t for t in texts)
+    assert any("Fx -y" in t and "Fy x" in t for t in texts)     # the formulas stay
+
+
+def test_a_long_menu_stays_within_its_height():
+    from vector_drift.config import px
+    from vector_drift.scenes.block_menu import ROWS_MAX_H
+
+    functions = [make_function(f"f{i}", "x", "y", description="does things")
+                 for i in range(10)]
+    menu = _scene().block_menu
+    menu.scroll = 4
+    _start, rows = menu.visible(functions)
+    assert sum(menu.row_height(entry) for entry in rows) <= px(ROWS_MAX_H)
+    assert len(rows) < 7                                    # descriptions take room
 
 
 def test_the_add_menu_scrolls_to_more_functions():

@@ -6,10 +6,12 @@ function is one more piece to build a field from.  Picking a block adds it
 with its defaults; picking a function adds it as one entry carrying that
 function's Fx / Fy (builder.BlockList.add_function).
 
-The list scrolls with the mouse wheel when it is longer than MENU_ROWS rows
-(the owners route wheel events here while the menu is open).  This module
-only knows the rows and their geometry: the owners place the box, draw it
-with ``draw`` and ask ``hit`` what was clicked.
+A function row shows its formulas, and its description too when it has one
+(the row is taller then).  The list scrolls with the mouse wheel when it is
+longer than MENU_ROWS rows or taller than ROWS_MAX_H (the owners route wheel
+events here while the menu is open).  This module only knows the rows and
+their geometry: the owners place the box, draw it with ``draw`` and ask
+``hit`` what was clicked.
 """
 
 import pygame
@@ -22,7 +24,9 @@ from ..ui import draw_text, fit_text
 
 TITLE_H = 30
 ITEM_H = 40
-MENU_ROWS = 7                       # rows shown at once; the rest scroll
+DESC_ITEM_H = 54                    # a function row with a description
+MENU_ROWS = 7                       # rows shown at most; the rest scroll
+ROWS_MAX_H = 296                    # ... and the shown rows never grow taller
 PAD = 4
 TITLE = "+ Add block"
 FUNCTIONS_HEADER = "YOUR FUNCTIONS"
@@ -34,6 +38,8 @@ REUSE_LABEL = "Use blocks again"
 NAME_SIZE = 15
 SUMMARY_SIZE = 13
 HEADER_SIZE = 11
+FORMULA_SIZE = 12
+DESC_SIZE = 12
 SCROLL_W = 3
 
 
@@ -54,27 +60,45 @@ class BlockMenu:
             rows += [("function", function) for function in functions]
         return rows
 
-    def height(self, functions):
-        """The box's height: the title, the visible rows and the padding."""
-        rows = min(len(self.entries(functions)), MENU_ROWS)
-        return px(TITLE_H) + rows * px(ITEM_H) + px(PAD)
+    @staticmethod
+    def row_height(entry):
+        """A row's height: a function with a description needs one more line."""
+        kind, value = entry
+        if kind == "function" and getattr(value, "description", ""):
+            return px(DESC_ITEM_H)
+        return px(ITEM_H)
 
     def visible(self, functions):
-        """(first row index, rows shown), the scroll kept in range."""
+        """(first row index, rows shown): the scroll kept in range, the rows within the size."""
         rows = self.entries(functions)
         self.scroll = max(0, min(self.scroll, max(0, len(rows) - MENU_ROWS)))
-        return self.scroll, rows[self.scroll:self.scroll + MENU_ROWS]
+        shown, total = [], 0
+        for entry in rows[self.scroll:self.scroll + MENU_ROWS]:
+            height = self.row_height(entry)
+            if shown and total + height > px(ROWS_MAX_H):
+                break
+            shown.append(entry)
+            total += height
+        return self.scroll, shown
 
-    def item_rect(self, box, row):
+    def height(self, functions):
+        """The box's height: the title, the shown rows and the padding."""
+        _start, rows = self.visible(functions)
+        return px(TITLE_H) + sum(self.row_height(entry) for entry in rows) + px(PAD)
+
+    def item_rect(self, box, row, functions):
         """The rect of visible row ``row`` (0 is the first shown)."""
-        return pygame.Rect(box.x + px(4), box.y + px(TITLE_H) + row * px(ITEM_H),
-                           box.w - px(8), px(ITEM_H))
+        _start, rows = self.visible(functions)
+        y = box.y + px(TITLE_H)
+        for entry in rows[:row]:
+            y += self.row_height(entry)
+        return pygame.Rect(box.x + px(4), y, box.w - px(8), self.row_height(rows[row]))
 
     def hit(self, box, pos, functions):
         """("block", kind) or ("function", SavedFunction) at ``pos`` in ``box``; None otherwise."""
         _start, rows = self.visible(functions)
         for k, (kind, value) in enumerate(rows):
-            if self.item_rect(box, k).collidepoint(pos):
+            if self.item_rect(box, k, functions).collidepoint(pos):
                 return (kind, value) if kind in ("block", "function") else None
         return None
 
@@ -94,7 +118,7 @@ def draw(surface, box, menu, functions, mouse=(-1, -1)):
               kind="bold", anchor="midleft")
     start, rows = menu.visible(functions)
     for k, (kind, value) in enumerate(rows):
-        item = menu.item_rect(box, k)
+        item = menu.item_rect(box, k, functions)
         if kind != "header" and item.collidepoint(mouse):
             pygame.draw.rect(surface, config.EDITOR_LINE_HL, item, border_radius=px(4))
         if kind == "header":
@@ -109,21 +133,27 @@ def draw(surface, box, menu, functions, mouse=(-1, -1)):
                       config.TEXT_DIM, anchor="midleft")
         else:
             name = fit_text(verbatim(value.name), item.w - px(16), NAME_SIZE, "bold")
-            draw_text(surface, verbatim(name), (item.x + px(8), item.y + px(12)), NAME_SIZE,
+            draw_text(surface, verbatim(name), (item.x + px(8), item.y + px(11)), NAME_SIZE,
                       config.ACCENT, kind="bold", anchor="midleft")
             label = f"Fx {value.fx or '0'}    Fy {value.fy or '0'}"
-            label = fit_text(verbatim(label), item.w - px(16), 12, "mono")
-            draw_text(surface, verbatim(label), (item.x + px(8), item.y + px(29)), 12,
-                      config.TEXT_DIM, kind="mono", anchor="midleft")
+            label = fit_text(verbatim(label), item.w - px(16), FORMULA_SIZE, "mono")
+            draw_text(surface, verbatim(label), (item.x + px(8), item.y + px(26)),
+                      FORMULA_SIZE, config.TEXT_DIM, kind="mono", anchor="midleft")
+            description = getattr(value, "description", "")
+            if description:
+                line = fit_text(verbatim(description), item.w - px(16), DESC_SIZE)
+                draw_text(surface, verbatim(line), (item.x + px(8), item.y + px(41)),
+                          DESC_SIZE, config.TEXT_FAINT, anchor="midleft")
     total = len(menu.entries(functions))
-    if total > MENU_ROWS:
+    if total > len(rows):
+        rows_h = sum(menu.row_height(entry) for entry in rows)
         track = pygame.Rect(box.right - px(SCROLL_W + 3), box.y + px(TITLE_H),
-                            px(SCROLL_W), MENU_ROWS * px(ITEM_H))
+                            px(SCROLL_W), rows_h)
         pygame.draw.rect(surface, config.EDITOR_BORDER, track)
-        thumb_h = max(px(10), track.h * MENU_ROWS // total)
-        thumb_y = track.y + (track.h - thumb_h) * start // max(1, total - MENU_ROWS)
+        thumb_h = max(px(10), track.h * len(rows) // total)
+        thumb_y = track.y + (track.h - thumb_h) * start // max(1, total - len(rows))
         pygame.draw.rect(surface, config.TEXT_DIM, (track.x, thumb_y, track.w, thumb_h))
 
 
-__all__ = ["BlockMenu", "draw", "MENU_ROWS", "ITEM_H", "TITLE_H",
+__all__ = ["BlockMenu", "draw", "MENU_ROWS", "ITEM_H", "DESC_ITEM_H", "ROWS_MAX_H", "TITLE_H",
            "DETACHED_TEXT", "TYPED_TEXT", "REUSE_LABEL"]

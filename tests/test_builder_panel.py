@@ -166,6 +166,26 @@ def test_the_add_menu_offers_the_labs_functions_as_blocks():
     _draw(scene)
 
 
+def test_the_add_menu_shows_a_functions_description(monkeypatch):
+    from vector_drift.function_library import make_function
+    from vector_drift.scenes import block_menu
+
+    scene = _scene()
+    scene.session.function_library = [
+        make_function("vortex", "-y", "x", description="spins the ship around")]
+    _press(scene, _add_rect(scene).center)
+    seen = []
+    real = block_menu.draw_text
+
+    def spy(surface, text, *a, **k):
+        seen.append(str(text))
+        return real(surface, text, *a, **k)
+
+    monkeypatch.setattr(block_menu, "draw_text", spy)
+    _draw(scene)
+    assert any("spins the ship around" in text for text in seen)
+
+
 def test_a_function_with_a_variable_gets_a_slider_after_adding_it():
     from vector_drift.function_library import make_function
 
