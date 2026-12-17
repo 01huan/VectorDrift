@@ -1,0 +1,104 @@
+"""{level:ID} tags in hint text: shown as the level's current number.
+
+A hint that refers to another level names it by id ({level:2}); the player
+sees "Level N" with that level's number today, in their language. The text
+is translated first (catalog keys keep the tags), then the tags are filled.
+"""
+
+import pygame
+import pytest
+
+from vector_drift import config, data, i18n
+from vector_drift.hints import HintAnswer, LevelHint
+from vector_drift.scenes import hint_popup as hint_popup_module
+from vector_drift.scenes.hint_popup import HintPopup
+
+
+@pytest.fixture
+def set_language(monkeypatch, tmp_path):
+    def choose(language):
+        prefs = i18n.LanguagePreferences(tmp_path / "settings.json", system_locale=lambda: "en_US")
+        prefs.set_language(language)
+        monkeypatch.setattr(i18n, "_preferences", prefs)
+        i18n._translate.cache_clear()
+    yield choose
+    i18n._translate.cache_clear()
+
+
+def _reorder(monkeypatch, order):
+    by_id = {level.id: level for level in data.LEVELS}
+    monkeypatch.setattr(data, "LEVELS", [by_id[level_id] for level_id in order])
+
+
+def test_a_tag_shows_the_levels_number_in_english(set_language):
+    set_language("en")
+    assert i18n.render_level_tags("Like in {level:1}, push right.") == "Like in Level 1, push right."
+    assert i18n.render_level_tags("{level:2}'s swirl and {level:7}") == "Level 2's swirl and Level 7"
+    assert i18n.render_level_tags("No tag here.") == "No tag here."
+
+
+def test_a_tag_follows_the_level_when_it_moves(set_language, monkeypatch):
+    set_language("en")
+    _reorder(monkeypatch, (1, 5, 2))
+    assert i18n.render_level_tags("the swirl from {level:2}") == "the swirl from Level 3"
+    assert i18n.render_level_tags("{level:5}") == "Level 2"
+
+
+@pytest.mark.parametrize("language, expected", [
+    ("zh-TW", "第 3 關"),
+    ("ja", "第 3 ステージ"),
+    ("ko", "3단계"),
+])
+def test_a_tag_uses_each_languages_wording(set_language, monkeypatch, language, expected):
+    set_language(language)
+    _reorder(monkeypatch, (1, 5, 2))
+    assert i18n.render_level_tags("{level:2}") == expected
+
+
+def test_hint_text_is_translated_before_the_tags_are_filled(set_language, monkeypatch):
+    key = "Reuse the swirl from {level:2}, turned around."
+    monkeypatch.setitem(i18n._CATALOGS["zh-TW"], key, "把{level:2}的漩渦反過來用。")
+    set_language("zh-TW")
+    _reorder(monkeypatch, (1, 5, 2))
+    assert i18n.hint_text(key) == "把第 3 關的漩渦反過來用。"
+    set_language("en")
+    assert i18n.hint_text(key) == "Reuse the swirl from Level 3, turned around."
+
+
+def test_tagged_catalog_keys_are_not_reverse_templates(monkeypatch):
+    # A tag is not a value to capture: a tagged key must never turn rendered
+    # English ("... Level 3 ...") into a half-translated sentence.
+    key = "Reuse the swirl from {level:2}, turned around."
+    monkeypatch.setitem(i18n._CATALOGS["zh-TW"], key, "把{level:2}的漩渦反過來用。")
+    monkeypatch.setattr(i18n, "_TEMPLATE_PATTERNS", {})
+    i18n._build_template_patterns()
+    patterns = [pattern.pattern for index in i18n._TEMPLATE_PATTERNS.values()
+                for entries in index.values() for pattern, _pieces in entries]
+    assert not any("swirl" in pattern for pattern in patterns)
+
+
+@pytest.mark.usefixtures("pygame_display")
+def test_the_hint_popup_shows_numbers_not_tags(set_language, monkeypatch):
+    set_language("en")
+    _reorder(monkeypatch, (1, 5, 2))
+    hint = LevelHint(level_id=1, steps=("Use the swirl from {level:2}.",),
+                     answer_note="{level:2}'s swirl:",
+                     answers=(HintAnswer(fx="-y", fy="x", label="Like {level:5}"),))
+    popup = HintPopup(hint)
+    drawn = []
+    real = hint_popup_module.draw_text
+
+    def spy(surface, text, *args, **kwargs):
+        drawn.append(str(text))
+        return real(surface, text, *args, **kwargs)
+
+    monkeypatch.setattr(hint_popup_module, "draw_text", spy)
+    surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
+    popup.draw(surface)
+    popup.page = popup.answer_page
+    popup.draw(surface)
+    text = " ".join(drawn)
+    assert "{level" not in text
+    assert "Use the swirl from Level 3." in text
+    assert "Level 3's swirl:" in text
+    assert "Like Level 2" in text
