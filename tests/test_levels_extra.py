@@ -40,6 +40,21 @@ def test_continue_skips_cleared_levels():
     assert mgr.session.level_id == 3
 
 
+def test_continue_follows_the_order_of_levels_not_the_ids(monkeypatch):
+    from vector_drift import data
+    by_id = {level.id: level for level in data.LEVELS}
+    monkeypatch.setattr(data, "LEVELS", [by_id[1], by_id[5], by_id[2]])
+    mgr = _manager()
+    mgr.session.records = {1: 12.5}
+    scene = LevelSelectScene(mgr)
+    assert scene.continue_id == 5                         # second in the list, though id 2 is lower
+    assert scene.continue_button.label == "Continue: level 2"
+
+    mgr.session.records = {1: 12.5, 5: 3.0, 2: 4.0}       # everything cleared, nothing played
+    mgr.session.level_id = None
+    assert LevelSelectScene(mgr).continue_id == 2         # the last level in the list
+
+
 def test_continue_after_everything_is_cleared_stays_in_the_campaign():
     from vector_drift.data import all_levels
     from vector_drift.level_presets import is_dynamic_level

@@ -189,11 +189,12 @@ class LevelSelectScene(Scene):
     def _continue_level_id(self):
         """The level Continue starts: the first campaign level not cleared yet.
 
-        With every campaign level cleared it is the last one played, so the
-        button still leads somewhere meaningful.
+        Campaign order is the order of LEVELS (all_levels keeps it), not id
+        order. With every campaign level cleared it is the last one played,
+        so the button still leads somewhere meaningful.
         """
-        campaign = sorted(lid for lid in self.levels
-                          if not is_custom_level(lid) and not is_dynamic_level(lid))
+        campaign = [lid for lid in self.levels
+                    if not is_custom_level(lid) and not is_dynamic_level(lid)]
         cleared = getattr(self.session, "records", {}) or {}
         for lid in campaign:
             if lid not in cleared:

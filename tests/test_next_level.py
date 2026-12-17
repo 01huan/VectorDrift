@@ -40,6 +40,15 @@ def test_only_fixed_campaign_levels_have_a_next():
         assert data.next_campaign_level_id(level_id) is None
 
 
+def test_the_next_level_is_the_next_one_in_levels_not_the_next_id(monkeypatch):
+    by_id = {level.id: level for level in data.LEVELS}
+    monkeypatch.setattr(data, "LEVELS", [by_id[1], by_id[5], by_id[2]])
+    assert data.next_campaign_level_id(1) == 5
+    assert data.next_campaign_level_id(5) == 2
+    assert data.next_campaign_level_id(2) is None          # the last one in the list
+    assert data.next_campaign_level_id(3) is None          # not in the campaign any more
+
+
 def test_registering_a_new_campaign_level_gives_the_last_one_a_next(monkeypatch):
     extra = data.LEVELS[-1]
     monkeypatch.setattr(data, "LEVELS", list(data.LEVELS) + [

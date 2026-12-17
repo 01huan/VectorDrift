@@ -86,18 +86,18 @@ def next_campaign_level_id(level_id):
     """The fixed campaign level after ``level_id``, or None when there is none.
 
     Only fixed campaign levels have a "next": the random, daily, custom and
-    community maps are standalone.  A campaign level's id is also its number,
-    so the next one is ``level_id + 1`` when that level is registered.  Adding
-    a campaign level at the end gives the previous one a next automatically,
-    and the last level simply has none.
+    community maps are standalone.  The next one is the level after it in
+    LEVELS (the campaign order), not the next id.  Adding or moving a
+    campaign level in LEVELS changes the routing with it, and the last level
+    simply has none.
     """
     if not isinstance(level_id, int) or isinstance(level_id, bool):
         return None
-    fixed_ids = {level.id for level in LEVELS}
+    fixed_ids = [level.id for level in LEVELS]
     if level_id not in fixed_ids:
         return None
-    candidate = level_id + 1
-    return candidate if candidate in fixed_ids else None
+    place = fixed_ids.index(level_id)
+    return fixed_ids[place + 1] if place + 1 < len(fixed_ids) else None
 
 
 # Custom (player-created) levels registry.
