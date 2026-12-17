@@ -92,7 +92,8 @@ def test_level_select_lists_level_twelve():
 
 
 def test_level_twelve_gives_its_xp():
-    assert config.XP_FIXED_LEVEL_BASE[12] == 320
+    from vector_drift.progression import fixed_level_base_xp
+    assert fixed_level_base_xp(12) == 320
 
 
 # --- reference answers and near misses --------------------------------------------------

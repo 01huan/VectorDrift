@@ -1,13 +1,37 @@
 """Experience points and player levels: constants and the pure formulas."""
 
-from vector_drift import achievements, config
+from vector_drift import achievements, config, data
+from vector_drift.progression import fixed_level_base_xp
 
 
 def test_every_campaign_level_has_a_first_clear_xp():
-    # A new fixed level added without an XP value fails here.
-    missing = [lid for lid in achievements.campaign_level_ids()
-               if lid not in config.XP_FIXED_LEVEL_BASE]
-    assert missing == []
+    # A fixed level's first-clear XP comes from its number, so a new fixed
+    # level gets one without a table entry.
+    for level_id in achievements.campaign_level_ids():
+        number = data.level_number(level_id)
+        assert fixed_level_base_xp(level_id) == 100 + 20 * (number - 1)
+    assert not hasattr(config, "XP_FIXED_LEVEL_BASE")
+    assert config.XP_FIXED_LEVEL_FIRST == 100
+    assert config.XP_FIXED_LEVEL_STEP == 20
+
+
+def test_first_clear_xp_matches_the_old_table_in_the_current_order():
+    old_table = {1: 100, 2: 120, 3: 140, 4: 160, 5: 180, 6: 200, 7: 220, 8: 240, 9: 260,
+                 10: 280, 11: 300, 12: 320, 13: 340, 14: 360}
+    assert {level_id: fixed_level_base_xp(level_id) for level_id in old_table} == old_table
+
+
+def test_first_clear_xp_follows_the_level_number(monkeypatch):
+    by_id = {level.id: level for level in data.LEVELS}
+    monkeypatch.setattr(data, "LEVELS", [by_id[1], by_id[5], by_id[2]])
+    assert [fixed_level_base_xp(level_id) for level_id in (1, 5, 2)] == [100, 120, 140]
+    assert fixed_level_base_xp(3) is None                   # not in the campaign here
+
+
+def test_only_fixed_levels_have_a_first_clear_xp():
+    from vector_drift.level_presets import RANDOM_LEVEL_ID
+    for level_id in (RANDOM_LEVEL_ID, config.DAILY_LEVEL_ID, 1000, -1, 0, None, True):
+        assert fixed_level_base_xp(level_id) is None
 
 
 def test_xp_constants():

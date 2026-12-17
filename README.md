@@ -283,7 +283,7 @@ Clears and achievements grant experience; nothing else does. The k-th clear of t
 
 | Source | XP |
 |---|---|
-| `XP_FIXED_LEVEL_BASE` | 100 XP for level 1, growing by 20 each level up to 360 XP for level 14. |
+| `XP_FIXED_LEVEL_FIRST`, `XP_FIXED_LEVEL_STEP` | 100 XP for level 1, growing by 20 each level up to 360 XP for level 14. The value goes by the level's number, so it follows the level if the campaign is reordered. |
 | `XP_RANDOM_MAP` | 150 XP for the first clear of each random map. |
 | `XP_DAILY` | 300 XP for a daily clear, plus a streak bonus. |
 | `XP_ACHIEVEMENT_TIERS` | 10, 20, 30 and 40 XP for tiers I–IV. |

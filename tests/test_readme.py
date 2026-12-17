@@ -73,7 +73,7 @@ def test_readme_documents_experience_and_levels():
     from vector_drift import config
     text = README.read_text(encoding="utf-8")
     xp = _section(text, "Experience and Levels")
-    for name in ("XP_FIXED_LEVEL_BASE", "XP_RANDOM_MAP", "XP_DAILY", "XP_DAILY_STREAK_STEP",
+    for name in ("XP_FIXED_LEVEL_FIRST", "XP_FIXED_LEVEL_STEP", "XP_RANDOM_MAP", "XP_DAILY", "XP_DAILY_STREAK_STEP",
                  "XP_DAILY_STREAK_CAP", "XP_ACHIEVEMENT_TIERS", "XP_ACHIEVEMENT_SINGLE",
                  "XP_LEVEL_FIRST", "XP_LEVEL_STEP", "LEVEL_UP_COINS", "LEVEL_MILESTONE_EVERY",
                  "LEVEL_MILESTONE_COINS"):

@@ -39,13 +39,27 @@ def grant_clear_xp(session, base: int, count: int) -> int:
     return add_xp(session, xp.xp_for_clear(base, count))
 
 
+def fixed_level_base_xp(level_id):
+    """XP for the first clear of fixed level ``level_id``, None for any other level.
+
+    It goes by the level's number (data.level_number, its place in LEVELS):
+    XP_FIXED_LEVEL_FIRST for Level 1 and XP_FIXED_LEVEL_STEP more for each
+    later one, so moving a level moves its XP with it.  The clear counts
+    stay keyed by id.
+    """
+    from .data import LEVELS, level_number      # lazy: data pulls in a lot
+    if isinstance(level_id, bool) or not any(level.id == level_id for level in LEVELS):
+        return None
+    return config.XP_FIXED_LEVEL_FIRST + config.XP_FIXED_LEVEL_STEP * (level_number(level_id) - 1)
+
+
 def fixed_level_clear_xp(session, level_id: int) -> int:
     """A fixed (campaign) level was cleared: count it and give its XP.
 
-    A level missing from XP_FIXED_LEVEL_BASE gives nothing rather than break
-    the clear (tests/test_xp.py makes sure every campaign level is listed).
+    Anything that is not a fixed level gives nothing rather than break the
+    clear.
     """
-    base = config.XP_FIXED_LEVEL_BASE.get(level_id)
+    base = fixed_level_base_xp(level_id)
     if base is None:
         return 0
     counts = session.fixed_clear_counts
@@ -153,7 +167,7 @@ def backfill_xp(session) -> bool:
     counts = session.fixed_clear_counts
     for key in list((getattr(session, "records", None) or {}).keys()):
         level_id = _fixed_level_id(key)
-        base = config.XP_FIXED_LEVEL_BASE.get(level_id)
+        base = fixed_level_base_xp(level_id)
         if level_id not in campaign or base is None or counts.get(level_id, 0) > 0:
             continue
         counts[level_id] = 1

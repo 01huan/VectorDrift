@@ -212,10 +212,11 @@ CLEAR_REWARD = 5                    # coins for reaching the target, once per fi
 # --- Experience and player levels ------------------------------------------
 # Only clears and achievements give XP. The k-th clear of one source gives
 # max(1, base // k) (see xp.xp_for_clear).
-XP_FIXED_LEVEL_BASE = {             # fixed level id -> XP for its first clear
-    1: 100, 2: 120, 3: 140, 4: 160, 5: 180, 6: 200, 7: 220, 8: 240, 9: 260, 10: 280,
-    11: 300, 12: 320, 13: 340, 14: 360,
-}
+# A fixed level's first clear gives XP_FIXED_LEVEL_FIRST + XP_FIXED_LEVEL_STEP
+# * (number - 1), by the number the player sees (progression.fixed_level_base_xp),
+# so a level's XP follows its place in the campaign, not its id.
+XP_FIXED_LEVEL_FIRST = 100          # XP for the first clear of Level 1
+XP_FIXED_LEVEL_STEP = 20            # ... and this much more for each later level
 XP_RANDOM_MAP = 150                 # XP for the first clear of each random map
 XP_DAILY = 300                      # XP for a daily challenge clear (see xp.daily_clear_xp)
 XP_DAILY_STREAK_STEP = 30           # the day's first clear: this much more per day of streak ...

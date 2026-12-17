@@ -129,8 +129,8 @@ def test_a_clear_after_seeing_the_answer_still_gives_xp():
     manager = _manager()
     scene = _scene(3, manager)
     scene._reveal_solution()
-    assert _win(scene)["xp_gained"] == config.XP_FIXED_LEVEL_BASE[3]
-    assert manager.session.xp_total == config.XP_FIXED_LEVEL_BASE[3]
+    assert _win(scene)["xp_gained"] == progression.fixed_level_base_xp(3)
+    assert manager.session.xp_total == progression.fixed_level_base_xp(3)
 
 
 @pytest.mark.usefixtures("no_achievements")
@@ -151,7 +151,7 @@ def test_a_checkpoint_is_not_a_clear(level_id):
     assert manager.session.xp_total == 0
     assert manager.session.fixed_clear_counts == {}
     _reach(scene)                                   # the final target
-    assert _run_to_win_screen(scene)["xp_gained"] == config.XP_FIXED_LEVEL_BASE[level_id]
+    assert _run_to_win_screen(scene)["xp_gained"] == progression.fixed_level_base_xp(level_id)
     assert manager.session.fixed_clear_counts == {level_id: 1}
 
 
