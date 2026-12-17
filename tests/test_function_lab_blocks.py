@@ -334,6 +334,17 @@ def test_the_add_menu_shows_a_functions_description(monkeypatch):
     assert any("Fx -y" in t and "Fy x" in t for t in texts)     # the formulas stay
 
 
+def test_the_last_menu_rows_are_reachable():
+    from vector_drift.scenes.block_menu import BlockMenu
+
+    functions = [make_function(f"f{i}", "x", "y", description="does things")
+                 for i in range(2)]
+    menu = BlockMenu()
+    menu.scroll = 99                                   # as far as the wheel can go
+    _start, rows = menu.visible(functions)
+    assert rows[-1] == ("function", functions[-1])      # the last row is shown
+
+
 def test_a_long_menu_stays_within_its_height():
     from vector_drift.config import px
     from vector_drift.scenes.block_menu import ROWS_MAX_H

@@ -68,18 +68,42 @@ class BlockMenu:
             return px(DESC_ITEM_H)
         return px(ITEM_H)
 
-    def visible(self, functions):
-        """(first row index, rows shown): the scroll kept in range, the rows within the size."""
-        rows = self.entries(functions)
-        self.scroll = max(0, min(self.scroll, max(0, len(rows) - MENU_ROWS)))
+    def _window(self, rows, start):
+        """The rows shown from ``start``: at most MENU_ROWS and ROWS_MAX_H tall."""
         shown, total = [], 0
-        for entry in rows[self.scroll:self.scroll + MENU_ROWS]:
+        for entry in rows[start:start + MENU_ROWS]:
             height = self.row_height(entry)
             if shown and total + height > px(ROWS_MAX_H):
                 break
             shown.append(entry)
             total += height
-        return self.scroll, shown
+        return shown
+
+    def _max_scroll(self, rows):
+        """The last start that still shows the last row.
+
+        The size cap may show fewer than MENU_ROWS rows, so the maximum is
+        counted from the end, not assumed to be len(rows) - MENU_ROWS - or the
+        last rows could never be reached.
+        """
+        if not rows:
+            return 0
+        total, count = 0, 0
+        for entry in reversed(rows):
+            height = self.row_height(entry)
+            if count and total + height > px(ROWS_MAX_H):
+                break
+            total += height
+            count += 1
+            if count == MENU_ROWS:
+                break
+        return max(0, len(rows) - count)
+
+    def visible(self, functions):
+        """(first row index, rows shown): the scroll kept in range, the rows within the size."""
+        rows = self.entries(functions)
+        self.scroll = max(0, min(self.scroll, self._max_scroll(rows)))
+        return self.scroll, self._window(rows, self.scroll)
 
     def height(self, functions):
         """The box's height: the title, the shown rows and the padding."""
@@ -104,9 +128,9 @@ class BlockMenu:
 
     def wheel(self, functions, dy):
         """Scroll by a wheel event (``dy`` > 0 is up); True when the shown rows moved."""
-        rows = len(self.entries(functions))
+        rows = self.entries(functions)
         before = self.visible(functions)[0]
-        self.scroll = max(0, min(before - dy, max(0, rows - MENU_ROWS)))
+        self.scroll = max(0, min(before - dy, self._max_scroll(rows)))
         return self.scroll != before
 
 
