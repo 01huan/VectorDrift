@@ -2,7 +2,11 @@
 
 import json
 import logging
+import os
 import re
+import subprocess
+import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -131,6 +135,55 @@ def test_a_file_of_exactly_10_mb_is_kept(tmp_path):
     PlayLog(path).record("launch")
     assert not (tmp_path / "play_log.1.jsonl").exists()
     assert path.stat().st_size > 10 * 1024 * 1024
+
+
+WRITER = """
+import sys
+from vector_drift.play_log import PlayLog
+
+log = PlayLog(sys.argv[1])
+for index in range(int(sys.argv[2])):
+    if not log.record("worker", n=index):
+        raise SystemExit(f"event {index} was dropped")
+"""
+
+
+def _run_writers(path, count, writers):
+    """Run ``writers`` processes appending ``count`` events each; fail on any error."""
+    script = path.parent / "play_log_writer.py"
+    script.write_text(WRITER, encoding="utf-8")
+    env = dict(os.environ)
+    root = str(Path(__file__).resolve().parent.parent)
+    env["PYTHONPATH"] = root + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
+    processes = [subprocess.Popen([sys.executable, str(script), str(path), str(count)],
+                                  cwd=script.parent, env=env, stdin=subprocess.DEVNULL,
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                 for _ in range(writers)]
+    for process in processes:
+        out, err = process.communicate(timeout=120)
+        assert process.returncode == 0, out + err
+
+
+def test_concurrent_processes_keep_every_event_whole(tmp_path):
+    path = tmp_path / "play_log.jsonl"
+    _run_writers(path, 800, 4)
+    entries = _lines(path)                     # a garbled line would raise here
+    assert len(entries) == 3200
+    assert sorted(entry["n"] for entry in entries) == sorted(list(range(800)) * 4)
+
+
+def test_a_failed_rotation_still_appends_the_event(tmp_path, monkeypatch):
+    path = tmp_path / "play_log.jsonl"
+    log = PlayLog(path)
+    log.record("old")
+    log.max_bytes = 0
+
+    def busy(*_args, **_kwargs):
+        raise PermissionError("the log is briefly locked")
+
+    monkeypatch.setattr(play_log.os, "replace", busy)
+    assert log.record("launch") is True
+    assert [entry["event"] for entry in _lines(path)] == ["old", "launch"]
 
 
 # --- the preference ----------------------------------------------------------------------
