@@ -138,7 +138,7 @@ def normalize_ability_events(data):
     ability events at all, which is the same as having none.
     """
     out = []
-    for event in (data or []):
+    for event in (data if isinstance(data, (list, tuple)) else ()):
         if not isinstance(event, dict):
             continue
         try:

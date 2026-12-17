@@ -134,6 +134,11 @@ def test_broken_ability_events_are_dropped():
     assert events[0]["ability"] == "ability_boost"
 
 
+@pytest.mark.parametrize("damaged", [5, True, "not a list", {"t": 1.0}])
+def test_a_damaged_ability_events_field_is_ignored(damaged):
+    assert normalize_ability_events(damaged) == []
+
+
 # --- the replay --------------------------------------------------------------
 def test_the_replay_shows_the_recorded_flash(monkeypatch):
     calls = []
