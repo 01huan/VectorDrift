@@ -488,6 +488,7 @@ class CommunityFunctionsScene(CommunityBrowserScene):
         self._import_input.rect = pygame.Rect(panel.x + px(28), panel.y + px(106),
                                               panel.w - px(56), px(34))
         self._import_input.set_text(prefill)
+        self._import_input.cursor = len(self._import_input.text)
         self._import_input.active = True
         self._import_buttons = {
             "import": Button(pygame.Rect(panel.x + px(28), panel.bottom - px(64), px(150), px(38)),

@@ -172,6 +172,16 @@ def test_import_creates_an_attributed_unique_local_function(monkeypatch):
     assert mgr.session.function_library[0] == SavedFunction(id="local1", name="Vortex", fx="0", fy="0")
 
 
+def test_the_import_name_prefill_leaves_the_cursor_at_the_end(monkeypatch):
+    scene = _scene(monkeypatch)
+    scene._open_detail(dict(ROW))
+    scene._open_import(scene._detail_row)
+    assert scene._import_input.text == "Vortex"
+    # Typing continues the prefilled name instead of prepending to it.
+    scene._import_input.handle_event(pygame.event.Event(pygame.TEXTINPUT, text="X"))
+    assert scene._import_input.text == "VortexX"
+
+
 def test_import_rejects_broken_formulas_before_the_network(monkeypatch):
     scene = _scene(monkeypatch)
     scene._open_detail(dict(ROW, fx="x +"))
