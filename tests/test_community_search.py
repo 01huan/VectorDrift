@@ -271,6 +271,28 @@ def _many_rows(count=30):
     return rows
 
 
+def test_a_saved_page_is_kept_while_the_rows_are_still_loading(monkeypatch):
+    pending = {}
+
+    def fetch(on_success=None, on_error=None):
+        pending["ok"] = on_success
+
+    monkeypatch.setattr(community_module, "fetch_community_levels", fetch)
+    mgr = _manager()
+    mgr.session.community_state = {"levels": {"page": 3}}
+    scene = CommunityLevelsScene(mgr)
+    assert scene.page == 3
+    surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
+    scene.draw(surface)
+    assert scene.page == 3            # not reset before the rows arrive
+    pending["ok"](_many_rows(30))
+    scene.draw(surface)
+    assert scene.page == 3            # the saved page is still valid
+    scene.levels = scene.levels[:1]   # the saved page no longer exists
+    scene._rebuild()
+    assert scene.page == 0            # after the load it is still clamped
+
+
 def test_only_the_cards_that_fit_are_drawn(monkeypatch):
     scene = _scene(monkeypatch, rows=_many_rows(30))
     scene._rebuild()

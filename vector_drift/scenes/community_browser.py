@@ -510,7 +510,11 @@ class CommunityBrowserScene(CommunityDrawMixin, CommunityEngagementMixin, Scene)
     def _rebuild(self):
         """(Re)build the visible cards from the current search result."""
         self._filtered = self._filtered_entries()
-        self.page = clamp_page(self.page, self.page_count())
+        # While a load is in flight there is nothing to clamp against yet:
+        # clamping would reset the page restored from the saved state before
+        # the rows it belongs to arrive.
+        if not self.busy:
+            self.page = clamp_page(self.page, self.page_count())
         visible = levels_on_page(self._filtered, self.page, self._per_page)
         self.cards = []
         self.delete_rects = []
