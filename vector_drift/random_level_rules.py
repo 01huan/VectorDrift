@@ -147,13 +147,13 @@ def _obstacle_count(preset, rng, count=None):
     hi = getattr(preset, "num_obstacles_max", None)
     if lo is None and hi is None:
         return getattr(preset, "num_obstacles", 0)
-    if lo is None:
-        lo = getattr(preset, "num_obstacles", 0)
-    if hi is None:
-        hi = getattr(preset, "num_obstacles", 0)
+    # A single bound defines the range: the missing one follows it, so the
+    # given bound is never crossed.
+    lo = 0 if lo is None else int(lo)
+    hi = lo if hi is None else int(hi)
     if hi < lo:
         lo, hi = hi, lo
-    return rng.randint(int(lo), int(hi))
+    return rng.randint(lo, hi)
 
 
 def place_obstacles(rng, segments, start, target, count=None, preset=None,
