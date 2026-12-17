@@ -391,3 +391,35 @@ def test_deleted_start_or_target_stays_deleted_after_a_section_round_trip(ref):
     editor.prev_section()
 
     assert getattr(editor, placed) is False
+
+
+def test_add_checkpoint_stops_at_three_sections():
+    editor = LevelEditorScene(_Manager())
+    assert editor.add_checkpoint() is True
+    assert editor.add_checkpoint() is True
+    assert editor.section_count == 3
+
+    editor.update(0.1)
+    assert editor.add_checkpoint_button.enabled is False
+    editor.handle_event(_event(pygame.MOUSEBUTTONDOWN, button=1,
+                               pos=editor.add_checkpoint_button.rect.center))
+    assert editor.section_count == 3
+
+    assert editor.add_checkpoint() is False
+    assert editor.section_count == 3
+    assert editor.message == "A level can have at most 3 sections."
+
+
+def test_imported_level_with_more_than_three_sections_stays_editable():
+    editor = LevelEditorScene(_Manager())
+    editor.sections = [editor._current_state() for _ in range(4)]
+    editor.section_index = 0
+    editor._apply_section(0)
+
+    editor.update(0.1)
+    assert editor.add_checkpoint_button.enabled is False
+    assert editor.next_section() is True
+    assert editor.prev_section() is True
+    assert editor.add_checkpoint() is False
+    assert editor.delete_checkpoint() is True
+    assert editor.section_count == 3

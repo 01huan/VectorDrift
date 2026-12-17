@@ -422,6 +422,7 @@ class LevelEditorScene(EditorFilesMixin, EditorObjectsMixin, EditorSectionsMixin
                     self._upload_state_checked = False
             self.upload_button.label = "Cancel Upload" if self.is_uploaded else "Upload"
             self.upload_button.style = "danger" if self.is_uploaded else "primary"
+        self.add_checkpoint_button.enabled = self.section_count < self.MAX_SECTIONS
 
     def draw(self, surface):
         surface.fill(config.BG)

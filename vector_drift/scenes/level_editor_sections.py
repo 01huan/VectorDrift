@@ -5,6 +5,9 @@
 class EditorSectionsMixin:
     """LevelEditorScene methods: see the module docstring."""
 
+    # Product limit (README): a custom level has up to three screens.
+    MAX_SECTIONS = 3
+
     def _state_from_section(self, section):
         def _get(attr, key, default):
             if isinstance(section, dict):
@@ -144,6 +147,9 @@ class EditorSectionsMixin:
         return False
 
     def add_checkpoint(self):
+        if self.section_count >= self.MAX_SECTIONS:
+            self.message = f"A level can have at most {self.MAX_SECTIONS} sections."
+            return False
         self._save_current_section()
         new_state = {
             "start": (-7.0, 0.0),
