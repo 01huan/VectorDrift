@@ -191,6 +191,34 @@ def test_a_mark_outside_the_record_is_skipped():
                                  scene._frame_times[-1]) == []
 
 
+def test_ability_marks_follow_the_playback_clock_on_a_time_freeze_record():
+    mgr = _manager()
+    mgr.session.replays = [{
+        "level_id": 1, "ship_id": "ship01", "fx_text": "0", "fy_text": "0",
+        "outcome": "timeout",
+        # Time Freeze repeats frame times: playback runs on the index clock.
+        "frames": [
+            {"t": 0.0, "x": -7, "y": 0, "vx": 0, "vy": 0, "fx": 0, "fy": 0},
+            {"t": 0.0, "x": -6, "y": 0, "vx": 0, "vy": 0, "fx": 0, "fy": 0},
+            {"t": config.DT, "x": -5, "y": 0, "vx": 0, "vy": 0, "fx": 0, "fy": 0},
+        ],
+        "ability_events": [{"kind": "ability", "ability": "ability_boost",
+                            "name": "Boost", "key": "B", "t": 0.0, "x": -6, "y": 0}],
+    }]
+    scene = ReplayScene(mgr)
+    assert scene._index_clock is True
+    rect = scene.timeline_rect
+    start, end = scene._frame_times[0], scene._frame_times[-1]
+
+    (x, color, above), = scene._timeline_marks(rect, start, end)
+
+    assert (color, above) == (config.ACCENT, True)
+    mapped = scene._playback_time_of(0.0, (-6.0, 0.0))
+    assert x == scene._timeline_x(rect, start, end, mapped)
+    # The raw flight time would sit on the first of the repeated stamps.
+    assert x != scene._timeline_x(rect, start, end, 0.0)
+
+
 def test_hovering_the_bar_previews_its_time(monkeypatch):
     texts = []
     real = timeline_module.draw_text

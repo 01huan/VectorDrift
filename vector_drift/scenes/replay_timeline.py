@@ -156,7 +156,8 @@ class ReplayTimelineMixin:
 
         for event in getattr(self, "_ability_events", ()) or ():
             if isinstance(event, dict):
-                mark(event.get("t"), config.ACCENT, True)
+                when = self._playback_time_of(event.get("t"), self._event_spot(event))
+                mark(when, config.ACCENT, True)
         for event in getattr(self, "_pickup_sync_events", ()) or ():
             if not isinstance(event, dict):
                 continue
