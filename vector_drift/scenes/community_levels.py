@@ -338,9 +338,16 @@ class CommunityLevelsScene(CommunityBrowserScene):
         if not isinstance(level_data, dict):
             self.status = "Invalid level data: cannot open the editor."
             return
+        custom = list(getattr(self.session, "custom_levels", ()) or [])
         try:
             local_id = _editable_local_id(level_data, self.session)
-            spec = data.level_spec_from_public(level_data, local_id)
+            # The copy must not repeat a name from the library (the level with
+            # the copy's own id is the one being edited): the editor refuses
+            # to save a duplicate, and a fresh id is not that level's own.
+            name = data.unique_level_name(
+                level_data.get("name"),
+                [item for item in custom if getattr(item, "id", None) != local_id])
+            spec = data.level_spec_from_public({**level_data, "name": name}, local_id)
         except (ValueError, TypeError, OverflowError) as exc:
             self.status = f"Invalid level data: {exc}"
             return
@@ -349,7 +356,6 @@ class CommunityLevelsScene(CommunityBrowserScene):
         except ValueError as exc:
             self.status = f"Cannot edit: {exc}"
             return
-        custom = list(getattr(self.session, "custom_levels", ()) or [])
         if all(getattr(item, "id", None) != spec.id for item in custom):
             custom.append(spec)
             self.session.custom_levels = custom

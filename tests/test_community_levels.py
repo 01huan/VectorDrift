@@ -203,6 +203,35 @@ def test_handle_event_delete_own_click(monkeypatch):
     assert "Found" in scene.status
 
 
+def test_editing_an_upload_with_a_taken_local_id_keeps_names_unique(monkeypatch):
+    """The editor refuses a duplicate name, so the copy must not repeat one."""
+    import vector_drift.scenes.level_editor as level_editor
+
+    class FakeEditor:
+        music = None
+
+        def __init__(self, manager, level=None):
+            self.level = level
+
+    monkeypatch.setattr(level_editor, "LevelEditorScene", FakeEditor)
+    _sync_fetch(monkeypatch, rows=[])
+    mgr = _manager(account=_account(user_id="u1"))
+    local = data.LevelSpec(id=1000, name="Maze", start=(-7.0, 0.0),
+                           target_center=(7.0, 0.0), target_radius=1.0, ship_id="ship01")
+    data.register_custom_level(local)
+    mgr.session.custom_levels = [local]
+    mgr.session.custom_level_ids = {local.id}
+    scene = CommunityLevelsScene(mgr)
+
+    row = {"id": "a1", "user_id": "u1", "level_data": {
+        "id": 1000, "name": "Maze", "start": [-7.0, 0.0],
+        "target_center": [7.0, 0.0], "target_radius": 1.0}}
+    scene._edit(row)
+
+    assert [lv.name for lv in mgr.session.custom_levels] == ["Maze", "Maze (2)"]
+    assert len({lv.id for lv in mgr.session.custom_levels}) == 2
+
+
 def test_handle_event_busy_ignores_mouse(monkeypatch):
     def fetch(on_success=None, on_error=None):
         if on_success:
