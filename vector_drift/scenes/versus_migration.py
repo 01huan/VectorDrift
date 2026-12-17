@@ -179,14 +179,16 @@ class VersusMigrationMixin:
         """This player is the new referee: renumber the seats and take over."""
         if self.is_host:
             return
+        if not isinstance(state, dict) or not isinstance(state.get("players"), list):
+            return                      # a malformed handover changes nothing
+        players = [p for p in state["players"] if isinstance(p, dict)
+                   and isinstance(p.get("seat"), int) and not isinstance(p.get("seat"), bool)]
         old_link, relay = self.link, self._migration_server
         if relay is None:
             return
         self.link = relay
         self._migration_server = None
         self.is_host = True
-        players = [p for p in state.get("players") or [] if isinstance(p, dict)
-                   and isinstance(p.get("seat"), int)]
         mapping = {}
         for entry in players:
             if entry["seat"] == self.seat:

@@ -413,6 +413,16 @@ def test_a_migration_renumbers_the_seats_and_takes_the_relay():
     assert 1 in scene.departed and 1 in scene.match.left
 
 
+def test_a_malformed_migration_state_changes_nothing():
+    now = [0.0]
+    scene, relay = make_migrated_host(lambda: now[0], state={"players": 5})
+    assert not scene.is_host
+    assert scene.match is None
+    assert not scene._migrated
+    assert scene.link is not relay         # the relay is still only a listener
+    assert scene._migration_server is relay
+
+
 def test_an_unclaimed_player_is_not_elected_host_and_a_dead_probe_retries():
     now = [0.0]
     state = {"duration": 300.0, "remaining": 200.0, "players": [
