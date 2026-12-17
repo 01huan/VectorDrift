@@ -259,6 +259,7 @@ class SceneManager:
     def switch(self, scene):
         if self.scene is not scene:
             self._exit_scene()
+            self.log("screen", name=type(scene).__name__)
         self.scene = scene
         set_cursor("arrow")
         if scene.music is not None and hasattr(self.audio, "set_music"):

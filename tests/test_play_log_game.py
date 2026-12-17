@@ -57,9 +57,11 @@ def log_path(tmp_path):
 
 
 def _entries(path):
+    """The level screen's events (those of a visit), in order."""
     if not path.exists():
         return []
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    entries = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    return [e for e in entries if "visit" in e]
 
 
 def _manager(path):
