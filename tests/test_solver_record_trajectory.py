@@ -88,6 +88,13 @@ def test_from_dict_roundtrips_trajectory_points():
     assert back.final_pos == (3.0, 4.0)
 
 
+def test_from_dict_keeps_empty_trajectory_as_empty_list():
+    rec = _record(trajectory=[])
+    back = SimulationRecord.from_dict(rec.to_dict(include_trajectory=True))
+    assert back.trajectory == []
+    assert back.trajectory is not None
+
+
 def test_json_roundtrip_preserves_trajectory():
     rec = _record(trajectory=_points())
     payload = json.loads(json.dumps(rec.to_dict(include_trajectory=True)))

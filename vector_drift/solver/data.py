@@ -115,7 +115,7 @@ class SimulationRecord:
     def from_dict(cls, d: dict[str, Any]) -> "SimulationRecord":
         d = dict(d)
         traj = d.pop("trajectory", None)
-        if traj:
+        if traj is not None:  # keep [] (empty trajectory) distinct from None
             d["trajectory"] = [
                 TrajectoryPoint(
                     x=p["x"], y=p["y"], vx=p["vx"], vy=p["vy"], step=p["step"]
