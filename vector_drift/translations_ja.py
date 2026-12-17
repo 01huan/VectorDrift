@@ -448,7 +448,7 @@ JA: dict[str, str] = {
     # data_levels.py — level names
     "First Drift": "初めてのドリフト",
     "First Pull": "初めての引き寄せ",
-    "First Bounce": "初めての反発",
+    "First Swirl": "初めての渦",
     "First Blast": "初めての爆破",
     "First Wormhole": "初めてのワームホール",
     "First Extratime": "初めての時間延長",

@@ -248,7 +248,7 @@ KO: dict[str, str] = {
     # data_levels.py — level names
     "First Drift": "첫 항해",
     "First Pull": "첫 당김",
-    "First Bounce": "첫 튕김",
+    "First Swirl": "첫 소용돌이",
     "First Blast": "첫 폭발",
     "First Wormhole": "첫 웜홀",
     "First Extratime": "첫 시간 연장",

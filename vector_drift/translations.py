@@ -256,7 +256,7 @@ ZH_TW: dict[str, str] = {
     # data_levels.py — level names
     "First Drift": "初次漂移",
     "First Pull": "初次牽引",
-    "First Bounce": "初次反彈",
+    "First Swirl": "初次漩渦",
     "First Blast": "初次爆破",
     "First Wormhole": "初次蟲洞",
     "First Extratime": "初次延長時間",

@@ -123,7 +123,7 @@ LEVELS = [
     # after id 4 in the campaign. Reference solution: F = (-y, x + 6).
     LevelSpec(
         id=2,
-        name="First Bounce",
+        name="First Swirl",
         start=(-7.0, 0.0),
         target_center=(7.0, 0.0),
         target_radius=1.0,

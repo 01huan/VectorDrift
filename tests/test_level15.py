@@ -42,6 +42,18 @@ def test_the_campaign_order():
     assert level_number(2) == 5
 
 
+@pytest.mark.parametrize("language, name", [
+    ("zh-TW", "初次漩渦"), ("ja", "初めての渦"), ("ko", "첫 소용돌이"),
+])
+def test_the_swirl_level_is_level_five_first_swirl(language, name):
+    from vector_drift import i18n
+    assert get_level(2).name == "First Swirl"
+    assert level_number(2) == 5 and data.LEVELS[4].id == 2
+    catalog = i18n._CATALOGS[language]
+    assert catalog["First Swirl"] == name
+    assert "First Bounce" not in catalog
+
+
 def test_start_planet_and_the_rock_on_the_line_between_them():
     assert LEVEL.start == (-7.0, -2.0)
     assert LEVEL.target_center == (7.0, 6.0) and LEVEL.target_radius == 1.0
