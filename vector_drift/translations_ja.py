@@ -699,7 +699,7 @@ JA: dict[str, str] = {
     "resume from ({x:.2f}, {y:.2f})": "({x:.2f}, {y:.2f}) から再開",
     "resume from ({x}, {y})": "({x}, {y}) から再開",
 
-    # game_functions.py
+    # the function library (function_lab.py lists it)
     "SAVED FUNCTIONS": "保存済みの関数",
     "No saved functions yet.": "保存済みの関数はまだありません。",
     "Open the Function Lab from the level select to write one.": "ステージ選択画面の関数ラボを開いて作成してください。",
@@ -755,12 +755,13 @@ JA: dict[str, str] = {
     "No functions yet — write one and press Save.": "関数はまだありません。書いて「保存」を押してください。",
     "in use": "使用中",
     "PROBE START": "プローブ起点",
+    "FORMULAS": "数式",
     "FUNCTION LAB": "関数ラボ",
     "Write a force function, watch it act, name it and save it.": "力の関数を書き、動きを観察し、名前を付けて保存しましょう。",
     "Update": "更新",
     "Probe: a 1 kg particle released at ({x}, {y}) m.": "プローブ：質量 1 kg の質点を ({x}, {y}) m の位置から放ちます。",
     "  It ended at ({x}, {y}) m.": "  最終位置は ({x}, {y}) m です。",
-    "The probe's start point is yours to choose: write it in the two coordinate fields or click the preview. Import a function to use it in the normal levels: the editor starts with it, and the game screen's Lab button loads any saved function.": "プローブの起点は自由に選べます。2 つの座標欄に入力するか、プレビューをクリックしてください。関数をインポートすると通常のステージでも使えるようになります。エディターはその関数から始まり、ゲーム画面のラボボタンで保存済みの関数を読み込めます。",
+    "The probe's start point is yours to choose: write it in the two coordinate fields or click the preview. Saved functions are blocks too: the add menu of this tab and of the game's Blocks tab offers them.": "プローブの起点は自由に選べます。2 つの座標欄に入力するか、プレビューをクリックしてください。保存済みの関数も積み木です。このタブとゲームの「積み木」タブの追加メニューに並びます。",
 
     # level_editor.py / level_editor_menu.py
     "Leave": "退出",
@@ -1200,6 +1201,7 @@ JA: dict[str, str] = {
     "Switch: only where {var} < {c}": "スイッチ：{var} < {c} の所だけ",
     ", on {component}": "、{component} に作用",
     ", strength {k}": "、強さ {k}",
+    "Function “{name}”: Fx = {fx}, Fy = {fy}": "関数「{name}」：Fx = {fx}、Fy = {fy}",
     # scenes/game_builder.py — the editor's Text / Blocks tabs (the block Builder)
     "Text": "テキスト",
     "Blocks": "ブロック",
@@ -1207,6 +1209,7 @@ JA: dict[str, str] = {
     "The formula was edited by hand, so the blocks no longer match.": "式が手で書き換えられたため、ブロックと一致しなくなりました。",
     "Use blocks again": "ブロックを使い直す",
     "Adding a block replaces the formula you typed.": "ブロックを追加すると、入力した式が置き換えられます。",
+    "The formulas would be too long for the editor.": "数式がエディターの長さの上限を超えます。",
     "Replace your formula?": "式を置き換えますか？",
     "Replace": "置き換える",
 }

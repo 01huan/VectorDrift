@@ -485,7 +485,7 @@ KO: dict[str, str] = {
     "back to start": "시작 위치로 복귀",
     "resume from ({x:.2f}, {y:.2f})": "({x:.2f}, {y:.2f})에서 재개",
     "resume from ({x}, {y})": "({x}, {y})에서 재개",
-    # game_functions.py
+    # the function library (function_lab.py lists it)
     "SAVED FUNCTIONS": "저장된 함수",
     "No saved functions yet.": "아직 저장된 함수가 없습니다.",
     "Open the Function Lab from the level select to write one.": "단계 선택 화면에서 함수 실험실을 열어 함수를 작성하세요.",
@@ -540,12 +540,13 @@ KO: dict[str, str] = {
     "No functions yet — write one and press Save.": "아직 함수가 없습니다. 함수를 작성한 뒤 저장을 누르세요.",
     "in use": "사용 중",
     "PROBE START": "탐사체 시작점",
+    "FORMULAS": "수식",
     "FUNCTION LAB": "함수 실험실",
     "Write a force function, watch it act, name it and save it.": "힘 함수를 작성하고 작동을 지켜본 뒤 이름을 붙여 저장하세요.",
     "Update": "업데이트",
     "Probe: a 1 kg particle released at ({x}, {y}) m.": "탐사체: ({x}, {y}) m에서 출발하는 질량 1 kg의 입자입니다.",
     "  It ended at ({x}, {y}) m.": "  최종 위치는 ({x}, {y}) m입니다.",
-    "The probe's start point is yours to choose: write it in the two coordinate fields or click the preview. Import a function to use it in the normal levels: the editor starts with it, and the game screen's Lab button loads any saved function.": "탐사체 시작점은 직접 정할 수 있습니다. 두 좌표 칸에 입력하거나 미리보기를 클릭하세요. 함수를 가져오면 일반 단계에서도 사용할 수 있습니다. 편집기가 그 함수로 시작하고, 게임 화면의 실험실 버튼으로 저장된 함수를 불러올 수 있습니다.",
+    "The probe's start point is yours to choose: write it in the two coordinate fields or click the preview. Saved functions are blocks too: the add menu of this tab and of the game's Blocks tab offers them.": "탐사체 시작점은 직접 정할 수 있습니다. 두 좌표 칸에 입력하거나 미리보기를 클릭하세요. 저장한 함수도 블록입니다. 이 탭과 게임의 블록 탭 추가 메뉴에 표시됩니다.",
     # level_editor.py / level_editor_menu.py
     "Leave": "나가기",
     "Add Checkpoint": "체크포인트 추가",
@@ -1169,6 +1170,7 @@ KO: dict[str, str] = {
     "Switch: only where {var} < {c}": "스위치: {var} < {c}인 곳에서만",
     ", on {component}": ", {component}에 작용",
     ", strength {k}": ", 세기 {k}",
+    "Function “{name}”: Fx = {fx}, Fy = {fy}": "함수 “{name}”: Fx = {fx}, Fy = {fy}",
     # scenes/game_builder.py — the editor's Text / Blocks tabs (the block Builder)
     "Text": "텍스트",
     "Blocks": "블록",
@@ -1176,6 +1178,7 @@ KO: dict[str, str] = {
     "The formula was edited by hand, so the blocks no longer match.": "수식을 직접 고쳐서 블록과 더 이상 맞지 않습니다.",
     "Use blocks again": "블록 다시 사용",
     "Adding a block replaces the formula you typed.": "블록을 추가하면 입력한 수식이 바뀝니다.",
+    "The formulas would be too long for the editor.": "수식이 편집기 길이 제한을 넘습니다.",
     "Replace your formula?": "수식을 바꿀까요?",
     "Replace": "바꾸기",
 }

@@ -14,8 +14,8 @@ step per Left or Right arrow while it has the focus (a click on it gives the
 focus, a click anywhere else takes it away). Values always land on the
 param's step grid and inside its range (field_blocks.snap).
 
-The panel does not know which screen it is on: the lesson's block pages use
-it, and so will the block Builder on the game screen. ``enabled = False``
+The panel does not know which screen it is on: the lesson's block pages, the
+game's block Builder and the Function Lab all use it. ``enabled = False``
 locks it (in flight) and dims it.
 
 The game editor's parameter sliders (param_panel.py) are not reused: they

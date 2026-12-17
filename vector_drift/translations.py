@@ -509,7 +509,7 @@ ZH_TW: dict[str, str] = {
     "resume from ({x:.2f}, {y:.2f})": "從 ({x:.2f}, {y:.2f}) 繼續",
     "resume from ({x}, {y})": "從 ({x}, {y}) 繼續",
 
-    # game_functions.py
+    # the function library (function_lab.py lists it)
     "SAVED FUNCTIONS": "已儲存的函數",
     "No saved functions yet.": "尚未儲存任何函數。",
     "Open the Function Lab from the level select to write one.": "從關卡選擇畫面開啟函數實驗室來建立一個。",
@@ -565,12 +565,13 @@ ZH_TW: dict[str, str] = {
     "No functions yet — write one and press Save.": "還沒有任何函數——寫一個然後按儲存。",
     "in use": "使用中",
     "PROBE START": "探測起點",
+    "FORMULAS": "公式",
     "FUNCTION LAB": "函數實驗室",
     "Write a force function, watch it act, name it and save it.": "寫一個力函數，觀察它的作用，為它命名並儲存。",
     "Update": "更新",
     "Probe: a 1 kg particle released at ({x}, {y}) m.": "探測：質量 1 kg 的質點從 ({x}, {y}) m 釋放。",
     "  It ended at ({x}, {y}) m.": "  最終位置為 ({x}, {y}) m。",
-    "The probe's start point is yours to choose: write it in the two coordinate fields or click the preview. Import a function to use it in the normal levels: the editor starts with it, and the game screen's Lab button loads any saved function.": "探測起點由你決定：填入兩個座標欄位，或直接在預覽中點選。匯入函數即可在一般關卡中使用：編輯器會以它為起始內容，遊戲畫面的實驗室按鈕則可載入任何已儲存的函數。",
+    "The probe's start point is yours to choose: write it in the two coordinate fields or click the preview. Saved functions are blocks too: the add menu of this tab and of the game's Blocks tab offers them.": "探測起點由你決定：填入兩個座標欄位，或直接在預覽中點選。已儲存的函數也是積木：本分頁與遊戲「積木」分頁的新增選單都會列出它們。",
 
     # level_editor.py / level_editor_menu.py
     "Leave": "離開",
@@ -1011,6 +1012,7 @@ ZH_TW: dict[str, str] = {
     "Switch: only where {var} < {c}": "開關：只在 {var} < {c} 的地方",
     ", on {component}": "，作用在 {component}",
     ", strength {k}": "，強度 {k}",
+    "Function “{name}”: Fx = {fx}, Fy = {fy}": "函數「{name}」：Fx = {fx}，Fy = {fy}",
     # scenes/game_builder.py — the editor's Text / Blocks tabs (the block Builder)
     "Text": "文字",
     "Blocks": "積木",
@@ -1018,6 +1020,7 @@ ZH_TW: dict[str, str] = {
     "The formula was edited by hand, so the blocks no longer match.": "算式被手動改過，積木已經對不上了。",
     "Use blocks again": "重新使用積木",
     "Adding a block replaces the formula you typed.": "新增積木會取代你打的算式。",
+    "The formulas would be too long for the editor.": "公式會超過編輯器的長度上限。",
     "Replace your formula?": "要取代你的算式嗎？",
     "Replace": "取代",
 }

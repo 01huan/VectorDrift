@@ -1,0 +1,515 @@
+"""The Function Lab's Text / Blocks tabs: the blocks panel, the floating editor, the formulas."""
+
+from types import SimpleNamespace
+
+import pygame
+import pytest
+
+from vector_drift import config
+from vector_drift.builder import DETACHED, EMPTY, SYNCED, TYPED
+from vector_drift.field_blocks import (
+    BLOCK_IDS,
+    BLOCK_OPTIONS,
+    BLOCK_PARAMS,
+    MAX_BLOCKS,
+    Block,
+    compose,
+)
+from vector_drift.function_library import make_function
+from vector_drift.scenes.base import SceneManager
+from vector_drift.scenes.function_lab import FunctionLabScene
+
+pytestmark = pytest.mark.usefixtures("pygame_display")
+
+PUSH = Block("push", params={"fx": 2})
+PULL = Block("pull", params={"c": 0.5, "m": -0.25, "k": 2})
+SWIRL = Block("swirl", params={"a": -6, "b": -2.5})
+SWITCH = Block("switch", options={"target": "fy"}, params={"c": 3, "k": -10})
+
+
+def _manager():
+    audio = SimpleNamespace(play=lambda *a, **k: None, toggle_mute=lambda: None,
+                            start_loop=lambda *a, **k: None, stop_loop=lambda *a, **k: None)
+    return SceneManager(audio)
+
+
+def _scene(blocks=(), lines=None, **kw):
+    """A lab on the Blocks tab: the blocks (with their formulas, unless ``lines``
+    says the formula was edited by hand) and optionally hand-edited ``lines``."""
+    manager = _manager()
+    saved = [b.to_dict() for b in blocks]
+    prefill = {}
+    if blocks and lines is None:
+        prefill = dict(zip(("fx_text", "fy_text"), compose(blocks)))
+    scene = FunctionLabScene(manager, blocks=saved or None, **prefill, **kw)
+    manager.switch(scene)
+    if lines is not None:
+        scene.editor.set_lines(list(lines), record=False)
+    return scene
+
+
+def _press(scene, pos):
+    scene.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=pos, rel=(0, 0),
+                                         buttons=(0, 0, 0)))
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=pos, button=1))
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, pos=pos, button=1))
+
+
+def _add_rect(scene):
+    scene._place_add_button()           # it follows the list
+    return scene.add_button.rect
+
+
+def _draw(scene):
+    scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
+
+
+def _texts(scene, monkeypatch):
+    from vector_drift.scenes import function_lab, lab_blocks
+    seen = []
+    for module in (function_lab, lab_blocks):
+        real = module.draw_text
+
+        def spy(surface, text, *a, _real=real, **k):
+            seen.append(str(text))
+            return _real(surface, text, *a, **k)
+
+        monkeypatch.setattr(module, "draw_text", spy)
+    _draw(scene)
+    return seen
+
+
+# --- the tabs -------------------------------------------------------------------
+
+def test_the_lab_opens_on_the_blocks_tab():
+    scene = _scene()
+    assert scene.on_blocks_tab
+    assert scene.block_list.blocks == () and scene.blocks_state == EMPTY
+
+
+def test_the_tabs_switch_the_editor():
+    scene = _scene()
+    _press(scene, scene.editor_tabs[0].rect.center)          # Text
+    assert not scene.on_blocks_tab and scene.editor_mode == "text"
+    _press(scene, scene.editor_tabs[1].rect.center)          # Blocks
+    assert scene.on_blocks_tab
+
+
+def test_formulas_out_of_nowhere_open_the_text_tab():
+    manager = _manager()
+    scene = FunctionLabScene(manager, fx_text="x - y", fy_text="sin(x)")
+    assert not scene.on_blocks_tab
+    assert scene.blocks_state == TYPED
+
+
+def test_blocks_arriving_with_their_formulas_open_the_blocks_tab():
+    blocks = [PUSH, SWIRL]
+    fx, fy = compose(blocks)
+    manager = _manager()
+    scene = FunctionLabScene(manager, fx_text=fx, fy_text=fy,
+                             blocks=[b.to_dict() for b in blocks])
+    assert scene.on_blocks_tab
+    assert scene.blocks_state == SYNCED
+
+
+def test_the_text_tab_still_takes_typing_when_chosen():
+    scene = _scene()
+    _press(scene, scene.editor_tabs[0].rect.center)
+    scene.editor.set_lines(["", ""])
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1,
+                                         pos=scene.editor.text_area(0).center))
+    scene.handle_event(pygame.event.Event(pygame.TEXTINPUT, text="x"))
+    assert scene.editor.lines[0] == "x"
+
+
+def test_the_blocks_tab_keeps_the_editor_from_typing():
+    scene = _scene([PUSH], lines=compose([PUSH]))
+    before = list(scene.editor.lines)
+    for char in "xy":
+        scene.handle_event(pygame.event.Event(pygame.TEXTINPUT, text=char))
+    assert scene.editor.lines == before
+
+
+# --- the blocks list --------------------------------------------------------------
+
+def test_the_add_menu_offers_the_five_blocks_and_adds_one_selected():
+    scene = _scene([PUSH])
+    _press(scene, _add_rect(scene).center)
+    assert scene.add_menu_open
+    menu = scene.add_menu_rect()
+    assert scene.plot_rect.contains(menu)
+    _draw(scene)
+    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("swirl")).center)
+    assert not scene.add_menu_open
+    assert scene.block_list.blocks == (PUSH, Block("swirl"))
+    assert scene.block_list.selected == 1
+    assert scene.editor.lines == list(compose([PUSH, Block("swirl")]))
+    assert scene.blocks_state == SYNCED
+
+
+def test_a_click_beside_the_add_menu_only_closes_it():
+    scene = _scene([PUSH])
+    _press(scene, _add_rect(scene).center)
+    _press(scene, (config.WINDOW_W - 40, config.WINDOW_H - 40))
+    assert not scene.add_menu_open
+    assert scene.block_list.blocks == (PUSH,)
+
+
+def test_four_blocks_dim_the_add_button():
+    scene = _scene([PUSH, PULL, SWIRL, SWITCH])
+    assert MAX_BLOCKS == 4
+    scene._place_add_button()
+    assert not scene.add_button.enabled
+    _press(scene, _add_rect(scene).center)
+    assert not scene.add_menu_open and len(scene.block_list.blocks) == 4
+
+
+def test_a_click_selects_a_row_and_the_lit_row_again_unselects_it():
+    scene = _scene([PUSH, SWIRL])
+    _press(scene, scene.block_row_rect(1).center)
+    assert scene.block_list.selected == 1
+    _press(scene, scene.block_row_rect(1).center)
+    assert scene.block_list.selected is None
+
+
+def test_the_cross_removes_a_block():
+    scene = _scene([PUSH, SWIRL])
+    _press(scene, scene.block_row_rect(1).center)
+    _press(scene, scene.block_remove_rect(0).center)
+    assert scene.block_list.blocks == (SWIRL,)
+    assert scene.block_list.selected == 0
+    assert scene.editor.lines == list(compose([SWIRL]))
+
+
+def test_four_blocks_and_the_add_button_fit_in_the_panel():
+    scene = _scene([PUSH, PULL, SWIRL, SWITCH])
+    scene._place_add_button()
+    panel = scene.blocks_panel_rect
+    assert scene.block_row_rect(0).y >= panel.y
+    assert scene.block_row_rect(3).bottom <= scene.add_button.rect.top
+    assert scene.add_button.rect.bottom <= panel.bottom
+
+
+# --- saved functions as blocks ------------------------------------------------------
+
+def test_a_saved_function_is_offered_in_the_add_menu_and_adds_as_a_row():
+    scene = _scene()
+    scene.session.function_library = [make_function("vortex", "-y", "x")]
+    _press(scene, _add_rect(scene).center)
+    # rows: the five blocks, the YOUR FUNCTIONS header, then the function
+    _press(scene, scene.add_menu_item_rect(6).center)
+    assert len(scene.block_list.blocks) == 1
+    assert scene.editor.lines == ["-y", "x"]
+    assert scene.blocks_state == SYNCED
+    assert scene.valid and scene.field is not None
+
+
+def test_a_saved_function_joins_the_blocks_formula():
+    scene = _scene()
+    scene.session.function_library = [make_function("sideways", "x", "0")]
+    _press(scene, _add_rect(scene).center)
+    _press(scene, scene.add_menu_item_rect(6).center)          # the function
+    _press(scene, _add_rect(scene).center)
+    _press(scene, scene.add_menu_item_rect(0).center)          # then Push
+    assert scene.editor.lines == list(compose(scene.block_list.blocks))
+    assert scene.editor.lines[0].startswith("x + ")
+    assert scene.blocks_state == SYNCED
+
+
+def test_a_function_row_has_no_editor_box_and_removes_cleanly():
+    scene = _scene()
+    scene.session.function_library = [make_function("vortex", "-y", "x")]
+    _press(scene, _add_rect(scene).center)
+    _press(scene, scene.add_menu_item_rect(6).center)
+    assert scene.block_list.selected == 0             # the added function is selected
+    assert scene.block_editor_rect() is None           # nothing to slide
+    _draw(scene)
+    _press(scene, scene.block_remove_rect(0).center)
+    assert scene.block_list.blocks == ()
+    assert scene.editor.lines == ["0", "0"]
+
+
+def test_a_function_too_long_for_the_editor_is_refused_with_a_message():
+    scene = _scene()
+    scene.session.function_library = [make_function("huge", "x" * 900, "0"),
+                                      make_function("huge2", "y" * 900, "0")]
+    _press(scene, _add_rect(scene).center)
+    _press(scene, scene.add_menu_item_rect(6).center)          # huge: fits alone
+    assert len(scene.block_list.blocks) == 1
+    _press(scene, _add_rect(scene).center)
+    _press(scene, scene.add_menu_item_rect(6).center)          # huge again: too long
+    assert len(scene.block_list.blocks) == 1
+    assert "too long" in scene.message.lower()
+
+
+def test_a_block_that_would_overflow_the_editor_is_refused():
+    scene = _scene()
+    scene.session.function_library = [make_function("huge", "x" * 996, "0")]
+    _press(scene, _add_rect(scene).center)
+    _press(scene, scene.add_menu_item_rect(6).center)          # the function
+    _press(scene, _add_rect(scene).center)
+    _press(scene, scene.add_menu_item_rect(0).center)          # Push: exactly at the cap
+    assert len(scene.block_list.blocks) == 2
+    _press(scene, _add_rect(scene).center)
+    _press(scene, scene.add_menu_item_rect(0).center)          # one more: refused
+    assert len(scene.block_list.blocks) == 2
+    assert "too long" in scene.message.lower()
+    assert scene.blocks_state == SYNCED
+
+
+def test_a_slider_that_would_overflow_the_editor_snaps_back():
+    scene = _scene()
+    scene.session.function_library = [make_function("huge", "x" * 996, "0")]
+    _press(scene, _add_rect(scene).center)
+    _press(scene, scene.add_menu_item_rect(6).center)
+    _press(scene, _add_rect(scene).center)
+    _press(scene, scene.add_menu_item_rect(0).center)          # Push at fx 3: the cap
+    slider = scene._sync_block_editor().sliders()[0]           # the added block is selected
+    left, right, y = slider.track()
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=(left, y), button=1))
+    assert scene.block_list.blocks[1] == Block("push")         # unchanged
+    assert slider.value == 3                                   # the knob went back
+
+
+def test_a_hand_edit_locks_the_block_editor_at_once():
+    scene = _scene([SWIRL])
+    _press(scene, scene.block_row_rect(0).center)
+    slider = scene._sync_block_editor().sliders()[0]
+    left, right, y = slider.track()
+    scene.editor.set_lines(["y", "x"])           # by hand, no draw in between
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=(right, y), button=1))
+    assert scene.block_list.blocks == (SWIRL,)
+    assert scene.editor.lines == ["y", "x"]
+
+
+def test_escape_closes_an_open_box_before_leaving_the_lab():
+    scene = _scene([PUSH])
+    _press(scene, scene.block_row_rect(0).center)
+    assert scene.block_list.selected == 0
+    scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE, mod=0))
+    assert scene.block_list.selected is None and scene.manager.scene is scene
+    _press(scene, _add_rect(scene).center)
+    assert scene.add_menu_open
+    scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE, mod=0))
+    assert not scene.add_menu_open and scene.manager.scene is scene
+    scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE, mod=0))
+    assert scene.manager.scene is not scene
+
+
+def test_with_the_tabs_hidden_the_lab_is_text_only(monkeypatch):
+    monkeypatch.setattr(config, "BUILDER_TAB", False)
+    scene = _scene()
+    assert not scene.on_blocks_tab and scene.editor_mode == "text"
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1,
+                                         pos=scene.editor.text_area(0).center))
+    scene.handle_event(pygame.event.Event(pygame.TEXTINPUT, text="x"))
+    assert scene.editor.lines[0] == "x"
+    _draw(scene)
+
+
+def test_the_add_menu_scrolls_to_more_functions():
+    scene = _scene()
+    scene.session.function_library = [make_function(f"f{i}", "x", "y") for i in range(5)]
+    _press(scene, _add_rect(scene).center)
+    assert scene.block_menu.scroll == 0
+    scene.handle_event(pygame.event.Event(pygame.MOUSEWHEEL, x=0, y=-1))
+    assert scene.block_menu.scroll == 1
+    first_shown, rows = scene.block_menu.visible(scene._menu_functions())
+    assert first_shown == 1 and len(rows) == 7
+
+
+# --- the selected block's editor ----------------------------------------------------
+
+@pytest.mark.parametrize("block", [PUSH, PULL, SWIRL, SWITCH, Block("ramp")], ids=lambda b: b.kind)
+def test_the_selected_blocks_editor_floats_on_the_preview_with_every_control(block):
+    scene = _scene([block])
+    _press(scene, scene.block_row_rect(0).center)
+    box = scene.block_editor_rect()
+    assert scene.plot_rect.contains(box)
+    names = [row.name for row in scene.block_editor.rows]
+    assert names == list(BLOCK_OPTIONS[block.kind]) + list(BLOCK_PARAMS[block.kind])
+
+
+def test_a_slider_change_writes_the_formulas_into_the_editor():
+    scene = _scene([PUSH])
+    _press(scene, scene.block_row_rect(0).center)
+    slider = scene.block_editor.sliders()[0]
+    left, right, y = slider.track()
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=(right, y), button=1))
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, pos=(right, y), button=1))
+    block = scene.block_list.blocks[0]
+    assert block != PUSH
+    assert scene.editor.lines == list(compose([block]))
+    assert scene.blocks_state == SYNCED
+    assert scene.valid and scene.field is not None
+
+
+def test_a_slider_drag_is_one_undo_step():
+    scene = _scene([PUSH])
+    _press(scene, scene.block_row_rect(0).center)
+    before = list(scene.editor.lines)
+    slider = scene.block_editor.sliders()[0]
+    left, right, y = slider.track()
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=(left, y), button=1))
+    for x in range(left, right, 20):
+        scene.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=(x, y)))
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, pos=(right, y), button=1))
+    dragged = list(scene.editor.lines)
+    assert dragged != before
+    scene.set_editor_mode("text")
+    scene.editor.line = 0
+    scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_z, mod=pygame.KMOD_CTRL,
+                                          unicode="\x1a", scancode=0))
+    assert scene.editor.lines == before
+
+
+def test_the_box_keeps_off_the_probes_start_and_path():
+    from vector_drift.box_place import covers
+
+    scene = _scene([SWIRL])
+    _press(scene, scene.block_row_rect(0).center)
+    box = scene.block_editor_rect()
+    circles, points = scene._float_avoid()
+    assert circles and points
+    assert covers(tuple(box), circles, points) == (False, 0)
+
+
+def test_the_blocks_editor_takes_clicks_before_the_preview_does():
+    scene = _scene([SWIRL])
+    _press(scene, scene.block_row_rect(0).center)
+    start = (scene.start_x, scene.start_y)
+    box = scene.block_editor_rect()
+    # A click on the box is the box's, not the probe's.
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=box.center, button=1))
+    assert (scene.start_x, scene.start_y) == start
+
+
+# --- typed, no blocks ----------------------------------------------------------------
+
+def test_a_typed_formula_warns_and_the_next_block_replaces_it(monkeypatch):
+    scene = _scene(lines=("5", "0"))
+    assert scene.blocks_state == TYPED
+    texts = _texts(scene, monkeypatch)
+    assert any("replaces the formula you typed" in t for t in texts)
+    _press(scene, _add_rect(scene).center)
+    assert scene.add_menu_open
+    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("swirl")).center)
+    assert scene.editor.lines == list(compose([Block("swirl")]))
+    assert scene.blocks_state == SYNCED
+
+
+# --- edited by hand ------------------------------------------------------------------
+
+def test_a_hand_edit_locks_the_list_and_use_blocks_again_restores_it():
+    scene = _scene([PUSH], lines=("6", "0"))
+    assert scene.blocks_state == DETACHED
+    assert not scene.blocks_editable
+    _press(scene, scene.block_row_rect(0).center)
+    assert scene.block_list.selected is None
+    _press(scene, scene.block_remove_rect(0).center)
+    assert scene.block_list.blocks == (PUSH,)
+    assert scene.editor.lines == ["6", "0"]
+    _place = scene.reuse_button.rect
+    _press(scene, _place.center)
+    assert scene.editor.lines == list(compose([PUSH]))
+    assert scene.blocks_state == SYNCED
+
+
+def test_use_blocks_again_is_one_undo_step():
+    scene = _scene([PUSH], lines=("6", "0"))
+    scene._place_add_button()                  # the button follows the list
+    _press(scene, scene.reuse_button.rect.center)
+    assert scene.editor.lines == list(compose([PUSH]))       # really written
+    scene.set_editor_mode("text")
+    scene.editor.line = 0
+    scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_z, mod=pygame.KMOD_CTRL,
+                                          unicode="\x1a", scancode=0))
+    assert scene.editor.lines == ["6", "0"]
+
+
+def test_a_detached_blocks_editor_is_dim_and_takes_nothing():
+    scene = _scene([SWIRL])
+    _press(scene, scene.block_row_rect(0).center)
+    scene.editor.set_lines(["y", "x"])
+    editor = scene._sync_block_editor()
+    _draw(scene)
+    assert not editor.enabled
+    slider = editor.sliders()[0]
+    left, right, y = slider.track()
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=(right, y), button=1))
+    assert scene.block_list.blocks == (SWIRL,)
+    assert scene.editor.lines == ["y", "x"]
+
+
+# --- the rest of the lab keeps working -------------------------------------------------
+
+def test_saving_from_the_blocks_tab_stores_the_composed_formulas():
+    scene = _scene()
+    _press(scene, _add_rect(scene).center)
+    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("push")).center)
+    scene.name_input.set_text("pusher")
+    _press(scene, scene.save_button.rect.center)
+    library = scene.session.function_library
+    assert len(library) == 1
+    assert library[0].name == "pusher"
+    assert (library[0].fx, library[0].fy) == compose([Block("push")])
+
+
+def test_loading_a_function_starts_the_blocks_over():
+    scene = _scene([PUSH, SWIRL])
+    scene.session.function_library = [make_function("vortex", "-y", "x")]
+    scene._rebuild()
+    _press(scene, scene.rows[0][2]["load"].rect.center)
+    assert scene.block_list.blocks == ()
+    assert scene.editor.lines == ["-y", "x"]
+
+
+def test_the_new_button_starts_the_blocks_over():
+    scene = _scene([PUSH])
+    _press(scene, scene.new_button.rect.center)
+    assert scene.block_list.blocks == ()
+    assert scene.editor.lines == ["", ""]
+
+
+def test_the_blocks_survive_the_community_round_trip():
+    manager = _manager()
+    target = SimpleNamespace(music=None)
+    scene = FunctionLabScene(manager, back_to=lambda: target)
+    manager.switch(scene)
+    _press(scene, _add_rect(scene).center)
+    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("swirl")).center)
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1,
+                                         pos=scene.community_button.rect.center))
+    browser = manager.scene
+    lab = browser.back_to(manager)
+    assert lab.block_list.blocks == (Block("swirl"),)
+    assert lab.blocks_state == SYNCED
+    assert lab.editor_mode == "blocks" and lab.message == ""
+
+
+def test_the_community_round_trip_of_an_empty_lab_stays_on_blocks():
+    manager = _manager()
+    scene = FunctionLabScene(manager)
+    manager.switch(scene)
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1,
+                                         pos=scene.community_button.rect.center))
+    lab = manager.scene.back_to(manager)
+    assert lab.editor_mode == "blocks"
+    assert lab.message == ""
+
+
+def test_the_lab_draws_both_tabs():
+    scene = _scene([PUSH])
+    _draw(scene)
+    _press(scene, scene.block_row_rect(0).center)
+    _draw(scene)                        # with the block editor floating
+    _press(scene, scene.editor_tabs[0].rect.center)
+    _draw(scene)
+
+
+def test_the_blocks_tab_shows_the_editors_formulas(monkeypatch):
+    scene = _scene([PUSH])
+    texts = _texts(scene, monkeypatch)
+    fx, fy = scene.editor.lines
+    assert any(t.startswith("Fx = ") and fx in t for t in texts)
+    assert any(t.startswith("Fy = ") and fy in t for t in texts)

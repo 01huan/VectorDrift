@@ -1,11 +1,14 @@
-"""Function Lab: write a force function, watch it act, name it, save it, import it.
+"""Function Lab: write a force function, watch it act, name it and save it.
 
 The lab is a place of its own, opened from the level select.  The player
-writes the two components of a force field (``Fx`` and ``Fy``), sees the field
-it produces on a grid (with a probe particle tracing the path the ship would
-take), gives it a name and saves it in the player's library.  A saved function
-can be imported: the imported one is what the normal levels start with, and
-the game screen's "Lab" button can load any of them into the editor.
+writes the two components of a force field (``Fx`` and ``Fy``) - typed on the
+Text tab, or built from blocks on the Blocks tab (lab_blocks; the same blocks
+as the game's Builder, plus the functions already saved) - sees the field it
+produces on a grid (with a probe particle tracing the path the ship would
+take), gives it a name and saves it in the player's library.  The lab is
+where a function becomes a block: the saved ones are offered in the blocks
+menu of the game and of the lab itself, and each joins a field as one entry
+(the library lists them to load, edit or delete, never to import them).
 
 The point where the probe is released is the player's choice: it is written in
 the two coordinate fields (or picked with a click on the preview), so a field
@@ -45,8 +48,9 @@ from ..community_function_browse import (
     MAX_TAGS,
 )
 from ..physics import ForceField
-from ..ui import Button, CodeEditor, TextInput, draw_text, fit_text, get_font, wrap_text
+from ..ui import Button, CodeEditor, TextInput, draw_text, fit_text, wrap_text
 from .base import Scene
+from .lab_blocks import LabBlocksMixin
 
 # --- layout (logical pixels, the 1280x720 base canvas) --------------------------
 LEFT_X, LEFT_W = 24, 360            # the editing column
@@ -81,7 +85,6 @@ NAME_COL_X, NAME_COL_W = 404, 178    # the library columns
 FX_COL_X, FX_COL_W = 590, 156
 FY_COL_X, FY_COL_W = 754, 156
 BTN_LOAD_X, BTN_LOAD_W = 1076, 72
-BTN_IMPORT_X, BTN_IMPORT_W = 1154, 72
 BTN_DEL_X, BTN_DEL_W = 1232, 24
 PREV_X, PREV_W = 1110, 60            # the page arrows on the header line
 NEXT_X, NEXT_W = 1176, 60
@@ -129,15 +132,19 @@ def _format_coordinate(value):
     return f"{value:g}"
 
 
-class FunctionLabScene(Scene):
+class FunctionLabScene(LabBlocksMixin, Scene):
     """The Function Lab screen."""
 
     music = "menu"
 
-    def __init__(self, manager, fx_text=None, fy_text=None, back_to=None):
+    def __init__(self, manager, fx_text=None, fy_text=None, back_to=None, blocks=None,
+                 from_replay=False, mode=None):
         """``fx_text`` / ``fy_text`` open the lab with those formulas already
-        written (e.g. handed over from a replay); ``back_to`` is a factory for
-        the scene the back button returns to instead of the level select."""
+        written (``from_replay`` says they come from a replay and tells the
+        player so); ``back_to`` is a factory for the scene the back button
+        returns to instead of the level select; ``blocks`` restores the Blocks
+        tab's list and ``mode`` the tab that was open (the Community round
+        trip)."""
         super().__init__(manager)
         from .. import tips
         tips.show(manager, tips.LAB)
@@ -194,6 +201,9 @@ class FunctionLabScene(Scene):
         self.viewport = Viewport(rect=self.plot_rect, scale=scale)
         self.plot_background = render.make_plot_background(self.viewport)
 
+        # The editor's Text / Blocks tabs (the Blocks tab writes the formulas).
+        self._init_blocks(blocks)
+
         self.field = None
         self.field_layer = None
         self.max_force = 0.0
@@ -224,23 +234,23 @@ class FunctionLabScene(Scene):
             self.editor.set_lines(["" if fx_text is None else str(fx_text),
                                    "" if fy_text is None else str(fy_text)],
                                   record=False)
+        if from_replay:
             self._say("Formulas from the replay. Edit them and save.", config.TEXT_DIM)
+        # Blocks first; text only when there is something to read there (a
+        # handed-over formula) and no explicit tab was asked for.
+        if mode is not None:
+            self.set_editor_mode(mode)
+        elif self.block_list.blocks or not any(line.strip() for line in self.editor.lines):
+            self.set_editor_mode("blocks")
+        else:
+            self.set_editor_mode("text")
 
     # ------------------------------------------------------------------ library
     def _library(self):
         """The player's saved functions (SavedFunction objects)."""
-        functions = []
-        for item in getattr(self.session, "function_library", ()) or ():
-            if isinstance(item, SavedFunction):
-                functions.append(item)
-            elif isinstance(item, dict):
-                function = SavedFunction.from_row(item)
-                if function is not None:
-                    functions.append(function)
-        return functions
+        from ..function_library import library
 
-    def _imported_id(self):
-        return getattr(self.session, "imported_function_id", None)
+        return library(self.session)
 
     def _persist(self):
         """Keep the library in the player profile (local file and cloud)."""
@@ -540,11 +550,13 @@ class FunctionLabScene(Scene):
         self.desc_input.set_text("")
         self.tags_input.set_text("")
         self.editing_id = None
+        self.reset_blocks()
         self._say("New function. Write Fx and Fy, then save it.", config.TEXT_DIM)
 
     def _load(self, function):
         """Put a saved function into the editor so it can be changed."""
         self.editor.set_lines([function.fx, function.fy])
+        self.reset_blocks()
         self.name_input.set_text(function.name)
         self.desc_input.set_text(getattr(function, "description", "") or "")
         self.tags_input.set_text(tags_to_text(getattr(function, "tags", ()) or ()))
@@ -556,20 +568,6 @@ class FunctionLabScene(Scene):
             message = t("Loaded “{name}”. Change it and save to update.", name=function.name)
         self._say(message, config.TEXT_DIM)
 
-    def _import(self, function):
-        """Make this the function the normal levels use."""
-        self.session.imported_function_id = function.id
-        self.editor.set_lines([function.fx, function.fy])
-        self.name_input.set_text(function.name)
-        self.desc_input.set_text(getattr(function, "description", "") or "")
-        self.tags_input.set_text(tags_to_text(getattr(function, "tags", ()) or ()))
-        self.editing_id = function.id
-        self._say(t("Imported “{name}”. It is now used in the levels.",
-                    name=function.name),
-                  config.SUCCESS)
-        self._persist()
-        self._rebuild()
-
     def _delete(self, function):
         """Remove a function from the library (and from the community).
 
@@ -578,7 +576,8 @@ class FunctionLabScene(Scene):
         """
         functions = [f for f in self._library() if f.id != function.id]
         self.session.function_library = functions
-        if self._imported_id() == function.id:
+        # A deleted function can no longer be the one the levels start with.
+        if getattr(self.session, "imported_function_id", None) == function.id:
             self.session.imported_function_id = None
         if self.editing_id == function.id:
             self.editing_id = None
@@ -616,7 +615,15 @@ class FunctionLabScene(Scene):
 
     def handle_event(self, event):
         if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
-            # Esc closes the editor's autocomplete before it leaves the lab.
+            # Esc closes the open box first, then the editor's autocomplete,
+            # and only then leaves the lab.
+            if getattr(self, "add_menu_open", False):
+                self.add_menu_open = False
+                return
+            block_list = getattr(self, "block_list", None)
+            if block_list is not None and block_list.selected is not None:
+                self.select_block(None)
+                return
             if self.editor.completion_open() and self.editor.handle_event(event):
                 return
             self._to_levels()
@@ -624,6 +631,9 @@ class FunctionLabScene(Scene):
         if event.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEWHEEL):
             # A click or wheel goes to another widget: the popup closes.
             self.editor.close_completions()
+        if self._blocks_event(event):
+            # The tabs, or the Blocks tab's panel and boxes, took the event.
+            return
         # The name field, the two coordinate fields, the description and the
         # tags share the keyboard: only the focused one gets the text.
         self.name_input.handle_event(event)
@@ -631,12 +641,13 @@ class FunctionLabScene(Scene):
         self.start_y_input.handle_event(event)
         self.desc_input.handle_event(event)
         self.tags_input.handle_event(event)
-        if self._text_field_active():
-            if event.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP,
-                              pygame.MOUSEMOTION):
-                self.editor.handle_event(event)
-        elif self.editor.handle_event(event):
-            return
+        if not self.on_blocks_tab:     # on the Blocks tab the editor is not on screen
+            if self._text_field_active():
+                if event.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP,
+                                  pygame.MOUSEMOTION):
+                    self.editor.handle_event(event)
+            elif self.editor.handle_event(event):
+                return
         if self.save_button.handle_event(event) == "click":
             self._save()
             return
@@ -649,14 +660,17 @@ class FunctionLabScene(Scene):
         if self.community_button.handle_event(event) == "click":
             self.audio.play("click")
             from .community import open_community
-            # Back rebuilds this Lab with the same formulas and return target,
-            # so a detour through the Community never loses the handoff.
+            # Back rebuilds this Lab with the same formulas, blocks, open tab
+            # and return target, so a detour through the Community never loses
+            # the handoff.
             fx_text, fy_text = self.editor.lines
+            blocks = self.block_list.to_dicts()
+            mode = self.editor_mode
             back_to = self.back_to
             open_community(self.manager, "functions",
                            back_to=lambda manager: FunctionLabScene(
                                manager, fx_text=fx_text, fy_text=fy_text,
-                               back_to=back_to))
+                               back_to=back_to, blocks=blocks, mode=mode))
             return
         if self.start_reset_button.handle_event(event) == "click":
             self._reset_start()
@@ -680,9 +694,6 @@ class FunctionLabScene(Scene):
         for function, _rect, buttons in self.rows:
             if buttons["load"].handle_event(event) == "click":
                 self._load(function)
-                return
-            if buttons["import"].handle_event(event) == "click":
-                self._import(function)
                 return
             if buttons["delete"].handle_event(event) == "click":
                 self._delete(function)
@@ -710,9 +721,6 @@ class FunctionLabScene(Scene):
                 "load": Button(pygame.Rect(px(BTN_LOAD_X), px(y + 4), px(BTN_LOAD_W),
                                            px(ROW_H) - px(12)), "Load", style="plain",
                                font_size=13),
-                "import": Button(pygame.Rect(px(BTN_IMPORT_X), px(y + 4), px(BTN_IMPORT_W),
-                                             px(ROW_H) - px(12)), "Import", style="plain",
-                                 font_size=13),
                 "delete": Button(pygame.Rect(px(BTN_DEL_X), px(y + 4), px(BTN_DEL_W),
                                              px(ROW_H) - px(12)), "×", style="plain",
                                  font_size=13),
@@ -756,25 +764,15 @@ class FunctionLabScene(Scene):
             draw_text(surface, "No functions yet — write one and press Save.",
                       (px(PLOT_X), px(ROWS_Y + 6)), 14, config.TEXT_DIM)
             return
-        imported = self._imported_id()
         for function, rect, buttons in self.rows:
             hovered = rect.collidepoint(canvas_mouse_position(self.manager))
             pygame.draw.rect(surface, config.EDITOR_LINE_HL if hovered else config.PANEL_BG,
                              rect, border_radius=px(4))
             from ..i18n import verbatim, verbatim_or
-            name_color = config.ACCENT if function.id == imported else config.TEXT
-            name_w = px(NAME_COL_W - 8)
-            if function.id == imported:
-                # The "in use" badge is right-aligned in the same column: keep
-                # the fitted name clear of it instead of letting it run under.
-                name_w -= get_font(11).size(str(translate("in use")))[0] + px(8)
             # Library names and formulas are player-authored: show them as typed.
-            draw_text(surface, fit_text(verbatim(function.name), name_w, 15, "bold"),
-                      (px(NAME_COL_X) + px(6), rect.centery), 15, name_color,
+            draw_text(surface, fit_text(verbatim(function.name), px(NAME_COL_W - 8), 15, "bold"),
+                      (px(NAME_COL_X) + px(6), rect.centery), 15, config.TEXT,
                       kind="bold", anchor="midleft")
-            if function.id == imported:
-                draw_text(surface, "in use", (px(NAME_COL_X + NAME_COL_W - 4), rect.centery),
-                          11, config.ACCENT, anchor="midright")
             draw_text(surface, fit_text(verbatim_or(function.fx, "-"), px(FX_COL_W - 8), 13, "mono"),
                       (px(FX_COL_X), rect.centery), 13, config.TEXT_DIM, kind="mono",
                       anchor="midleft")
@@ -811,7 +809,7 @@ class FunctionLabScene(Scene):
         draw_text(surface, "FUNCTION LAB", (px(LEFT_X), px(24)), 26, config.TEXT, kind="bold")
         draw_text(surface, "Write a force function, watch it act, name it and save it.",
                   (px(LEFT_X), px(54)), 14, config.TEXT_DIM)
-        self.editor.draw(surface)
+        self._draw_lab_editor(surface)
         draw_text(surface, "NAME", (px(LEFT_X), px(NAME_LABEL_Y)), 12, config.TEXT_DIM,
                   kind="bold")
         self.name_input.draw(surface)
@@ -843,24 +841,36 @@ class FunctionLabScene(Scene):
         draw_text(surface, probe_text, (px(PLOT_X), px(LEGEND_TEXT_Y)), 13, config.TEXT_DIM)
         self._draw_library(surface)
 
-        if self.message:
-            for i, line in enumerate(wrap_text(self.message, 13, px(LEFT_W))[:3]):
+        # A transient message first; otherwise the Blocks tab's standing notice
+        # (the formula was edited by hand, a typed formula about to be replaced).
+        shown, shown_color = self.message, self.message_color
+        if not shown:
+            shown, shown_color = self.blocks_notice() or "", config.WARNING
+        if shown:
+            for i, line in enumerate(wrap_text(shown, 13, px(LEFT_W))[:3]):
                 draw_text(surface, line, (px(LEFT_X), px(STATUS_Y + i * 18)), 13,
-                          self.message_color)
-        hint = ("The probe's start point is yours to choose: write it in the two "
-                "coordinate fields or click the preview. "
-                "Import a function to use it in the normal levels: the editor "
-                "starts with it, and the game screen's Lab button loads any "
-                "saved function.")
-        hint_lines = wrap_text(hint, 13, px(LEFT_W))
-        # Only the lines that stay above the back button are drawn: a longer
-        # translation must not run under it.
-        max_lines = max(1, (self.back_button.rect.top - px(4) - px(HINT_Y)) // px(18))
-        if len(hint_lines) > max_lines:
-            hint_lines = hint_lines[:max_lines]
-            hint_lines[-1] += "…"
-        for i, line in enumerate(hint_lines):
-            draw_text(surface, line, (px(LEFT_X), px(HINT_Y + i * 18)), 13, config.TEXT_FAINT)
+                          shown_color)
+        if self.on_blocks_tab:
+            # The blocks write the formulas: show them where the hint would be.
+            self._draw_blocks_formulas(
+                surface, pygame.Rect(px(LEFT_X), px(HINT_Y), px(LEFT_W), px(64)))
+        else:
+            hint = ("The probe's start point is yours to choose: write it in the two "
+                    "coordinate fields or click the preview. "
+                    "Saved functions are blocks too: the add menu of this tab and "
+                    "of the game's Blocks tab offers them.")
+            hint_lines = wrap_text(hint, 13, px(LEFT_W))
+            # Only the lines that stay above the back button are drawn: a longer
+            # translation must not run under it.
+            max_lines = max(1, (self.back_button.rect.top - px(4) - px(HINT_Y)) // px(18))
+            if len(hint_lines) > max_lines:
+                hint_lines = hint_lines[:max_lines]
+                hint_lines[-1] += "…"
+            for i, line in enumerate(hint_lines):
+                draw_text(surface, line, (px(LEFT_X), px(HINT_Y + i * 18)), 13,
+                          config.TEXT_FAINT)
+        # Last, so the boxes float over everything they were placed on.
+        self._draw_blocks_overlays(surface)
 
 
 # Aliases (the scene is reachable under a few names in tests and scripts).

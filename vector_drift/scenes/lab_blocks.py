@@ -1,0 +1,586 @@
+"""The Function Lab's Text / Blocks tabs: the block Builder in the lab.
+
+The lab's editor header holds two tabs, as the game editor's does: Text,
+the Fx / Fy editor as always, and Blocks, a list of field blocks.  The
+formulas in the editor stay the only truth: the blocks write
+compose(blocks) into it, and everything else in the lab (the preview,
+PROBLEMS, saving, importing, the community) never knows they exist.
+
+The Blocks tab, in the editor's body:
+
+  blocks list   one row per entry (a block or a saved function), its
+                describe_entry() line and a remove cross; a click selects the
+                row (lit), a click on the lit row unselects it
+  + Add block   opens the menu shared with the game (block_menu): the five
+                blocks (name and summary from field_blocks.toml), then the
+                functions saved here - the lab is where a function becomes a
+                block.  The one picked is added last and selected.  Dim at
+                MAX_BLOCKS.
+  formulas      Fx = ..., Fy = ..., read only, where the hint sits: what the
+                editor holds at every change
+
+The selected block's editor (block_editor.BlockEditor: every parameter and
+option) floats on the preview, as does the add menu.
+
+The blocks and the formulas are compared at every frame
+(builder.sync_state), never flagged:
+
+  edited by hand    the editor no longer holds compose(blocks): the list is
+                    dim and locked, a line says so, and "Use blocks again"
+                    writes the blocks' formulas over the editor (one undo
+                    step)
+  typed, no blocks  a line warns that adding a block replaces the typed
+                    formula
+
+The blocks live in the scene: leaving the lab forgets them (the formulas
+are what is saved).  The Community detour hands them back through the
+constructor, so a round trip keeps them.
+"""
+
+import pygame
+
+from .. import config
+from ..box_place import place_box
+from ..builder import DETACHED, TYPED, BlockList
+from ..config import px
+from ..field_blocks import (
+    BLOCK_OPTIONS,
+    BLOCK_PARAMS,
+    Block,
+    describe_entry,
+)
+from ..i18n import verbatim
+from ..preferences import EDITOR_MODES
+from ..ui import Button, draw_text, fit_text
+from . import block_menu
+from .block_editor import BlockEditor
+from .block_menu import DETACHED_TEXT, REUSE_LABEL, TYPED_TEXT, BlockMenu
+
+# The Text / Blocks tabs on the editor's header (logical px)
+TAB_W = (56, 64)
+TAB_H = 22
+TAB_GAP = 4
+TAB_SIZE = 13
+TAB_MARGIN = 6
+TAB_LABELS = ("Text", "Blocks")
+
+# The Blocks tab in the editor's body
+INSET = 4
+ROW_H = 22
+ROW_SIZE = 13
+REMOVE_W = 22
+ADD_H = 24
+ADD_SIZE = 13
+
+# Floating on the preview: the selected block's editor and the add menu
+FLOAT_W = 360
+FLOAT_PAD = 12
+FLOAT_TITLE_H = 30
+FLOAT_TITLE_SIZE = 14
+CLOSE_W = 22
+EDGE = 8                            # a floating box keeps this far from the preview's edges
+START_AVOID_PX = 12                 # ... and clear of the probe's start marker ...
+PROBE_SAMPLE = 8                   # ... and of every 8th point of its path
+
+# The formulas box (read only): what the editor holds
+FORMULA_SIZE = 13
+FORMULA_LABEL_SIZE = 11
+FORMULA_H = 18
+FORMULA_PAD = 6
+
+TOO_LONG_TEXT = "The formulas would be too long for the editor."
+
+def _draw_cross(surface, center, color, half=4):
+    """An x drawn with two lines (the ✕ glyph is missing from the bundled fonts)."""
+    x, y = center
+    width = max(1, px(2))
+    h = px(half)
+    pygame.draw.line(surface, color, (x - h, y - h), (x + h, y + h), width)
+    pygame.draw.line(surface, color, (x - h, y + h), (x + h, y - h), width)
+
+
+class LabBlocksMixin:
+    """The Function Lab's Text / Blocks tabs and its blocks panel."""
+
+    # --- setting up -------------------------------------------------------------------------
+    def _init_blocks(self, blocks=None):
+        self.blocks_tabs_shown = bool(config.BUILDER_TAB)
+        self.editor_mode = "text"
+        self.block_list = BlockList.from_dicts(blocks)
+        header = self.editor.header_rect
+        x = (header.right - px(TAB_MARGIN) - sum(px(w) for w in TAB_W)
+             - px(TAB_GAP) * (len(TAB_W) - 1))
+        top = header.centery - px(TAB_H) // 2
+        self.editor_tabs = []
+        for label, width in zip(TAB_LABELS, TAB_W):
+            self.editor_tabs.append(Button((x, top, px(width), px(TAB_H)), label,
+                                           style="plain", font_size=TAB_SIZE))
+            x += px(width + TAB_GAP)
+        self._light_editor_tabs()
+        self.add_button = Button((0, 0, 0, px(ADD_H)), "+ Add block", style="plain",
+                                 font_size=ADD_SIZE)
+        self.reuse_button = Button((0, 0, 0, px(ADD_H)), REUSE_LABEL, style="primary",
+                                   font_size=ADD_SIZE)
+        self.block_menu = BlockMenu()   # the add menu's rows (blocks and saved functions)
+        self.add_menu_open = False
+        self.block_editor = None        # BlockEditor of the selected block, or None
+        self._block_editor_key = None   # (index, block, box position) it was made for
+        self._drag_before = None        # the editor's lines when a slider drag began
+        self._float_topleft = None      # where the open box went when it opened
+        self._dragged_topleft = None    # where a box was last dragged to
+        self._box_drag = None           # the grab offset while a title bar is dragged
+
+    @property
+    def on_blocks_tab(self):
+        return self.blocks_tabs_shown and self.editor_mode == "blocks"
+
+    @property
+    def blocks_state(self):
+        """builder.SYNCED, EMPTY, TYPED or DETACHED: the blocks beside the editor's formulas."""
+        return self.block_list.state(self.editor.lines)
+
+    @property
+    def blocks_editable(self):
+        """The list and the block editor take changes: Blocks tab, not edited by hand."""
+        return self.on_blocks_tab and self.blocks_state != DETACHED
+
+    def blocks_notice(self):
+        """The line under the lab when the blocks and the formulas disagree, or None."""
+        if not self.on_blocks_tab:
+            return None
+        return {DETACHED: DETACHED_TEXT, TYPED: TYPED_TEXT}.get(self.blocks_state)
+
+    def set_editor_mode(self, mode):
+        """Show the Text or the Blocks tab."""
+        if mode not in EDITOR_MODES or not self.blocks_tabs_shown:
+            return
+        if mode == self.editor_mode:
+            return
+        self.editor_mode = mode
+        self._light_editor_tabs()
+        self.editor.close_completions()
+        self.editor.focused = mode == "text"
+
+    def _light_editor_tabs(self):
+        for mode, tab in zip(EDITOR_MODES, self.editor_tabs):
+            tab.style = "primary" if mode == self.editor_mode else "plain"
+
+    def reset_blocks(self):
+        """New formulas (New, Load, Import): the blocks start over."""
+        self.block_list = BlockList()
+        self.add_menu_open = False
+        self.block_editor = self._block_editor_key = None
+        self._drag_before = None
+        self._close_boxes()
+
+    # --- the panel's layout ------------------------------------------------------------------
+    @property
+    def blocks_panel_rect(self):
+        """Where the blocks panel draws: the editor's body, under its header."""
+        header = self.editor.header_rect
+        return pygame.Rect(header.x, header.bottom, header.w,
+                           self.editor.rect.bottom - header.bottom)
+
+    def block_row_rect(self, index):
+        area = self.blocks_panel_rect
+        return pygame.Rect(area.x + px(INSET), area.y + px(INSET) + index * px(ROW_H),
+                           area.w - 2 * px(INSET), px(ROW_H))
+
+    def block_remove_rect(self, index):
+        row = self.block_row_rect(index)
+        return pygame.Rect(row.right - px(REMOVE_W), row.y, px(REMOVE_W), row.h)
+
+    def _place_add_button(self):
+        area = self.blocks_panel_rect
+        rows = len(self.block_list.blocks)
+        top = area.y + px(INSET) + rows * px(ROW_H) + (px(2) if rows else 0)
+        self.add_button.rect = pygame.Rect(area.x + px(INSET), top,
+                                          area.w - 2 * px(INSET), px(ADD_H))
+        self.add_button.enabled = self.block_list.can_add and self.blocks_editable
+        self.reuse_button.rect = pygame.Rect(self.add_button.rect)
+        self.reuse_button.enabled = self.on_blocks_tab
+
+    # --- where a floating box goes -----------------------------------------------------------
+    def _float_rect(self, height):
+        """The open box, ``height`` px tall: placed when it opened, then kept inside the window."""
+        if self._float_topleft is None:
+            self._float_topleft = self._choose_float_topleft(height)
+        x, y = self._float_topleft
+        w = px(FLOAT_W)
+        x = min(max(x, 0), config.WINDOW_W - w)
+        y = min(max(y, 0), config.WINDOW_H - height)
+        return pygame.Rect(x, y, w, height)
+
+    def _choose_float_topleft(self, height):
+        if self._dragged_topleft is not None:
+            return self._dragged_topleft
+        circles, points = self._float_avoid()
+        return place_box(tuple(self.plot_rect), (px(FLOAT_W), height), px(EDGE),
+                         circles, points)
+
+    def _float_avoid(self):
+        """Screen circles (the probe's start) and points (its path) to keep clear."""
+        circles, points = [], []
+        try:
+            at = self.viewport.to_screen(self.start_x, self.start_y)
+        except (TypeError, ValueError, OverflowError):
+            at = None
+        if at is not None:
+            circles.append((*at, px(START_AVOID_PX)))
+        for x, y in self.probe[::PROBE_SAMPLE]:
+            try:
+                points.append(self.viewport.to_screen(x, y))
+            except (TypeError, ValueError, OverflowError):
+                continue
+        return circles, points
+
+    def _close_boxes(self):
+        """The open box closed or gives way to another: the next one is placed again."""
+        self._float_topleft = None
+        self._box_drag = None
+
+    def _open_box_rect(self):
+        if not self.on_blocks_tab:
+            return None
+        return self.add_menu_rect() if self.add_menu_open else self.block_editor_rect()
+
+    def _title_rect(self, box):
+        """The part of a box's title bar that drags it (not its close cross)."""
+        return pygame.Rect(box.x, box.y, self._close_rect(box).x - box.x, px(FLOAT_TITLE_H))
+
+    def _box_drag_event(self, event):
+        """Dragging a box by its title bar; True while the drag owns the mouse."""
+        if self._box_drag is not None:
+            if event.type == pygame.MOUSEMOTION:
+                box = self._open_box_rect()
+                if box is None:
+                    self._box_drag = None
+                    return False
+                dx, dy = self._box_drag
+                x = min(max(event.pos[0] - dx, 0), config.WINDOW_W - box.w)
+                y = min(max(event.pos[1] - dy, 0), config.WINDOW_H - box.h)
+                self._float_topleft = self._dragged_topleft = (x, y)
+                return True
+            if event.type == pygame.MOUSEBUTTONUP and event.button == 1:
+                self._box_drag = None
+            return event.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP, pygame.MOUSEWHEEL)
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            box = self._open_box_rect()
+            if box is not None and self._title_rect(box).collidepoint(event.pos):
+                self._box_drag = (event.pos[0] - box.x, event.pos[1] - box.y)
+                return True
+        return False
+
+    def _menu_functions(self):
+        """The saved functions the add menu offers."""
+        return self._library()
+
+    def add_menu_rect(self):
+        height = self.block_menu.height(self._menu_functions())
+        return self._float_rect(height)
+
+    def add_menu_item_rect(self, index):
+        """The rect of visible menu row ``index`` (0 is the first shown)."""
+        return self.block_menu.item_rect(self.add_menu_rect(), index)
+
+    def _close_rect(self, box):
+        return pygame.Rect(box.right - px(CLOSE_W + 6), box.y + px(4), px(CLOSE_W), px(CLOSE_W))
+
+    def block_editor_rect(self):
+        """The floating box of the selected block's editor (None when nothing is selected)."""
+        editor = self._sync_block_editor()
+        return None if editor is None else editor.box
+
+    # --- the selected block's editor ---------------------------------------------------------
+    def _sync_block_editor(self):
+        """The BlockEditor of the selected block, made again when the selection changes.
+
+        A saved function has nothing to edit (no sliders): it returns None.
+        """
+        index = self.block_list.selected
+        entry = None if index is None else self.block_list.blocks[index]
+        if not isinstance(entry, Block):
+            self.block_editor = self._block_editor_key = None
+            if not self.add_menu_open:
+                self._close_boxes()
+            return None
+        block = entry
+        names = list(BLOCK_OPTIONS[block.kind]) + list(BLOCK_PARAMS[block.kind])
+        rows_h = len(names) * px(34)
+        height = px(FLOAT_TITLE_H) + rows_h + px(FLOAT_PAD)
+        box = self._float_rect(height)
+        key = (index, block, tuple(box.topleft))
+        if self._block_editor_key == key and self.block_editor is not None:
+            # The editor may have been built while the formulas still matched;
+            # the state is re-read on every use, never trusted from before.
+            self.block_editor.enabled = self.blocks_editable
+            return self.block_editor
+        area = pygame.Rect(box.x + px(FLOAT_PAD), box.y + px(FLOAT_TITLE_H),
+                           box.w - 2 * px(FLOAT_PAD), rows_h)
+        editor = BlockEditor(block, names, area, on_change=self._block_edited)
+        editor.box = box
+        editor.enabled = self.blocks_editable
+        self.block_editor, self._block_editor_key = editor, key
+        return editor
+
+    def _block_edited(self, block):
+        """A slider or toggle of the floating editor changed the selected block."""
+        index = self.block_list.selected
+        if index is None:
+            return
+        if not self.block_list.replace(index, block, limit=config.MAX_EXPR_LEN):
+            # It would not fit the editor: the box goes back to the block the list
+            # holds, and nothing is written.
+            if self.block_editor is not None:
+                self.block_editor.set_block(self.block_list.blocks[index])
+                self._block_editor_key = (index, self.block_editor.block,
+                                          tuple(self.block_editor.box.topleft))
+            self._say(TOO_LONG_TEXT, config.WARNING)
+            self.audio.play("error")
+            return
+        if self.block_editor is not None:           # same editor: keep the drag going
+            self._block_editor_key = (index, block, tuple(self.block_editor.box.topleft))
+        dragging = self.block_editor is not None and self.block_editor._dragging is not None
+        if dragging and self._drag_before is None:
+            self._drag_before = list(self.editor.lines)
+        self._blocks_changed(record=not dragging)
+
+    def _end_slider_drag(self):
+        """The slider was let go: the whole drag becomes one undo step of the editor."""
+        before, self._drag_before = self._drag_before, None
+        final = list(self.editor.lines)
+        if before is None or before == final:
+            return
+        self.editor.lines = before          # put the text from before the drag back quietly ...
+        self.editor.set_lines(final)        # ... so writing the result again records one step
+
+    # --- changes to the list -----------------------------------------------------------------
+    def _blocks_changed(self, record=True):
+        """The list changed: the editor gets compose(blocks).
+
+        The formulas go into the editor as one undo step (Ctrl+Z on the Text
+        tab takes them back); while a slider is dragged they follow it
+        unrecorded, and letting go records the whole drag once
+        (_end_slider_drag).  The preview follows the editor as it always does.
+        """
+        formulas = list(self.block_list.formulas())
+        if self.editor.lines != formulas:
+            self.editor.set_lines(formulas, record=record)
+
+    def _refuse_too_long(self):
+        self._say(TOO_LONG_TEXT, config.WARNING)
+        self.audio.play("error")
+
+    def add_block(self, kind):
+        """Add a ``kind`` block with its defaults, last, selected; False when the list
+        is full or the editor could not hold the formulas."""
+        self.add_menu_open = False
+        if not self.block_list.add(kind, limit=config.MAX_EXPR_LEN):
+            if self.block_list.can_add:
+                self._refuse_too_long()
+            return False
+        self._close_boxes()                         # the new block's editor is placed anew
+        self._blocks_changed()
+        return True
+
+    def add_function(self, function):
+        """Add a saved Function Lab function as one entry, last, selected; False when
+        the list is full or the editor could not hold the formulas."""
+        self.add_menu_open = False
+        if not self.block_list.add_function(function, limit=config.MAX_EXPR_LEN):
+            if self.block_list.can_add:
+                self._refuse_too_long()
+            return False
+        self._close_boxes()
+        self._blocks_changed()
+        return True
+
+    def remove_block(self, index):
+        if index == self.block_list.selected:
+            self._close_boxes()
+        self.block_list.remove(index)
+        self._blocks_changed()
+
+    def select_block(self, index):
+        """Select row ``index``; the lit row again (or None) unselects."""
+        if index is not None and index == self.block_list.selected:
+            index = None
+        if index != self.block_list.selected or self.add_menu_open:
+            self._close_boxes()
+        self.block_list.select(index)
+        self.add_menu_open = False
+
+    def use_blocks_again(self):
+        """Write the blocks' formulas over the hand-edited ones (one undo step)."""
+        self.editor.set_lines(list(self.block_list.formulas()))
+
+    def _open_add_menu(self):
+        self._close_boxes()
+        self.block_list.select(None)
+        self.block_menu.scroll = 0       # the five blocks first, every time
+        self.add_menu_open = True
+
+    # --- input -------------------------------------------------------------------------------
+    def _blocks_event(self, event):
+        """The tabs (always), then the Blocks tab; True when the event was theirs."""
+        if not self.blocks_tabs_shown:
+            return False
+        pos = getattr(event, "pos", None)
+        if pos is not None:
+            self._mouse_pos = pos
+        for mode, tab in zip(EDITOR_MODES, self.editor_tabs):
+            if tab.handle_event(event) == "click":
+                self.audio.play("click")
+                self.set_editor_mode(mode)
+                return True
+        if not self.on_blocks_tab:
+            self.add_menu_open = False
+            self._box_drag = None
+            return False
+        if self._box_drag_event(event):
+            return True
+        down = event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
+        if self.add_menu_open:
+            functions = self._menu_functions()
+            if event.type == pygame.MOUSEWHEEL:
+                self.block_menu.wheel(functions, event.y)
+                return True
+            if down:
+                picked = self.block_menu.hit(self.add_menu_rect(), event.pos, functions)
+                self.add_menu_open = False
+                if picked is not None:
+                    kind, value = picked
+                    self.audio.play("click")
+                    if kind == "block":
+                        self.add_block(value)
+                    else:
+                        self.add_function(value)
+                # A click anywhere else only closes the menu.
+                return True
+            return event.type == pygame.MOUSEBUTTONUP and \
+                self.add_menu_rect().collidepoint(event.pos)
+        editor = self._sync_block_editor()
+        if editor is not None:
+            box = editor.box
+            if down and self._close_rect(box).collidepoint(event.pos):
+                self.audio.play("click")
+                self.select_block(None)
+                return True
+            # A focused text field owns the keyboard: the sliders take no keys then.
+            takes_key = event.type != pygame.KEYDOWN or not self._text_field_active()
+            if takes_key and editor.handle_event(event):
+                if self._drag_before is not None and editor._dragging is None:
+                    self._end_slider_drag()
+                return True
+            if down and box.collidepoint(event.pos):
+                return True                 # a click on the box is the box's
+        self._place_add_button()
+        button = self.reuse_button if self.blocks_state == DETACHED else self.add_button
+        result = button.handle_event(event)
+        if result == "click":
+            self.audio.play("click")
+            if self.blocks_state == DETACHED:
+                self.use_blocks_again()
+            else:
+                self._open_add_menu()
+            return True
+        if result == "disabled":
+            self.audio.play("error")
+            return True
+        if down:
+            for k in range(len(self.block_list.blocks)):
+                if self.block_remove_rect(k).collidepoint(event.pos):
+                    if self.blocks_editable:
+                        self.audio.play("click")
+                        self.remove_block(k)
+                    return True
+                if self.block_row_rect(k).collidepoint(event.pos):
+                    if self.blocks_editable:
+                        self.audio.play("click")
+                        self.select_block(k)
+                    return True
+        return False
+
+    # --- drawing -----------------------------------------------------------------------------
+    def _draw_lab_editor(self, surface):
+        """The Text editor or the Blocks panel, with the tabs on the header."""
+        if not self.on_blocks_tab:
+            self.editor.draw(surface)
+        else:
+            self.editor._draw_header(surface, False)
+            area = self.blocks_panel_rect
+            pygame.draw.rect(surface, config.EDITOR_BG, area)
+            self._draw_blocks_list(surface)
+            pygame.draw.rect(surface, config.EDITOR_BORDER, self.editor.rect, max(1, px(1)))
+        if self.blocks_tabs_shown:
+            for tab in self.editor_tabs:
+                tab.draw(surface)
+
+    def _draw_blocks_list(self, surface):
+        editable = self.blocks_editable
+        selected = self.block_list.selected
+        for k, block in enumerate(self.block_list.blocks):
+            row = self.block_row_rect(k)
+            if k == selected and editable:
+                pygame.draw.rect(surface, config.EDITOR_LINE_HL, row, border_radius=px(4))
+                pygame.draw.rect(surface, config.ACCENT, row, max(1, px(1)), border_radius=px(4))
+            color = config.TEXT if editable else config.TEXT_FAINT
+            text = fit_text(verbatim(describe_entry(block)), row.w - px(REMOVE_W + 10),
+                            ROW_SIZE)
+            draw_text(surface, verbatim(text), (row.x + px(8), row.centery), ROW_SIZE, color,
+                      anchor="midleft")
+            _draw_cross(surface, self.block_remove_rect(k).center,
+                        config.TEXT_DIM if editable else config.TEXT_FAINT)
+        self._place_add_button()
+        if self.blocks_state == DETACHED:
+            self.reuse_button.draw(surface)
+        else:
+            self.add_button.draw(surface)
+
+    def _draw_blocks_formulas(self, surface, rect):
+        """Fx = ..., Fy = ... in ``rect``, read only: what the editor holds."""
+        pygame.draw.rect(surface, config.EDITOR_BG, rect, border_radius=px(4))
+        pygame.draw.rect(surface, config.EDITOR_BORDER, rect, max(1, px(1)),
+                         border_radius=px(4))
+        x = rect.x + px(FORMULA_PAD)
+        width = rect.w - 2 * px(FORMULA_PAD)
+        draw_text(surface, "FORMULAS", (x, rect.y + px(FORMULA_PAD)), FORMULA_LABEL_SIZE,
+                  config.TEXT_DIM, kind="bold")
+        y = rect.y + px(FORMULA_PAD) + px(14)
+        for name, text in zip(("Fx", "Fy"), self.editor.lines):
+            line = fit_text(verbatim(f"{name} = {text or '0'}"), width, FORMULA_SIZE,
+                            kind="mono")
+            draw_text(surface, verbatim(line), (x, y), FORMULA_SIZE, config.SYN_VARIABLE,
+                      kind="mono")
+            y += px(FORMULA_H)
+
+    def _draw_blocks_overlays(self, surface):
+        """The boxes floating on the preview: the add menu or the selected block's editor."""
+        if not self.on_blocks_tab:
+            return
+        if self.add_menu_open:
+            self._draw_add_menu(surface)
+        else:
+            editor = self._sync_block_editor()
+            if editor is not None:
+                editor.enabled = self.blocks_editable
+                self._draw_float_box(surface, editor.box,
+                                     verbatim(describe_entry(editor.block)))
+                editor.draw(surface)
+
+    def _draw_float_box(self, surface, box, title):
+        pygame.draw.rect(surface, config.EDITOR_BG, box, border_radius=px(6))
+        pygame.draw.rect(surface, config.ACCENT, box, max(1, px(1)), border_radius=px(6))
+        close = self._close_rect(box)
+        title = fit_text(title, close.x - box.x - px(FLOAT_PAD + 4), FLOAT_TITLE_SIZE)
+        draw_text(surface, verbatim(title),
+                  (box.x + px(FLOAT_PAD), box.y + px(FLOAT_TITLE_H) // 2), FLOAT_TITLE_SIZE,
+                  config.TEXT, kind="bold", anchor="midleft")
+        _draw_cross(surface, close.center, config.TEXT_DIM)
+
+    def _draw_add_menu(self, surface):
+        block_menu.draw(surface, self.add_menu_rect(), self.block_menu,
+                        self._menu_functions(), getattr(self, "_mouse_pos", (-1, -1)))
+
+
+__all__ = ["LabBlocksMixin", "TAB_LABELS", "ROW_H"]

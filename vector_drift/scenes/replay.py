@@ -183,7 +183,8 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
             return scene
 
         self.manager.switch(FunctionLabScene(self.manager, fx_text=fx_text,
-                                             fy_text=fy_text, back_to=back_to_replay))
+                                             fy_text=fy_text, back_to=back_to_replay,
+                                             from_replay=True))
 
     def _clear_level(self):
         self._level = None

@@ -1,4 +1,4 @@
-"""The Function Lab: writing, naming, saving and importing a force function."""
+"""The Function Lab: writing, naming and saving a force function."""
 
 import pygame
 import pytest
@@ -16,7 +16,6 @@ from vector_drift.function_library import (
 )
 from vector_drift.scenes.base import SceneManager
 from vector_drift.scenes.function_lab import FunctionLabScene, PROBE_START
-from vector_drift.scenes.game import GameScene
 from vector_drift.scenes.levels import LevelSelectScene
 
 pytestmark = pytest.mark.usefixtures("pygame_display")
@@ -158,16 +157,14 @@ def test_an_invalid_formula_is_not_saved():
     assert "fix the formulas" in scene.message.lower()
 
 
-def test_importing_marks_the_function_for_the_levels():
+def test_the_library_rows_offer_load_and_delete_only():
     manager = _manager()
     scene = FunctionLabScene(manager)
     manager.switch(scene)
     scene.editor.set_lines(["-y", "x"])
     scene.name_input.set_text("vortex")
     _click(scene, scene.save_button.rect)
-    _click(scene, scene.rows[0][2]["import"].rect)
-    assert manager.session.imported_function_id == manager.session.function_library[0].id
-    assert manager.session.imported_function.name == "vortex"
+    assert set(scene.rows[0][2]) == {"load", "delete"}
 
 
 def test_deleting_the_imported_function_clears_the_import():
@@ -177,7 +174,8 @@ def test_deleting_the_imported_function_clears_the_import():
     scene.editor.set_lines(["-y", "x"])
     scene.name_input.set_text("vortex")
     _click(scene, scene.save_button.rect)
-    _click(scene, scene.rows[0][2]["import"].rect)
+    # An older profile may still name an imported function: deleting it clears it.
+    manager.session.imported_function_id = manager.session.function_library[0].id
     _click(scene, scene.rows[0][2]["delete"].rect)
     assert manager.session.function_library == []
     assert manager.session.imported_function_id is None
@@ -223,6 +221,7 @@ def test_typing_in_the_name_field_stays_out_of_the_editor():
     manager = _manager()
     scene = FunctionLabScene(manager)
     manager.switch(scene)
+    scene.set_editor_mode("text")          # the lab opens on the Blocks tab
     _click(scene, scene.name_input.rect)
     for char in "abc":
         scene.handle_event(pygame.event.Event(pygame.TEXTINPUT, text=char))
@@ -234,6 +233,7 @@ def test_typing_in_the_editor_stays_out_of_the_name_field():
     manager = _manager()
     scene = FunctionLabScene(manager)
     manager.switch(scene)
+    scene.set_editor_mode("text")          # the lab opens on the Blocks tab
     _click(scene, scene.editor.text_area(0))
     for char in "xy":
         scene.handle_event(pygame.event.Event(pygame.TEXTINPUT, text=char))
@@ -406,46 +406,6 @@ def test_without_an_imported_function_the_level_starts_empty():
     assert manager.session.fy_text == ""
 
 
-def test_the_game_screens_lab_button_loads_a_function():
-    manager = _manager()
-    function = make_function("vortex", "-y", "x")
-    manager.session.function_library = [function]
-    manager.session.level_id = 1
-    scene = GameScene(manager)
-    manager.switch(scene)
-    _click(scene, scene.lab_button.rect)
-    assert scene.lab_popup
-    assert len(scene.lab_rows) == 1
-    _click(scene, scene.lab_rows[0][1])
-    assert scene.editor.lines == ["-y", "x"]
-    assert not scene.lab_popup
-    assert manager.session.fx_text == "-y"
-
-
-def test_the_lab_popup_closes_on_escape():
-    manager = _manager()
-    manager.session.function_library = [make_function("vortex", "-y", "x")]
-    manager.session.level_id = 1
-    scene = GameScene(manager)
-    manager.switch(scene)
-    _click(scene, scene.lab_button.rect)
-    assert scene.lab_popup
-    scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE, mod=0))
-    assert not scene.lab_popup
-
-
-def test_the_lab_popup_with_an_empty_library():
-    manager = _manager()
-    manager.session.level_id = 1
-    scene = GameScene(manager)
-    manager.switch(scene)
-    _click(scene, scene.lab_button.rect)
-    assert scene.lab_popup
-    assert scene.lab_rows == []
-    surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
-    scene.draw(surface)
-
-
 # --- persistence ------------------------------------------------------------------
 
 def test_the_library_is_saved_in_the_profile():
@@ -489,6 +449,13 @@ def test_deleting_the_local_data_clears_the_library():
     reset_session_to_guest(manager.session)
     assert manager.session.function_library == []
     assert manager.session.imported_function_id is None
+
+
+def test_a_replay_handoff_says_so_and_opens_the_text_tab():
+    scene = FunctionLabScene(_manager(), fx_text="x - y", fy_text="sin(x)",
+                             from_replay=True)
+    assert scene.editor_mode == "text"
+    assert "replay" in scene.message.lower()
 
 
 def test_opening_with_formulas_prefills_the_editor_and_validates_them():
