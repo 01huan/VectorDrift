@@ -19,8 +19,13 @@ class CommunityEngagementMixin:
     def _fetch_engagement(self):
         """Load the signed-in player's own favorites and ratings."""
         account = getattr(self.manager, "account", None)
+        # Like the rows, only the newest request may write the local state.
+        self._engagement_request_id += 1
+        request_id = self._engagement_request_id
 
         def on_ok(payload):
+            if request_id != self._engagement_request_id:
+                return
             if not isinstance(payload, dict):
                 return
             favorites = payload.get("favorites") or []

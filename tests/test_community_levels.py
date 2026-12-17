@@ -144,6 +144,40 @@ def test_handle_event_refresh_button(monkeypatch):
     ev = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(0, 0))
     scene.handle_event(ev)
 
+def test_a_stale_fetch_response_never_overwrites_the_newer_one(monkeypatch):
+    pending = []
+
+    def fetch(on_success=None, on_error=None):
+        pending.append(on_success)
+
+    monkeypatch.setattr(community_module, "fetch_community_levels", fetch)
+    scene = CommunityLevelsScene(_manager())
+    # The first load is still pending; Refresh asks again.
+    scene._load()
+    assert len(pending) == 2
+    pending[1]([{"id": "new", "level_name": "New"}])
+    pending[0]([{"id": "old", "level_name": "Old"}])
+    assert [row["id"] for row in scene.levels] == ["new"]
+
+
+def test_a_stale_engagement_response_never_overwrites_the_newer_one(monkeypatch):
+    pending = []
+
+    def fetch_engagement(account, on_success=None, on_error=None):
+        pending.append(on_success)
+
+    monkeypatch.setattr(community_module, "fetch_level_engagement", fetch_engagement)
+    _sync_fetch(monkeypatch, rows=[])
+    scene = CommunityLevelsScene(_manager())
+    assert len(pending) == 1
+    scene._load()                        # a refresh asks again
+    assert len(pending) == 2
+    pending[1]({"favorites": ["new"], "ratings": {"new": 5}})
+    pending[0]({"favorites": ["old"], "ratings": {"old": 1}})
+    assert scene._my_favorites == {"new"}
+    assert scene._my_ratings == {"new": 5}
+
+
 def test_handle_event_open_card(monkeypatch):
     rows = [{"id": "a1", "user_id": "u2", "uploader_email": "u2@e.com",
              "level_name": "L1", "created_at": "2024-01-02",

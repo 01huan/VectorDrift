@@ -117,6 +117,8 @@ class CommunityBrowserScene(CommunityDrawMixin, CommunityEngagementMixin, Scene)
         self._dirty = True           # the card list has to be rebuilt
         self.page = 0                # the page of the search result that is shown
         self._last_wheel = None      # time of the last wheel event (one gesture, one page)
+        self._request_id = 0         # the latest rows request (older replies are dropped)
+        self._engagement_request_id = 0  # the latest favorites/ratings request
         self._restore_state()
         self._load()
 
@@ -364,7 +366,20 @@ class CommunityBrowserScene(CommunityDrawMixin, CommunityEngagementMixin, Scene)
         self._preview_cache.clear()
         self.sort_menu.close()
         self._dirty = True
-        self._fetch_rows(on_success=self._on_loaded, on_error=self._on_error)
+        # Every load gets a token: a slower, older response must not
+        # overwrite the rows of a newer one (Refresh can run while busy).
+        self._request_id += 1
+        request_id = self._request_id
+
+        def on_success(rows):
+            if request_id == self._request_id:
+                self._on_loaded(rows)
+
+        def on_error(exc):
+            if request_id == self._request_id:
+                self._on_error(exc)
+
+        self._fetch_rows(on_success=on_success, on_error=on_error)
 
     def _fetch_rows(self, on_success, on_error):
         """Hook: fetch the public rows (hook)."""
