@@ -113,8 +113,12 @@ class GameUIMixin:
             self.pause_lesson.handle_event(event)
             return
         if self.pause_help is not None:
-            if self.pause_help.handle_event(event) == "close":
+            action = self.pause_help.handle_event(event)
+            if action == "close":
                 self.pause_help = None
+            elif isinstance(action, tuple) and action[0] == "lesson":
+                self.audio.play("click")
+                self._open_block_lesson(action[1])
             return
         if self.pause_settings is not None:
             self.pause_settings.handle_event(event)
