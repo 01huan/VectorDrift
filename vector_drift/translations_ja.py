@@ -733,6 +733,8 @@ JA: dict[str, str] = {
     "Fix the formulas before saving.": "保存する前に式を修正してください。",
     "A function called “{name}” already exists in your library.": "「{name}」という関数はすでにライブラリにあります。",
     "Updated “{name}”.": "「{name}」を更新しました。",
+    "Delete “{name}”?": "「{name}」を削除しますか？",
+    "These functions use it: {names}": "次の関数がこれを使っています：{names}",
     "The library holds at most {n} functions.": "ライブラリには最大 {n} 個の関数しか保存できません。",
     "Saved “{saved.name}”.": "「{saved.name}」を保存しました。",
     "Saved “{name}”.": "「{name}」を保存しました。",

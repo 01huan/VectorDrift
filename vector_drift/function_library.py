@@ -231,6 +231,34 @@ def library(session: Any) -> list:
     return functions
 
 
+def function_ids_in(entries: Any) -> set:
+    """Every saved-function id a blocks list refers to (nested entries included)."""
+    ids = set()
+    for entry in entries or ():
+        if not isinstance(entry, dict):
+            continue
+        function = entry.get("function")
+        if not isinstance(function, dict):
+            continue
+        if isinstance(function.get("id"), str) and function["id"]:
+            ids.add(function["id"])
+        ids |= function_ids_in(function.get("entries"))
+    return ids
+
+
+def functions_using(functions: Iterable[SavedFunction], function_id: Any) -> list:
+    """The functions in ``functions`` whose blocks refer to ``function_id``.
+
+    Nested entries count too (a function used inside another one), so
+    deleting a function warns about everything that depends on it.
+    """
+    if not function_id:
+        return []
+    return [function for function in functions or ()
+            if function.id != function_id
+            and function_id in function_ids_in(getattr(function, "blocks", ()))]
+
+
 def library_to_rows(functions: Iterable[SavedFunction]) -> list:
     """The library as plain rows for the player profile."""
     return [function.to_row() for function in (functions or ())]
@@ -310,6 +338,7 @@ __all__ = [
     "new_id", "clean_name", "clean_description", "clean_tags",
     "clean_source", "clean_community_id",
     "make_function", "find_function", "name_taken", "unique_name",
+    "function_ids_in", "functions_using",
     "library", "library_to_rows", "library_from_rows",
     "SaveFunctionResult", "save_current_function",
 ]

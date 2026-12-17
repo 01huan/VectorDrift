@@ -543,6 +543,8 @@ ZH_TW: dict[str, str] = {
     "Fix the formulas before saving.": "請先修正公式再儲存。",
     "A function called “{name}” already exists in your library.": "函數庫中已有名為「{name}」的函數。",
     "Updated “{name}”.": "已更新「{name}」。",
+    "Delete “{name}”?": "要刪除「{name}」嗎？",
+    "These functions use it: {names}": "這些函數正在使用它：{names}",
     "The library holds at most {n} functions.": "函數庫最多可保存 {n} 個函數。",
     "Saved “{saved.name}”.": "已儲存「{saved.name}」。",
     "Saved “{name}”.": "已儲存「{name}」。",

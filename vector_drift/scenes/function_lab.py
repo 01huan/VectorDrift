@@ -38,6 +38,7 @@ from ..function_library import (
     clean_description,
     clean_name,
     find_function,
+    functions_using,
     make_function,
     name_taken,
 )
@@ -90,6 +91,9 @@ BTN_DEL_X, BTN_DEL_W = 1232, 24
 PREV_X, PREV_W = 1110, 60            # the page arrows on the header line
 NEXT_X, NEXT_W = 1176, 60
 PAGE_TEXT_X = 996
+CONFIRM_W, CONFIRM_H = 440, 200     # the delete warning
+CONFIRM_PAD = 24
+CONFIRM_BUTTON = (130, 38)
 
 # The probe: a 1 kg particle released on the map, integrated like the ship.
 PROBE_MASS = 1.0
@@ -218,6 +222,7 @@ class FunctionLabScene(LabBlocksMixin, Scene):
         self.page = 0
         self.page_count = 1
         self.rows = []
+        self.delete_confirm = None     # the warning while a used function is being deleted
         # The probe's start point: the fields are the truth, these are the
         # last values that were read from them.
         self.start_x, self.start_y = PROBE_START
@@ -596,6 +601,50 @@ class FunctionLabScene(LabBlocksMixin, Scene):
             message = t("Loaded “{name}”. Change it and save to update.", name=function.name)
         self._say(message, config.TEXT_DIM)
 
+    def confirm_rect(self):
+        """The delete warning's card, in the middle of the screen."""
+        rect = pygame.Rect(0, 0, px(CONFIRM_W), px(CONFIRM_H))
+        rect.center = (config.WINDOW_W // 2, config.WINDOW_H // 2)
+        return rect
+
+    def _ask_delete(self, function):
+        """Delete at once, or first warn when other functions use this one."""
+        users = functions_using(self._library(), function.id)
+        if not users:
+            self._delete(function)
+            return
+        card = self.confirm_rect()
+        bw, bh = px(CONFIRM_BUTTON[0]), px(CONFIRM_BUTTON[1])
+        y = card.bottom - px(CONFIRM_PAD) - bh
+        gap = px(12)
+        self.delete_confirm = {
+            "function": function,
+            "users": users,
+            "cancel": Button((card.centerx - gap // 2 - bw, y, bw, bh), "Cancel",
+                             style="plain", font_size=16),
+            "delete": Button((card.centerx + gap // 2, y, bw, bh), "Delete",
+                             style="danger", font_size=16),
+        }
+        self.audio.play("click")
+
+    def _delete_confirm_event(self, event):
+        """The delete warning owns every event while it is up; True then."""
+        if self.delete_confirm is None:
+            return False
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+            self.audio.play("click")
+            self.delete_confirm = None
+            return True
+        for action in ("cancel", "delete"):
+            if self.delete_confirm[action].handle_event(event) == "click":
+                self.audio.play("click")
+                function = self.delete_confirm["function"]
+                self.delete_confirm = None
+                if action == "delete":
+                    self._delete(function)
+                return True
+        return True                    # modal: nothing behind it takes input
+
     def _delete(self, function):
         """Remove a function from the library (and from the community).
 
@@ -642,6 +691,8 @@ class FunctionLabScene(LabBlocksMixin, Scene):
                 or self.desc_input.active or self.tags_input.active)
 
     def handle_event(self, event):
+        if self._delete_confirm_event(event):
+            return                     # the warning owns every event while it is up
         if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
             # Esc closes the open box first, then the editor's autocomplete,
             # and only then leaves the lab.
@@ -724,7 +775,7 @@ class FunctionLabScene(LabBlocksMixin, Scene):
                 self._load(function)
                 return
             if buttons["delete"].handle_event(event) == "click":
-                self._delete(function)
+                self._ask_delete(function)
                 return
 
     def update(self, dt):
@@ -899,6 +950,32 @@ class FunctionLabScene(LabBlocksMixin, Scene):
                           config.TEXT_FAINT)
         # Last, so the boxes float over everything they were placed on.
         self._draw_blocks_overlays(surface)
+        self._draw_delete_confirm(surface)
+
+    def _draw_delete_confirm(self, surface):
+        """The warning over the whole screen: this function is used by others."""
+        if self.delete_confirm is None:
+            return
+        shade = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
+        shade.fill((5, 8, 18, 200))
+        surface.blit(shade, (0, 0))
+        card = self.confirm_rect()
+        pygame.draw.rect(surface, config.PANEL_BG, card, border_radius=px(6))
+        pygame.draw.rect(surface, config.WARNING, card, width=max(1, px(1)),
+                         border_radius=px(6))
+        function = self.delete_confirm["function"]
+        x, y = card.x + px(CONFIRM_PAD), card.y + px(CONFIRM_PAD)
+        draw_text(surface, t("Delete “{name}”?", name=function.name), (x, y), 22,
+                  config.WARNING, kind="bold")
+        y += px(40)
+        names = ", ".join(other.name for other in self.delete_confirm["users"])
+        for line in wrap_text(t("These functions use it: {names}", names=names), 16,
+                              card.w - 2 * px(CONFIRM_PAD))[:3]:
+            draw_text(surface, line, (x, y), 16, config.TEXT)
+            y += px(22)
+        for button in self.delete_confirm.values():
+            if isinstance(button, Button):
+                button.draw(surface)
 
 
 # Aliases (the scene is reachable under a few names in tests and scripts).

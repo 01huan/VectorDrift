@@ -518,6 +518,8 @@ KO: dict[str, str] = {
     "Fix the formulas before saving.": "저장하기 전에 공식을 수정하세요.",
     "A function called “{name}” already exists in your library.": "라이브러리에 “{name}”이라는 함수가 이미 있습니다.",
     "Updated “{name}”.": "“{name}” 업데이트를 완료했습니다.",
+    "Delete “{name}”?": "“{name}”을(를) 삭제할까요?",
+    "These functions use it: {names}": "다음 함수가 사용 중입니다: {names}",
     "The library holds at most {n} functions.": "라이브러리에는 최대 {n}개의 함수만 저장할 수 있습니다.",
     "Saved “{saved.name}”.": "“{saved.name}” 저장을 완료했습니다.",
     "Saved “{name}”.": "“{name}” 저장을 완료했습니다.",

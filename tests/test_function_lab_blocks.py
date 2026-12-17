@@ -534,6 +534,39 @@ def test_a_function_block_follows_the_function_it_came_from():
     assert scene.blocks_state == SYNCED
 
 
+def test_deleting_a_function_used_by_another_asks_first():
+    manager = _manager()
+    manager.session.function_library = [make_function("base", "x", "0")]
+    scene = FunctionLabScene(manager)
+    manager.switch(scene)
+    _press(scene, _add_rect(scene).center)                    # combo uses base
+    _press(scene, scene.add_menu_item_rect(6).center)
+    scene.name_input.set_text("combo")
+    _press(scene, scene.save_button.rect.center)
+    scene._rebuild()
+    row = next(entry for entry in scene.rows if entry[0].name == "base")
+    _press(scene, row[2]["delete"].rect.center)
+    assert scene.delete_confirm is not None
+    assert [f.name for f in scene.delete_confirm["users"]] == ["combo"]
+    assert any(f.name == "base" for f in manager.session.function_library)
+    _press(scene, scene.delete_confirm["cancel"].rect.center)
+    assert scene.delete_confirm is None
+    assert any(f.name == "base" for f in manager.session.function_library)
+    _press(scene, row[2]["delete"].rect.center)               # again, and confirm
+    _press(scene, scene.delete_confirm["delete"].rect.center)
+    assert all(f.name != "base" for f in manager.session.function_library)
+
+
+def test_deleting_an_unused_function_is_immediate():
+    manager = _manager()
+    manager.session.function_library = [make_function("alone", "x", "0")]
+    scene = FunctionLabScene(manager)
+    manager.switch(scene)
+    _press(scene, scene.rows[0][2]["delete"].rect.center)
+    assert scene.delete_confirm is None
+    assert manager.session.function_library == []
+
+
 def test_a_hand_edited_formula_saves_no_blocks():
     scene = _scene([PUSH], lines=("5", "0"))                 # edited by hand
     scene.name_input.set_text("typed")
