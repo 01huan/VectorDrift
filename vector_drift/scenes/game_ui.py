@@ -651,6 +651,8 @@ class GameUIMixin:
 
     def _on_ai_click(self):
         """User tapped the AI button: return best verified solution or wait."""
+        if self.state == ARRIVED:
+            return
         key = self._state_key()
         if key in self.ai_best_by_state:
             self.ai_result = self.ai_best_by_state[key]
@@ -668,6 +670,8 @@ class GameUIMixin:
 
     def _apply_ai_suggestion(self):
         """Write the best candidate formula into the Fx/Fy editor."""
+        if self.state == ARRIVED:
+            return
         if self.ai_result is None or self.ai_result.best is None:
             return
         best = self.ai_result.best

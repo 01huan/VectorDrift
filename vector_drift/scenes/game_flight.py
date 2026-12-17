@@ -295,6 +295,7 @@ class GameFlightMixin:
             self.arrive_timer = config.WIN_DELAY
             self.hint_popup = None
             self.daily_popup = None
+            self.ai_popup = False
             self._record_clear()
             self.audio.play("win")
             self._refresh_buttons()

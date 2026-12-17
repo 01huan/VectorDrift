@@ -9,7 +9,7 @@ from vector_drift import config
 from vector_drift.physics import Outcome
 from vector_drift.scenes import base as base_module, game as game_module, win as win_module
 from vector_drift.scenes.base import SceneManager
-from vector_drift.scenes.game import GameScene
+from vector_drift.scenes.game import ARRIVED, GameScene
 from vector_drift.scenes.win import WinScene
 from vector_drift.solver.interface import SimulationSpec, SolveResult
 from vector_drift.image_assets import COIN_TRADE
@@ -227,6 +227,37 @@ def test_a_win_after_the_reveal_still_records_best_time(monkeypatch):
                             (texts.append(text), _real(surface, text, *a, **k))[1])
     manager.scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
     assert not any("Solution used" in t for t in texts)
+
+
+def test_the_ai_answer_cannot_rewrite_the_win_formulas_after_arrival():
+    manager = _manager(coins=10)
+    scene = _scene(manager)
+    scene.editor.set_lines(["5", "0"])
+    scene._on_text_change(scene.editor)
+    scene._try_launch()
+    scene._on_ai_click()
+    _found(scene)
+    scene.session.revealed_solver_maps.add(scene._solver_map_key())
+    scene.section_index = scene.section_total - 1
+
+    scene._end_flight(Outcome.REACHED)
+    assert scene.state == ARRIVED
+    assert not scene.ai_popup
+
+    scene.ai_popup = True                   # even a popup that came back
+    scene._apply_ai_suggestion()
+    scene.ai_popup = False
+    assert scene.editor.lines == ["5", "0"]
+    assert (scene.session.fx_text, scene.session.fy_text) == ("5", "0")
+
+    for _ in range(120):
+        if manager.scene is not scene:
+            break
+        scene.update(1 / 60)
+    assert isinstance(manager.scene, WinScene)
+    assert (manager.session.stats["fx"], manager.session.stats["fy"]) == ("5", "0")
+    record = manager.session.replays[-1]
+    assert (record["fx_text"], record["fy_text"]) == ("5", "0")
 
 
 @pytest.mark.parametrize("coins, short", [(12, False), (9, True)])
