@@ -34,7 +34,9 @@ def test_next_campaign_level_id_follows_the_campaign():
         assert data.next_campaign_level_id(level_id) == after
     assert data.next_campaign_level_id(order[-1]) is None
     assert data.next_campaign_level_id(1) == 15             # First Drift -> First Pull
-    assert data.next_campaign_level_id(15) == 2
+    assert data.next_campaign_level_id(15) == 3             # -> First Blast
+    assert data.next_campaign_level_id(4) == 2              # First Wormhole -> the swirl
+    assert data.next_campaign_level_id(2) == 5
 
 
 def test_only_fixed_campaign_levels_have_a_next():

@@ -35,6 +35,13 @@ def test_first_pull_is_a_fixed_level_right_after_first_drift():
     assert level_number(15) == 2
 
 
+def test_the_campaign_order():
+    # Ids are save identities; the order of LEVELS is the order of play. The
+    # swirl level (id 2) comes after three levels that pull toward a line.
+    assert [level.id for level in data.LEVELS] == [1, 15, 3, 4, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+    assert level_number(2) == 5
+
+
 def test_start_planet_and_the_rock_on_the_line_between_them():
     assert LEVEL.start == (-7.0, -2.0)
     assert LEVEL.target_center == (7.0, 6.0) and LEVEL.target_radius == 1.0

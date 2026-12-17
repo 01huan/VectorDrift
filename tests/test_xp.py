@@ -15,12 +15,12 @@ def test_every_campaign_level_has_a_first_clear_xp():
     assert config.XP_FIXED_LEVEL_STEP == 20
 
 
-def test_first_pull_is_worth_level_two_and_moves_the_rest_along():
-    # First Pull (id 15) is Level 2: 120 XP, and ids 2-14 each moved one number on.
-    assert fixed_level_base_xp(1) == 100
-    assert fixed_level_base_xp(15) == 120
-    assert {level_id: fixed_level_base_xp(level_id) for level_id in range(2, 15)} == {
-        level_id: 100 + 20 * level_id for level_id in range(2, 15)}
+def test_first_clear_xp_in_the_campaign_order():
+    # Level n gives 100 + 20(n - 1): First Pull (id 15) is Level 2, the swirl
+    # (id 2) Level 5, and ids 5-14 are Levels 6-15.
+    expected = {1: 100, 15: 120, 3: 140, 4: 160, 2: 180}
+    expected.update({level_id: 100 + 20 * level_id for level_id in range(5, 15)})
+    assert {level_id: fixed_level_base_xp(level_id) for level_id in expected} == expected
 
 
 def test_first_clear_xp_follows_the_level_number(monkeypatch):
