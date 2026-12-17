@@ -172,6 +172,18 @@ def run_loop(manager, game_display, clock, fps):
             break
 
 
+def make_play_log(preferences):
+    """The local play log in ~/.vector_drift, written while the preference is on."""
+    from vector_drift.account.persistence import default_dir
+    from vector_drift.play_log import PlayLog
+
+    try:
+        folder = default_dir()
+    except OSError:
+        folder = Path.home() / ".vector_drift"      # PlayLog retries, and never fails the game
+    return PlayLog(folder / "play_log.jsonl", enabled=lambda: preferences.play_log)
+
+
 def main():
     import pygame
     from vector_drift import config
@@ -213,7 +225,9 @@ def main():
         # Missing cloud packages must not stop the game: run as a guest.
         log.warning("account subsystem unavailable; running in guest mode", exc_info=True)
         account_manager = None
-    manager = SceneManager(audio, account_manager=account_manager, preferences=preferences)
+    manager = SceneManager(audio, account_manager=account_manager, preferences=preferences,
+                           play_log=make_play_log(preferences))
+    manager.log("app_start")
     manager.screen = game_display.canvas
     manager.map_display_point = game_display.point
 

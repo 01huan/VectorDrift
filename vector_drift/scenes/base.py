@@ -234,12 +234,14 @@ DRAW_ERROR_LOG_INTERVAL_S = 5.0  # at most one draw-failure traceback per this i
 
 
 class SceneManager:
-    def __init__(self, audio, account_manager=None, preferences=None):
+    def __init__(self, audio, account_manager=None, preferences=None, play_log=None):
         from ..preferences import GamePreferences
 
         self.audio = audio
         self.account = account_manager
         self.preferences = preferences if preferences is not None else GamePreferences()
+        # play_log.PlayLog, or None: nothing is recorded (tests, unless they pass one).
+        self.play_log = play_log
         self.apply_display = None
         self.session = Session()
         from .. import i18n
@@ -261,6 +263,15 @@ class SceneManager:
         set_cursor("arrow")
         if scene.music is not None and hasattr(self.audio, "set_music"):
             self.audio.set_music(scene.music)
+
+    def log(self, event, /, **fields):
+        """Record ``event`` in the play log; nothing without one, and never an error."""
+        if self.play_log is None:
+            return
+        try:
+            self.play_log.record(event, **fields)
+        except Exception:       # noqa: BLE001 - the log must never stop the game
+            log.debug("play log record failed", exc_info=True)
 
     def quit(self):
         from vector_drift.account.integration import save_progress
