@@ -61,3 +61,21 @@ def test_clicking_a_row_jumps_to_the_line_it_shows():
     assert (ed.line, ed.col) == (0, 0)        # the empty Fx row, not the Fy error
     click(1)
     assert (ed.line, ed.col) == (1, 3)
+
+
+@pytest.mark.parametrize("language", ["zh-TW", "ja", "ko"])
+def test_the_problem_line_label_uses_a_cjk_aware_font(language, monkeypatch, tmp_path):
+    """The label is translated ("第 1 行"), so it cannot use the plain mono face."""
+    from vector_drift import i18n, ui_editor_draw
+    monkeypatch.setattr(i18n, "_preferences",
+                        i18n.LanguagePreferences(tmp_path / "settings.json",
+                                                 system_locale=lambda: language))
+    seen = []
+    real = ui_editor_draw.get_font
+    monkeypatch.setattr(ui_editor_draw, "get_font",
+                        lambda size, kind="ui", **kw: seen.append((size, kind, kw.get("cjk")))
+                        or real(size, kind, **kw))
+    ed = CodeEditor((0, 0), 280)
+    ed.require_lines = True
+    ed.draw(pygame.Surface((400, 400)))
+    assert (13, "mono", True) in seen

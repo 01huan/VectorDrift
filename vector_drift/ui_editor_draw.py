@@ -144,7 +144,11 @@ class CodeEditorDrawMixin:
             pygame.draw.line(surface, (255, 255, 255), (ic[0] - d, ic[1] - d), (ic[0] + d, ic[1] + d), lw)
             pygame.draw.line(surface, (255, 255, 255), (ic[0] - d, ic[1] + d), (ic[0] + d, ic[1] - d), lw)
             from .i18n import translate
-            loc = self.small_mono.render(translate(f"Ln {i + 1}") + "  ", True, config.EDITOR_GUTTER)
+            label = translate(f"Ln {i + 1}")
+            # The translated label may be CJK ("第 1 行"), which the plain mono
+            # face cannot draw: route it to a CJK-aware font like the message.
+            loc = get_font(13, "mono", cjk=_needs_cjk_font(label)).render(
+                label + "  ", True, config.EDITOR_GUTTER)
             surface.blit(loc, loc.get_rect(midleft=(pr.x + px(28), pr.centery)))
             text_x = pr.x + px(28) + loc.get_width()
             room = pr.right - px(8) - text_x
