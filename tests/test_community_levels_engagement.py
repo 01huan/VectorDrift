@@ -401,6 +401,25 @@ def test_level_favorite_toggle_updates_local_state(monkeypatch):
     assert row["favorite_count"] == 2
 
 
+def test_level_two_favorite_clicks_before_the_callback_do_not_double_count(monkeypatch):
+    scene = _level_scene(monkeypatch)
+    pending = []
+
+    def favorite(row_id, wanted, account, on_success=None, on_error=None):
+        pending.append((wanted, on_success))
+
+    monkeypatch.setattr(community_module, "set_level_favorite", favorite)
+    row = scene.levels[0]
+    scene._toggle_favorite(row)
+    scene._toggle_favorite(row)
+    # The second click is an unfavorite, not another favorite.
+    assert [wanted for wanted, _ok in pending] == [True, False]
+    for _wanted, ok in pending:
+        ok()
+    assert row["favorite_count"] == 2
+    assert "l-remote-1" not in scene._my_favorites
+
+
 def test_level_guests_cannot_favorite_or_rate(monkeypatch):
     scene = _level_scene(monkeypatch, account=_account(authenticated=False))
     row = scene.levels[0]
@@ -425,6 +444,25 @@ def test_level_first_and_change_rating_bookkeeping(monkeypatch):
     scene._rate(row, 4)
     assert row["rating_count"] == 2
     assert row["rating_total"] == 7
+
+
+def test_level_two_star_clicks_before_the_callback_keep_one_rating(monkeypatch):
+    scene = _level_scene(monkeypatch)
+    pending = []
+
+    def rating(row_id, stars, account, on_success=None, on_error=None):
+        pending.append((stars, on_success))
+
+    monkeypatch.setattr(community_module, "set_level_rating", rating)
+    row = scene.levels[0]
+    scene._rate(row, 1)
+    scene._rate(row, 5)
+    assert [stars for stars, _ok in pending] == [1, 5]
+    for _stars, ok in pending:
+        ok()
+    assert row["rating_count"] == 2      # one new rating, not two
+    assert row["rating_total"] == 10     # the initial 5 + the final 5
+    assert scene._my_ratings["l-remote-1"] == 5
 
 
 def test_level_star_button_click_rates_the_row(monkeypatch):

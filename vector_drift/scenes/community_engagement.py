@@ -55,19 +55,23 @@ class CommunityEngagementMixin:
             self.status = f"Please log in to favorite {self.content_label}."
             return
         wanted = row_id not in self._my_favorites
+        # Apply the click before the server answers: a second click must
+        # toggle the row again instead of counting the same change twice.
+        self._apply_favorite(row, row_id, wanted)
+        self._info_cache.pop(row_id, None)
+        self._dirty = True
+        self._after_favorite(row)
 
         def on_ok(_result=None):
-            if wanted:
-                self._my_favorites.add(row_id)
-                row["favorite_count"] = int(row.get("favorite_count") or 0) + 1
-            else:
-                self._my_favorites.discard(row_id)
-                row["favorite_count"] = max(0, int(row.get("favorite_count") or 0) - 1)
-            self._info_cache.pop(row_id, None)
-            self._dirty = True
-            self._after_favorite(row)
+            pass  # the local state was already updated optimistically
 
         def on_err(exc):
+            # Revert only when no later click has changed the row since.
+            if (row_id in self._my_favorites) == wanted:
+                self._apply_favorite(row, row_id, not wanted)
+                self._info_cache.pop(row_id, None)
+                self._dirty = True
+                self._after_favorite(row)
             self.status = f"Could not update your favorite: {exc}"
 
         try:
@@ -75,6 +79,15 @@ class CommunityEngagementMixin:
                                       on_success=on_ok, on_error=on_err)
         except Exception as exc:  # noqa: BLE001 - the button must never break the page
             on_err(exc)
+
+    def _apply_favorite(self, row, row_id, wanted):
+        """Set the local favorite state (optimistically, and to revert it)."""
+        if wanted:
+            self._my_favorites.add(row_id)
+        else:
+            self._my_favorites.discard(row_id)
+        delta = 1 if wanted else -1
+        row["favorite_count"] = max(0, int(row.get("favorite_count") or 0) + delta)
 
     def _rate(self, row, stars: int):
         """Rate one row 1..5 stars; guests are asked to log in."""
@@ -86,23 +99,25 @@ class CommunityEngagementMixin:
             self.status = f"Please log in to rate {self.content_label}."
             return
         old = self._my_ratings.get(row_id)
+        if old == stars:
+            return
+        # Apply the new rating before the server answers: a second click
+        # must update this rating, not create another one.
+        self._apply_rating(row, row_id, old, stars)
+        self._info_cache.pop(row_id, None)
+        self._dirty = True
+        self._after_rate(row)
 
         def on_ok(_result=None):
-            self._my_ratings[row_id] = stars
-            rating_count = int(row.get("rating_count") or 0)
-            rating_total = int(row.get("rating_total") or 0)
-            if old is None:
-                rating_count += 1
-                rating_total += stars
-            else:
-                rating_total = max(0, rating_total - old + stars)
-            row["rating_count"] = rating_count
-            row["rating_total"] = rating_total
-            self._info_cache.pop(row_id, None)
-            self._dirty = True
-            self._after_rate(row)
+            pass  # the local state was already updated optimistically
 
         def on_err(exc):
+            # Revert only when no later click has changed the row since.
+            if self._my_ratings.get(row_id) == stars:
+                self._apply_rating(row, row_id, stars, old)
+                self._info_cache.pop(row_id, None)
+                self._dirty = True
+                self._after_rate(row)
             self.status = f"Could not save your rating: {exc}"
 
         try:
@@ -110,6 +125,25 @@ class CommunityEngagementMixin:
                                       on_success=on_ok, on_error=on_err)
         except Exception as exc:  # noqa: BLE001 - the stars must never break the page
             on_err(exc)
+
+    def _apply_rating(self, row, row_id, old, new):
+        """Set the local rating (optimistically, and to revert it)."""
+        if new is None:
+            self._my_ratings.pop(row_id, None)
+        else:
+            self._my_ratings[row_id] = new
+        rating_count = int(row.get("rating_count") or 0)
+        rating_total = int(row.get("rating_total") or 0)
+        if old is None and new is not None:
+            rating_count += 1
+            rating_total += new
+        elif old is not None and new is None:
+            rating_count -= 1
+            rating_total -= old
+        elif old is not None and new is not None:
+            rating_total = rating_total - old + new
+        row["rating_count"] = max(0, rating_count)
+        row["rating_total"] = max(0, rating_total)
 
     def _after_favorite(self, row) -> None:
         """Hook: extra work after a favorite toggled (overlay rebuilds, ...)."""
