@@ -20,7 +20,7 @@ This is not a demo of a programming exercise. It is a complete, playable game bu
 | **Built with** | Python 3.11–3.14, pygame (pygame-ce on 3.14), NumPy; optional Supabase cloud backend |
 | **Platforms** | Windows, macOS, Linux — one-click launchers included |
 | **Languages** | English, 繁體中文, 日本語, 한국어 |
-| **Scale** | 14 campaign levels + endless generated maps + a new daily map every day |
+| **Scale** | 15 campaign levels + endless generated maps + a new daily map every day |
 
 ### Start playing right now
 
