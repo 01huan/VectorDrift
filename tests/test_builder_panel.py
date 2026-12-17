@@ -151,6 +151,21 @@ def test_the_floating_box_close_cross_unselects():
     assert scene.block_list.selected is None
 
 
+def test_the_add_menu_offers_the_labs_functions_as_blocks():
+    from vector_drift.function_library import make_function
+
+    scene = _scene()
+    scene.session.function_library = [make_function("vortex", "-y", "x")]
+    _press(scene, _add_rect(scene).center)
+    # rows: the five blocks, the YOUR FUNCTIONS header, then the function
+    _press(scene, scene.add_menu_item_rect(6).center)
+    entry = scene.block_list.blocks[0]
+    assert entry.name == "vortex" and entry.fx == "-y" and entry.fy == "x"
+    assert scene.session.blocks == [entry.to_dict()]
+    assert scene.editor.lines == ["-y", "x"]
+    _draw(scene)
+
+
 def test_four_rows_the_add_button_and_the_formulas_fit_the_tab():
     scene = _scene([PUSH, PULL, SWIRL, SWITCH])
     _press(scene, scene.block_row_rect(2).center)

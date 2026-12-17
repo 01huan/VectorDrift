@@ -80,24 +80,35 @@ def test_fixed_daily_and_random_levels_show_the_tabs(level_id):
 
 
 @pytest.mark.usefixtures("tabs_on")
-def test_a_custom_level_shows_no_tabs():
+def test_a_custom_level_shows_the_tabs_too():
+    from vector_drift.field_blocks import compose
+
     custom = data.LevelSpec(id=4321, name="Mine", start=(0.0, 0.0), target_center=(5.0, 0.0),
                             target_radius=1.0, ship_id="ship01")
     data.register_custom_level(custom)
     manager = _manager()
     manager.session.custom_level_ids.add(custom.id)
     manager.session.level_source = "level_editor"
-    assert not _scene(custom.id, manager).builder_tabs_shown
+    scene = _scene(custom.id, manager)
+    assert scene.builder_tabs_shown
+    _click(scene, scene.builder_tabs[1].rect)
+    assert scene.on_blocks_tab
+    scene.add_block("push")
+    assert scene.editor.lines == list(compose(scene.block_list.blocks))
+    assert scene.valid
+    _draw(scene)
 
 
 @pytest.mark.usefixtures("tabs_on")
-def test_a_community_level_shows_no_tabs():
+def test_a_community_level_shows_the_tabs_too():
     spec = data.LevelSpec(id=data.community_level_id("row-1"), name="Theirs", start=(0.0, 0.0),
                           target_center=(5.0, 0.0), target_radius=1.0, ship_id="ship01")
     data.register_community_level(spec)
     manager = _manager()
     manager.session.level_source = "community"
-    assert not _scene(spec.id, manager).builder_tabs_shown
+    scene = _scene(spec.id, manager)
+    assert scene.builder_tabs_shown
+    _draw(scene)
 
 
 @pytest.mark.usefixtures("tabs_on")

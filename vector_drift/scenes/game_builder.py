@@ -1,10 +1,11 @@
 """The game editor's Text / Blocks tabs: the block Builder on the game screen.
 
-On fixed, daily and random levels (never custom or community levels, LAN
-Match, the tutorial or the lessons) the editor's title bar holds two tabs:
-Text, the Fx / Fy editor as always, and Blocks, the Builder. The tab the
-player picks is saved (preferences.editor_mode) and used on the next level.
-config.BUILDER_TAB = False hides the tabs (the editor alone).
+On every level with the editor (campaign, daily, random, custom and
+community; never LAN Match, the tutorial or the lessons) the editor's title
+bar holds two tabs: Text, the Fx / Fy editor as always, and Blocks, the
+Builder. The tab the player picks is saved (preferences.editor_mode) and
+used on the next level. config.BUILDER_TAB = False hides the tabs (the
+editor alone).
 
 The formulas in the editor stay the only truth. The Builder writes
 compose(blocks) into the editor; launch, preview, PROBLEMS, replays and
@@ -12,12 +13,14 @@ records never know it exists.
 
 The Blocks tab, under the title bar:
 
-  blocks list   one row per block, its describe() line and a remove cross;
-                a click selects the row (lit), a click on the lit row
-                unselects it
-  + Add block   opens a menu of the five blocks (name and summary from
-                field_blocks.toml); the one picked is added last with its
-                defaults and selected. Dim at MAX_BLOCKS (4).
+  blocks list   one row per entry (a block or a saved Function Lab function),
+                its describe_entry() line and a remove cross; a click selects
+                the row (lit), a click on the lit row unselects it
+  + Add block   opens the menu shared with the lab (block_menu): the five
+                blocks (name and summary from field_blocks.toml), then the
+                functions saved in the Function Lab - the lab is where a
+                function becomes a block.  The one picked is added last and
+                selected.  Dim at MAX_BLOCKS (4).
   formulas      Fx = ..., Fy = ..., read only, at the bottom: what the
                 blocks write into the editor at every change ("0" and "0"
                 with no blocks), as one undo step; a slider drag is one
@@ -60,11 +63,14 @@ from ..block_guides import GuideCenter, block_guides
 from ..box_place import place_box
 from ..builder import DETACHED, EMPTY, SYNCED, TYPED, BlockList
 from ..config import px
-from ..field_blocks import BLOCK_IDS, BLOCK_OPTIONS, BLOCK_PARAMS, block_spec, describe
+from ..field_blocks import BLOCK_OPTIONS, BLOCK_PARAMS, Block, describe_entry
+from ..function_library import library
 from ..i18n import verbatim
 from ..preferences import EDITOR_MODES
 from ..ui import Button, draw_text, fit_text, wrap_text
+from . import block_menu
 from .block_editor import BlockEditor
+from .block_menu import DETACHED_TEXT, REUSE_LABEL, TYPED_TEXT, BlockMenu
 from .game_layout import LEGEND_LABEL_Y, SETUP
 
 TAB_W = (64, 76)                    # logical px of the Text and Blocks tabs
@@ -86,9 +92,6 @@ SECTION_GAP = 8
 MESSAGE_SIZE = 13                   # the line above the list (edited by hand, typed)
 MESSAGE_H = 18
 
-DETACHED_TEXT = "The formula was edited by hand, so the blocks no longer match."
-TYPED_TEXT = "Adding a block replaces the formula you typed."
-REUSE_LABEL = "Use blocks again"
 CONFIRM_TITLE = "Replace your formula?"
 CONFIRM_W, CONFIRM_H = 440, 180     # the Replace / Cancel dialog
 CONFIRM_PAD = 24
@@ -100,9 +103,6 @@ FLOAT_PAD = 12
 FLOAT_TITLE_H = 30
 FLOAT_TITLE_SIZE = 14
 CLOSE_W = 22                        # the close cross in a floating box's corner
-MENU_ITEM_H = 46
-MENU_NAME_SIZE = 15
-MENU_SUMMARY_SIZE = 13
 EDGE = 8                            # floating boxes keep this far from the map's edges
 AVOID_SHIP_M = 1.0                  # a box keeps off this far around the launch point (m)
 AVOID_TARGET_M = 0.5                # ... and this far beyond the target's radius (m)
@@ -123,8 +123,10 @@ class GameBuilderMixin:
     offers_builder = True           # False on tutorial and lesson screens
 
     def _init_builder(self):
-        self.builder_tabs_shown = bool(config.BUILDER_TAB and self.offers_builder
-                                       and self._level_kind() in ("campaign", "daily", "random"))
+        # Every level with the editor gets the tabs (campaign, daily, random,
+        # custom and community); the tutorial and the lessons do not
+        # (offers_builder is False there), and LAN Match is not a GameScene.
+        self.builder_tabs_shown = bool(config.BUILDER_TAB and self.offers_builder)
         mode = getattr(getattr(self.manager, "preferences", None), "editor_mode", "text")
         self.editor_mode = mode if self.builder_tabs_shown and mode in EDITOR_MODES else "text"
         header = self.editor.header_rect
@@ -138,6 +140,7 @@ class GameBuilderMixin:
         self._light_builder_tabs()
         self.block_list = BlockList.from_dicts(getattr(self.session, "blocks", None))
         self.add_button = Button((0, 0, 0, px(ADD_H)), "+ Add block", style="plain", font_size=ADD_SIZE)
+        self.block_menu = BlockMenu()   # the add menu's rows (blocks and saved functions)
         self.add_menu_open = False
         self.block_editor = None        # BlockEditor of the selected block, or None
         self._block_editor_key = None   # (index, block) it was made for
@@ -293,14 +296,17 @@ class GameBuilderMixin:
                 return True
         return False
 
+    def _menu_functions(self):
+        """The saved Function Lab functions the add menu offers (the lab makes blocks)."""
+        return library(self.session)
+
     def add_menu_rect(self):
-        height = px(FLOAT_TITLE_H) + len(BLOCK_IDS) * px(MENU_ITEM_H) + px(FLOAT_PAD) // 2
+        height = self.block_menu.height(self._menu_functions())
         return self._float_rect(height)
 
     def add_menu_item_rect(self, index):
-        box = self.add_menu_rect()
-        return pygame.Rect(box.x + px(4), box.y + px(FLOAT_TITLE_H) + index * px(MENU_ITEM_H),
-                           box.w - px(8), px(MENU_ITEM_H))
+        """The rect of visible menu row ``index`` (0 is the first shown)."""
+        return self.block_menu.item_rect(self.add_menu_rect(), index)
 
     def _close_rect(self, box):
         return pygame.Rect(box.right - px(CLOSE_W + 6), box.y + px(4), px(CLOSE_W), px(CLOSE_W))
@@ -314,20 +320,27 @@ class GameBuilderMixin:
 
     # --- the selected block's editor ---------------------------------------------------------
     def _sync_block_editor(self):
-        """The BlockEditor of the selected block, made again when the selection changes."""
+        """The BlockEditor of the selected block, made again when the selection changes.
+
+        A saved function has nothing to edit (no sliders): it returns None.
+        """
         index = self.block_list.selected
-        if index is None:
+        entry = None if index is None else self.block_list.blocks[index]
+        if not isinstance(entry, Block):
             self.block_editor = self._block_editor_key = None
             if not self.add_menu_open:
                 self._box_closed()
             return None
-        block = self.block_list.blocks[index]
+        block = entry
         names = list(BLOCK_OPTIONS[block.kind]) + list(BLOCK_PARAMS[block.kind])
         rows_h = len(names) * px(34)
         height = px(FLOAT_TITLE_H) + rows_h + px(FLOAT_PAD)
         box = self._float_rect(height, block)
         key = (index, block, tuple(box.topleft))
         if self._block_editor_key == key and self.block_editor is not None:
+            # The editor may have been built while the formulas still matched;
+            # the state is re-read on every use, never trusted from before.
+            self.block_editor.enabled = self.blocks_editable
             return self.block_editor
         area = pygame.Rect(box.x + px(FLOAT_PAD), box.y + px(FLOAT_TITLE_H),
                            box.w - 2 * px(FLOAT_PAD), rows_h)
@@ -341,7 +354,15 @@ class GameBuilderMixin:
         index = self.block_list.selected
         if index is None:
             return
-        self.block_list.replace(index, block)
+        if not self.block_list.replace(index, block, limit=config.MAX_EXPR_LEN):
+            # It would not fit the editor: the box goes back to the block the list
+            # holds, and nothing is written.
+            if self.block_editor is not None:
+                self.block_editor.set_block(self.block_list.blocks[index])
+                self._block_editor_key = (index, self.block_editor.block,
+                                          tuple(self.block_editor.box.topleft))
+            self.audio.play("error")
+            return
         if self.block_editor is not None:           # same editor: keep the drag going
             self._block_editor_key = (index, block, tuple(self.block_editor.box.topleft))
         dragging = self.block_editor is not None and self.block_editor._dragging is not None
@@ -374,11 +395,26 @@ class GameBuilderMixin:
             self.editor.set_lines(formulas, record=record)
 
     def add_block(self, kind):
-        """Add a ``kind`` block with its defaults, last, selected; False when the list is full."""
+        """Add a ``kind`` block with its defaults, last, selected; False when the list
+        is full or the editor could not hold the formulas."""
         self.add_menu_open = False
-        if not self.block_list.add(kind):
+        if not self.block_list.add(kind, limit=config.MAX_EXPR_LEN):
+            if self.block_list.can_add:
+                self.audio.play("error")
             return False
         self._box_closed()                          # the new block's editor is placed anew
+        self._blocks_changed()
+        return True
+
+    def add_function(self, function):
+        """Add a saved Function Lab function as one entry, last, selected; False when
+        the list is full or the editor could not hold the formulas."""
+        self.add_menu_open = False
+        if not self.block_list.add_function(function, limit=config.MAX_EXPR_LEN):
+            if self.block_list.can_add:
+                self.audio.play("error")
+            return False
+        self._box_closed()
         self._blocks_changed()
         return True
 
@@ -491,17 +527,24 @@ class GameBuilderMixin:
             return True
         down = event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
         if self.add_menu_open:
+            functions = self._menu_functions()
+            if event.type == pygame.MOUSEWHEEL:
+                self.block_menu.wheel(functions, event.y)
+                return True
             if down:
+                picked = self.block_menu.hit(self.add_menu_rect(), event.pos, functions)
                 self.add_menu_open = False
-                for k, kind in enumerate(BLOCK_IDS):
-                    if self.add_menu_item_rect(k).collidepoint(event.pos):
-                        self.audio.play("click")
-                        self.add_block(kind)
-                        return True
+                if picked is not None:
+                    kind, value = picked
+                    self.audio.play("click")
+                    if kind == "block":
+                        self.add_block(value)
+                    else:
+                        self.add_function(value)
                 # A click anywhere else only closes the menu.
                 return True
-            return event.type in (pygame.MOUSEBUTTONUP, pygame.MOUSEWHEEL) and \
-                self.add_menu_rect().collidepoint(event.pos if hasattr(event, "pos") else (-1, -1))
+            return event.type == pygame.MOUSEBUTTONUP and \
+                self.add_menu_rect().collidepoint(event.pos)
         editor = self._sync_block_editor()
         if editor is not None:
             box = editor.box
@@ -542,6 +585,7 @@ class GameBuilderMixin:
     def _open_add_menu(self):
         self._box_closed()
         self.block_list.select(None)
+        self.block_menu.scroll = 0       # the five blocks first, every time
         self.add_menu_open = True
 
     def _editor_takes_input(self):
@@ -580,12 +624,19 @@ class GameBuilderMixin:
         if not (self.builder_active and self.builder_state == SYNCED):
             return []
         from .block_guides_draw import FAINT_ALPHA
-        blocks = self.block_list.blocks
+        entries = self.block_list.blocks
         selected = self.block_list.selected
+        # A saved function has no guides: only the field blocks are drawn.
+        if selected is not None and not isinstance(entries[selected], Block):
+            selected = None
+        blocks = [entry for entry in entries if isinstance(entry, Block)]
+        if not blocks:
+            return []
         if selected is None:
-            return [(blocks, 255)]
-        others = blocks[:selected] + blocks[selected + 1:]
-        return ([(others, FAINT_ALPHA)] if others else []) + [((blocks[selected],), 255)]
+            return [(tuple(blocks), 255)]
+        block = entries[selected]
+        others = [entry for entry in blocks if entry is not block]
+        return ([(others, FAINT_ALPHA)] if others else []) + [((block,), 255)]
 
     # --- drawing ---------------------------------------------------------------------------
     def _draw_editor_panel(self, surface):
@@ -618,13 +669,13 @@ class GameBuilderMixin:
             draw_text(surface, line, (area.x + px(INSET), y + px(MESSAGE_H) // 2), MESSAGE_SIZE,
                       config.WARNING, anchor="midleft", translate=False)
             y += px(MESSAGE_H)
-        for k, block in enumerate(self.block_list.blocks):
+        for k, entry in enumerate(self.block_list.blocks):
             row = self.block_row_rect(k)
             if k == selected and active:
                 pygame.draw.rect(surface, config.EDITOR_LINE_HL, row, border_radius=px(4))
                 pygame.draw.rect(surface, config.ACCENT, row, max(1, px(1)), border_radius=px(4))
             color = config.TEXT if active else config.TEXT_FAINT
-            text = fit_text(verbatim(describe(block)), row.w - px(REMOVE_W + 12), ROW_SIZE)
+            text = fit_text(verbatim(describe_entry(entry)), row.w - px(REMOVE_W + 12), ROW_SIZE)
             draw_text(surface, verbatim(text), (row.x + px(8), row.centery), ROW_SIZE, color,
                       anchor="midleft")
             _draw_cross(surface, self.block_remove_rect(k).center,
@@ -659,7 +710,7 @@ class GameBuilderMixin:
             if editor is not None:
                 editor.enabled = self.blocks_editable
                 box = editor.box
-                self._draw_float_box(surface, box, verbatim(describe(editor.block)))
+                self._draw_float_box(surface, box, verbatim(describe_entry(editor.block)))
                 editor.draw(surface)
 
     def _draw_builder_confirm(self, surface):
@@ -692,22 +743,8 @@ class GameBuilderMixin:
         _draw_cross(surface, close.center, config.TEXT_DIM)
 
     def _draw_add_menu(self, surface):
-        box = self.add_menu_rect()
-        pygame.draw.rect(surface, config.EDITOR_BG, box, border_radius=px(6))
-        pygame.draw.rect(surface, config.ACCENT, box, max(1, px(1)), border_radius=px(6))
-        draw_text(surface, "+ Add block", (box.x + px(FLOAT_PAD), box.y + px(FLOAT_TITLE_H) // 2),
-                  FLOAT_TITLE_SIZE, config.TEXT, kind="bold", anchor="midleft")
-        mouse = getattr(self, "_mouse_pos", (-1, -1))
-        for k, kind in enumerate(BLOCK_IDS):
-            item = self.add_menu_item_rect(k)
-            if item.collidepoint(mouse):
-                pygame.draw.rect(surface, config.EDITOR_LINE_HL, item, border_radius=px(4))
-            spec = block_spec(kind)
-            draw_text(surface, spec.name, (item.x + px(8), item.y + px(14)), MENU_NAME_SIZE,
-                      config.ACCENT, kind="bold", anchor="midleft")
-            summary = fit_text(spec.summary, item.w - px(16), MENU_SUMMARY_SIZE)
-            draw_text(surface, summary, (item.x + px(8), item.y + px(33)), MENU_SUMMARY_SIZE,
-                      config.TEXT_DIM, anchor="midleft")
+        block_menu.draw(surface, self.add_menu_rect(), self.block_menu,
+                        self._menu_functions(), getattr(self, "_mouse_pos", (-1, -1)))
 
 
 __all__ = ["GameBuilderMixin", "TAB_LABELS", "ROW_H"]
