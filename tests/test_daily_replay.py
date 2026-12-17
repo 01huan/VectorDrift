@@ -137,3 +137,14 @@ def test_a_daily_replay_that_cannot_be_rebuilt_is_not_listed(change):
 
     assert [r["level_id"] for r in scene.records] == [1]
     scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
+
+
+def test_damaged_entries_in_the_replay_list_are_dropped():
+    manager, replays = _played_replays()
+    broken_daily = dict(replays[0], daily_version=config.DAILY_GENERATOR_VERSION + 1)
+    fixed_level = ReplayRecord(level_id=1, created_at=1.0).to_dict()
+    manager.session.replays = ["junk", None, 42, broken_daily, fixed_level]
+
+    scene = ReplayScene(manager)
+
+    assert [r["level_id"] for r in scene.records] == [1]

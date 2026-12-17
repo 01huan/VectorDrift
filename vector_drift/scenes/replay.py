@@ -43,8 +43,9 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
         # A daily replay whose map cannot be rebuilt (another generator
         # version, a broken day) is not listed.
         self.records = [rec for rec in (getattr(self.session, "replays", None) or [])
-                        if not is_daily_level(rec.get("level_id"))
-                        or replay_daily_day(rec) is not None]
+                        if isinstance(rec, dict)
+                        and (not is_daily_level(rec.get("level_id"))
+                             or replay_daily_day(rec) is not None)]
         self.index = 0 if self.records else -1
         self.player = ReplayPlayer(self.records[0] if self.records else None)
         self.paused = True
