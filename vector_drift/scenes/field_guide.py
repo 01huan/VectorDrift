@@ -15,6 +15,8 @@ import pygame
 
 from .. import config, sprites
 from ..config import px
+from ..data import section_level
+from ..physics import Outcome
 from . import pickup_effects as pfx
 from .game_layout import FLIGHT, SETUP
 from .tutorial_play import TutorialGameScene
@@ -43,7 +45,14 @@ class GuideDemoScene(TutorialGameScene):
 
     # --- the loop ----------------------------------------------------------------------
     def _end_flight(self, outcome):
-        """The flight ended before the cap: hold on its last frame (no miss, no banner)."""
+        """A finished flight holds on its last frame (no miss, no banner).
+
+        Reaching a checkpoint is not the end of the clip: the game pans to the
+        next screen and launches again from the checkpoint, just as in a level.
+        """
+        if outcome is Outcome.REACHED and not self.on_last_section:
+            super()._end_flight(outcome)
+            return
         self.audio.stop_loop("thruster_loop")
         self._sync_trail()
         self._hold()
@@ -75,7 +84,10 @@ class GuideDemoScene(TutorialGameScene):
         self.part_index = (self.part_index + 1) % len(self.item.parts)
         part = self.part
         self._tutorial_level = part.map.level(self.item.name)
-        self.full_level = self.level = self._tutorial_level
+        self.full_level = self._tutorial_level
+        self.section_index = 0
+        self.pan = None
+        self.level = section_level(self.full_level, 0)
         self._load_section_props()
         self.flight = None
         self.launch_pos = self.level.start
@@ -137,6 +149,8 @@ def draw_card_icon(surface, icon, center, radius, t=0.0):
         sprites.draw_obstacle(surface, center, radius, t, seed=0)
     elif icon == "planet":
         sprites.draw_target(surface, center, radius, t)
+    elif icon == "checkpoint":
+        sprites.draw_checkpoint(surface, center, radius, t)
     elif icon == "launch":
         sprites.draw_start_marker(surface, center, radius, t)
     elif icon == "holes":

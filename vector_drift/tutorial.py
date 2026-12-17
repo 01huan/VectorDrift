@@ -14,7 +14,8 @@ from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path
 
-from .data_models import HoleSpec, LevelSpec, ObstacleSpec, PickupSpec
+from .data_models import (HoleSpec, LevelSpec, ObstacleSpec, PickupSpec, SectionSpec,
+                          multi_section_level)
 from .hints import LevelHint
 
 TUTORIAL_PATH = Path(__file__).resolve().parent / "tutorial.toml"
@@ -26,10 +27,11 @@ NO_TARGET = (1.0e6, 1.0e6)
 STEP_KINDS = ("play", "demo", "card")
 POINTS = ("", "ship", "start", "hint")
 PICKUP_KINDS = ("shockwave", "extratime", "shield", "unbound", "money", "life")
-ICONS = ("rock", "holes", "planet", "launch") + PICKUP_KINDS
+ICONS = ("rock", "holes", "planet", "launch", "checkpoint") + PICKUP_KINDS
 PAGE_KINDS = ("read", "examples", "try")
 BLOCK_PAGE_KINDS = ("block",)
 MAP_KEYS = ("start", "target", "target_radius", "time_limit", "obstacles", "pickups", "holes")
+SECTION_KEYS = MAP_KEYS + ("section",)   # a map may chain more screens after it
 
 
 class TutorialFormatError(ValueError):
@@ -45,18 +47,31 @@ class TutorialMap:
     obstacles: tuple = ()           # ObstacleSpec
     pickups: tuple = ()             # PickupSpec
     holes: tuple = ()               # HoleSpec
+    sections: tuple = ()            # TutorialMap: the screens after this one
 
     @property
     def has_target(self):
         return self.target is not None
 
     def level(self, name="Tutorial"):
-        """This map as an ordinary one-screen level."""
-        return LevelSpec(id=TUTORIAL_LEVEL_ID, name=name, start=self.start,
-                         target_center=self.target if self.has_target else NO_TARGET,
-                         target_radius=self.target_radius if self.has_target else 0.01,
-                         ship_id=TUTORIAL_SHIP_ID, time_limit=self.time_limit,
-                         obstacles=self.obstacles, pickups=self.pickups, holes=self.holes)
+        """This map as a level: one screen, or screens chained by checkpoints."""
+        if not self.sections:
+            return LevelSpec(id=TUTORIAL_LEVEL_ID, name=name, start=self.start,
+                             target_center=self.target if self.has_target else NO_TARGET,
+                             target_radius=self.target_radius if self.has_target else 0.01,
+                             ship_id=TUTORIAL_SHIP_ID, time_limit=self.time_limit,
+                             obstacles=self.obstacles, pickups=self.pickups, holes=self.holes)
+        screens = (self, *self.sections)
+        specs = []
+        for n, screen in enumerate(screens, start=1):
+            if not screen.has_target:
+                raise ValueError(f"tutorial map section {n}: no target")
+            specs.append(SectionSpec(start=screen.start, target_center=screen.target,
+                                     target_radius=screen.target_radius,
+                                     time_limit=screen.time_limit,
+                                     obstacles=screen.obstacles, pickups=screen.pickups,
+                                     holes=screen.holes))
+        return multi_section_level(TUTORIAL_LEVEL_ID, name, TUTORIAL_SHIP_ID, specs)
 
 
 @dataclass(frozen=True)
@@ -208,12 +223,9 @@ def _list(where, entry, key):
     return value
 
 
-MAP_KEYS = ("start", "target", "target_radius", "time_limit", "obstacles", "pickups", "holes")
-
-
-def _parse_map(where, entry):
+def _parse_map(where, entry, nested=False):
     entry = _table(where, entry)
-    _only(where, entry, MAP_KEYS)
+    _only(where, entry, MAP_KEYS if nested else SECTION_KEYS)
     obstacles = []
     for n, ob in enumerate(_list(where, entry, "obstacles"), start=1):
         at = f"{where} obstacle {n}"
@@ -239,12 +251,21 @@ def _parse_map(where, entry):
                                            _point(f"{at} white", hole.get("white")),
                                            _number(at, hole, "radius", 0.5)))
     target = entry.get("target")
-    return TutorialMap(
+    sections = tuple(_parse_map(f"{where} section {n}", section, nested=True)
+                     for n, section in enumerate(_list(where, entry, "section"), start=1))
+    tutorial_map = TutorialMap(
         start=_point(f"{where} start", entry.get("start")),
         target=None if target is None else _point(f"{where} target", target),
         target_radius=_number(where, entry, "target_radius", 1.0),
         time_limit=_number(where, entry, "time_limit", 10.0),
-        obstacles=tuple(obstacles), pickups=tuple(pickups), holes=tuple(holes))
+        obstacles=tuple(obstacles), pickups=tuple(pickups), holes=tuple(holes),
+        sections=sections)
+    if sections:
+        for n, screen in enumerate((tutorial_map, *sections), start=1):
+            if not screen.has_target:
+                raise TutorialFormatError(
+                    f"{where}: section {n} needs a 'target' (a checkpoint or the planet)")
+    return tutorial_map
 
 
 def _parse_step(n, entry):
@@ -307,13 +328,13 @@ def _parse_step_hint(where, entry):
 
 def _parse_part(where, entry):
     entry = _table(where, entry)
-    _only(where, entry, ("text", "force", "cap", "show_timer") + MAP_KEYS)
+    _only(where, entry, ("text", "force", "cap", "show_timer") + SECTION_KEYS)
     show_timer = entry.get("show_timer", False)
     if not isinstance(show_timer, bool):
         raise TutorialFormatError(f"{where}: 'show_timer' must be true or false")
     return GuidePart(text=_text(where, entry, "text"), force=_force(where, entry),
                      cap=_number(where, entry, "cap"),
-                     map=_parse_map(where, {k: entry[k] for k in MAP_KEYS if k in entry}),
+                     map=_parse_map(where, {k: entry[k] for k in SECTION_KEYS if k in entry}),
                      show_timer=show_timer)
 
 

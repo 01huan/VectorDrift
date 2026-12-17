@@ -11,7 +11,7 @@ from dataclasses import replace
 import pytest
 
 from vector_drift import config
-from vector_drift.data_models import SHIPS
+from vector_drift.data_models import SHIPS, section_count
 from vector_drift.physics import Flight, Outcome
 from vector_drift.tutorial import (NO_TARGET, TUTORIAL_LEVEL_ID, TutorialFormatError, force_field,
                                    parse_tutorial, tutorial)
@@ -58,7 +58,7 @@ def test_guide_categories_and_items():
     assert [c.name for c in guide] == ["Obstacles", "Portals", "Pickups", "Map"]
     assert [i.name for i in guide[2].items] == ["Shockwave", "Extratime", "Unbound", "Shield",
                                                "Money", "Life"]
-    assert [i.name for i in guide[3].items] == ["Planet", "Launch point"]
+    assert [i.name for i in guide[3].items] == ["Checkpoint", "Planet", "Launch point"]
     assert len(item("Shield").parts) == 2
 
 
@@ -68,6 +68,7 @@ def test_shared_guide_texts_match_the_hover_notes():
 
     assert item("Money").parts[0].text == object_guide.PICKUP_GUIDES["money"].text
     assert item("Life").parts[0].text == object_guide.PICKUP_GUIDES["life"].text
+    assert item("Checkpoint").parts[0].text == object_guide.CHECKPOINT_GUIDE.text
     assert item("Planet").parts[0].text == object_guide.PLANET_GUIDE.text
     assert item("Launch point").parts[0].text == object_guide.LAUNCH_GUIDE.text
 
@@ -155,6 +156,14 @@ def test_a_bad_force_is_reported():
                                  "map": {"start": [0, 0]},
                                  "beat": [{"launch": True, "text": "x"}]}]}}
     with pytest.raises(TutorialFormatError, match="force"):
+        parse_tutorial(data)
+
+
+def test_a_sectioned_map_needs_a_target_on_every_screen():
+    data = {"basics": {"step": [{"kind": "card", "title": "t", "text": "x", "button": "ok",
+                                 "map": {"start": [0, 0], "target": [1, 0],
+                                         "section": [{"start": [1, 0]}]}}]}}
+    with pytest.raises(TutorialFormatError, match="section 2 needs a 'target'"):
         parse_tutorial(data)
 
 
@@ -256,6 +265,19 @@ def test_unbound_flies_past_the_top_edge():
 def test_planet_clip_reaches_the_planet_within_its_cap():
     part = item("Planet").parts[0]
     flight = fly(part.map.level(), part.force, cap=part.cap)
+    assert flight.outcome is Outcome.REACHED
+    assert flight.time < part.cap
+
+
+def test_checkpoint_clip_chains_two_screens():
+    """The clip's map is a real multi-screen level: checkpoint first, planet after."""
+    part = item("Checkpoint").parts[0]
+    level = part.map.level()
+    assert section_count(level) == 2
+    first, second = level.sections
+    assert first.target_center == part.map.target
+    assert second.start == first.target_center          # no pan: the checkpoint stays put
+    flight = fly(level, part.force, cap=part.cap)
     assert flight.outcome is Outcome.REACHED
     assert flight.time < part.cap
 

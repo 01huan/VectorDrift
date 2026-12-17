@@ -10,14 +10,14 @@ from vector_drift.physics import Outcome
 from vector_drift.scenes.base import SceneManager
 from vector_drift.scenes import field_guide
 from vector_drift.scenes.field_guide import HOLD, GuideDemoScene
-from vector_drift.scenes.game_layout import FLIGHT
+from vector_drift.scenes.game_layout import FLIGHT, PANNING
 from vector_drift.scenes.tutorial_play import give_back_session
 from vector_drift.tutorial import tutorial
 
 pytestmark = pytest.mark.usefixtures("pygame_display")
 
 ALL_ITEMS = ["Rock", "Black / white hole", "Shockwave", "Extratime", "Unbound", "Shield",
-             "Money", "Life", "Planet", "Launch point"]
+             "Money", "Life", "Checkpoint", "Planet", "Launch point"]
 
 
 def _manager():
@@ -100,6 +100,15 @@ def test_holes_teleport_and_break_the_trail():
     assert flight.teleports == 1 and flight.bounces == 0 and flight.running
     assert flight.trail_breaks and flight.x > 3.0
     assert flight.time == pytest.approx(1.9, abs=0.01)
+
+
+def test_checkpoint_clip_pans_to_the_next_screen_and_launches_again():
+    _, scene = _open("Checkpoint")
+    states = []
+    _until_hold(scene, watch=lambda s: states.append(s.state))
+    assert scene.section_index == 1
+    assert PANNING in states and states.count(FLIGHT) > 1
+    assert scene.flight.outcome is Outcome.REACHED
 
 
 def test_shockwave_clears_the_near_rocks_and_the_next_clip_puts_them_back():

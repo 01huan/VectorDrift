@@ -16,6 +16,9 @@
 #   obstacles    - [{ center = [x, y], radius = r }]
 #   pickups      - [{ center = [x, y], kind = "shockwave" | "extratime" | "shield" | "unbound" | "money" | "life" }]
 #   holes        - [{ black = [x, y], white = [x, y], radius = r }]
+#   section      - [[...map.section]] one more screen after this one: the map's
+#                  target is a checkpoint, and the next screen starts there.
+#                  Every screen of such a map needs a target.
 # A force is two formulas, force = ["Fx", "Fy"] (never shown in a demo popup).
 
 # --- Basics: four steps in order -------------------------------------------
@@ -80,9 +83,9 @@ answer_note = "Any positive Fx reaches the planet, as long as it is not too smal
 
 # --- Element demos (the list on the tutorial screen) -----------------------
 # Categories in order, as the list groups them; each item is one row (icon =
-# what its picture shows: "rock", "holes", "planet", "launch" or a pickup kind). Clicking it opens
-# a popup that loops its parts one after another: each part flies `force` for
-# `cap` seconds (or until the flight ends), holds, and starts over.
+# what its picture shows: "rock", "holes", "planet", "launch", "checkpoint" or a pickup kind).
+# Clicking it opens a popup that loops its parts one after another: each part flies `force` for
+# up to `cap` seconds per launch (or until the flight ends), holds, and starts over.
 # show_timer = true shows the flight clock in the popup.
 
 [[guide.category]]
@@ -200,6 +203,24 @@ pickups = [{ center = [0.0, 0.0], kind = "life" }]
 
 [[guide.category]]
 name = "Map"
+
+[[guide.category.item]]
+name = "Checkpoint"
+icon = "checkpoint"
+
+[[guide.category.item.part]]
+text = "Reaching it moves you to the next section and restores one life. It becomes the next launch point."
+force = ["5", "0"]
+cap = 4.0
+start = [-7.0, 0.0]
+target = [-1.0, 0.0]
+target_radius = 1.0
+
+# The checkpoint is the first screen's target; the next screen starts there.
+[[guide.category.item.part.section]]
+start = [-1.0, 0.0]
+target = [7.0, 0.0]
+target_radius = 1.0
 
 [[guide.category.item]]
 name = "Planet"
