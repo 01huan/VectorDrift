@@ -63,6 +63,15 @@ def _validate(level, **kwargs):
     return validate_level(level, **kwargs)
 
 
+def test_an_extreme_target_coordinate_is_reported_not_crashing():
+    """The trivial-field probe cannot render 1e300: the level is still checked."""
+    level = replace(_fixed_level(), target_center=(1e300, 0.0))
+    report = _validate(level)
+    assert not report.ok                       # out of bounds is an error
+    assert any(c.name == "endpoints_in_bounds" for c in report.errors)
+    assert any(c.name == "trivial_field" for c in report.checks)
+
+
 def test_valid_fixed_level_has_no_errors():
     report = _validate(_fixed_level())
     assert report.ok

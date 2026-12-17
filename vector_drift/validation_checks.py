@@ -293,7 +293,13 @@ def _trivial_candidates(level):
     """
     from .solver.templates import _num
 
-    tx, ty = (_num(v) for v in level.target_center)
+    try:
+        tx, ty = (_num(v) for v in level.target_center)
+    except (TypeError, ValueError):
+        # A coordinate the expression language cannot write (a corrupt or
+        # imported level): there is no trivial field to build, and the
+        # endpoint check already flags the level itself.
+        return []
     return [
         (f"{tx} - x", f"{ty} - y"),
         (f"2 * ({tx} - x)", f"2 * ({ty} - y)"),
