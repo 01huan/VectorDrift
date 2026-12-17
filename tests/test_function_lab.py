@@ -269,6 +269,37 @@ def test_a_long_library_is_paged():
     assert scene.page == 0
 
 
+def test_a_formula_with_variables_is_valid():
+    manager = _manager()
+    scene = FunctionLabScene(manager)
+    manager.switch(scene)
+    scene.editor.set_lines(["a*x", "b"])
+    assert scene.valid
+    assert scene.field is not None
+    assert scene.probe
+
+
+def test_more_than_three_variables_are_flagged():
+    from vector_drift.formula_params import TOO_MANY
+
+    manager = _manager()
+    scene = FunctionLabScene(manager)
+    manager.switch(scene)
+    scene.editor.set_lines(["a*b*c*d*x", "0"])
+    assert not scene.valid
+    assert TOO_MANY in str(scene.editor.errors[0])
+
+
+def test_a_function_with_a_variable_saves_as_typed():
+    manager = _manager()
+    scene = FunctionLabScene(manager)
+    manager.switch(scene)
+    scene.editor.set_lines(["a*x", "0"])
+    scene.name_input.set_text("scaled")
+    _click(scene, scene.save_button.rect)
+    assert manager.session.function_library[0].fx == "a*x"
+
+
 def test_the_lab_previews_the_field():
     manager = _manager()
     scene = FunctionLabScene(manager)

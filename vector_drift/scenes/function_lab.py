@@ -354,11 +354,36 @@ class FunctionLabScene(LabBlocksMixin, Scene):
         self.start_y_input.set_text(_format_coordinate(y))
         self._retrace()
 
+    def _param_values(self):
+        """name -> value for the formulas' parameters (single letters).
+
+        The same parameters the game turns into sliders: the values kept in the
+        session (a level's sliders) or 1 for a new one. A function may use them,
+        and when it is used as a block the game gives them sliders again.
+        """
+        from ..formula_params import MAX_PARAMS, PARAM_DEFAULT, find_params
+
+        fx_text, fy_text = self.editor.lines
+        names = find_params(fx_text, fy_text)[:MAX_PARAMS]
+        known = getattr(self.session, "param_values", None) or {}
+        return {name: known.get(name, PARAM_DEFAULT) for name in names}
+
     def _validate(self):
         """Check the formulas and redraw the preview."""
+        from ..formula_params import TOO_MANY, first_extra_param
+
         fx_text, fy_text = self.editor.lines
-        fx, fx_err, fx_pos = diagnose_expression(fx_text)
-        fy, fy_err, fy_pos = diagnose_expression(fy_text)
+        params = self._param_values()
+        fx, fx_err, fx_pos = diagnose_expression(fx_text, params)
+        fy, fy_err, fy_pos = diagnose_expression(fy_text, params)
+        # One parameter past the limit is named as such, where it is typed.
+        for k, text in enumerate((fx_text, fy_text)):
+            pos = first_extra_param(text, params)
+            if pos is not None and (fx_pos, fy_pos)[k] == pos:
+                if k == 0:
+                    fx, fx_err, fx_pos = None, TOO_MANY, pos
+                else:
+                    fy, fy_err, fy_pos = None, TOO_MANY, pos
         self.editor.set_errors([
             (fx_err, fx_pos) if fx_err else None,
             (fy_err, fy_pos) if fy_err else None,

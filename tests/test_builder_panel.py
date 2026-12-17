@@ -166,6 +166,18 @@ def test_the_add_menu_offers_the_labs_functions_as_blocks():
     _draw(scene)
 
 
+def test_a_function_with_a_variable_gets_a_slider_after_adding_it():
+    from vector_drift.function_library import make_function
+
+    scene = _scene()
+    scene.session.function_library = [make_function("scaled", "a*x", "0")]
+    _press(scene, _add_rect(scene).center)
+    _press(scene, scene.add_menu_item_rect(6).center)
+    assert "a*x" in scene.editor.lines[0]
+    # The letters of a function block are the editor's parameters: sliders again.
+    assert set(scene._formula_params()) == {"a"}
+
+
 def test_four_rows_the_add_button_and_the_formulas_fit_the_tab():
     scene = _scene([PUSH, PULL, SWIRL, SWITCH])
     _press(scene, scene.block_row_rect(2).center)
