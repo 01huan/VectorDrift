@@ -628,6 +628,28 @@ def test_a_nested_adjustment_survives_the_community_round_trip():
     assert lab.block_list.blocks[0].fx == "10"
 
 
+def test_loading_an_adjusted_function_keeps_the_adjustment():
+    manager = _manager()
+    push = Block("push", params={"fx": 2, "fy": 0})
+    manager.session.function_library = [
+        make_function("base", "2", "0", blocks=[push.to_dict()])]
+    scene = FunctionLabScene(manager)
+    manager.switch(scene)
+    _press(scene, _add_rect(scene).center)
+    _press(scene, scene.add_menu_item_rect(6).center)          # base as a block
+    editor = scene._sync_block_editor()
+    _press(scene, editor._links[0][1].center)                  # into Push
+    slider = editor.sliders()[0]
+    _left, right, y = slider.track()
+    _press(scene, (right, y))                                  # its fx: 2 -> 10
+    scene.name_input.set_text("combo")
+    _press(scene, scene.save_button.rect.center)
+    combo = next(f for f in manager.session.function_library if f.name == "combo")
+    scene._new()
+    scene._load(combo)                                        # refreshing must keep it
+    assert scene.block_list.blocks[0].fx == "10"
+
+
 def test_a_function_block_follows_the_function_it_came_from():
     from dataclasses import replace
 

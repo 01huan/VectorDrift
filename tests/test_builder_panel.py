@@ -232,6 +232,26 @@ def test_dragging_a_functions_slider_writes_the_value():
     assert scene.builder_state == SYNCED
 
 
+def test_a_still_linked_entry_keeps_the_scenes_blocks():
+    from vector_drift.builder import SYNCED
+    from vector_drift.field_blocks import FunctionRef
+    from vector_drift.function_library import make_function
+    from vector_drift.scenes.game import GameScene
+
+    scene = _scene()
+    base = make_function("base", "2", "0")
+    scene.session.function_library = [base]
+    # The session holds an adjusted use that still carries the function's id:
+    # a new scene keeps it as it is instead of refreshing it back.
+    ref = FunctionRef("base", "10", "0", function_id=base.id)
+    scene.session.blocks = [ref.to_dict()]
+    scene.session.fx_text, scene.session.fy_text = "10", "0"
+    again = GameScene(scene.manager)
+    scene.manager.switch(again)
+    assert again.builder_state == SYNCED
+    assert again.block_list.blocks[0].fx == "10"
+
+
 def test_a_nested_adjustment_survives_a_retry():
     from vector_drift.builder import SYNCED
     from vector_drift.function_library import make_function
