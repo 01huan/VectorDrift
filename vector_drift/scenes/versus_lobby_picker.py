@@ -75,6 +75,15 @@ class LobbyPickerMixin:
             self.random_settings = random_settings_defaults(get_preset(RANDOM_LEVEL_ID))
         self._rebuild_maps()
         choices = self.map_categories.get(category) or []
+        if category == "community":
+            # Browsing community maps opens the Community page: the map
+            # changes only when a card is clicked there, never just by
+            # looking at the category.
+            index = (choices.index(self.map_choice) if self.map_choice in choices
+                     else self.category_index.get(category, 0))
+            self._picker_page = index // self._picker_per_page if choices else 0
+            self._open_community_picker()
+            return
         if not choices:
             self._picker_page = 0
             return
@@ -85,6 +94,35 @@ class LobbyPickerMixin:
         # Show the page that holds the map about to be selected.
         self._picker_page = index // self._picker_per_page
         self._select_map_choice(choices[index])
+
+    def _open_community_picker(self):
+        """Host the Community Levels page over the picker (search, sort, ...)."""
+        if self.community_picker is not None:
+            return
+        from .versus_community_picker import VersusCommunityPickerScene
+        self.community_picker = VersusCommunityPickerScene(self.manager, self)
+
+    def _close_community_picker(self):
+        self.community_picker = None
+        self._picker_hits = []     # the old page's rects must not resolve a click
+        # The page may have registered levels the grid did not know about.
+        self._rebuild_maps()
+
+    def _pick_community_map(self, level_id):
+        """Select a community level (picked on the Community page) as the map."""
+        self.map_category = "community"
+        self._rebuild_maps()
+        choices = self.map_categories.get("community") or []
+        choice = next((c for c in choices if c.level_id == level_id), None)
+        if choice is None:
+            self.error = "This map is not available"
+            self.audio.play("error")
+            return False
+        if not self._select_map_choice(choice):
+            return False
+        self.error = ""            # a pick that worked clears an old failure
+        self._picker_page = choices.index(choice) // self._picker_per_page
+        return True
 
     def _cycle_map(self, step):
         if any(info["ready"] for info in self.players.values()):
@@ -112,10 +150,33 @@ class LobbyPickerMixin:
         self.audio.play("click")
 
     def _map_fits(self, choice):
-        """Whether a map's message fits the wire (a huge custom level may not)."""
-        from ..versus_match import encode_message
+        """Whether a map's messages fit the wire (a huge level may not).
+
+        The map never travels alone: the start and welcome messages carry it
+        with the full roster, so a map that only just fits the map message
+        would still fail when the match starts.  The check uses the worst
+        case (every seat filled, longest names, longest clock).
+        """
+        from ..versus_match import MAX_PLAYERS, PROTOCOL_VERSION, encode_message
+
+        map_dict = choice.to_dict()
+        # Names are capped at 24 characters, not bytes, and the wire is JSON:
+        # a control character is escaped as \uXXXX (6 bytes), the true worst
+        # case.  "false" is also a byte longer than "true".
+        worst_name = "\x00" * 24
+        players = [{"seat": seat, "name": worst_name, "ready": False}
+                   for seat in range(MAX_PLAYERS)]
+        messages = (
+            {"type": "map", "map": map_dict},
+            {"type": "start", "map": map_dict, "duration": 3600.0,
+             "preview": False, "players": players},
+            {"type": "welcome", "protocol": PROTOCOL_VERSION,
+             "seat": MAX_PLAYERS - 1, "name": worst_name, "map": map_dict,
+             "duration": 3600.0, "preview": False, "players": players},
+        )
         try:
-            encode_message({"type": "map", "map": choice.to_dict()})
+            for message in messages:
+                encode_message(message)
         except (TypeError, ValueError):
             return False
         return True
@@ -174,6 +235,7 @@ class LobbyPickerMixin:
     def _open_picker(self):
         if not self.is_host or any(info["ready"] for info in self.players.values()):
             return
+        was_open = self.picker_open
         self.audio.play("click")
         self.picker_open = True
         self.error = ""
@@ -185,6 +247,10 @@ class LobbyPickerMixin:
         choices = self.map_categories.get(self.map_category) or []
         if self.map_choice in choices:
             self._picker_page = choices.index(self.map_choice) // self._picker_per_page
+        if self.map_category == "community" and not was_open:
+            # Reopening with Community still selected shows the Community
+            # page again, exactly as clicking the tab would.
+            self._open_community_picker()
 
     @property
     def _picker_per_page(self):

@@ -18,7 +18,10 @@ generated (Random Drift) levels, the player's own levels and the community
 levels downloaded this session - and the generated ones can be tuned
 (templates on/off, screens, time limit, lives, target size).  The tuning
 travels with the map choice, so every machine builds the same layout.
-Opening the picker refreshes the community category from the public table
+The Community category opens the Community page itself (hosted over the
+lobby, see ``versus_community_picker``), so community maps are browsed with
+the same search, sort, filters and paging as anywhere else.  Opening the
+picker refreshes the community category from the public table
 (the LAN Match itself still needs no account, internet or Supabase: when
 the refresh fails, the levels already downloaded stay selectable).
 
@@ -96,6 +99,8 @@ class VersusLobbyScene(LobbyNetMixin, LobbyPickerMixin, Scene):
         self.picker_open = False
         self._picker_page = 0
         self._picker_hits = []
+        self.community_picker = None  # the Community page hosted while picking
+        self._community_picker_state = {}   # its search / sort, kept per lobby
         self._community_fetch = None  # None | loading | loaded | done | failed
         self._community_rows = None   # fetched rows waiting for the main thread
         self._map_card_cache = {}     # (level id, seed, day) -> (spec, card info)
@@ -235,6 +240,9 @@ class VersusLobbyScene(LobbyNetMixin, LobbyPickerMixin, Scene):
 
     # ------------------------------------------------------------------ events
     def handle_event(self, event):
+        if self.community_picker is not None:
+            self.community_picker.handle_event(event)
+            return
         if self.picker_open:
             self._picker_event(event)
             return
@@ -313,6 +321,8 @@ class VersusLobbyScene(LobbyNetMixin, LobbyPickerMixin, Scene):
     def update(self, dt):
         self._poll_network()
         self._apply_community_rows()
+        if self.community_picker is not None:
+            self.community_picker.update(dt)
         if self._start_pending and self.peer is not None:
             self._start_pending = False
             self._open_match()
@@ -322,6 +332,10 @@ class VersusLobbyScene(LobbyNetMixin, LobbyPickerMixin, Scene):
     # ------------------------------------------------------------------ draw
     def draw(self, surface):
         surface.blit(self.background, (0, 0))
+        if self.community_picker is not None:
+            # The Community page itself, hosted over the lobby: same screen.
+            self.community_picker.draw(surface)
+            return
         if self.picker_open:
             self._draw_picker(surface)
             return

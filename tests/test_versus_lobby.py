@@ -13,6 +13,27 @@ from vector_drift.versus_match import HOST_SEAT, MapChoice, PROTOCOL_VERSION
 pytestmark = pytest.mark.usefixtures("pygame_display")
 
 
+@pytest.fixture(autouse=True)
+def _clean_community_registry():
+    """Keep the session community registry from leaking across tests.
+
+    Picking a community level registers it globally (exactly like playing
+    one does).  Without this snapshot the tests would depend on their order.
+    """
+    from vector_drift import data
+
+    levels = dict(data.COMMUNITY_LEVELS)
+    remote = dict(data.COMMUNITY_REMOTE_IDS)
+    by_remote = dict(data._COMMUNITY_IDS_BY_REMOTE)
+    yield
+    data.COMMUNITY_LEVELS.clear()
+    data.COMMUNITY_LEVELS.update(levels)
+    data.COMMUNITY_REMOTE_IDS.clear()
+    data.COMMUNITY_REMOTE_IDS.update(remote)
+    data._COMMUNITY_IDS_BY_REMOTE.clear()
+    data._COMMUNITY_IDS_BY_REMOTE.update(by_remote)
+
+
 class FakeGuestLink:
     role = "guest"
 
@@ -644,15 +665,22 @@ def test_a_community_level_can_be_selected_as_the_map(monkeypatch):
     from dataclasses import replace
 
     from vector_drift import data
+    from vector_drift.account import community as community_module
     from vector_drift.data import get_level
     from vector_drift.versus_match import load_level
 
+    monkeypatch.setattr(community_module, "fetch_community_levels",
+                        lambda on_success=None, on_error=None: on_success([]))
     scene = make_lobby("host")
     scene.players = {}
     community = replace(get_level(1), id=-77, name="Theirs")
     monkeypatch.setattr(data, "COMMUNITY_LEVELS", {-77: community})
     scene._rebuild_maps()
     scene._select_category("community")
+    # The category opens the Community page itself for browsing.
+    assert scene.community_picker is not None
+    # Picking a card on that page is what selects the map.
+    assert scene._pick_community_map(-77)
     assert scene.map_choice.level_id == -77
     assert scene.map_choice.snapshot is not None
     # Everyone rebuilds the map from the snapshot that travels with it.
@@ -677,6 +705,7 @@ def test_the_map_picker_draws_and_lists_clicks(monkeypatch):
     assert "template" in actions and "param" in actions
     for category in ("fixed", "custom", "community"):
         scene._select_category(category)
+        scene._close_community_picker()   # the grid behind the hosted page
         scene.draw(surface)
 
 
@@ -724,6 +753,7 @@ def test_the_map_picker_shows_community_cards_with_their_row_data(monkeypatch):
     scene.players = {}
     _open_picker_offline(scene, monkeypatch)
     scene._select_category("community")
+    scene._close_community_picker()      # the grid behind the hosted page
     scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
     info, spec, kwargs = captured[0]
     assert info.uploader == "Bob"
@@ -758,6 +788,7 @@ def test_clicking_a_map_card_selects_that_map(monkeypatch):
     scene.players = {}
     _open_picker_offline(scene, monkeypatch)
     scene._select_category("community")
+    scene._close_community_picker()      # the grid behind the hosted page
     surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
     scene.draw(surface)
     cards = [rect for action, rect in scene._picker_hits if action[0] == "select"]
@@ -785,6 +816,7 @@ def test_the_picker_layout_keeps_cards_clear_of_the_controls(monkeypatch):
     surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
     for category in ("fixed", "random", "custom", "community"):
         scene._select_category(category)
+        scene._close_community_picker()  # the grid behind the hosted page
         scene.draw(surface)
         cards = [rect for action, rect in scene._picker_hits if action[0] == "select"]
         assert cards, category
@@ -819,6 +851,7 @@ def test_the_picker_pages_through_community_cards(monkeypatch):
     scene.players = {}
     _open_picker_offline(scene, monkeypatch)
     scene._select_category("community")
+    scene._close_community_picker()      # the grid behind the hosted page
     surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
     scene.draw(surface)
     # The next-page arrow turns the page...
@@ -1003,3 +1036,243 @@ def test_a_failed_cloud_refresh_keeps_the_downloaded_community_levels(monkeypatc
     scene.map_category = "community"
     assert any(choice.level_id == -77 for choice in scene.map_categories["community"])
     assert scene._community_status_text() == "Could not refresh community levels"
+
+
+# --------------------------------------------- the hosted Community page
+def _community_rows(count=3):
+    """Raw public rows, as the Community fetch returns them."""
+    return [{"id": f"row-{index}", "user_id": "u2", "uploader_name": "Bob",
+             "level_name": f"Map {index}", "created_at": f"2026-01-0{index + 1}T00:00:00Z",
+             "level_data": {"name": f"Map {index}", "start": [-7.0, 0.0],
+                            "target_center": [7.0, 0.0], "target_radius": 1.0,
+                            "time_limit": 10.0}}
+            for index in range(count)]
+
+
+def _open_community_picker(monkeypatch, rows=None):
+    """A hosting lobby with the Community page open over its picker."""
+    from vector_drift.account import community as community_module
+
+    monkeypatch.setattr(community_module, "fetch_community_levels",
+                        lambda on_success=None, on_error=None: on_success(
+                            _community_rows() if rows is None else rows))
+    scene = make_lobby("host")
+    scene.players = {0: {"name": "Alice", "ready": False}}
+    scene._open_picker()
+    scene._select_category("community")
+    return scene, scene.community_picker
+
+
+def test_the_community_category_opens_the_community_page(monkeypatch):
+    """Picking a community map shows the Community page itself, not a copy."""
+    from vector_drift.scenes.community_levels import CommunityLevelsScene
+    from vector_drift.scenes.versus_community_picker import VersusCommunityPickerScene
+
+    scene, page = _open_community_picker(monkeypatch)
+    assert isinstance(page, VersusCommunityPickerScene)
+    assert isinstance(page, CommunityLevelsScene)
+    # The whole browsing experience is there: search fields, sort, filters.
+    assert page.name_input is not None and page.uploader_input is not None
+    assert page.sort_menu is not None and page.sort_dir_button is not None
+    assert page.min_plays_input is not None
+    assert page.pickup_button is not None
+
+
+def test_the_community_picker_searches_and_sorts_like_the_page(monkeypatch):
+    scene, page = _open_community_picker(monkeypatch)
+    page.name_input.set_text("Map 2")
+    page._on_filter_changed()
+    page._rebuild()
+    # The exact match leads the fuzzy result, as on the Community page.
+    assert page._filtered[0][1].name == "Map 2"
+    # Clearing the search shows every level again, reordered by the sort.
+    page.name_input.clear()
+    page._on_filter_changed()
+    page.sort_key = "oldest"
+    page.descending = False
+    page._rebuild()
+    assert [info.name for _row, info in page._filtered] == ["Map 0", "Map 1", "Map 2"]
+
+
+def test_picking_a_card_on_the_community_page_selects_the_lan_map(monkeypatch):
+    from vector_drift import data
+
+    scene, page = _open_community_picker(monkeypatch)
+    row = _community_rows()[1]
+    page._primary_action(row)
+    assert scene.community_picker is None       # back to the lobby picker
+    level_id = data.community_level_id(row["id"])
+    assert scene.map_choice.level_id == level_id
+    assert scene.map_choice.snapshot is not None
+    assert scene.map_choice.label == "Map 1"
+    sent = [message for _seat, message in scene.peer.sent if message.get("type") == "map"]
+    assert sent and sent[-1]["map"]["level_id"] == level_id
+
+
+def test_back_from_the_community_page_returns_to_the_picker(monkeypatch):
+    scene, page = _open_community_picker(monkeypatch)
+    page._go_back()
+    assert scene.community_picker is None
+    assert scene.picker_open
+
+
+def test_escape_leaves_the_community_page_for_the_picker(monkeypatch):
+    scene, _page = _open_community_picker(monkeypatch)
+    scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE))
+    assert scene.community_picker is None
+
+
+def test_the_functions_tab_is_disabled_while_picking_a_map(monkeypatch):
+    surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
+    _scene, page = _open_community_picker(monkeypatch)
+    page.draw(surface)
+    assert page.kind == "levels"
+    assert not page.tab_functions.enabled
+    # A real click on the tab is ignored: the map picker stays on Levels.
+    event = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1,
+                               pos=page.tab_functions.rect.center)
+    assert page.tab_functions.handle_event(event) == "disabled"
+    page.handle_event(event)
+    assert page.kind == "levels"
+
+
+def test_the_picker_search_never_overwrites_the_community_page_state(monkeypatch):
+    from vector_drift.account import community as community_module
+
+    monkeypatch.setattr(community_module, "fetch_community_levels",
+                        lambda on_success=None, on_error=None: on_success(_community_rows()))
+    scene = make_lobby("host")
+    scene.players = {0: {"name": "Alice", "ready": False}}
+    scene.session.community_state = {"levels": {"name_query": "kept"}}
+    scene._open_picker()
+    scene._select_category("community")
+    page = scene.community_picker
+    # Restoring the picker's own state never touched the page's state.
+    assert scene.session.community_state == {"levels": {"name_query": "kept"}}
+    page.name_input.set_text("picker only")
+    page._on_filter_changed()
+    assert scene.session.community_state == {"levels": {"name_query": "kept"}}
+    assert scene._community_picker_state["levels"]["name_query"] == "picker only"
+
+
+def test_the_picker_keeps_its_search_and_sort_across_reopens(monkeypatch):
+    """Restoring a saved search must not overwrite it with half a state."""
+    scene, page = _open_community_picker(monkeypatch)
+    page.name_input.set_text("Map")
+    page.sort_key = "oldest"
+    page.descending = False
+    page._on_filter_changed()
+    page._go_back()
+    scene._select_category("community")
+    again = scene.community_picker
+    assert again.name_input.text == "Map"
+    assert again.sort_key == "oldest"
+    assert again.descending is False
+    # The restore itself is not a user edit: reopening again keeps it.
+    again._go_back()
+    scene._select_category("community")
+    third = scene.community_picker
+    assert third.name_input.text == "Map"
+    assert third.sort_key == "oldest"
+    assert third.descending is False
+
+
+def test_a_community_map_too_big_for_the_wire_keeps_the_page_open(monkeypatch):
+    scene, page = _open_community_picker(monkeypatch)
+    before = scene.map_choice
+    monkeypatch.setattr(scene, "_map_fits", lambda choice: False)
+    page._primary_action(_community_rows()[1])
+    assert scene.community_picker is page      # stayed on the page
+    assert scene.map_choice == before          # the map did not change
+    assert "too big" in page.status
+
+
+def test_the_back_button_returns_to_the_picker(monkeypatch):
+    scene, page = _open_community_picker(monkeypatch)
+    page.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1,
+                                        pos=page.back_button.rect.center))
+    assert scene.community_picker is None
+
+
+def test_cached_community_levels_stay_browsable_offline(monkeypatch):
+    """LAN Match works offline: the session's levels outlive a failed refresh."""
+    from vector_drift import data
+    from vector_drift.account import community as community_module
+
+    monkeypatch.setattr(community_module, "fetch_community_levels",
+                        lambda on_success=None, on_error=None: on_error(RuntimeError("offline")))
+    data.register_downloaded_community_levels(_community_rows())
+    scene = make_lobby("host")
+    scene.players = {0: {"name": "Alice", "ready": False}}
+    scene._open_picker()
+    scene._select_category("community")
+    page = scene.community_picker
+    # The fetch thread only asked for the fallback: the main thread applies it.
+    assert page.levels == []
+    page.update(1 / 60)
+    page._rebuild()
+    assert [info.name for _row, info in page._filtered] == ["Map 2", "Map 1", "Map 0"]
+    assert "offline" in page.status
+
+
+def test_a_click_on_the_hosted_page_never_reaches_the_picker(monkeypatch):
+    scene, page = _open_community_picker(monkeypatch)
+    picker_events = []
+    monkeypatch.setattr(scene, "_picker_event", lambda event: picker_events.append(event))
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1,
+                                         pos=page.back_button.rect.center))
+    assert scene.community_picker is None      # the page's Back was handled
+    assert picker_events == []                 # and the picker underneath saw nothing
+
+
+def test_an_invalid_row_on_the_community_page_is_reported_not_raised(monkeypatch):
+    scene, page = _open_community_picker(monkeypatch)
+    page._primary_action({"id": "broken", "level_data": {"name": "Broken"}})
+    assert scene.community_picker is page      # stayed on the page
+    assert "Invalid level data" in page.status
+    # A row that is not even an object is reported the same way.
+    page._primary_action("not a row")
+    assert scene.community_picker is page
+    assert "Invalid level data" in page.status
+
+
+def test_reopening_the_picker_with_community_selected_shows_the_page(monkeypatch):
+    from vector_drift.account import community as community_module
+
+    monkeypatch.setattr(community_module, "fetch_community_levels",
+                        lambda on_success=None, on_error=None: on_success([]))
+    scene = make_lobby("host")
+    scene.players = {0: {"name": "Alice", "ready": False}}
+    scene._open_picker()
+    scene._select_category("community")
+    scene._close_community_picker()
+    scene.picker_open = False
+    scene._open_picker()
+    assert scene.community_picker is not None
+
+
+def test_escape_with_the_sort_menu_open_only_closes_the_menu(monkeypatch):
+    scene, page = _open_community_picker(monkeypatch)
+    page.sort_menu.open = True
+    page.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE))
+    assert scene.community_picker is page      # the page stayed
+    assert not page.sort_menu.open            # only the menu closed
+
+
+@pytest.mark.parametrize("kind", ["start", "welcome"])
+def test_map_fits_checks_the_start_and_welcome_messages(monkeypatch, kind):
+    """A map that fits the map message but not start/welcome is rejected."""
+    from vector_drift import versus_match
+
+    original = versus_match.encode_message
+
+    def fake(message):
+        if message.get("type") == kind:
+            raise ValueError("protocol message too long")
+        return original(message)
+
+    monkeypatch.setattr(versus_match, "encode_message", fake)
+    scene = make_lobby("host")
+    # The map message alone fits; the messages carrying the roster do not.
+    original({"type": "map", "map": scene.map_choice.to_dict()})
+    assert scene._map_fits(scene.map_choice) is False
