@@ -286,6 +286,23 @@ def test_a_slider_that_would_overflow_the_editor_snaps_back():
     assert slider.value == 3                                   # the knob went back
 
 
+def test_many_variables_keep_the_box_inside_the_window():
+    from vector_drift.scenes.block_editor import MAX_ROWS_H
+
+    letters = [ch for ch in "abcdefghijklmnopqrstuvwz" if ch not in "xye"]
+    scene = _scene()
+    scene.session.function_library = [make_function("many", " + ".join(letters), "0")]
+    _press(scene, _add_rect(scene).center)
+    _press(scene, scene.add_menu_item_rect(6).center)
+    editor = scene._sync_block_editor()
+    assert len(editor.sliders()) == len(letters)
+    assert editor.height <= MAX_ROWS_H
+    assert 0 <= editor.box.y and editor.box.bottom <= config.WINDOW_H
+    scene.handle_event(pygame.event.Event(pygame.MOUSEWHEEL, x=0, y=-1))
+    assert editor._scroll > 0                    # the rest of the rows is reachable
+    _draw(scene)
+
+
 def test_a_hand_edit_locks_the_block_editor_at_once():
     scene = _scene([SWIRL])
     _press(scene, scene.block_row_rect(0).center)

@@ -289,6 +289,10 @@ class BlockEditor:
 
 
 LINK_H = 26                     # a row that opens something, or the back row
+# A function's box (its variables and layers) never grows past this: more rows
+# scroll instead, so the box always fits the window and every row is reachable.
+MAX_ROWS_H = config.WINDOW_H - px(60)
+SCROLL_STEP = 20                # logical px per wheel notch
 
 
 class FunctionEditor:
@@ -324,6 +328,7 @@ class FunctionEditor:
         self._rows = []            # the root's variable sliders
         self._links = []           # (entry, rect): a row that goes into it
         self._back = None          # the back row, when below the root
+        self._scroll = 0           # px the rows are scrolled up
         self._build_rows()
         self._layout()
 
@@ -341,14 +346,17 @@ class FunctionEditor:
     @classmethod
     def rows_height(cls, ref):
         """The rows height of the first layer: the root's variables and entries."""
-        return (len(ref.params) * px(ROW_H)
-                + len(getattr(ref, "entries", ())) * px(LINK_H))
+        return min(len(ref.params) * px(ROW_H)
+                   + len(getattr(ref, "entries", ())) * px(LINK_H), MAX_ROWS_H)
+
+    def _content_height(self):
+        rows = len(self._rows) * px(ROW_H) + len(self._links) * px(LINK_H)
+        return rows + (px(LINK_H) if self._back is not None else 0)
 
     @property
     def height(self):
-        """How tall the rows are together (px), the layer shown included."""
-        rows = len(self._rows) * px(ROW_H) + len(self._links) * px(LINK_H)
-        return rows + (px(LINK_H) if self._back is not None else 0)
+        """How tall the rows are shown (px): the layer shown, up to MAX_ROWS_H."""
+        return min(self._content_height(), MAX_ROWS_H)
 
     def sliders(self):
         return list(self._rows)
@@ -363,19 +371,27 @@ class FunctionEditor:
             self._rows.append(Slider(spec, value, pygame.Rect(0, 0, 0, px(ROW_H))))
 
     def _layout(self):
-        """Every row of the layer shown in the area, from the top."""
-        x, y, w = self.area.x, self.area.y, self.area.w
+        """Every row of the layer shown in the area, from the top, scrolled."""
+        x, y, w = self.area.x, 0, self.area.w
+        rows = []
         for row in self._rows:
-            row.rect = pygame.Rect(x, y, w, px(ROW_H))
+            rows.append((row, pygame.Rect(x, y, w, px(ROW_H))))
             y += px(ROW_H)
-        self._back = None
-        self._links = []
+        back = None
+        links = []
         if len(self.stack) > 1:
-            self._back = pygame.Rect(x, y, w, px(LINK_H))
+            back = pygame.Rect(x, y, w, px(LINK_H))
             y += px(LINK_H)
         for entry in getattr(self.current, "entries", ()):
-            self._links.append((entry, pygame.Rect(x, y, w, px(LINK_H))))
+            links.append((entry, pygame.Rect(x, y, w, px(LINK_H))))
             y += px(LINK_H)
+        # More rows than the box holds: the scroll keeps every one reachable.
+        self._scroll = max(0, min(self._scroll, y - min(y, MAX_ROWS_H)))
+        shift = self.area.y - self._scroll
+        for row, rect in rows:
+            row.rect = rect.move(0, shift)
+        self._back = None if back is None else back.move(0, shift)
+        self._links = [(entry, rect.move(0, shift)) for entry, rect in links]
 
     def place(self, box, area):
         """The box (and the rows area in it) changed size: re-flow the rows."""
@@ -406,7 +422,16 @@ class FunctionEditor:
         """Return True when the editor's rows took the event."""
         if not self.enabled:
             return False
+        if event.type == pygame.MOUSEWHEEL:
+            if self._content_height() <= self.height:
+                return False
+            self._scroll = max(0, min(self._scroll - event.y * px(SCROLL_STEP),
+                                      self._content_height() - self.height))
+            self._layout()
+            return True
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if not self.area.collidepoint(event.pos):
+                return False
             for entry, rect in self._links:
                 if rect.collidepoint(event.pos):
                     if len(self.stack) < self.MAX_DEPTH:
@@ -443,12 +468,17 @@ class FunctionEditor:
 
     # --- drawing ------------------------------------------------------------------------
     def draw(self, surface):
-        for row in self._rows:
-            row.draw(surface, focused=row is self.focused, enabled=self.enabled)
-        if self._back is not None:
-            self._draw_link(surface, self._back, "‹ Back", config.TEXT_DIM)
-        for entry, rect in self._links:
-            self._draw_link(surface, rect, describe_entry(entry), config.TEXT)
+        previous = surface.get_clip()
+        surface.set_clip(self.area.clip(previous))   # the scrolled rows stay in the box
+        try:
+            for row in self._rows:
+                row.draw(surface, focused=row is self.focused, enabled=self.enabled)
+            if self._back is not None:
+                self._draw_link(surface, self._back, "‹ Back", config.TEXT_DIM)
+            for entry, rect in self._links:
+                self._draw_link(surface, rect, describe_entry(entry), config.TEXT)
+        finally:
+            surface.set_clip(previous)
 
     def _draw_link(self, surface, rect, text, color):
         """A row that goes somewhere: its line, a bottom rule and the text."""
