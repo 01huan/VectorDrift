@@ -266,7 +266,9 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
             except Exception:
                 self._field_layer = None
 
-        self._ship = SHIPS.get(rec.get("ship_id"), SHIPS["ship01"])
+        ship_id = rec.get("ship_id")
+        self._ship = (SHIPS.get(ship_id, SHIPS["ship01"]) if isinstance(ship_id, str)
+                      else SHIPS["ship01"])
         raw_pickups = getattr(self._level, "pickups", ()) or ()
         self._pickups = []
         for p in raw_pickups:

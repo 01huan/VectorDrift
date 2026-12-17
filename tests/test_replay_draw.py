@@ -185,6 +185,14 @@ def test_the_record_labels_fall_back_to_dashes():
     assert _outcome_label("Outcome.REACHED")
 
 
+def test_an_unhashable_ship_id_falls_back_to_the_default_ship():
+    from vector_drift.data import SHIPS
+
+    scene = _scene(replays=[dict(RECORD, ship_id=["x"])])
+
+    assert scene._ship is SHIPS["ship01"]
+
+
 def test_unreadable_numbers_show_a_dash():
     from vector_drift.scenes.replay_render import ReplayRenderMixin
 
