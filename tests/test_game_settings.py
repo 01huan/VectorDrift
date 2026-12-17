@@ -57,6 +57,19 @@ def test_saved_binding_can_reuse_a_key_freed_by_another_action(tmp_path):
         assert GamePreferences(path).bindings == saved
 
 
+def test_a_custom_key_cannot_take_a_default_still_in_use(tmp_path):
+    defaults = default_bindings()
+    shield = defaults["ability_shield_pulse"]
+    path = tmp_path / "game_settings.json"
+    path.write_text(json.dumps({"bindings": {"ability_boost": shield}}), encoding="utf-8")
+    preferences = GamePreferences(path)
+    keys = {action: preferences.binding(action, default) for action, default in defaults.items()}
+    assert len(set(keys.values())) == len(keys)
+    assert keys["ability_shield_pulse"] == shield
+    assert keys["ability_boost"] == defaults["ability_boost"]
+    assert ability_for_key_code(shield, preferences).id == "ability_shield_pulse"
+
+
 def test_audio_and_display_save_from_the_main_menu(tmp_path):
     path = tmp_path / "game_settings.json"
     preferences = GamePreferences(path)

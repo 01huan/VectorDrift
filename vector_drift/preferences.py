@@ -82,18 +82,27 @@ class GamePreferences:
             candidates = {action: key for action, key in bindings.items()
                           if action in defaults and _allowed_key(action, key, defaults)
                           and key != defaults[action]}
-            used = set()
-            for action, default in defaults.items():
-                key = candidates.get(action, default)
-                if key in used:
-                    if action not in candidates:
-                        continue
-                    key = default
-                    if key in used:
-                        continue
-                used.add(key)
-                if key != default:
-                    self.bindings[action] = key
+            # Every action starts on its custom key or its default; a key
+            # wanted twice then goes to its default's owner, and the other
+            # custom gives way to its own default, round by round, until no
+            # two actions share a key.
+            resolved = {action: candidates.get(action, default)
+                        for action, default in defaults.items()}
+            while True:
+                holders = {}
+                for action, key in resolved.items():
+                    holders.setdefault(key, []).append(action)
+                clash = next((key for key in holders if len(holders[key]) > 1), None)
+                if clash is None:
+                    break
+                group = holders[clash]
+                keeper = next((action for action in group
+                               if resolved[action] == defaults[action]), group[0])
+                for action in group:
+                    if action != keeper and action in candidates and resolved[action] != defaults[action]:
+                        resolved[action] = defaults[action]
+            self.bindings = {action: key for action, key in resolved.items()
+                             if key != defaults[action]}
 
     @staticmethod
     def _volume(value):
