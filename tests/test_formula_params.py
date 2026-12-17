@@ -8,8 +8,7 @@ import pytest
 
 from vector_drift.expr_parser import ParseError, diagnose_expression, parse_expression
 from vector_drift.formula_params import (
-    MAX_PARAMS, PARAM_MAX, PARAM_MIN, TOO_MANY, clamp, find_params, first_extra_param,
-    format_value, is_param_name, substitute,
+    PARAM_MAX, PARAM_MIN, clamp, find_params, format_value, is_param_name, substitute,
 )
 from vector_drift.scenes.base import SceneManager
 from vector_drift.scenes.game import ARRIVED, FLIGHT, SETUP, GameScene
@@ -58,11 +57,6 @@ def test_find_params_lists_names_in_order_of_first_use():
     assert find_params("a +* (", "k") == ["a", "k"]       # a syntax error still shows its letters
     assert find_params("1.2.3 + a") == []                   # text that does not tokenize: none
     assert find_params("ax + by", "2kxy") == ["a", "b", "k"]
-
-
-def test_first_extra_param_points_at_the_letter_past_the_limit():
-    assert first_extra_param("a + b + c + d", {"a": 1, "b": 1, "c": 1}) == 12
-    assert first_extra_param("a + b", {"a": 1, "b": 1}) is None
 
 
 @pytest.mark.parametrize("value, expected", [(1.0, 1.0), (2.345, 2.3), (-0.06, -0.1),
@@ -192,12 +186,22 @@ def test_dragging_and_the_wheel_change_the_value(monkeypatch):
 
 
 @pytestmark_scene
-def test_more_than_three_parameters_is_an_error_at_the_fourth():
+def test_more_than_three_parameters_scroll_into_view(monkeypatch):
     scene = _scene("a + b + c + d", "0")
-    assert scene.param_panel.names == ["a", "b", "c"]
-    assert scene.editor.errors[0] == (TOO_MANY, 12)
-    assert not scene.valid
-    assert MAX_PARAMS == 3
+    assert scene.param_panel.names == ["a", "b", "c", "d"]
+    assert scene.valid
+    area = scene.editor.footer_body
+    assert scene.param_panel.visible_count(area) == 3
+    assert scene.param_panel.max_scroll(area) == 1
+    row = scene.param_panel.row_rect(area, 0)
+    monkeypatch.setattr(pygame.mouse, "get_pos", lambda: row.center)
+    scene.handle_event(pygame.event.Event(pygame.MOUSEWHEEL, x=0, y=-1))
+    assert scene.param_panel.scroll == 1
+    # The fourth row is on screen now, and its slider works.
+    left, right, y = scene.param_panel.track(area, 3)
+    assert area.top <= y < area.bottom
+    _click(scene, (right, y))
+    assert scene.session.param_values["d"] == PARAM_MAX
 
 
 @pytestmark_scene

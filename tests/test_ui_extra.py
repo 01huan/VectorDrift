@@ -97,7 +97,6 @@ def test_letters_are_colored_as_the_names_they_split_into(text, expected):
     [
         ("xyz", 2, "z"),                 # Unknown symbol 'z'
         ("ax + 1", 0, "a"),              # Unknown symbol 'a' (no parameters here)
-        ("abcd", 3, "d"),                # At most 3 parameters
         ("x2 + 1", 0, "x2"),             # Write 2x or x^2
         ("2e3", 1, "e3"),
         ("sinx", 0, "sin"),              # Use brackets: sin(x)

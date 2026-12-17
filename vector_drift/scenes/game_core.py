@@ -19,7 +19,7 @@ from ..solver.interface import SolveResult
 from . import ability_effects as afx
 from . import pickup_effects as pfx
 from .param_panel import ParamPanel
-from ..formula_params import MAX_PARAMS, TOO_MANY, find_params, first_extra_param, substitute
+from ..formula_params import find_params, substitute
 from .radio import FlightRadio
 log = logging.getLogger(__name__)
 
@@ -267,15 +267,6 @@ class GameCoreMixin:
         params = self._formula_params()
         fx, fx_err, fx_pos = diagnose_expression(fx_text, params)
         fy, fy_err, fy_pos = diagnose_expression(fy_text, params)
-        if self.param_panel is not None:
-            # A parameter past the slider limit: say so where it is typed.
-            for k, text in enumerate((fx_text, fy_text)):
-                pos = first_extra_param(text, params)
-                if pos is not None and (fx_pos, fy_pos)[k] == pos:
-                    if k == 0:
-                        fx, fx_err, fx_pos = None, TOO_MANY, pos
-                    else:
-                        fy, fy_err, fy_pos = None, TOO_MANY, pos
 
         editor.set_errors([
             (fx_err, fx_pos) if fx_err else None,
@@ -329,11 +320,11 @@ class GameCoreMixin:
         self.valid = False
 
     def _formula_params(self):
-        """name -> slider value for the parameters the formulas use (max MAX_PARAMS)."""
+        """name -> slider value for the parameters the formulas use (all of them)."""
         panel = self.param_panel
         if panel is None:
             return {}
-        panel.set_names(find_params(*self.editor.lines)[:MAX_PARAMS])
+        panel.set_names(find_params(*self.editor.lines))
         return panel.params()
 
     def _params_shown(self):

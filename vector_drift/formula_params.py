@@ -11,11 +11,9 @@ from .expr_errors import ParseError
 from .expr_lexer import tokenize
 from .expr_registry import CONSTANTS, FUNCTIONS
 
-MAX_PARAMS = 3                 # one slider row each in the editor's footer
 PARAM_MIN, PARAM_MAX = -10.0, 10.0
 PARAM_STEP = 0.1
 PARAM_DEFAULT = 1.0
-TOO_MANY = f"At most {MAX_PARAMS} parameters"
 
 _RESERVED = frozenset({"x", "y"}) | frozenset(CONSTANTS) | frozenset(FUNCTIONS)
 
@@ -43,14 +41,6 @@ def find_params(*texts):
             if token.value not in names:
                 names.append(token.value)
     return names
-
-
-def first_extra_param(text, allowed):
-    """Position in ``text`` of the first parameter not in ``allowed``, or None."""
-    for token in _param_tokens(text):
-        if token.value not in allowed:
-            return token.pos
-    return None
 
 
 def clamp(value):
@@ -86,6 +76,6 @@ def substitute(text, values):
 
 
 __all__ = [
-    "MAX_PARAMS", "PARAM_MIN", "PARAM_MAX", "PARAM_STEP", "PARAM_DEFAULT", "TOO_MANY",
-    "is_param_name", "find_params", "first_extra_param", "clamp", "format_value", "substitute",
+    "PARAM_MIN", "PARAM_MAX", "PARAM_STEP", "PARAM_DEFAULT",
+    "is_param_name", "find_params", "clamp", "format_value", "substitute",
 ]
