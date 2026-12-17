@@ -167,12 +167,20 @@ class LabBlocksMixin:
             tab.style = "primary" if mode == self.editor_mode else "plain"
 
     def reset_blocks(self):
-        """New formulas (New, Load, Import): the blocks start over."""
+        """New formulas (New, Load): the blocks start over."""
         self.block_list = BlockList()
         self.add_menu_open = False
         self.block_editor = self._block_editor_key = None
         self._drag_before = None
         self._close_boxes()
+
+    def restore_blocks(self, blocks):
+        """A saved function's blocks again (Load): its list, shown on the Blocks tab."""
+        self.reset_blocks()
+        if not blocks:
+            return
+        self.block_list = BlockList.from_dicts(blocks)
+        self.set_editor_mode("blocks")
 
     # --- the panel's layout ------------------------------------------------------------------
     @property

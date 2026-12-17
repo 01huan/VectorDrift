@@ -53,6 +53,10 @@ class SavedFunction:
     tags: tuple = ()
     source: Optional[str] = None
     community_id: Optional[str] = None
+    # The blocks it was made from (builder.BlockList.to_dicts), when it was
+    # written on the Blocks tab; () for a typed function. Loading it restores
+    # the blocks, so a function made of blocks stays made of blocks.
+    blocks: tuple = ()
 
     @property
     def from_community(self) -> bool:
@@ -70,6 +74,8 @@ class SavedFunction:
             row["source"] = self.source
         if self.community_id:
             row["community_id"] = self.community_id
+        if self.blocks:
+            row["blocks"] = [dict(entry) for entry in self.blocks]
         return row
 
     @staticmethod
@@ -82,12 +88,16 @@ class SavedFunction:
             return None
         raw_id = row.get("id")
         fid = str(raw_id) if isinstance(raw_id, (str, int)) and str(raw_id) else new_id()
+        raw_blocks = row.get("blocks")
+        blocks = (tuple(dict(entry) for entry in raw_blocks if isinstance(entry, dict))
+                  if isinstance(raw_blocks, list) else ())
         return SavedFunction(
             id=fid, name=clean_name(row.get("name")), fx=fx, fy=fy,
             description=clean_description(row.get("description")),
             tags=clean_tags(row.get("tags")),
             source=clean_source(row.get("source")),
             community_id=clean_community_id(row.get("community_id")),
+            blocks=blocks,
         )
 
 
@@ -142,7 +152,8 @@ def clean_community_id(community_id: Any) -> Optional[str]:
 def make_function(name: Any, fx: Any, fy: Any, *,
                   description: Any = "", tags: Any = (),
                   source: Optional[str] = None,
-                  community_id: Optional[str] = None) -> SavedFunction:
+                  community_id: Optional[str] = None,
+                  blocks: Any = ()) -> SavedFunction:
     """A new saved function with a fresh id."""
     return SavedFunction(id=new_id(), name=clean_name(name),
                          fx="" if fx is None else str(fx),
@@ -150,7 +161,8 @@ def make_function(name: Any, fx: Any, fy: Any, *,
                          description=clean_description(description),
                          tags=clean_tags(tags),
                          source=clean_source(source),
-                         community_id=clean_community_id(community_id))
+                         community_id=clean_community_id(community_id),
+                         blocks=tuple(blocks or ()))
 
 
 def find_function(functions: Iterable[SavedFunction], fid: Any) -> Optional[SavedFunction]:

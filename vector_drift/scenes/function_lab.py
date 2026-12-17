@@ -22,6 +22,7 @@ import math
 
 import pygame
 
+from ..builder import SYNCED
 from ..desktop import canvas_mouse_position
 
 from .. import config, render
@@ -420,6 +421,10 @@ class FunctionLabScene(LabBlocksMixin, Scene):
         name = clean_name(self.name_input.text)
         description = clean_description(self.desc_input.text)
         tags = parse_tags(self.tags_input.text)
+        # A function written with blocks keeps them (the tab restores them
+        # when it is loaded again); a hand-edited formula keeps none.
+        blocks = (tuple(self.block_list.to_dicts())
+                  if self.block_list.blocks and self.blocks_state == SYNCED else ())
         functions = self._library()
         # --- name conflicts (one player, one name) --------------------------
         # The player may never end up with two functions under the same
@@ -438,7 +443,8 @@ class FunctionLabScene(LabBlocksMixin, Scene):
                     saved = SavedFunction(id=function.id, name=name, fx=fx, fy=fy,
                                           description=description, tags=tags,
                                           source=function.source,
-                                          community_id=function.community_id)
+                                          community_id=function.community_id,
+                                          blocks=blocks)
                     updated.append(saved)
                     found = True
                 else:
@@ -454,7 +460,8 @@ class FunctionLabScene(LabBlocksMixin, Scene):
                           config.WARNING)
                 self.audio.play("error")
                 return False
-            saved = make_function(name, fx, fy, description=description, tags=tags)
+            saved = make_function(name, fx, fy, description=description, tags=tags,
+                                  blocks=blocks)
             self.session.function_library = functions + [saved]
             self.editing_id = saved.id
             self._say(t("Saved “{name}”.", name=saved.name), config.SUCCESS)
@@ -553,7 +560,8 @@ class FunctionLabScene(LabBlocksMixin, Scene):
                                              description=function.description,
                                              tags=function.tags,
                                              source=function.source,
-                                             community_id=row_id))
+                                             community_id=row_id,
+                                             blocks=function.blocks))
             else:
                 updated.append(function)
         self.session.function_library = updated
@@ -570,9 +578,13 @@ class FunctionLabScene(LabBlocksMixin, Scene):
         self._say("New function. Write Fx and Fy, then save it.", config.TEXT_DIM)
 
     def _load(self, function):
-        """Put a saved function into the editor so it can be changed."""
+        """Put a saved function into the editor so it can be changed.
+
+        A function written with blocks comes back as those blocks (on the
+        Blocks tab), not as one flat formula.
+        """
         self.editor.set_lines([function.fx, function.fy])
-        self.reset_blocks()
+        self.restore_blocks(function.blocks)
         self.name_input.set_text(function.name)
         self.desc_input.set_text(getattr(function, "description", "") or "")
         self.tags_input.set_text(tags_to_text(getattr(function, "tags", ()) or ()))

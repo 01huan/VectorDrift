@@ -64,6 +64,17 @@ def test_library_rows_round_trip():
     assert find_function(restored, "nope") is None
 
 
+def test_the_blocks_of_a_function_survive_the_profile():
+    function = make_function("combo", "2", "0", blocks=[{"kind": "push"}])
+    rows = library_to_rows([function])
+    assert rows[0]["blocks"] == [{"kind": "push"}]
+    assert library_from_rows(rows) == [function]
+    # A broken entry is dropped, never a crash.
+    restored = library_from_rows([{"id": "a", "fx": "x", "fy": "y",
+                                   "blocks": ["junk", {"kind": "push"}]}])[0]
+    assert restored.blocks == ({"kind": "push"},)
+
+
 def test_broken_library_rows_are_skipped():
     rows = [{"name": "no formulas"}, {"fx": "x"}, "not a row", {"fx": "x", "fy": "y"}]
     restored = library_from_rows(rows)

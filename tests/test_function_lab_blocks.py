@@ -495,6 +495,28 @@ def test_saving_from_the_blocks_tab_stores_the_composed_formulas():
     assert (library[0].fx, library[0].fy) == compose([Block("push")])
 
 
+def test_saving_keeps_the_blocks_and_loading_restores_them():
+    scene = _scene([PUSH, SWIRL])
+    scene.name_input.set_text("combo")
+    _press(scene, scene.save_button.rect.center)
+    function = scene.session.function_library[0]
+    assert function.blocks == tuple(scene.block_list.to_dicts())
+    _press(scene, scene.new_button.rect.center)              # start over
+    assert scene.block_list.blocks == ()
+    scene._rebuild()
+    _press(scene, scene.rows[0][2]["load"].rect.center)      # and load it back
+    assert scene.block_list.blocks == (PUSH, SWIRL)
+    assert scene.on_blocks_tab                              # shown as blocks, not text
+    assert scene.blocks_state == SYNCED
+
+
+def test_a_hand_edited_formula_saves_no_blocks():
+    scene = _scene([PUSH], lines=("5", "0"))                 # edited by hand
+    scene.name_input.set_text("typed")
+    _press(scene, scene.save_button.rect.center)
+    assert scene.session.function_library[0].blocks == ()
+
+
 def test_loading_a_function_starts_the_blocks_over():
     scene = _scene([PUSH, SWIRL])
     scene.session.function_library = [make_function("vortex", "-y", "x")]
