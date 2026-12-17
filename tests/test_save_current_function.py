@@ -1,8 +1,8 @@
 """Saving the function currently in use into the Function Lab.
 
-The game screen's Lab popup and the win screen both let the player name the
-formulas they used and store them in the library.  These tests cover the shared
-data-level helper and both entry points.
+The win screen lets the player name the formulas they used and store them in
+the library.  These tests cover the shared data-level helper and that entry
+point (the game screen's Lab popup is gone: its functions are blocks now).
 """
 
 import pygame
@@ -18,7 +18,6 @@ from vector_drift.function_library import (
     save_current_function,
 )
 from vector_drift.scenes.base import SceneManager
-from vector_drift.scenes.game import GameScene
 from vector_drift.scenes.win import WinScene
 
 pytestmark = pytest.mark.usefixtures("pygame_display")
@@ -91,84 +90,6 @@ def test_save_current_function_accepts_plain_rows():
     assert save_current_function(session, "new", "0", "0").ok
     assert all(isinstance(f, SavedFunction) for f in session.function_library)
     assert [f.name for f in session.function_library] == ["old", "new"]
-
-
-# --- the game screen's Lab popup -------------------------------------------------
-
-def _game(fx="x", fy="y"):
-    manager = _manager()
-    manager.session.level_id = 1
-    manager.session.fx_text, manager.session.fy_text = fx, fy
-    scene = GameScene(manager)
-    manager.switch(scene)
-    scene.editor.set_lines([fx, fy])
-    scene._on_text_change(scene.editor)
-    return manager, scene
-
-
-def test_the_game_screen_can_save_the_current_formulas():
-    manager, scene = _game("-y", "x")
-    _click(scene, scene.lab_button.rect)
-    assert scene.lab_popup
-    assert (scene.lab_namer.fx, scene.lab_namer.fy) == ("-y", "x")
-    _name_in(scene, scene.lab_namer, "vortex")
-    _click(scene, scene.lab_namer.save_button.rect)
-    library = manager.session.function_library
-    assert len(library) == 1
-    assert (library[0].name, library[0].fx, library[0].fy) == ("vortex", "-y", "x")
-
-
-def test_the_game_screen_keeps_the_picker_open_on_a_taken_name():
-    manager, scene = _game()
-    manager.session.function_library = [make_function("vortex", "x", "y")]
-    _click(scene, scene.lab_button.rect)
-    _name_in(scene, scene.lab_namer, "vortex")
-    _click(scene, scene.lab_namer.save_button.rect)
-    assert scene.lab_popup
-    assert "already exists" in scene.lab_namer.message
-    assert len(manager.session.function_library) == 1
-
-
-def test_the_game_screen_save_can_be_cancelled_or_escaped():
-    _manager()
-    _, scene = _game()
-    _click(scene, scene.lab_button.rect)
-    _click(scene, scene.lab_namer.cancel_button.rect)
-    assert not scene.lab_popup
-    _click(scene, scene.lab_button.rect)
-    scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE, mod=0))
-    assert not scene.lab_popup
-
-
-def test_the_game_screen_save_draws_and_accepts_enter():
-    manager, scene = _game("2*x", "0")
-    _click(scene, scene.lab_button.rect)
-    _name_in(scene, scene.lab_namer, "push")
-    scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
-    scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN, mod=0))
-    assert [f.name for f in manager.session.function_library] == ["push"]
-
-
-def test_the_game_screen_does_not_save_invalid_formulas():
-    manager, scene = _game()
-    scene.editor.set_lines(["x +", "y"])
-    scene._on_text_change(scene.editor)
-    assert not scene.valid
-    _click(scene, scene.lab_button.rect)
-    _name_in(scene, scene.lab_namer, "broken")
-    _click(scene, scene.lab_namer.save_button.rect)
-    assert manager.session.function_library == []
-    assert "fix the formulas" in scene.lab_namer.message.lower()
-
-
-def test_a_saved_function_can_still_be_loaded_from_the_picker():
-    manager, scene = _game("x", "y")
-    function = make_function("vortex", "-y", "x")
-    manager.session.function_library = [function]
-    _click(scene, scene.lab_button.rect)
-    _click(scene, scene.lab_rows[0][1])
-    assert scene.editor.lines == ["-y", "x"]
-    assert not scene.lab_popup
 
 
 # --- the win screen --------------------------------------------------------------

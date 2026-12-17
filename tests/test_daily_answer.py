@@ -188,8 +188,8 @@ def test_another_day_must_be_paid_again():
 def test_the_popup_is_modal():
     scene = _daily()
     _press_answer(scene)
-    _click(scene, scene.lab_button.rect)
-    assert not scene.lab_popup
+    _click(scene, scene.ai_button.rect)
+    assert scene.daily_popup is not None and not scene.ai_popup
 
 
 # --- show and apply (task 21) --------------------------------------------------------------

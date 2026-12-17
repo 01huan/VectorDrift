@@ -136,6 +136,14 @@ def test_detached_shows_no_formulas_and_nothing_floats(monkeypatch):
     assert not scene.builder_overlay_at(scene.block_row_rect(0).center)
 
 
+def test_loading_formulas_empties_the_blocks_tab_too():
+    scene = _scene([PUSH])
+    scene._load_formulas("x", "y")               # a Hint answer on the Text tab
+    assert scene.session.blocks == []
+    assert scene.block_list.blocks == ()         # nothing stale to "use again"
+    assert scene.builder_state == TYPED
+
+
 def test_four_blocks_and_the_message_still_fit():
     scene = _scene([PUSH, SWIRL, Block("ramp"), Block("switch")], lines=["6", "0"])
     scene._place_add_button()

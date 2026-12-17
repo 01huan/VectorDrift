@@ -77,7 +77,7 @@ def _ability_slot_surface(ability, rect, count, label):
 
 
 class GameHudRenderMixin:
-    # Tutorial scenes hide these (lives row; Hint / AI Solver and Lab buttons;
+    # Tutorial scenes hide these (lives row; Hint / AI Solver buttons;
     # the ability slots, since abilities do nothing there).
     show_lives = True
     show_assists = True
@@ -158,7 +158,6 @@ class GameHudRenderMixin:
             self.ai_button.label = ("AI Solver" if self.ai_status != "error"
                                     else "AI Solver (Failed)")
         self.ai_button.draw(surface)
-        self.lab_button.draw(surface)
         if self.radio is not None:
             self.radio.draw(surface)
 

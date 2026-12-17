@@ -96,10 +96,7 @@ EDITOR_Y = 272
 TELEMETRY_ROW_H = 20
 LEGEND_LABEL_Y = 554
 LEGEND_Y = 580
-BUTTONS_Y = 608              # Lab and Hint / AI Solver
-# The "Lab" button (the player's saved functions) next to the Hint / AI
-# Solver button at the bottom of the panel.
-LAB_BTN_W = 64
+BUTTONS_Y = 608              # Hint / AI Solver
 
 
 def ability_slot_rects(count):
@@ -131,8 +128,7 @@ def map_modal_open(scene):
             or getattr(scene, "hint_popup", None) is not None
             or bool(getattr(scene, "ai_popup", False))
             or getattr(scene, "daily_popup", None) is not None
-            or getattr(scene, "builder_confirm", None) is not None
-            or bool(getattr(scene, "lab_popup", False)))
+            or getattr(scene, "builder_confirm", None) is not None)
 
 
 def fmt_pair(x, y, unit):
@@ -161,7 +157,7 @@ __all__ = [
     "LEVEL_ROW_Y", "SHIP_BOX", "SHIP_TEXT_X", "SHIP_NAME_Y", "SHIP_MASS_Y",
     "STATUS_Y", "ABILITY_LABEL_Y", "ABILITY_SLOTS_Y", "ABILITY_SLOT", "ABILITY_GAP",
     "ABILITY_ICON", "ABILITY_EMPTY_ALPHA", "EDITOR_Y", "TELEMETRY_ROW_H", "LEGEND_LABEL_Y",
-    "LEGEND_Y", "BUTTONS_Y", "LAB_BTN_W", "ability_slot_rects",
+    "LEGEND_Y", "BUTTONS_Y", "ability_slot_rects",
     "zoom_level", "level_zoom", "R", "ease_in_out", "pan_offsets", "map_modal_open",
     "fmt_pair", "fmt_clock", "config",
 ]

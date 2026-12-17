@@ -267,11 +267,11 @@ def test_leaving_in_flight_goes_where_it_should():
 
 
 def test_clicks_in_the_left_column_never_open_the_game_s_hidden_panel_buttons():
-    """The game's own Lab, Hint and level buttons are not drawn here: their places are dead."""
+    """The game's own Hint and level buttons are not drawn here: their places are dead."""
     manager = _manager()
     scene = _open(manager)
     game = scene.page.game
-    for button in (game.level_button, game.lab_button, game.ai_button):
+    for button in (game.level_button, game.ai_button):
         _click(scene, button.rect.center)
         assert manager.scene is scene
-        assert not game.lab_popup and game.hint_popup is None and not game.ai_popup
+        assert game.hint_popup is None and not game.ai_popup

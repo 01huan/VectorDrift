@@ -10,7 +10,6 @@ from ..daily_level import is_daily_level
 from ..level_presets import is_dynamic_level
 from ..physics import (Flight, Outcome)
 from ..preferences import LAUNCH, PAUSE, SHORTCUT_MODIFIERS, game_binding
-from . import game_functions as gfunc
 from .game_section_pan import SectionPan
 log = logging.getLogger(__name__)
 
@@ -36,9 +35,6 @@ class GameFlightMixin:
         if self.daily_popup is not None:
             self._handle_daily_answer_event(event)
             return                      # modal: nothing behind it takes input
-        if getattr(self, "lab_popup", False):
-            if gfunc.handle_event(self, event):
-                return                  # modal: nothing behind it takes input
         if self.ai_popup:
             # Modal: the popup owns every event while it is open.
             if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
@@ -131,11 +127,6 @@ class GameFlightMixin:
             Target = back_scene_for_level(self.session, self)
             self.manager.switch(Target(self.manager))
             return
-        if self.lab_button.handle_event(event) == "click":
-            self.audio.play("click")
-            gfunc.open_popup(self)
-            return
-
         if self.ai_button.handle_event(event) == "click":
             # Free to open; only the full answer costs (answer page / Reveal).
             if self.daily_answer:

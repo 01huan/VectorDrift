@@ -177,7 +177,7 @@ def test_pressing_play_again_picks_the_new_day(today):
 
 def _drawn_buttons(game):
     drawn = []
-    for name in ("ai_button", "lab_button"):
+    for name in ("ai_button",):
         button = getattr(game, name)
         button.draw = lambda surface, name=name, b=button: drawn.append((name, b.label))
     game.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
@@ -192,7 +192,7 @@ def test_the_daily_map_shows_answer_where_hint_sits(today):
 
     assert game.daily_answer
     assert game.ai_solver is None and game.ai_job is None
-    assert _drawn_buttons(game) == [("ai_button", "Answer"), ("lab_button", "Lab")]
+    assert _drawn_buttons(game) == [("ai_button", "Answer")]
     assert game.ai_button.rect == hint_rect
     assert game.ai_button.enabled
 
@@ -222,18 +222,12 @@ def test_the_answer_button_is_off_once_the_map_is_cleared(today):
     assert not game.ai_button.enabled
 
 
-def test_the_lab_still_opens_on_the_daily_map(today):
-    game = _enter_daily(_manager())
-    _click(game, game.lab_button.rect)
-    assert game.lab_popup
-
-
 def test_fixed_levels_keep_their_hint_button():
     mgr = _manager()
     mgr.session.level_id = 1
     game = GameScene(mgr)
     assert not game.daily_answer
-    assert _drawn_buttons(game) == [("ai_button", "Hint"), ("lab_button", "Lab")]
+    assert _drawn_buttons(game) == [("ai_button", "Hint")]
 
 
 def test_random_levels_keep_their_ai_solver_button():
@@ -242,7 +236,7 @@ def test_random_levels_keep_their_ai_solver_button():
     mgr.session.random_seed = 7
     game = GameScene(mgr)
     assert not game.daily_answer
-    assert _drawn_buttons(game) == [("ai_button", "AI Solver"), ("lab_button", "Lab")]
+    assert _drawn_buttons(game) == [("ai_button", "AI Solver")]
 
 
 

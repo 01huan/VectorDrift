@@ -185,7 +185,7 @@ def test_scene_ignores_the_panel_and_suppresses_notes_for_modals():
     scene._hovered_object = counted
     scene.draw(surface)                               # the note is drawn on top
     assert calls
-    for attr in ("pause_menu", "hint_popup", "ai_popup", "daily_popup", "lab_popup"):
+    for attr in ("pause_menu", "hint_popup", "ai_popup", "daily_popup"):
         calls.clear()
         setattr(scene, attr, object())
         scene._draw_object_tooltip(surface)            # a modal owns the screen

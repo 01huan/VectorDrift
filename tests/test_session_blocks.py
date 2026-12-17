@@ -2,9 +2,9 @@
 
 Whatever empties or sets session.fx_text / fy_text handles session.blocks
 too: a fresh start empties both, the tutorial borrows and gives back both,
-and formulas filled in from elsewhere (the Lab, a Hint answer, the AI
-Solver, the daily answer) empty the blocks. Typing in the editor leaves
-them alone: whether they still match is a comparison (see the Builder).
+and formulas filled in from elsewhere (a Hint answer, the AI Solver, the
+daily answer) empty the blocks. Typing in the editor leaves them alone:
+whether they still match is a comparison (see the Builder).
 """
 
 from types import SimpleNamespace
@@ -124,22 +124,13 @@ def test_a_hint_answer_applied_on_the_text_tab_empties_the_blocks():
 
 
 def test_every_fill_from_elsewhere_goes_through_load_formulas(monkeypatch):
-    """Lab, Hint (Text tab), AI Solver and the daily answer all fill the editor the same way."""
+    """Hint (Text tab), AI Solver and the daily answer all fill the editor the same way."""
     import inspect
-    from vector_drift.scenes import game_builder, game_functions, game_ui
-    sources = inspect.getsource(game_ui) + inspect.getsource(game_functions)
+    from vector_drift.scenes import game_builder, game_ui
+    sources = inspect.getsource(game_ui)
     assert "editor.set_lines(" not in sources
     sources += inspect.getsource(game_builder.GameBuilderMixin._apply_hint_answer)
-    assert sources.count("_load_formulas(") >= 4
-
-
-def test_the_lab_picker_empties_the_blocks(monkeypatch):
-    from vector_drift.account import integration
-    from vector_drift.scenes import game_functions
-    monkeypatch.setattr(integration, "save_progress", lambda *a, **k: None)
-    scene = _scene()
-    game_functions.load(scene, SimpleNamespace(fx="1", fy="2", id="f1"))
-    assert scene.session.blocks == [] and scene.editor.lines == ["1", "2"]
+    assert sources.count("_load_formulas(") >= 3
 
 
 def test_the_ai_solver_apply_empties_the_blocks():

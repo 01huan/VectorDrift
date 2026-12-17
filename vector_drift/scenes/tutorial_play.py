@@ -3,7 +3,7 @@
 It is the ordinary GameScene - same physics, field arrows, editor, timer,
 pickup effects - on a map from tutorial.toml, with everything that would
 outlast the tutorial turned off: no coins, clear reward, best time, replay,
-save or achievement; endless lives with the lives row hidden; no Hint, AI Solver, Lab,
+save or achievement; endless lives with the lives row hidden; no Hint, AI Solver,
 ability or level buttons. The session's formulas, ship and level are
 put back on leaving, so no level's progress changes.
 """
@@ -98,12 +98,11 @@ class TutorialGameScene(GameScene):
         return False
 
     def _hidden_buttons(self):
-        return (self.level_button, self.lab_button, self.ai_button)
+        return (self.level_button, self.ai_button)
 
     def _refresh_buttons(self):
         super()._refresh_buttons()
-        for button in (self.level_button, self.lab_button):
-            button.enabled = False
+        self.level_button.enabled = False
 
     def _update_flight(self, dt):
         if self.state == ARRIVED:       # no Win screen: the scene decides what follows

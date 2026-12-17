@@ -239,18 +239,6 @@ def test_a_clear_keeps_the_formula_with_the_values_written_in():
 
 
 @pytestmark_scene
-def test_saving_from_the_game_uses_the_values():
-    from vector_drift.scenes import game_functions as gfunc
-
-    manager = _manager()
-    manager.session.param_values["k"] = 0.5
-    scene = _scene("k*(5 - x)", "-y", manager=manager)
-    gfunc.open_popup(scene)
-    namer = scene.lab_namer
-    assert (namer.fx, namer.fy) == ("(0.5)*(5 - x)", "-y")
-
-
-@pytestmark_scene
 def test_slider_values_last_for_the_session():
     manager = _manager()
     scene = _scene("a*x", "0", manager=manager)

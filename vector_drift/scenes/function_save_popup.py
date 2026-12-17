@@ -1,10 +1,10 @@
 """Name the force function currently in use and save it to the Function Lab.
 
-A small reusable panel shared by the game screen's Lab popup and the Mission
-Complete screen.  It shows the Fx/Fy that were just used, asks for a name and
-writes the pair into the player's library through the data-level helper in
-``function_library``.  The calling scene owns the modal and its backdrop; this
-module only owns the widgets, their layout and the status line.
+A small reusable panel used by the Mission Complete screen.  It shows the
+Fx/Fy that were just used, asks for a name and writes the pair into the
+player's library through the data-level helper in ``function_library``.  The
+calling scene owns the modal and its backdrop; this module only owns the
+widgets, their layout and the status line.
 """
 
 import pygame

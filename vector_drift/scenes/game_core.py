@@ -18,7 +18,6 @@ from ..solver import (PSOSolver, Solver)
 from ..solver.interface import SolveResult
 from . import ability_effects as afx
 from . import pickup_effects as pfx
-from .function_save_popup import FunctionNamer
 from .param_panel import ParamPanel
 from ..formula_params import MAX_PARAMS, TOO_MANY, find_params, first_extra_param, substitute
 from .radio import FlightRadio
@@ -26,7 +25,7 @@ log = logging.getLogger(__name__)
 
 from ._errors import PHYSICS_ERRORS as _PHYSICS_ERRORS, RENDER_ERRORS as _RENDER_ERRORS
 from .game_layout import (
-    BUTTONS_Y, CONTENT_W, CX, EDITOR_Y, FLIGHT, LAB_BTN_W, LEVEL_ROW_Y, PAD, R, RUN_GREEN,
+    BUTTONS_Y, CONTENT_W, CX, EDITOR_Y, FLIGHT, LEVEL_ROW_Y, PAD, R, RUN_GREEN,
     SETUP, TELEMETRY_ROW_H,
 )
 
@@ -126,20 +125,6 @@ class GameCoreMixin:
         self.run_button = IconButton((header.right - px(30), header.y + px(3), px(24), px(22)), "play",
                                      color=RUN_GREEN)
         self._init_builder()            # the Text / Blocks tabs (game_builder)
-        # The Lab button opens the player's saved functions (Function Lab).
-        # It is created before the first validation, which refreshes it.
-        self.lab_button = Button((px(PAD), px(BUTTONS_Y), px(LAB_BTN_W), px(28)), "Lab",
-                                 style="plain", font_size=15)
-        self.lab_popup = False
-        self.lab_page = 0
-        self.lab_rows = []
-        self.lab_card = None
-        self.lab_prev_button = Button((0, 0, px(70), px(34)), "‹", style="plain", font_size=15)
-        self.lab_next_button = Button((0, 0, px(70), px(34)), "›", style="plain", font_size=15)
-        self.lab_close_button = Button((0, 0, px(90), px(34)), "Close", style="plain", font_size=15)
-        # The picker also lets the player name and save the formulas currently
-        # in the editor; the widgets are shared with the win screen's panel.
-        self.lab_namer = FunctionNamer()
 
         self.field = ForceField()
         self.field_layer = None
@@ -187,7 +172,7 @@ class GameCoreMixin:
         self.ai_message = ""
         self.ai_popup = False
         self.ai_scroll_x = 0            # horizontal pan of the AI answer column
-        self.ai_button = Button((px(PAD + LAB_BTN_W + 8), px(BUTTONS_Y), px(CONTENT_W - LAB_BTN_W - 8), px(28)),
+        self.ai_button = Button((px(PAD), px(BUTTONS_Y), px(CONTENT_W), px(28)),
                                 "Hint" if self.hint_mode else "AI Solver", style="plain", font_size=15)
         self.ai_apply_button = Button((0, 0, px(100), px(40)), "Apply",
                                       style="primary", font_size=15)
@@ -260,10 +245,13 @@ class GameCoreMixin:
         self._validate()
 
     def _load_formulas(self, fx, fy):
-        """Formulas from elsewhere (the Lab, a Hint answer, the AI Solver, the daily
+        """Formulas from elsewhere (a Hint answer, the AI Solver, the daily
         answer) into the editor, as one undo step. The blocks list is emptied:
         those formulas were not built from it."""
         self.session.blocks = []
+        block_list = getattr(self, "block_list", None)
+        if block_list is not None:
+            block_list.load(())        # the Blocks tab starts over too (no stale DETACHED list)
         self.editor.set_lines([fx, fy])
         self._on_text_change(self.editor)
 
@@ -372,7 +360,6 @@ class GameCoreMixin:
             self.run_button.enabled = self.state == SETUP and self.valid
         setup = self.state == SETUP
         self.level_button.enabled = setup
-        self.lab_button.enabled = setup and not getattr(self, "lab_popup", False)
         self.editor.enabled = setup
         self.editor.footer_title = "PARAMETERS" if self._params_shown() else "TELEMETRY"
         self._update_cursor()
