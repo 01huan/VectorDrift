@@ -181,12 +181,16 @@ class LabBlocksMixin:
         """A saved function's blocks again (Load): its list, shown on the Blocks tab.
 
         The functions it uses are read as they are now: one edited since
-        follows through, and the formulas follow the blocks.
+        follows through, and the formulas follow the blocks. A stored entry
+        that cannot be read leaves the function's own formulas alone.
         """
         self.reset_blocks()
         if not blocks:
             return
-        self.block_list = BlockList.from_dicts(blocks)
+        restored = BlockList.from_dicts(blocks)
+        if len(restored.blocks) != len(blocks):
+            return                     # a broken entry: the saved text is what we have
+        self.block_list = restored
         self.block_list.refresh(self._library())
         self.set_editor_mode("blocks")
         formulas = list(self.block_list.formulas())

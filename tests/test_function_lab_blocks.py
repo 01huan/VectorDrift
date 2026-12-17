@@ -606,6 +606,17 @@ def test_deleting_an_unused_function_is_immediate():
     assert manager.session.function_library == []
 
 
+def test_loading_damaged_blocks_keeps_the_functions_formulas():
+    manager = _manager()
+    manager.session.function_library = [
+        make_function("damaged", "x - 3", "sin(y)", blocks=({"junk": 1},))]
+    scene = FunctionLabScene(manager)
+    manager.switch(scene)
+    _press(scene, scene.rows[0][2]["load"].rect.center)
+    assert scene.editor.lines == ["x - 3", "sin(y)"]
+    assert scene.block_list.blocks == ()
+
+
 def test_a_hand_edited_formula_saves_no_blocks():
     scene = _scene([PUSH], lines=("5", "0"))                 # edited by hand
     scene.name_input.set_text("typed")
