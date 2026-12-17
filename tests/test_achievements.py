@@ -172,6 +172,14 @@ def test_one_liner_goes_by_the_level_number_not_the_id(monkeypatch):
     assert "one_liner" in _unlocked(manager)
 
 
+@pytest.mark.parametrize("solution_used, unlocked", [(True, False), (False, True)])
+def test_one_liner_needs_a_formula_found_without_the_answer(solution_used, unlocked):
+    # First Swirl is Level 5 and its free answer, -y / x + 6, is 5 characters.
+    manager = _manager()
+    _clear(manager, level_id=_level_id(5), fx="-y", fy="x + 6", solution_used=solution_used)
+    assert ("one_liner" in _unlocked(manager)) is unlocked
+
+
 def test_random_clears_with_and_without_the_ai_solver():
     manager = _manager()
     for _ in range(4):

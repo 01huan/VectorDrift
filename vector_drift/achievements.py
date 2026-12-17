@@ -362,7 +362,8 @@ def clear(manager, *, level_id, kind, attempts, lives_left, total_time, fx, fy,
         if not solution_used:
             _add_to_list(session, CLEAN_CLEARS, level_id)
         from .data import level_number      # lazy, like campaign_level_ids
-        if (level_number(level_id) >= ONE_LINER_FROM_LEVEL
+        # Only a formula the player found: an applied answer can be short too.
+        if (not solution_used and level_number(level_id) >= ONE_LINER_FROM_LEVEL
                 and formula_chars(fx, fy) <= ONE_LINER_CHARS):
             unlock(manager, "one_liner")
     if kind == "random":
