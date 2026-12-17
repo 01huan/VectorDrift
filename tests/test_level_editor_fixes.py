@@ -376,3 +376,18 @@ def test_deleting_a_checkpoint_keeps_the_goal_and_moves_the_objects(delete_from_
     assert editor.obstacles == [{"center": (9.0, 1.0), "radius": 0.4}]
     assert editor.pickups == [{"center": (10.0, 0.0), "radius": 0.3, "kind": "life"}]
     assert editor.holes == [{"black_center": (8.0, 0.0), "white_center": (9.5, 0.0), "radius": 0.5}]
+
+
+@pytest.mark.parametrize("ref", [("start", None), ("target", None)])
+def test_deleted_start_or_target_stays_deleted_after_a_section_round_trip(ref):
+    editor = LevelEditorScene(_Manager())
+    editor.add_checkpoint()
+    editor.prev_section()
+    editor._delete_object(ref)
+    placed = "_placed_start" if ref[0] == "start" else "_placed_target"
+    assert getattr(editor, placed) is False
+
+    editor.next_section()
+    editor.prev_section()
+
+    assert getattr(editor, placed) is False

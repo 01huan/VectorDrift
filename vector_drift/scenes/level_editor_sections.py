@@ -66,6 +66,10 @@ class EditorSectionsMixin:
             "pickups": pickups,
             "holes": holes,
             "time_limit": time_limit,
+            # Older saved states never stored these: a section that has a
+            # start/target on screen counts as placed.
+            "placed_start": bool(_get("placed_start", "placed_start", True)),
+            "placed_target": bool(_get("placed_target", "placed_target", True)),
         }
 
     def _current_state(self):
@@ -78,6 +82,8 @@ class EditorSectionsMixin:
             "pickups": [dict(center=tuple(p["center"]), radius=float(p["radius"]), kind=str(p["kind"])) for p in self.pickups],
             "holes": [dict(black_center=tuple(h["black_center"]), white_center=tuple(h["white_center"]), radius=float(h["radius"])) for h in self.holes],
             "time_limit": float(self.time_limit),
+            "placed_start": bool(self._placed_start),
+            "placed_target": bool(self._placed_target),
         }
 
     def _apply_section(self, index):
@@ -94,8 +100,8 @@ class EditorSectionsMixin:
         self.pickups = [dict(center=tuple(p["center"]), radius=float(p["radius"]), kind=str(p["kind"])) for p in state.get("pickups", [])]
         self.holes = [dict(black_center=tuple(h["black_center"]), white_center=tuple(h["white_center"]), radius=float(h["radius"])) for h in state.get("holes", [])]
         self.time_limit = float(state.get("time_limit", 10.0))
-        self._placed_start = True
-        self._placed_target = True
+        self._placed_start = bool(state.get("placed_start", True))
+        self._placed_target = bool(state.get("placed_target", True))
         self.selected = None
         self.context_menu = None
         self.moving = None
@@ -148,6 +154,8 @@ class EditorSectionsMixin:
             "pickups": [],
             "holes": [],
             "time_limit": 10.0,
+            "placed_start": True,
+            "placed_target": True,
         }
         # Insert after current section.
         insert_at = self.section_index + 1
@@ -197,6 +205,9 @@ class EditorSectionsMixin:
                              + shifted(second.get("pickups", ()), ("center",)))
         merged["holes"] = (list(first.get("holes", ()))
                            + shifted(second.get("holes", ()), ("black_center", "white_center")))
+        # The start comes from the first section, the goal from the second.
+        merged["placed_start"] = bool(first.get("placed_start", True))
+        merged["placed_target"] = bool(second.get("placed_target", True))
         return merged
 
     def delete_checkpoint(self):
