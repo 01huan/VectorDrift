@@ -102,3 +102,48 @@ def test_the_hint_popup_shows_numbers_not_tags(set_language, monkeypatch):
     assert "Use the swirl from Level 3." in text
     assert "Level 3's swirl:" in text
     assert "Like Level 2" in text
+
+
+# --- the shipped hints use tags, never hard-coded numbers -----------------------------
+def _hint_texts():
+    """Every step, answer note and answer label in hints.toml."""
+    from vector_drift.hints import hint_sections, load_hints
+
+    texts = []
+    for hint in load_hints().values():
+        for section in hint_sections(hint):
+            texts.extend(section.steps)
+            texts.append(section.answer_note)
+            texts.extend(answer.label for answer in section.answers if answer.label)
+    return texts
+
+
+def test_hints_toml_has_no_hard_coded_level_numbers():
+    import re
+    from vector_drift.hints import HINTS_PATH
+
+    raw = HINTS_PATH.read_text(encoding="utf-8")
+    assert re.findall(r".{0,30}\b[Ll]evel \d+.{0,10}", raw) == []
+
+
+def test_every_tag_names_a_fixed_level():
+    fixed = {level.id for level in data.LEVELS}
+    tagged = [(text, int(level_id)) for text in _hint_texts()
+              for level_id in i18n.LEVEL_TAG_RE.findall(text)]
+    assert tagged, "no hint refers to another level"
+    assert [(text, level_id) for text, level_id in tagged if level_id not in fixed] == []
+
+
+@pytest.mark.parametrize("language", ["zh-TW", "ja", "ko"])
+def test_every_tagged_hint_is_translated_with_the_same_tags(language):
+    catalog = i18n._CATALOGS[language]
+    problems = []
+    for text in _hint_texts():
+        tags = sorted(i18n.LEVEL_TAG_RE.findall(text))
+        if not tags:
+            continue
+        if text not in catalog:
+            problems.append(f"missing: {text!r}")
+        elif sorted(i18n.LEVEL_TAG_RE.findall(catalog[text])) != tags:
+            problems.append(f"tags differ: {text!r} -> {catalog[text]!r}")
+    assert problems == []

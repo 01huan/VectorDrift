@@ -11,6 +11,7 @@ import pytest
 from vector_drift import config
 from vector_drift.config import px
 from vector_drift.hints import HintAnswer, LevelHint, hint_sections, load_hints
+from vector_drift.i18n import hint_text
 from vector_drift.scenes import hint_popup as hint_popup_module
 from vector_drift.scenes.hint_popup import HintPopup
 
@@ -53,7 +54,8 @@ def test_every_step_fits_above_the_buttons(monkeypatch, hint):
         popup.page = page
         lines = [(t, r) for t, r in _drawn_texts(monkeypatch, popup)
                  if r.y >= popup.card.y + px(78)]
-        assert " ".join(t for t, _ in lines) == " ".join(step.split())     # nothing dropped
+        shown = hint_text(step)                           # {level:ID} tags filled in
+        assert " ".join(t for t, _ in lines) == " ".join(shown.split())    # nothing dropped
         for text, rect in lines:
             assert popup.card.x < rect.x and rect.right < popup.card.right, text
             assert rect.bottom <= bottom, text

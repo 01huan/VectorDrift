@@ -15,7 +15,7 @@ ZH_TW: dict[str, str] = {
     "Push only to the right: make Fx positive and keep Fy = 0. A constant force gives constant acceleration (F = ma).": "只往右推：讓 Fx 為正，並保持 Fy = 0。恆力會產生恆定的加速度（F = ma）。",
     "Any positive Fx works, as long as it is not too small to arrive in time.": "任何正的 Fx 都行，只要別小到無法按時抵達。",
     # hints.toml — level 2
-    "A rock blocks the middle. Pushing straight right, like in Level 1, crashes into it. You need a curved path.": "中間有一塊岩石擋著。像第 1 關那樣直接往右推會撞上去，你需要一條彎曲的路徑。",
+    "A rock blocks the middle. Pushing straight right, like in {level:1}, crashes into it. You need a curved path.": "中間有一塊岩石擋著。像{level:1}那樣直接往右推會撞上去，你需要一條彎曲的路徑。",
     "Try a swirl: F = (-y, x) always pushes sideways, turning the ship around the point (0, 0).": "試試漩渦：F = (-y, x) 總是往側向推，讓飛船繞著 (0, 0) 旋轉。",
     "The swirl only pushes sideways and never pulls inward, so inertia carries the ship outward: it spirals, getting wider. Centered at (0, 0), the ship starts 7 m away and the force is too strong, so it gets flung out.": "漩渦只往側向推、不會向內拉，因此慣性會把飛船往外帶：它會呈螺旋狀向外擴大。以 (0, 0) 為中心時，飛船一開始距離中心 7 m，力又太強，所以被甩了出去。",
     "Move the swirl center: replace x with (x - h) to center it at (h, 0). Put the center just to the right of the ship, so the spiral starts small and opens up around the rock.": "移動漩渦中心：把 x 換成 (x - h)，中心就會落在 (h, 0)。把中心放在飛船右側一點，螺旋就會從小圈開始，繞著岩石慢慢張開。",
@@ -30,12 +30,12 @@ ZH_TW: dict[str, str] = {
     "Bottom Shockwave": "下方震波",
     # hints.toml — level 4
     "A wall of rocks seals x = 0 from top to bottom. There is no way around it; the only way through is the wormhole. Its black hole sits at (-3, 4), far above the ship's starting height (y = 0).": "一整面岩石牆從上到下封住了 x = 0，無法繞過去；唯一的通道是蟲洞。黑洞位於 (-3, 4)，遠高於飛船的出發高度（y = 0）。",
-    "Use the spring from Level 3: Fy = -k(y - line) pulls the ship toward a line. Make the line slope down as x grows, so it is high on the left, for example y = 0.5 - x/4. Push right with a steady Fx = 2.": "沿用第 3 關的彈簧：Fy = -k(y - line) 會把飛船拉向一條線。讓這條線隨 x 增大而下降，也就是左邊高、右邊低，例如 y = 0.5 - x/4。再用固定的 Fx = 2 往右推。",
+    "Use the spring from {level:3}: Fy = -k(y - line) pulls the ship toward a line. Make the line slope down as x grows, so it is high on the left, for example y = 0.5 - x/4. Push right with a steady Fx = 2.": "沿用{level:3}的彈簧：Fy = -k(y - line) 會把飛船拉向一條線。讓這條線隨 x 增大而下降，也就是左邊高、右邊低，例如 y = 0.5 - x/4。再用固定的 Fx = 2 往右推。",
     "The ship starts about 2 m below that line, so it swings roughly as far above it. The spring strength k does not change how high it swings, only where it peaks: a stiffer spring peaks sooner. Pick k so the peak lands near the black hole (x = -3).": "飛船一開始在那條線下方約 2 m，因此會往上盪到差不多的高度。彈簧強度 k 不會改變盪多高，只會改變最高點的位置：彈簧越硬，越早到達最高點。調整 k，讓最高點落在黑洞附近（x = -3）。",
     "The same field keeps working after the teleport. At the white hole (2, 4) the line has dropped to y = 0, well below the ship, so the same spring pulls it back down into the target.": "傳送之後，同一個力場仍然有效。在白洞 (2, 4)，那條線已降到 y = 0，遠低於飛船，所以同一條彈簧會把它往下拉進目標。",
     "A spring toward the line y = 0.5 - x/4, with a steady push to the right. Pushing harder needs a stiffer spring:": "朝 y = 0.5 - x/4 這條線的彈簧，加上穩定的向右推力。推得越用力，就需要越硬的彈簧：",
     # hints.toml — level 5
-    "Pushing straight right hits the first rock. Use the swirl from Level 2: F = (-y, x - h) turns the ship around the point (h, 0). Put the center just right of the ship and the spiral swings down, passes under both rocks, and curls back up into the planet.": "直接往右推會撞上第一塊岩石。改用第 2 關的漩渦：F = (-y, x - h) 會讓飛船繞著 (h, 0) 旋轉。把中心放在飛船右側一點，螺旋就會往下盪、從兩塊岩石下方穿過，再向上捲回星球。",
+    "Pushing straight right hits the first rock. Use the swirl from {level:2}: F = (-y, x - h) turns the ship around the point (h, 0). Put the center just right of the ship and the spiral swings down, passes under both rocks, and curls back up into the planet.": "直接往右推會撞上第一塊岩石。改用{level:2}的漩渦：F = (-y, x - h) 會讓飛船繞著 (h, 0) 旋轉。把中心放在飛船右側一點，螺旋就會往下盪、從兩塊岩石下方穿過，再向上捲回星球。",
     "The center decides where the spiral comes back to y = 0 on the right. Here it has to sit about 1.3 m right of the ship, near (-6.7, 0). But a round swirl centered there loops about 4.8 m high and crashes into the rows of rocks above and below.": "中心位置決定螺旋在右側回到 y = 0 的地點。這裡中心必須在飛船右方約 1.3 m，靠近 (-6.7, 0)。但以那裡為中心的圓形漩渦會繞到約 4.8 m 高，撞上上下兩排岩石。",
     "The two coefficients do not have to match. In F = (-a y, b (x - h)), the left-right motion stays exactly the same, but every height is multiplied by the square root of b/a. A bigger a squashes the round spiral into a flat ellipse.": "兩個係數不必相同。在 F = (-a y, b (x - h)) 中，左右方向的運動完全不變，但所有高度都會乘上 b/a 的平方根。a 越大，圓形螺旋就會被壓成扁平的橢圓。",
     "Keep Fy = x + 6.7 and double the y term: Fx = -2y. Now a/b = 2, so the loop is 1/sqrt(2), about 0.7 times as tall: it peaks near 3.4 m, slips between the rock rows, and still lands on the planet.": "保持 Fy = x + 6.7，把 y 項加倍成 Fx = -2y。此時 a/b = 2，螺旋高度變成 1/sqrt(2)，約為原本的 0.7 倍：最高點接近 3.4 m，剛好穿過兩排岩石之間，仍會落在星球上。",
@@ -52,38 +52,38 @@ ZH_TW: dict[str, str] = {
     "Over the wall": "從牆上方通過",
     # hints.toml — level 7
     "The wall seals x = 0 except two thin slits at the very edges. Grab a Shield first: for 3 seconds it absorbs your next hit, so you can pass through one rock or bounce off the edge once.": "這面牆封住了 x = 0，只在最邊緣留有兩道細縫。先拿護盾：3 秒內它會吸收下一次撞擊，讓你穿過一塊岩石，或在邊緣反彈一次。",
-    "Reuse the swirl from Level 2, turned around: F = (-y, x - h) turns the ship around the point (h, 0). Put the center just left of the ship, at (6, 0). It starts by pushing up, so the spiral climbs through the top Shield and curls to the left.": "把第 2 關的漩渦反過來用：F = (-y, x - h) 會讓飛船繞著 (h, 0) 旋轉。把中心放在飛船左側的 (6, 0)。一開始力往上推，所以螺旋會向上穿過護盾，再向左捲回去。",
+    "Reuse the swirl from {level:2}, turned around: F = (-y, x - h) turns the ship around the point (h, 0). Put the center just left of the ship, at (6, 0). It starts by pushing up, so the spiral climbs through the top Shield and curls to the left.": "把{level:2}的漩渦反過來用：F = (-y, x - h) 會讓飛船繞著 (h, 0) 旋轉。把中心放在飛船左側的 (6, 0)。一開始力往上推，所以螺旋會向上穿過護盾，再向左捲回去。",
     "The ship reaches the wall while the Shield is still on, passes through one rock, and the same spiral keeps curling down into the planet.": "飛船在護盾仍生效時抵達牆面，穿過一塊岩石，然後同一個螺旋繼續向下捲進星球。",
-    "The Level 2 swirl turned around, centered at (6, 0). Mirror it to use the bottom Shield:": "把第 2 關的漩渦反轉，中心設在 (6, 0)。將它鏡像，就能使用下方的護盾：",
+    "The {level:2} swirl turned around, centered at (6, 0). Mirror it to use the bottom Shield:": "把{level:2}的漩渦反轉，中心設在 (6, 0)。將它鏡像，就能使用下方的護盾：",
     "Top Shield": "上方護盾",
     "Bottom Shield": "下方護盾",
     # hints.toml — level 8 (sections 1 and 2)
     "The checkpoint is straight to your right, on the same line as the ship (y = 0). The ship starts at rest, so it moves the way the force pushes it.": "你的正右方就是檢查點，與飛船在同一條線上（y = 0）。飛船一開始是靜止的，會順著力的方向移動。",
     # hints.toml — level 9, section 1
-    "A row of rocks blocks the straight way up to the checkpoint. Use the swirl from Level 2, turned on its side.": "一排岩石擋住了直達檢查點的路。把第 2 關的漩渦側過來用。",
+    "A row of rocks blocks the straight way up to the checkpoint. Use the swirl from {level:2}, turned on its side.": "一排岩石擋住了直達檢查點的路。把{level:2}的漩渦側過來用。",
     "F = (-(y - k), x) turns the ship around the point (0, k). Put the center 1 m above the ship, at (0, -4.5): the ship swings out to the right, around the rocks, and curls back into the checkpoint.": "F = (-(y - k), x) 會讓飛船繞著 (0, k) 旋轉。把中心放在飛船上方 1 m 的 (0, -4.5)：飛船會向右盪出、繞過岩石，再捲回檢查點。",
     "The swirl around (0, -4.5). Its mirror goes round the left side:": "繞著 (0, -4.5) 的漩渦。它的鏡像則從左側繞過去：",
     "Right side": "右側",
     "Left side": "左側",
     # hints.toml — level 9, section 2
     "The planet is sealed by a ring of rocks again. The Shockwave on the left can blast a gap in the ring.": "星球又被一圈岩石封住。左側的震波可以在環上炸出一個缺口。",
-    "The planet is above you now, so push up with a steady Fy = 2. For left and right, use the spring from Level 3: Fx = -2(x - line) pulls the ship toward a line.": "現在星球在你上方，用固定的 Fy = 2 往上推。左右方向則沿用第 3 關的彈簧：Fx = -2(x - line) 會把飛船拉向一條線。",
+    "The planet is above you now, so push up with a steady Fy = 2. For left and right, use the spring from {level:3}: Fx = -2(x - line) pulls the ship toward a line.": "現在星球在你上方，用固定的 Fy = 2 往上推。左右方向則沿用{level:3}的彈簧：Fx = -2(x - line) 會把飛船拉向一條線。",
     "Use the slanted line x = y/2. At the start (y = -5.5) it is far to the left, so the ship is pulled left to the Shockwave. Higher up the line moves right, and the ship swings back through the gap into the planet.": "使用斜線 x = y/2。一開始（y = -5.5）這條線遠在左方，飛船因此被拉向左側的震波。越往上，這條線越往右移，飛船便盪回來，穿過缺口抵達星球。",
     "A steady push up, with a spring toward the line x = y/2:": "穩定的向上推力，加上朝 x = y/2 這條線的彈簧：",
     # hints.toml — level 10, section 1
     "A wall of rocks seals x = 2 from top to bottom. The only way across is the wormhole: its black hole sits straight above the ship, at (-7, 1.5).": "一整面岩石牆從上到下封住了 x = 2。唯一的通道是蟲洞：黑洞就在飛船正上方的 (-7, 1.5)。",
-    "Use the spring from Level 4: Fy = -k(y - line) pulls the ship toward a line, and a steady Fx = 2 pushes it right. Take the line y = -x/2: at the start it is far above the ship, so the ship swings up into the black hole.": "沿用第 4 關的彈簧：Fy = -k(y - line) 把飛船拉向一條線，再用固定的 Fx = 2 往右推。取 y = -x/2 這條線：一開始它遠在飛船上方，飛船便向上盪進黑洞。",
+    "Use the spring from {level:4}: Fy = -k(y - line) pulls the ship toward a line, and a steady Fx = 2 pushes it right. Take the line y = -x/2: at the start it is far above the ship, so the ship swings up into the black hole.": "沿用{level:4}的彈簧：Fy = -k(y - line) 把飛船拉向一條線，再用固定的 Fx = 2 往右推。取 y = -x/2 這條線：一開始它遠在飛船上方，飛船便向上盪進黑洞。",
     "The same field keeps working after the teleport. The ship leaves the white hole (4, -1) still moving up, and a stiff spring, k = 3, makes the swing peak right at the checkpoint.": "傳送後同一個力場仍然有效。飛船離開白洞 (4, -1) 時仍向上移動，而較硬的彈簧 k = 3 會讓擺盪的最高點正好落在檢查點。",
     "A spring toward the line y = -x/2 with k = 3, and a steady push to the right:": "朝 y = -x/2 這條線、k = 3 的彈簧，加上穩定的向右推力：",
     # hints.toml — level 10, section 2
     "The planet sits in the top-right corner, sealed by an L-shaped wall of rocks. Grab the Shield below first: for 3 seconds it lets you pass through one rock.": "星球位於右上角，被 L 形岩石牆封住。先拿下方的護盾：3 秒內可讓你穿過一塊岩石。",
-    "Use the swirl from Level 7: F = (-(y - k), x - h) turns the ship around the point (h, k). Put the center 1 m right of the ship and 2 m above it, at (-6, -2.5).": "使用第 7 關的漩渦：F = (-(y - k), x - h) 會讓飛船繞著 (h, k) 旋轉。把中心放在飛船右方 1 m、上方 2 m 的 (-6, -2.5)。",
+    "Use the swirl from {level:7}: F = (-(y - k), x - h) turns the ship around the point (h, k). Put the center 1 m right of the ship and 2 m above it, at (-6, -2.5).": "使用{level:7}的漩渦：F = (-(y - k), x - h) 會讓飛船繞著 (h, k) 旋轉。把中心放在飛船右方 1 m、上方 2 m 的 (-6, -2.5)。",
     "The ship swings out to the right along the bottom, through the Shield, then curls up through the bottom of the wall into the planet while the Shield is still on.": "飛船沿底部向右盪出，穿過護盾，然後趁護盾還生效時從牆的下方捲上去，進入星球。",
     "The swirl around (-6, -2.5):": "繞著 (-6, -2.5) 的漩渦：",
     # hints.toml — level 11, section 1
     "A wall of rocks runs from the top edge to the bottom edge. Grab the Unbound above you first: for the rest of that life you can fly past the map edge and over the end of the wall.": "一面岩石牆從地圖上緣延伸到下緣。先拿上方的解除邊界：在這條命的剩餘時間內，你可以飛出地圖邊界，越過牆的末端。",
-    "This is Level 6 flown the other way. A spring toward x = 0, Fx = -0.25x, swings the ship from x = 8 across to x = -8. A spring toward y = 6, Fy = 6 - y, lifts it to y = 12, off the top of the map, and brings it back down to y = 0 just as x arrives.": "這就是反方向飛行的第 6 關。朝 x = 0 的彈簧 Fx = -0.25x 會讓飛船從 x = 8 盪到 x = -8；朝 y = 6 的彈簧 Fy = 6 - y 會把它抬到地圖外的 y = 12，並在 x 抵達時剛好把它帶回 y = 0。",
-    "Level 6's arch, over the top of the wall:": "第 6 關的拱形，從牆的頂端越過：",
+    "This is {level:6} flown the other way. A spring toward x = 0, Fx = -0.25x, swings the ship from x = 8 across to x = -8. A spring toward y = 6, Fy = 6 - y, lifts it to y = 12, off the top of the map, and brings it back down to y = 0 just as x arrives.": "這就是反方向飛行的{level:6}。朝 x = 0 的彈簧 Fx = -0.25x 會讓飛船從 x = 8 盪到 x = -8；朝 y = 6 的彈簧 Fy = 6 - y 會把它抬到地圖外的 y = 12，並在 x 抵達時剛好把它帶回 y = 0。",
+    "{level:6}'s arch, over the top of the wall:": "{level:6}的拱形，從牆的頂端越過：",
     # hints.toml — level 11, section 2
     "Same wall, but this time the only Unbound is below you. Your formula from the last section flies over the top without it.": "同樣的牆，但這一次唯一的解除邊界在下方。上一區段的公式在沒有它的情況下是從上方飛過的。",
     "Change one sign: a spring toward y = -6 instead of y = 6 turns the arch upside down, so it runs under the bottom of the wall.": "只要改一個符號：把朝 y = 6 的彈簧改成朝 y = -6，拱形就會上下翻轉，改從牆的底端下方通過。",
@@ -116,8 +116,8 @@ ZH_TW: dict[str, str] = {
     "A switch at y = -1: a spring below it, a push to the right above it:": "在 y = -1 設開關：下方是彈簧，上方是向右推力：",
     # hints.toml — level 13, section 3
     "No switch needed here. The planet sits in the bottom-right corner, sealed in by an L-shaped wall. Grab the Shield on your right first, then break through the wall within 3 seconds.": "這裡不需要開關。星球位於右下角，被 L 形牆封住。先拿右側的護盾，然後在 3 秒內突破牆面。",
-    "This is the swirl from Level 10, flipped upside down. F = (y - 2.5, -x - 7) circles clockwise around (-7, 2.5): it swings the ship right through the Shield, then down through the wall into the planet.": "這就是第 10 關的漩渦上下翻轉。F = (y - 2.5, -x - 7) 會繞著 (-7, 2.5) 順時針旋轉：它會讓飛船向右穿過護盾，再向下穿過牆壁進入星球。",
-    "Level 10's swirl, flipped upside down:": "第 10 關的漩渦，上下翻轉：",
+    "This is the swirl from {level:10}, flipped upside down. F = (y - 2.5, -x - 7) circles clockwise around (-7, 2.5): it swings the ship right through the Shield, then down through the wall into the planet.": "這就是{level:10}的漩渦上下翻轉。F = (y - 2.5, -x - 7) 會繞著 (-7, 2.5) 順時針旋轉：它會讓飛船向右穿過護盾，再向下穿過牆壁進入星球。",
+    "{level:10}'s swirl, flipped upside down:": "{level:10}的漩渦，上下翻轉：",
     # hints.toml — level 14, section 1
     "A row of rocks cuts the map in two at y = -4.8, from edge to edge. You start under it and the checkpoint is above it, so the only way round is outside the map: grab the Unbound in the tunnel and fly out past the right edge.": "在 y = -4.8 有一整排岩石從左到右把地圖一分為二。你從下方出發，檢查點在上方，所以只能從地圖外繞過去：在通道中拿取解除邊界，飛出右側邊緣。",
     "Fx = 4 - x is a spring toward x = 4. It flings the ship right along the tunnel and out past the edge at x = 10 at about 10.4 m/s; the ship swings out to x = 16 and comes back.": "Fx = 4 - x 是一條朝 x = 4 的彈簧。它會讓飛船沿通道向右飛，並以約 10.4 m/s 從 x = 10 飛出邊界；飛船會盪到 x = 16 再回來。",
