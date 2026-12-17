@@ -305,7 +305,7 @@ def random_summary(settings):
 def map_label(choice):
     """Short name of the map for the lobby (never generates a random layout)."""
     from . import daily_level
-    from .data import all_levels
+    from .data import all_levels, level_number
     from .i18n import t
 
     if choice.label:
@@ -321,7 +321,7 @@ def map_label(choice):
             summary = random_summary(choice.random_settings)
             name = t(level.name)
             return f"{name} · {summary}" if summary else name
-    return t("Campaign level {level}", level=choice.level_id)
+    return t("Campaign level {level}", level=level_number(choice.level_id))
 
 
 def map_with_level(level_id, previous=None):

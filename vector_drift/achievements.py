@@ -52,7 +52,7 @@ CLEAN_CLEARS = "clean_clears"           # list of campaign level ids cleared wit
 CHAIN_REACTION_ROCKS = 3        # Chain Reaction: rocks in one shockwave
 PINBALL_BOUNCES = 5             # Pinball Wizard: bounces in one cleared flight
 ONE_LINER_CHARS = 6             # One-Liner: Fx + Fy characters, spaces not counted
-ONE_LINER_FROM_LEVEL = 3        # ... on campaign level 3 or later
+ONE_LINER_FROM_LEVEL = 3        # ... on campaign level number 3 or later (data.level_number)
 
 
 @dataclass(frozen=True)
@@ -361,7 +361,9 @@ def clear(manager, *, level_id, kind, attempts, lives_left, total_time, fx, fy,
             _add_to_list(session, FIRST_TRY_LEVELS, level_id)
         if not solution_used:
             _add_to_list(session, CLEAN_CLEARS, level_id)
-        if level_id >= ONE_LINER_FROM_LEVEL and formula_chars(fx, fy) <= ONE_LINER_CHARS:
+        from .data import level_number      # lazy, like campaign_level_ids
+        if (level_number(level_id) >= ONE_LINER_FROM_LEVEL
+                and formula_chars(fx, fy) <= ONE_LINER_CHARS):
             unlock(manager, "one_liner")
     if kind == "random":
         _bump(session, RANDOM_CLEARS)

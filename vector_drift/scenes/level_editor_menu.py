@@ -175,7 +175,7 @@ class LevelEditorMenuScene(Scene):
             from ..i18n import t, verbatim
             custom_name = getattr(lv, "name", None)
             name = (verbatim(custom_name) if custom_name
-                    else t("Campaign level {level}", level=lv.id))
+                    else t("Campaign level {level}", level=data.level_number(lv.id)))
             # Leave room for the delete button at the card's top-right corner.
             draw_text(surface, fit_text(name, px(120), 16, "bold"),
                       (rect.x + px(90), rect.y + px(10)), 16, config.TEXT, kind="bold")

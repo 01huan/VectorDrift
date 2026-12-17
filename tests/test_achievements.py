@@ -155,6 +155,17 @@ def test_clear_rules_that_should_not_fire():
     assert not {"keep_it_constant", "one_liner", "pinball_wizard", "space_tourist.1"} & _unlocked(manager)
 
 
+def test_one_liner_goes_by_the_level_number_not_the_id(monkeypatch):
+    from vector_drift import data
+    by_id = {level.id: level for level in data.LEVELS}
+    monkeypatch.setattr(data, "LEVELS", [by_id[1], by_id[5], by_id[2], by_id[3]])
+    manager = _manager()
+    _clear(manager, level_id=5, fx="3", fy="-y")             # id 5, but Level 2 here
+    assert "one_liner" not in _unlocked(manager)
+    _clear(manager, level_id=2, fx="3", fy="-y")             # id 2, but Level 3 here
+    assert "one_liner" in _unlocked(manager)
+
+
 def test_random_clears_with_and_without_the_ai_solver():
     manager = _manager()
     for _ in range(4):
