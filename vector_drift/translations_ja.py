@@ -206,6 +206,8 @@ JA: dict[str, str] = {
     "The planet is straight to your right, on the same line as the ship (y = 0). The ship starts at rest, so it moves the way the force pushes it.": "惑星は真右、宇宙船と同じ直線上（y = 0）にあります。宇宙船は静止状態から始まり、力が押す方向へ動きます。",
     "Push only to the right: make Fx positive and keep Fy = 0. A constant force gives constant acceleration (F = ma).": "右方向だけに押します。Fx を正にし、Fy = 0 を保ってください。一定の力は一定の加速度を生みます（F = ma）。",
     "Any positive Fx works, as long as it is not too small to arrive in time.": "時間内に到達できれば、正の Fx ならどんな値でも構いません。",
+    # hints.toml — level 15 (First Pull, Level 2)
+    "A rock sits on the straight line between the ship and the planet, so a constant push like in {level:1} crashes into it. You need a curved path.": "宇宙船と惑星を結ぶ直線上に岩があるので、{level:1}のように一定の力で押すと衝突します。曲がった進路が必要です。",
     # hints.toml — level 2
     "A rock blocks the middle. Pushing straight right, like in {level:1}, crashes into it. You need a curved path.": "中央に岩があります。{level:1}のようにまっすぐ右へ押すと衝突します。曲がった進路が必要です。",
     "Try a swirl: F = (-y, x) always pushes sideways, turning the ship around the point (0, 0).": "渦を試してみましょう。F = (-y, x) は常に横方向へ押し、宇宙船を点 (0, 0) の周りで回転させます。",

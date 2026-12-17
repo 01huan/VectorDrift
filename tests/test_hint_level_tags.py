@@ -33,7 +33,8 @@ def _reorder(monkeypatch, order):
 def test_a_tag_shows_the_levels_number_in_english(set_language):
     set_language("en")
     assert i18n.render_level_tags("Like in {level:1}, push right.") == "Like in Level 1, push right."
-    assert i18n.render_level_tags("{level:2}'s swirl and {level:7}") == "Level 2's swirl and Level 7"
+    assert i18n.render_level_tags("{level:2}'s swirl and {level:7}") == (
+        f"Level {data.level_number(2)}'s swirl and Level {data.level_number(7)}")
     assert i18n.render_level_tags("No tag here.") == "No tag here."
 
 

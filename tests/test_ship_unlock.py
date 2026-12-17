@@ -13,14 +13,21 @@ from vector_drift.scenes.base import SceneManager
 pytestmark = pytest.mark.usefixtures("pygame_display")
 
 
-def _last_fixed_id():
+def _ship_for(number):
+    """Level number N flies shipNN, or ship01 while that ship is not made."""
+    ship = f"ship{number:02d}"
+    return ship if ship in SHIPS else "ship01"
+
+
+def _id_of(number):
     # Read data.LEVELS when used, not at import: other tests may swap the list.
-    return max(level.id for level in data.LEVELS)
+    return data.LEVELS[number - 1].id
 
 
+# A level flies the ship of its number (its place in LEVELS), not of its id.
 # The random level is numbered right after the last campaign level and flies that slot's ship.
-LEVEL_SHIPS = ([(n, f"ship{n:02d}") for n in range(1, _last_fixed_id() + 1)]
-               + [(RANDOM_LEVEL_ID, f"ship{_last_fixed_id() + 1:02d}")])
+LEVEL_SHIPS = ([(level.id, _ship_for(n)) for n, level in enumerate(data.LEVELS, start=1)]
+               + [(RANDOM_LEVEL_ID, _ship_for(len(data.LEVELS) + 1))])
 
 
 def test_ships_01_to_15_and_daybreak_share_the_same_physics():
@@ -32,11 +39,10 @@ def test_ships_01_to_15_and_daybreak_share_the_same_physics():
 
 
 def test_level_n_flies_ship_n():
-    last = _last_fixed_id()
-    for n in range(1, last + 1):
-        assert level_ship_id(n) == f"ship{n:02d}"
+    for n, level in enumerate(data.LEVELS, start=1):
+        assert level_ship_id(level.id) == _ship_for(n)
     # The random level is numbered right after the last campaign level.
-    assert level_ship_id(RANDOM_LEVEL_ID) == f"ship{last + 1:02d}"
+    assert level_ship_id(RANDOM_LEVEL_ID) == _ship_for(len(data.LEVELS) + 1)
 
 
 def test_levels_whose_ship_is_not_made_yet_fly_ship01():
@@ -90,7 +96,7 @@ def test_a_saved_ship_pick_and_old_owned_ships_are_ignored():
     manager = SceneManager(Quiet())
     manager.session.ship_id = "ship05"                     # an old pick
     manager.session.owned_ships = {"ship01", "ship05"}     # an old save's purchases
-    scene = game_on(manager, 2)
+    scene = game_on(manager, _id_of(2))
     assert scene.ship.id == "ship02"
     scene.editor.set_lines(["1", "0"])
     scene._on_text_change(scene.editor)
@@ -101,7 +107,7 @@ def test_a_saved_ship_pick_and_old_owned_ships_are_ignored():
 
 def test_lives_show_the_levels_ship(monkeypatch):
     from vector_drift import sprites
-    scene = game_on(SceneManager(Quiet()), 3)
+    scene = game_on(SceneManager(Quiet()), _id_of(3))
     drawn = []
     monkeypatch.setattr(sprites, "draw_ship_icon",
                         lambda surface, center, size, ship, alive=True: drawn.append(ship.id))
@@ -113,9 +119,9 @@ def test_retry_and_level_select_keep_the_levels_ship():
     from vector_drift.scenes.game import GameScene
     from vector_drift.scenes.levels import LevelSelectScene
     manager = SceneManager(Quiet())
-    game_on(manager, 4)
+    game_on(manager, _id_of(4))
     assert GameScene(manager).ship.id == "ship04"            # Retry / Replay
-    LevelSelectScene(manager)._start(4)                      # back in from level select
+    LevelSelectScene(manager)._start(_id_of(4))              # back in from level select
     assert manager.scene.ship.id == "ship04"
 
 

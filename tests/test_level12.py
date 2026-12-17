@@ -93,7 +93,7 @@ def test_level_select_lists_level_twelve():
 
 def test_level_twelve_gives_its_xp():
     from vector_drift.progression import fixed_level_base_xp
-    assert fixed_level_base_xp(12) == 320
+    assert fixed_level_base_xp(12) == 340                # Level 13: First Pull is Level 2
 
 
 # --- reference answers and near misses --------------------------------------------------

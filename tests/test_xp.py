@@ -15,10 +15,12 @@ def test_every_campaign_level_has_a_first_clear_xp():
     assert config.XP_FIXED_LEVEL_STEP == 20
 
 
-def test_first_clear_xp_matches_the_old_table_in_the_current_order():
-    old_table = {1: 100, 2: 120, 3: 140, 4: 160, 5: 180, 6: 200, 7: 220, 8: 240, 9: 260,
-                 10: 280, 11: 300, 12: 320, 13: 340, 14: 360}
-    assert {level_id: fixed_level_base_xp(level_id) for level_id in old_table} == old_table
+def test_first_pull_is_worth_level_two_and_moves_the_rest_along():
+    # First Pull (id 15) is Level 2: 120 XP, and ids 2-14 each moved one number on.
+    assert fixed_level_base_xp(1) == 100
+    assert fixed_level_base_xp(15) == 120
+    assert {level_id: fixed_level_base_xp(level_id) for level_id in range(2, 15)} == {
+        level_id: 100 + 20 * level_id for level_id in range(2, 15)}
 
 
 def test_first_clear_xp_follows_the_level_number(monkeypatch):

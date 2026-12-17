@@ -119,7 +119,7 @@ def test_level_select_lists_level_thirteen():
 
 def test_level_thirteen_gives_its_xp():
     from vector_drift.progression import fixed_level_base_xp
-    assert fixed_level_base_xp(13) == 340
+    assert fixed_level_base_xp(13) == 360                # Level 14: First Pull is Level 2
 
 
 # --- reference answers and near misses --------------------------------------------------

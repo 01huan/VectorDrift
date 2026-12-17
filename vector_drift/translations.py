@@ -14,6 +14,8 @@ ZH_TW: dict[str, str] = {
     "The planet is straight to your right, on the same line as the ship (y = 0). The ship starts at rest, so it moves the way the force pushes it.": "你的正右方就是星球，與飛船在同一條線上（y = 0）。飛船一開始是靜止的，會順著力的方向移動。",
     "Push only to the right: make Fx positive and keep Fy = 0. A constant force gives constant acceleration (F = ma).": "只往右推：讓 Fx 為正，並保持 Fy = 0。恆力會產生恆定的加速度（F = ma）。",
     "Any positive Fx works, as long as it is not too small to arrive in time.": "任何正的 Fx 都行，只要別小到無法按時抵達。",
+    # hints.toml — level 15 (First Pull, Level 2)
+    "A rock sits on the straight line between the ship and the planet, so a constant push like in {level:1} crashes into it. You need a curved path.": "飛船和星球之間的直線上有一塊岩石，所以像{level:1}那樣用固定的力推會撞上去。你需要一條彎曲的路徑。",
     # hints.toml — level 2
     "A rock blocks the middle. Pushing straight right, like in {level:1}, crashes into it. You need a curved path.": "中間有一塊岩石擋著。像{level:1}那樣直接往右推會撞上去，你需要一條彎曲的路徑。",
     "Try a swirl: F = (-y, x) always pushes sideways, turning the ship around the point (0, 0).": "試試漩渦：F = (-y, x) 總是往側向推，讓飛船繞著 (0, 0) 旋轉。",

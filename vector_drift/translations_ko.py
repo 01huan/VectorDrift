@@ -10,6 +10,8 @@ KO: dict[str, str] = {
     "The planet is straight to your right, on the same line as the ship (y = 0). The ship starts at rest, so it moves the way the force pushes it.": "행성은 바로 오른쪽에 있고 우주선과 같은 선상(y = 0)에 있습니다. 우주선은 처음에 정지해 있으므로 힘이 미는 방향으로 움직입니다.",
     "Push only to the right: make Fx positive and keep Fy = 0. A constant force gives constant acceleration (F = ma).": "오른쪽으로만 밀어 주세요: Fx를 양수로 두고 Fy = 0을 유지하세요. 일정한 힘은 일정한 가속도를 만듭니다(F = ma).",
     "Any positive Fx works, as long as it is not too small to arrive in time.": "양수인 Fx면 아무 값이나 가능합니다. 단, 제시간에 도착할 만큼 충분히 커야 합니다.",
+    # hints.toml — level 15 (First Pull, Level 2)
+    "A rock sits on the straight line between the ship and the planet, so a constant push like in {level:1} crashes into it. You need a curved path.": "우주선과 행성을 잇는 직선 위에 바위가 있어서, {level:1}처럼 일정한 힘으로 밀면 부딪힙니다. 휘어진 경로가 필요합니다.",
     # hints.toml — level 2
     "A rock blocks the middle. Pushing straight right, like in {level:1}, crashes into it. You need a curved path.": "가운데를 바위가 막고 있습니다. {level:1}처럼 곧바로 오른쪽으로 밀면 부딪힙니다. 휘어진 경로가 필요합니다.",
     "Try a swirl: F = (-y, x) always pushes sideways, turning the ship around the point (0, 0).": "소용돌이를 써 보세요: F = (-y, x)는 항상 옆으로 밀어 우주선이 (0, 0)을 중심으로 회전하게 합니다.",

@@ -358,3 +358,18 @@ answers = [
     { kind = "push", options = {}, params = { fx = 0, fy = 3 } },
   ] },
 ]
+
+[level.15]
+steps = [
+  "A rock sits on the straight line between the ship and the planet, so a constant push like in {level:1} crashes into it. You need a curved path.",
+  "Make the force depend on where the ship is. Fy = -y pulls the ship back toward the line y = 0: the farther away it is, the harder the pull. The ship swings across the line and out to the other side, as far as it started.",
+  "Move the line: Fy = 2 - y pulls toward y = 2 instead. The ship starts 4 m below that line, so it swings up to 4 m above it, to y = 6, the height of the planet, passing over the rock on the way.",
+  "Add a steady push to the right, Fx = 3, so the ship travels across the map while it swings.",
+]
+answer_note = "Push right while pulling toward the line y = 2:"
+answers = [
+  { fx = "3", fy = "2 - y", blocks = [
+    { kind = "push", options = {}, params = { fx = 3, fy = 0 } },
+    { kind = "pull", options = { axis = "y" }, params = { c = 2, m = 0, k = 1 } },
+  ] },
+]

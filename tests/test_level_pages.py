@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pygame
 import pytest
 
-from vector_drift import config
+from vector_drift import config, data
 from vector_drift.config import px
 from vector_drift.data import all_levels, level_number
 from vector_drift.level_pages import WHEEL_COOLDOWN
@@ -35,6 +35,8 @@ def _scene(manager=None):
 def _fake_levels(monkeypatch, highest, planned=0):
     fake = [SimpleNamespace(id=i, name=f"Level {i}") for i in range(1, highest + 1)]
     monkeypatch.setattr(levels_module, "all_levels", lambda: fake)
+    # Numbers come from data.LEVELS (data.level_number): keep it in step.
+    monkeypatch.setattr(data, "LEVELS", list(fake))
     monkeypatch.setattr(config, "PLANNED_LEVELS", planned)
 
 

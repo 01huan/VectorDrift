@@ -31,6 +31,26 @@ LEVELS = [
         target_radius=1.0,
         ship_id="ship01",
     ),
+    # First Pull: the step between level 1's constant push and the swirl. A
+    # rock sits right on the straight line from the ship (-7, -2) to the
+    # planet (7, 6), so every constant force fails, bounces included: the
+    # force has to depend on where the ship is. It teaches the pull toward a
+    # line: Fy = c - y swings the ship across the line y = c and out to the
+    # same distance on the other side. Its id is 15 (the next free id when it
+    # was added); its place in LEVELS makes it Level 2.
+    # Reference solution: F = (3, 2 - y). Pulled toward y = 2 from 4 m below,
+    # the ship swings up to y = 6, the planet's height, passing over the rock.
+    LevelSpec(
+        id=15,
+        name="First Pull",
+        start=(-7.0, -2.0),
+        target_center=(7.0, 6.0),
+        target_radius=1.0,
+        ship_id="ship01",
+        obstacles=(
+            ObstacleSpec(center=(0.0, 2.0), radius=1.2),
+        ),
+    ),
     LevelSpec(
         id=2,
         name="First Bounce",

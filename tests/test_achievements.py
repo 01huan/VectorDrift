@@ -33,8 +33,14 @@ def _manager():
     return SceneManager(RecordingAudio())
 
 
+def _level_id(number):
+    """The id of campaign level ``number`` (its place in data.LEVELS)."""
+    from vector_drift import data
+    return data.LEVELS[number - 1].id
+
+
 def _clear(manager, **overrides):
-    args = dict(level_id=2, kind="campaign", attempts=3, lives_left=3, total_time=8.0,
+    args = dict(level_id=_level_id(2), kind="campaign", attempts=3, lives_left=3, total_time=8.0,
                 fx="x", fy="y", solution_used=False, solver_used=False, resumed=False)
     args.update(overrides)
     ach.clear(manager, **args)
@@ -148,7 +154,7 @@ def test_clear_rules(overrides, expected):
 def test_clear_rules_that_should_not_fire():
     manager = _manager()
     _clear(manager, fx="3", fy="-2", has_rocks=False)            # no rocks: too easy
-    _clear(manager, level_id=2, fx="3", fy="-y")                 # One-Liner starts at level 3
+    _clear(manager, level_id=_level_id(2), fx="3", fy="-y")      # One-Liner starts at level 3
     _clear(manager, level_id=3, fx="3*x", fy="-2*y")             # 8 characters
     _clear(manager, bounces=4)
     _clear(manager, kind="custom", level_id=1001, community_key=1001)

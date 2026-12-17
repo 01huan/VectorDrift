@@ -29,15 +29,17 @@ def test_continue_starts_the_first_uncleared_level():
 
 
 def test_continue_skips_cleared_levels():
+    from vector_drift import data
+    first, second, third = (level.id for level in data.LEVELS[:3])
     mgr = _manager()
-    mgr.session.records = {1: 12.5, 2: 9.0}
+    mgr.session.records = {first: 12.5, second: 9.0}
     scene = LevelSelectScene(mgr)
     mgr.switch(scene)
-    assert scene.continue_id == 3
+    assert scene.continue_id == third
     assert scene.continue_button.label == "Continue: level 3"
     pos = scene.continue_button.rect.center
     scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=pos))
-    assert mgr.session.level_id == 3
+    assert mgr.session.level_id == third
 
 
 def test_continue_follows_the_order_of_levels_not_the_ids(monkeypatch):

@@ -20,8 +20,6 @@ pytestmark = pytest.mark.usefixtures("pygame_display")
 
 DAY = date(2026, 11, 19)
 # The random level is numbered right after the last campaign level.
-_LAST_FIXED = max(level.id for level in LEVELS)
-
 
 @pytest.fixture(autouse=True)
 def clock(monkeypatch):
@@ -97,9 +95,15 @@ def test_the_daily_game_shows_daybreak_in_the_panel_and_lives(monkeypatch):
 
 # --- nothing else changes ---------------------------------------------------------
 
+def _ship_for(number):
+    """Level number N flies shipNN, or ship01 while that ship is not made."""
+    ship = f"ship{number:02d}"
+    return ship if ship in SHIPS else "ship01"
+
+
 @pytest.mark.parametrize("level_id, ship_id",
-                         [(n, f"ship{n:02d}") for n in range(1, _LAST_FIXED + 1)]
-                         + [(RANDOM_LEVEL_ID, f"ship{_LAST_FIXED + 1:02d}")])
+                         [(level.id, _ship_for(n)) for n, level in enumerate(LEVELS, start=1)]
+                         + [(RANDOM_LEVEL_ID, _ship_for(len(LEVELS) + 1))])
 def test_fixed_and_random_levels_keep_their_ship(level_id, ship_id):
     assert level_ship_id(level_id) == ship_id
     assert _game(_manager(), level_id).ship.id == ship_id

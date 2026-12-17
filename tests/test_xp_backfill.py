@@ -17,6 +17,12 @@ OLD_ACHIEVEMENTS = {"is_anyone_out_there": "2026-11-01T00:00:00+00:00",
                     "bounce_house.2": "2026-11-02T00:00:00+00:00"}
 
 
+def _old_xp():
+    """XP the old session earns: its two clears (by their numbers today) and three unlocks."""
+    return (progression.fixed_level_base_xp(1) + progression.fixed_level_base_xp(2)
+            + 40 + 10 + 20)
+
+
 def _old_session():
     session = Session()
     session.records = {1: 12.5, 2: 9.0}
@@ -32,7 +38,8 @@ def _numbers(session):
 def test_old_clears_and_achievements_get_their_xp_and_coins():
     session = _old_session()
     assert progression.backfill_xp(session)
-    assert session.xp_total == 100 + 120 + 40 + 10 + 20 == 290
+    assert session.xp_total == _old_xp()
+    assert 250 <= _old_xp() < 450                    # Lv 3, whatever number id 2 has
     assert session.xp_rewarded_level == 3
     assert int(session.money) == 10
     assert session.fixed_clear_counts == {1: 1, 2: 1}
@@ -99,18 +106,18 @@ def _strip_xp(profile):
 def test_applying_an_old_profile_backfills_it():
     session = Session()
     integration.apply_profile_to_session(session, _strip_xp(_old_profile()), "u")
-    assert session.xp_total == 290 and int(session.money) == 10
+    assert session.xp_total == _old_xp() and int(session.money) == 10
 
 
 def test_loading_an_old_guest_save_backfills_and_saves_it():
     integration.save_guest_profile(_old_session())          # an old save on disk (tmp)
     session = Session()
     assert integration.load_guest_profile_into_session(session)
-    assert session.xp_total == 290
+    assert session.xp_total == _old_xp()
 
     again = Session()                                       # the next launch reads it saved
     from vector_drift.account.local_profile_manager import LocalProfileManager
-    assert LocalProfileManager().load().stats[integration.XP_TOTAL_KEY] == 290
+    assert LocalProfileManager().load().stats[integration.XP_TOTAL_KEY] == _old_xp()
     integration.load_guest_profile_into_session(again)
     assert int(again.money) == 10                           # paid once, not twice
 

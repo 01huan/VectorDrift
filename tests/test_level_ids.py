@@ -87,11 +87,6 @@ def test_a_fixed_level_is_numbered_by_its_place_in_levels():
         assert default_ship_id(level.id) == (ship if ship in SHIPS else "ship01")
 
 
-def test_the_campaign_order_still_numbers_each_level_by_its_id():
-    for level in _fixed_levels():
-        assert level_number(level.id) == level.id
-
-
 def _reorder(monkeypatch, order):
     """Swap data.LEVELS for the real levels in ``order`` (ids), for one test."""
     by_id = {level.id: level for level in _fixed_levels()}
