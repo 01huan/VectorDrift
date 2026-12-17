@@ -67,9 +67,12 @@ def test_fetch_raises_profile_error():
 
 def test_upsert_success():
     pm = ProfileManager()
-    pm._client = FakeClient(data=[])
+    client = FakeClient(data=[])
+    pm._client = client
     profile = PlayerProfile(user_id="u1", money=3)
     pm.upsert(profile)  # should not raise
+    # No timestamp: the column must be left to its database default.
+    assert "updated_at" not in client._query._upsert_row
 
 
 def test_upsert_raises_profile_error():

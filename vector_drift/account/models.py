@@ -141,7 +141,7 @@ class PlayerProfile(ReplaysPropertiesMixin):
             money = int(self.money)
         except (TypeError, ValueError, OverflowError):
             money = 0
-        return {
+        row = {
             "id": self.user_id,
             "display_name": self.display_name if isinstance(self.display_name, str) else None,
             "money": money,
@@ -151,8 +151,12 @@ class PlayerProfile(ReplaysPropertiesMixin):
             "collected_money_pickups": pickups,
             "stats": _finite_json(self.stats),
             "replays": _finite_json(list((self.replays or [])[-10:])),
-            "updated_at": str(self.updated_at) if self.updated_at is not None else None,
         }
+        # The schema declares updated_at not null default now(): an explicit
+        # JSON null would override the default, so leave the key out instead.
+        if self.updated_at is not None:
+            row["updated_at"] = str(self.updated_at)
+        return row
 
     @staticmethod
     def from_row(row: dict, user_id: str) -> "PlayerProfile":

@@ -35,6 +35,14 @@ def test_player_profile_to_row_and_from_row_roundtrip():
     assert restored.updated_at == "2026-01-01T00:00:00Z"
 
 
+def test_to_row_omits_a_missing_updated_at():
+    # profiles.updated_at is not null default now(): an explicit null would
+    # override the default and the insert/upsert would fail.
+    row = PlayerProfile(user_id="u1").to_row()
+    assert "updated_at" not in row
+    assert PlayerProfile.from_row(row, "u1").updated_at is None
+
+
 def test_from_row_survives_damaged_containers():
     row = {"money": "lots", "records": ["not", "a", "dict"],
            "collected_money_pickups": "junk", "owned_ships": "ship02",
