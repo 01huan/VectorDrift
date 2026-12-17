@@ -198,12 +198,20 @@ class PlayerProfile(ReplaysPropertiesMixin):
             if isinstance(value, str):
                 return {value}
             try:
-                items = set(value) if value else set()
+                source = list(value) if value else []
             except TypeError:
                 return set()
-            # A stored list can carry a non-finite number; it is no id.
-            return {item for item in items
-                    if not (isinstance(item, float) and not math.isfinite(item))}
+            items = set()
+            for item in source:
+                # A stored list can carry a non-finite number; it is no id.
+                if isinstance(item, float) and not math.isfinite(item):
+                    continue
+                try:
+                    items.add(item)
+                except TypeError:
+                    # An unhashable entry (nested list/dict) is no id either.
+                    continue
+            return items
 
         try:
             money = int(row.get("money") or 0)

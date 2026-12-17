@@ -157,6 +157,14 @@ def test_from_row_drops_non_finite_ship_and_item_ids():
     assert p.purchased_items == {"boost"}
 
 
+def test_from_row_keeps_valid_ids_beside_unhashable_entries():
+    row = {"owned_ships": ["ship01", "ship02", {"bad": 1}],
+           "purchased_items": ["boost", ["x"]]}
+    p = PlayerProfile.from_row(row, "guest")
+    assert p.owned_ships == {"ship01", "ship02"}
+    assert p.purchased_items == {"boost"}
+
+
 def test_to_row_does_not_raise_on_direct_non_finite_values():
     p = PlayerProfile(
         user_id="u1",
