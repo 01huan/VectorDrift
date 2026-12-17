@@ -131,6 +131,24 @@ def test_a_teleport_splits_the_path():
     assert tuple(p for stroke in strokes for p in stroke) == preview.sampled(0.1)
 
 
+def test_a_blink_splits_the_path_too():
+    flight = _flight(1, "1", "0")
+    flight.set_ability_charges({"ability_blink": 1})
+    real_step = flight.step
+
+    def step_then_blink():
+        outcome = real_step()
+        flight.blink()
+        return outcome
+
+    flight.step = step_then_blink
+    preview = compute_preview(flight)
+    assert preview.breaks
+    strokes = preview.strokes(0.1)
+    assert len(strokes) > 1
+    assert tuple(p for stroke in strokes for p in stroke) == preview.sampled(0.1)
+
+
 def test_a_stroke_starts_again_where_the_ship_came_out():
     points = tuple((float(i), 2.0 * i) for i in range(30))
     preview = TrajectoryPreview(points, 0.1, Outcome.RUNNING, breaks=(13,))

@@ -268,7 +268,7 @@ class GameFlightMixin:
         self._teleports_heard = 0
         self._went_off_map = False      # this flight left the map (Thinking Outside the Box)
         self._shield_saved = False      # a shield took a hit this flight (Not a Scratch)
-        self._replay_teleports = 0
+        self._replay_jumps = 0
         self.state = FLIGHT
         self._log_launch()
         achievements.launched(self.manager)

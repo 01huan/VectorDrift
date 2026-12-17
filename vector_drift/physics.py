@@ -157,9 +157,10 @@ class Flight:
         self.shield_remaining = 0.0  # seconds of shield left (next bumper passed / edge bounced)
         self.hole_teleported = False  # True if this step's hole teleport moved the ship
         self.teleports = 0            # black-hole passes so far (the scene plays "warp" per pass)
+        self.jumps = 0                # trail breaks so far: black-hole passes and blinks
         self.flings = 0               # times a point of infinite force flung the ship
         # Indices into trail where a new stroke starts (the ship came out of a
-        # white hole): the trail is not joined across a teleport.
+        # white hole or blinked): the trail is not joined across a jump.
         self.trail_breaks = []
 
     def _init_obstacles(self, level, ship):
@@ -437,6 +438,7 @@ class Flight:
         self.trail.append((self.x, self.y))
         self.hole_teleported = True
         self.teleports += 1
+        self.jumps += 1
 
     def _take_pickups(self, p0, p1):
         """Trigger the pickups on p0->p1, apply them to this flight, keep the events."""
@@ -814,7 +816,7 @@ class Flight:
         self.trail_breaks.append(len(self.trail))
         self.x, self.y = self.x + dx * distance, self.y + dy * distance
         self.trail.append((self.x, self.y))
-        self.teleports += 1
+        self.jumps += 1
         if segment_hits_circle((self.x, self.y), (self.x, self.y),
                                self.target, self.hit_radius):
             self.outcome = Outcome.REACHED

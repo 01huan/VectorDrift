@@ -183,10 +183,10 @@ class GameUpdateMixin:
                 "vx": float(vx), "vy": float(vy),
                 "fx": float(fx), "fy": float(fy),
             }
-            teleports = getattr(flight, "teleports", 0)
-            if teleports > self._replay_teleports:
+            jumps = getattr(flight, "jumps", 0)
+            if jumps > self._replay_jumps:
                 frame["warp"] = True
-                self._replay_teleports = teleports
+                self._replay_jumps = jumps
             self._replay_frames.append(frame)
             self._trim_replay_frames()
         except Exception:  # noqa: BLE001 - a broken replay frame must not stop the flight

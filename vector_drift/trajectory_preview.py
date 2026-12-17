@@ -8,8 +8,8 @@ pickups of the run, no sounds, no replay. Active abilities are never used
 (the preview assumes no key is pressed).
 
 If the flight ends sooner (reached, out of bounds, flung, diverged, time up)
-the points stop where it ended. A teleport (wormhole) is kept as a break in
-``breaks``, so drawing the path never joins the two ends of a jump.
+the points stop where it ended. A jump (wormhole or blink) is kept as a
+break in ``breaks``, so drawing the path never joins the two ends of a jump.
 """
 
 from dataclasses import dataclass
@@ -24,7 +24,7 @@ class TrajectoryPreview:
 
     ``outcome`` is how the flight ended within the preview, or
     Outcome.RUNNING if it was still flying when the preview time ran out.
-    ``breaks`` holds the index of each point right after a teleport: the
+    ``breaks`` holds the index of each point right after a jump: the
     path is not joined from points[b - 1] to points[b].
     """
     points: tuple
@@ -72,13 +72,13 @@ def compute_preview(flight, seconds=None):
     for _ in range(steps):
         if not flight.running:
             break
-        teleports = flight.teleports      # cumulative: the step's own jump is the difference
+        jumps = flight.jumps           # cumulative: the step's own jump is the difference
         try:
             flight.step()
         except Exception:  # noqa: BLE001 - the game ends such a flight as DIVERGED too
             flight.outcome = Outcome.DIVERGED
             break
-        if flight.teleports != teleports:
+        if flight.jumps != jumps:
             breaks.append(len(points))
         points.append((flight.x, flight.y))
     return TrajectoryPreview(tuple(points), flight.dt, flight.outcome, tuple(breaks))

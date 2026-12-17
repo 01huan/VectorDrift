@@ -216,6 +216,7 @@ def test_blink_teleports_along_the_heading_and_breaks_the_trail():
     assert flight.y == pytest.approx(before[1])
     assert len(flight.trail) == trail_before + 2
     assert len(flight.trail_breaks) == 1
+    assert flight.jumps == 1 and flight.teleports == 0   # a blink is no black-hole pass
     assert flight.blink() is False
 
 
@@ -424,6 +425,24 @@ def test_a_blink_that_ends_the_flight_is_recorded_in_the_replay(monkeypatch):
     frames = scene.manager.session.replays[-1]["frames"]
     assert (frames[-1]["x"], frames[-1]["y"]) == pytest.approx((6.5, 0.0))
     assert frames[-1].get("warp") is True
+
+
+@pytest.mark.usefixtures("pygame_display")
+def test_a_blink_breaks_the_replay_stroke_but_is_no_hole_pass(monkeypatch):
+    from vector_drift.scenes.game_layout import FLIGHT
+
+    monkeypatch.setattr("vector_drift.account.integration.save_progress", lambda *a, **k: None)
+    scene = _game_scene({"ability_blink": 1})
+    scene._try_launch()
+    assert scene.state == FLIGHT
+    for _ in range(5):
+        scene.update(1 / 60)
+    scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_q, mod=0, unicode="q"))
+    assert scene.flight.blink_charges == 0
+    scene.update(1 / 60)
+    warps = [f for f in scene._replay_frames if f.get("warp")]
+    assert len(warps) == 1
+    assert scene.flight.teleports == 0
 
 
 @pytest.mark.usefixtures("pygame_display")
