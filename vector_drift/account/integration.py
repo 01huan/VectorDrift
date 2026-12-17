@@ -424,13 +424,19 @@ def profiles_equal(a: Any, b: Any, *, include_preferences: bool = False) -> bool
     if a is None or b is None:
         return False
 
+    def _order(v):
+        # A damaged save can mix types (an int and a str level id): compare a
+        # stable text form instead, or the sorts below raise TypeError.
+        return (type(v).__name__, repr(v))
+
     def _norm(v):
         if isinstance(v, set):
             return frozenset(v)
         if isinstance(v, dict):
-            return tuple(sorted((k, _norm(val)) for k, val in v.items()))
+            return tuple(sorted(((k, _norm(val)) for k, val in v.items()),
+                                key=lambda item: _order(item[0])))
         if isinstance(v, (list, tuple)):
-            return tuple(sorted(_norm(x) for x in v))
+            return tuple(sorted((_norm(x) for x in v), key=_order))
         return v
 
     def _stats(profile):

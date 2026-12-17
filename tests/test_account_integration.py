@@ -631,6 +631,24 @@ def test_a_damaged_cloud_profile_still_applies():
     assert session.auth_status == "authenticated"
 
 
+def test_damaged_stats_with_mixed_types_do_not_break_the_profile_comparison():
+    from vector_drift.account.integration import profiles_equal
+
+    # The comparison sorts list and dict values.  A damaged row can hold
+    # mixed types there (the apply path already tolerates them), and the
+    # TypeError used to abort the login conflict check silently.
+    rewarded = PlayerProfile.from_row(
+        {"stats": {"clear_rewarded_levels": [1, "not-a-level", 5]}}, "u")
+    assert profiles_equal(rewarded, rewarded)
+    reordered = PlayerProfile.from_row(
+        {"stats": {"clear_rewarded_levels": [5, 1, "not-a-level"]}}, "u")
+    assert profiles_equal(rewarded, reordered)
+
+    nested = PlayerProfile.from_row(
+        {"stats": {"nested": {1: "a", "b": [2, "c"]}}}, "u")
+    assert profiles_equal(nested, nested)
+
+
 # --- cloud save dedupe: only a real upload may be cached ------------------------
 
 def _upsert_account(uploads, attempts, cloud):
