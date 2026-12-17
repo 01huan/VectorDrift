@@ -62,6 +62,18 @@ def test_backspace_and_delete():
     assert widget.text == "b"
 
 
+def test_a_text_that_fits_is_not_left_scrolled_out_of_view():
+    widget = _field()
+    _click(widget)
+    _text(widget, "a phrase much longer than the field")
+    assert widget._scroll > 0
+    while len(widget.text) > 3:
+        _key(widget, pygame.K_BACKSPACE)
+    assert widget._scroll == 0                 # "a p" fits: show it from the start
+    widget.set_text("hello")                  # replacing a long value resets too
+    assert widget._scroll == 0
+
+
 def test_the_cursor_moves_with_the_arrow_keys():
     widget = _field()
     _click(widget)

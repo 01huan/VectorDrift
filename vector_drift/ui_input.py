@@ -258,7 +258,10 @@ class TextInput:
         if cursor_x - self._scroll < 0:
             self._scroll = max(0, cursor_x - px(4))
         text_width = font.size(self._text)[0]
-        self._scroll = min(self._scroll, max(0, text_width - px(4)))
+        if text_width <= available:
+            self._scroll = 0           # the whole text fits: show it from the start
+        else:
+            self._scroll = min(self._scroll, text_width - available + px(4))
 
     # ------------------------------------------------------------------ draw
 
