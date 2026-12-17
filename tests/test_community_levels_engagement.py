@@ -271,6 +271,9 @@ def test_upload_community_level_same_local_id_updates_in_place(monkeypatch):
     community_module.upload_community_level(_account(), "Maze", {"id": 1234})
     updates = [c for c in client.calls if c["op"] == "update"]
     assert updates and ("eq", "id", "mine") in updates[0]["filters"]
+    # The database grants UPDATE only on these columns; sending user_id (or
+    # anything else) makes PostgreSQL reject the whole statement.
+    assert set(updates[0]["payload"]) == {"uploader_name", "level_name", "level_data"}
 
 
 def test_upload_community_level_name_is_fine_for_another_player(monkeypatch):

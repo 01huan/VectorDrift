@@ -66,6 +66,9 @@ def upload_community_level(
             "level_name": level_name,
             "level_data": level_data,
         }
+        # The database only grants UPDATE on the content columns (user_id is
+        # fixed at insert), so the re-upload must not send the whole row.
+        update_payload = {k: v for k, v in row.items() if k != "user_id"}
         target_id = str(level_data.get("id")) if level_data.get("id") is not None else ""
         own_rows = select_all_pages(
             lambda: client.table(TABLE).select("id, level_name, level_data").eq("user_id", account.current_user.id)
@@ -83,7 +86,7 @@ def upload_community_level(
             # 同一個本機關卡 id 曾經上傳過：更新既有列，避免重複。
             return (
                 client.table(TABLE)
-                .update(row)
+                .update(update_payload)
                 .eq("id", paired_row_id)
                 .eq("user_id", account.current_user.id)
                 .execute()
