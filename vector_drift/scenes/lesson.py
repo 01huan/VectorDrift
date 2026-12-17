@@ -20,7 +20,10 @@ while the screen is open.
 
 Back and Esc return to the Tutorial menu, or to ``after(manager)`` when the
 caller gave one (the first Start passes level select); Done goes to
-``done(manager)``, level select unless the caller says otherwise. Each
+``done(manager)``, level select unless the caller says otherwise. A caller
+that shows the lesson over its own screen (the formula help of a paused
+level) passes ``on_close`` instead: Back, Esc and Done then give the session
+back and call it, and the screen does not change. Each
 page (lesson_pages.py) runs a TutorialGameScene, so nothing counts for coins,
 progress, replays or achievements. The session's formulas, ship and level are
 borrowed once for the whole lesson and given back however it is left.
@@ -55,8 +58,10 @@ class LessonScene(Scene):
     music = "level"
     counts_for_progress = False         # achievements ignore this screen
 
-    def __init__(self, manager, index=0, after=None, lesson=None, done=None, save_clears=False):
+    def __init__(self, manager, index=0, after=None, lesson=None, done=None, save_clears=False,
+                 on_close=None):
         super().__init__(manager)
+        self.on_close = on_close        # on_close(): Back, Esc and Done close, no new screen
         self.save_clears = save_clears  # keep cleared pages in the session and save them
         self.after = after              # after(manager): where Back and Esc go; None: the menu
         self.done = done                # done(manager): where Done goes; None: level select
@@ -165,6 +170,9 @@ class LessonScene(Scene):
 
     def _leave(self, scene_class):
         self._give_back()                           # before the next screen reads the session
+        if self.on_close is not None:
+            self.on_close()
+            return
         self.manager.switch(scene_class(self.manager))
 
     def to_menu(self):
