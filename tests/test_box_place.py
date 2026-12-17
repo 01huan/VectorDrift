@@ -18,10 +18,11 @@ BOTTOM_LEFT = (320 + 8, 720 - 8 - 200)
 
 
 def test_the_module_never_imports_pygame():
+    # stdin is not inherited: under pytest capture its handle is invalid on Windows.
     result = subprocess.run(
         [sys.executable, "-c", "import sys, vector_drift.box_place; "
          "sys.exit(1 if 'pygame' in sys.modules else 0)"],
-        capture_output=True, text=True)
+        capture_output=True, text=True, stdin=subprocess.DEVNULL)
     assert result.returncode == 0, result.stderr or "box_place imported pygame"
 
 

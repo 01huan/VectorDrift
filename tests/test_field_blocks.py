@@ -38,7 +38,9 @@ def _option(spec, name):
 def test_the_module_never_imports_pygame():
     code = ("import sys; import vector_drift.field_blocks as fb; fb.blocks(); "
             "sys.exit(1 if 'pygame' in sys.modules else 0)")
-    result = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True)
+    # stdin is not inherited: under pytest capture its handle is invalid on Windows.
+    result = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True,
+                            text=True, stdin=subprocess.DEVNULL)
     assert result.returncode == 0, result.stderr or "field_blocks imported pygame"
 
 
