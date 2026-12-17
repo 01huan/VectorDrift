@@ -90,6 +90,24 @@ def test_import_never_overwrites_the_original(monkeypatch):
     assert len(set(ids)) == 2
 
 
+def test_import_never_recycles_an_id_the_profile_still_uses(monkeypatch):
+    """A fresh import id must not inherit a dead level's saved state."""
+    scene = _scene(monkeypatch)
+    session = scene.manager.session
+    session.records = {1000: 12.5}
+    session.clear_rewarded_levels = {1000}
+    session.paid_answer_levels = {1000}
+    session.next_custom_level_id = 1400
+
+    scene._import_action(scene.levels[0])
+
+    copy = session.custom_levels[0]
+    assert copy.id >= 1400
+    assert copy.id not in session.records
+    assert copy.id not in session.clear_rewarded_levels
+    assert copy.id not in session.paid_answer_levels
+
+
 def test_import_button_rects_exist_for_every_card(monkeypatch):
     scene = _scene(monkeypatch, rows=[dict(ROW, id=f"l-{index}") for index in range(3)])
     scene._rebuild()

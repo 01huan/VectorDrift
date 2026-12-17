@@ -51,15 +51,50 @@ from .community_browser import (
 _EDITOR_ID_SPACE = 1000     # the level editor hands out ids starting here
 
 
+def _profile_level_ids(session) -> set:
+    """Every level id the saved profile still references.
+
+    The same pools the level editor allocator avoids (see
+    ``level_editor_files._build_spec``): a recycled id would inherit the dead
+    level's records / paid-answer / reward state.
+    """
+    if session is None:
+        return set()
+    pools = (
+        getattr(session, "custom_level_ids", ()) or (),
+        getattr(session, "records", ()) or (),              # dict keys
+        getattr(session, "clear_rewarded_levels", ()) or (),
+        getattr(session, "paid_answer_levels", ()) or (),
+        getattr(session, "collected_money_pickups", ()) or (),
+    )
+    ids = set()
+    for pool in pools:
+        for item in pool:
+            # pools of (level_id, x, y[, ...]) keys unpack to ints too
+            candidate = item[0] if isinstance(item, (tuple, list)) and item else item
+            try:
+                ids.add(int(candidate))
+            except (TypeError, ValueError, OverflowError):
+                continue
+    return ids
+
+
 def _fresh_editor_id(session) -> int:
-    """A fresh editor id for a local copy, unused by built-ins and customs."""
-    custom_ids = getattr(session, "custom_level_ids", set()) if session is not None else set()
-    candidate = _EDITOR_ID_SPACE
+    """A fresh editor id for a local copy, unused by built-ins and the profile."""
+    taken = _profile_level_ids(session)
+    high_water = _EDITOR_ID_SPACE
+    if session is not None:
+        try:
+            high_water = int(getattr(session, "next_custom_level_id", _EDITOR_ID_SPACE)
+                             or _EDITOR_ID_SPACE)
+        except (TypeError, ValueError, OverflowError):
+            pass
+    candidate = max(_EDITOR_ID_SPACE, high_water)
 
     def in_use(candidate: int) -> bool:
         if candidate < _EDITOR_ID_SPACE:
             return True
-        if candidate in data.CUSTOM_LEVELS or candidate in custom_ids:
+        if candidate in data.CUSTOM_LEVELS or candidate in taken:
             return True
         return any(getattr(level, "id", None) == candidate for level in data.LEVELS)
 
@@ -83,12 +118,12 @@ def _editable_local_id(level_data, session) -> int:
     except (TypeError, ValueError, OverflowError):
         rid = None
 
-    custom_ids = getattr(session, "custom_level_ids", set()) if session is not None else set()
+    taken = _profile_level_ids(session)
 
     def in_use(candidate: int) -> bool:
         if candidate < _EDITOR_ID_SPACE:
             return True
-        if candidate in data.CUSTOM_LEVELS or candidate in custom_ids:
+        if candidate in data.CUSTOM_LEVELS or candidate in taken:
             return True
         return any(getattr(level, "id", None) == candidate for level in data.LEVELS)
 
