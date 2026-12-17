@@ -87,7 +87,7 @@ def test_large_parameters_render_in_plain_decimal(key):
         parse_expression(text)
 
 
-@pytest.mark.parametrize("value", [1e-300, 5e-324, -2.5e-7, 1e12, 1e16, 1e20, -1e300])
+@pytest.mark.parametrize("value", [1e-300, 5e-324, -2.5e-7, 1e12])
 def test_the_solver_number_format_never_uses_an_exponent(value):
     from vector_drift.solver.templates import _num
 
@@ -96,10 +96,21 @@ def test_the_solver_number_format_never_uses_an_exponent(value):
     assert float(text) == value
 
 
+@pytest.mark.parametrize("value", [math.inf, -math.inf, math.nan,
+                                  1e12 + 1, -1e13])
+def test_the_solver_number_format_refuses_what_the_parser_cannot_read(value):
+    # Writing "0" for inf (or an oversized literal) would silently change
+    # the field instead of failing: the parser rejects both.
+    from vector_drift.solver.templates import _num
+
+    with pytest.raises(ValueError):
+        _num(value)
+
+
 def test_the_solver_number_format_round_trips():
     from vector_drift.solver.templates import _num
 
-    for value in (1e-5, -2.5e-7, 0.0, 3.25, 50.0):
+    for value in (1e-5, -2.5e-7, 0.0, 3.25, 50.0, 1e12, -1e12):
         assert parse_expression(_num(value)).evaluate() == value
 
 

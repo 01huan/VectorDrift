@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Callable
 
+from ..config import MAX_EXPR_RESULT
 from ..data import LevelSpec
 from ..expr_parser import parse_expression
 
@@ -40,10 +41,17 @@ def _num(value: float) -> str:
     ``f"{v:g}"`` switches to exponent form below 1e-4 ("1e-05"), which the
     language reads as ``1*e - 05`` (the constant e): a silently different
     field.  Decimal keeps the shortest round-tripping digits, no exponent.
+
+    Raises ``ValueError`` for a value no literal can represent: the lexer
+    rejects non-finite numbers and magnitudes above MAX_EXPR_RESULT, so
+    writing "0" (or an oversized literal) instead would silently change
+    the field the parameters describe.
     """
     value = float(value)
-    if not math.isfinite(value):
-        return "0"
+    if not math.isfinite(value) or abs(value) > MAX_EXPR_RESULT:
+        raise ValueError(
+            f"cannot render {value!r} as an expression literal: "
+            f"it must be finite and at most {MAX_EXPR_RESULT:g} in magnitude")
     return format(Decimal(repr(value)), "f")
 
 
