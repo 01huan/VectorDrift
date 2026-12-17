@@ -213,15 +213,15 @@ class PSOSolver(Solver):
         iterations = 0
         total_simulations = 0
 
-        # Total gold coins available on this level (best possible collection).
+        # Total gold coins the flight being solved can collect (best case).
+        # One Flight flies one screen and reads level.pickups; a multi-section
+        # level mirrors section 1 into those fields, so adding every section
+        # would count section 1 twice and later screens the flight cannot
+        # reach, and the "optimal" early stop could never fire.
         total_money = 0
         for _p in getattr(level, "pickups", ()) or ():
             if getattr(_p, "kind", None) == "money":
                 total_money += int(getattr(_p, "amount", 1) or 1)
-        for _s in getattr(level, "sections", ()) or ():
-            for _p in getattr(_s, "pickups", ()) or ():
-                if getattr(_p, "kind", None) == "money":
-                    total_money += int(getattr(_p, "amount", 1) or 1)
 
         particles: list[Particle] = []
         for _ in range(cfg.n_particles):

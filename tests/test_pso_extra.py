@@ -6,7 +6,8 @@ import pytest
 
 from vector_drift.solver import PSOSolver, PSOConfig, SolverError
 from vector_drift.solver.data import SimulationOutcome
-from vector_drift.data import PickupSpec, get_level
+from vector_drift.data import (PickupSpec, SectionSpec, get_level,
+                               multi_section_level)
 
 LEVEL = get_level(1)
 
@@ -86,3 +87,36 @@ def test_early_stop_on_success_stops_the_whole_search(monkeypatch):
     # One initial swarm plus one iteration, then stop (a restart would go on).
     assert result.total_simulations == 8
     assert len(calls) == 8
+
+
+def test_multi_section_money_counts_only_the_screen_being_flown(monkeypatch):
+    from vector_drift.solver import pso as pso_module
+
+    def coin(x):
+        return PickupSpec(center=(x, 0.0), radius=0.3, kind="money")
+
+    # A multi-section level mirrors section 1 in its own fields. The flight
+    # only ever flies that first screen, so its coins count once and the
+    # later section's coins must not raise the "all coins" bar.
+    level = multi_section_level(
+        998, "Mirrored", "ship01",
+        (
+            SectionSpec(start=(-7.0, 0.0), target_center=(7.0, 0.0),
+                        pickups=(coin(-2.0), coin(-1.0))),
+            SectionSpec(start=(-7.0, 0.0), target_center=(7.0, 0.0),
+                        pickups=(coin(1.0),)),
+        ),
+    )
+    first_screen = len(level.pickups)
+
+    def fake_evaluate(**kwargs):
+        record = SimpleNamespace(score=1.5, outcome=SimulationOutcome.REACHED,
+                                 money=first_screen)
+        return SimpleNamespace(record=record)
+
+    monkeypatch.setattr(pso_module, "evaluate_candidate", fake_evaluate)
+    solver = PSOSolver(PSOConfig(template_key="target_attract", n_particles=4,
+                                 max_simulations=1000, n_workers=1, seed=5))
+    result = solver.solve(level, rng_seed=5)
+    # One initial swarm plus one iteration, then the optimal stop fires.
+    assert result.total_simulations == 8
