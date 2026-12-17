@@ -390,6 +390,33 @@ def test_using_an_ability_in_flight_lowers_the_panel_count(monkeypatch):
 
 
 @pytest.mark.usefixtures("pygame_display")
+def test_a_blink_that_ends_the_flight_is_recorded_in_the_replay(monkeypatch):
+    from vector_drift.scenes.game_layout import FLIGHT
+
+    monkeypatch.setattr("vector_drift.account.integration.save_progress", lambda *a, **k: None)
+    scene = _game_scene({"ability_blink": 1})
+    scene._try_launch()
+    assert scene.state == FLIGHT
+    flight = scene.flight
+    flight.x, flight.y = 4.0, 0.0
+    flight.vx, flight.vy = 1.0, 0.0
+    flight.target = (7.0, 0.0)
+    flight.hit_radius = 1.0
+
+    scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_q, mod=0, unicode="q"))
+
+    assert flight.outcome is Outcome.REACHED
+    frame = scene._replay_frames[-1]
+    assert (frame["x"], frame["y"]) == pytest.approx((6.5, 0.0))
+    assert frame.get("warp") is True
+
+    scene.update(1 / 60)                     # ends the flight and stores the replay
+    frames = scene.manager.session.replays[-1]["frames"]
+    assert (frames[-1]["x"], frames[-1]["y"]) == pytest.approx((6.5, 0.0))
+    assert frames[-1].get("warp") is True
+
+
+@pytest.mark.usefixtures("pygame_display")
 def test_draw_phase_is_safe():
     surface = pygame.Surface((200, 200))
     sprites.draw_phase(surface, (100, 100), 20, 0.0)

@@ -168,6 +168,12 @@ class GameFlightMixin:
         show = getattr(self, "_show_ability_effect", None)
         if callable(show):
             show(ability, spot, when)
+        if ability.id == "ability_blink" and (flight.x, flight.y) != spot:
+            # The blink moved the ship between steps: advance's on_step never
+            # sees it, so record where it landed (and its warp marker) here.
+            record = getattr(self, "_record_replay_frame", None)
+            if callable(record):
+                record(flight)
         try:
             self._save_progress()
         except Exception:
