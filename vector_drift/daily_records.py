@@ -66,7 +66,10 @@ def _count(value):
 def _time(value):
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
-    value = float(value)
+    try:
+        value = float(value)
+    except OverflowError:
+        return None
     return value if math.isfinite(value) and value >= 0 else None
 
 
@@ -75,7 +78,10 @@ def _point(value):
         return None
     if any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in value):
         return None
-    x, y = float(value[0]), float(value[1])
+    try:
+        x, y = float(value[0]), float(value[1])
+    except OverflowError:
+        return None
     return [x, y] if math.isfinite(x) and math.isfinite(y) else None
 
 

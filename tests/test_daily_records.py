@@ -116,6 +116,16 @@ def test_broken_saved_records_are_cleaned():
     assert records_from_saved(None) == {} and records_from_saved([1, 2]) == {}
 
 
+def test_huge_saved_numbers_fall_back_to_defaults():
+    records = records_from_saved({
+        "2026-11-19": {"best_time": 10**400,
+                       "coins_taken": [[10**400, 0], [0, 10**400], [1.5, 2.0]]},
+    })
+    record = records["2026-11-19"]
+    assert record["best_time"] is None
+    assert record["coins_taken"] == [[1.5, 2.0]]
+
+
 # --- the reference answer ----------------------------------------------------------
 
 def test_daily_answer_has_its_own_price():
