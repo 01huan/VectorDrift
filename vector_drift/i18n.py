@@ -299,6 +299,11 @@ _LABEL_PLACEHOLDERS = frozenset({"label", "item", "where", "which"})
 # (is_literal, literal text or group name, source placeholder name)
 _Pieces = list[tuple[bool, str, str]]
 _TEMPLATE_PATTERNS: dict[str, dict[str, list[tuple[re.Pattern[str], _Pieces]]]] = {}
+# A reference to another campaign level in hint text: {level:ID}, ID being
+# the level's id (its identity in saves).  The player sees "Level N" with the
+# level's current number, so the text stays right when levels are reordered.
+# See render_level_tags / hint_text.
+LEVEL_TAG_RE = re.compile(r"\{level:(\d+)\}")
 
 
 def _build_template_patterns() -> None:
@@ -307,6 +312,10 @@ def _build_template_patterns() -> None:
         index: dict[str, list[tuple[re.Pattern[str], _Pieces]]] = {}
         for key, value in catalog.items():
             if "{" not in key or "{" not in value:
+                continue
+            if LEVEL_TAG_RE.search(key):
+                # Hint text with {level:ID} tags is looked up by its exact
+                # key; a tag is not a value to capture from rendered text.
                 continue
             names: list[str] = []
             regex_parts: list[str] = []
@@ -543,6 +552,31 @@ def translate(text: object) -> object:
         # Player-authored text: show it exactly as supplied.
         return text
     return _translate(text, preferences().language)
+
+
+def render_level_tags(text: str) -> str:
+    """Replace every {level:ID} tag in ``text`` with that level's current name.
+
+    English shows "Level N"; other languages use their catalog's "Campaign
+    level {level}" wording ("第 N 關", "第 N ステージ", "N단계").  N is
+    data.level_number(ID), the level's place in the campaign today.
+    """
+    if not isinstance(text, str) or "{level:" not in text:
+        return text
+    from .data import level_number      # lazy: data does not need i18n
+    language = preferences().language
+    template = "Level {level}"
+    if language != DEFAULT_LANGUAGE:
+        template = _CATALOGS.get(language, {}).get("Campaign level {level}", template)
+    return LEVEL_TAG_RE.sub(lambda match: template.format(level=level_number(int(match.group(1)))),
+                            text)
+
+
+def hint_text(text: object) -> object:
+    """Hint text for display: translated by its tagged key, then the tags filled in."""
+    if isinstance(text, Verbatim) or not isinstance(text, str):
+        return text
+    return render_level_tags(translate(text))
 
 
 def t(template: str, **values: object) -> str:

@@ -270,3 +270,47 @@ def test_done_goes_where_the_caller_says():
     manager.switch(scene)
     _press(scene, "Done")
     assert isinstance(manager.scene, TutorialMenuScene)
+
+
+# --- closed by its caller (a lesson over a paused level) -------------------------------------------
+@pytest.mark.parametrize("how", ["back", "esc", "done"])
+def test_on_close_closes_the_lesson_without_switching_screens(how):
+    from vector_drift.scenes.tutorial_menu import open_blocks_lesson
+    manager = _manager()
+    session = manager.session
+    session.level_id, session.ship_id, session.random_seed = 4, "ship04", 77
+    session.fx_text, session.fy_text = "2", "y"
+    session.editor_history = (4, ("2", "y"), [])
+    before = {key: getattr(session, key) for key in BORROWED}
+    host = TutorialMenuScene(manager)
+    manager.switch(host)
+    closed = []
+    last = len(tutorial().blocks_lesson.pages) - 1
+    scene = open_blocks_lesson(manager, last if how == "done" else 1,
+                               on_close=lambda: closed.append(manager.session.fx_text))
+    assert session.fx_text != "2"                   # the lesson did borrow it
+    if how == "back":
+        _press(scene, "Back")
+    elif how == "esc":
+        _key(scene, pygame.K_ESCAPE)
+    else:
+        _press(scene, "Done")
+    assert closed == ["2"]                          # once, with the session already given back
+    assert manager.scene is host
+    assert {key: getattr(session, key) for key in BORROWED} == before
+
+
+def test_without_on_close_leaving_still_switches_screens():
+    from vector_drift.scenes.tutorial_menu import open_blocks_lesson
+    manager = _manager()
+    scene = open_blocks_lesson(manager, 1)
+    manager.switch(scene)
+    _press(scene, "Back")
+    assert isinstance(manager.scene, TutorialMenuScene)
+
+
+def test_on_close_is_passed_to_the_lesson():
+    closed = []
+    scene = LessonScene(_manager(), 0, on_close=lambda: closed.append(True))
+    _key(scene, pygame.K_ESCAPE)
+    assert closed == [True]

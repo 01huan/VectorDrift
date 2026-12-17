@@ -29,9 +29,14 @@ def _click(scene, rect):
 # --- the routing helper -----------------------------------------------------------
 
 def test_next_campaign_level_id_follows_the_campaign():
-    assert data.next_campaign_level_id(1) == 2
-    assert data.next_campaign_level_id(13) == 14
-    assert data.next_campaign_level_id(14) is None
+    order = [level.id for level in data.LEVELS]
+    for level_id, after in zip(order, order[1:]):
+        assert data.next_campaign_level_id(level_id) == after
+    assert data.next_campaign_level_id(order[-1]) is None
+    assert data.next_campaign_level_id(1) == 15             # First Drift -> First Pull
+    assert data.next_campaign_level_id(15) == 3             # -> First Blast
+    assert data.next_campaign_level_id(4) == 2              # First Wormhole -> the swirl
+    assert data.next_campaign_level_id(2) == 5
 
 
 def test_only_fixed_campaign_levels_have_a_next():
@@ -40,12 +45,22 @@ def test_only_fixed_campaign_levels_have_a_next():
         assert data.next_campaign_level_id(level_id) is None
 
 
+def test_the_next_level_is_the_next_one_in_levels_not_the_next_id(monkeypatch):
+    by_id = {level.id: level for level in data.LEVELS}
+    monkeypatch.setattr(data, "LEVELS", [by_id[1], by_id[5], by_id[2]])
+    assert data.next_campaign_level_id(1) == 5
+    assert data.next_campaign_level_id(5) == 2
+    assert data.next_campaign_level_id(2) is None          # the last one in the list
+    assert data.next_campaign_level_id(3) is None          # not in the campaign any more
+
+
 def test_registering_a_new_campaign_level_gives_the_last_one_a_next(monkeypatch):
     extra = data.LEVELS[-1]
+    new_id = max(level.id for level in data.LEVELS) + 1
     monkeypatch.setattr(data, "LEVELS", list(data.LEVELS) + [
-        SimpleNamespace(id=15, name=extra.name)])
-    assert data.next_campaign_level_id(14) == 15
-    assert data.next_campaign_level_id(15) is None
+        SimpleNamespace(id=new_id, name=extra.name)])
+    assert data.next_campaign_level_id(extra.id) == new_id
+    assert data.next_campaign_level_id(new_id) is None
 
 
 # --- the win screen ---------------------------------------------------------------
@@ -54,7 +69,7 @@ def test_a_fixed_level_clear_shows_the_next_button():
     manager = _manager(1)
     scene = WinScene(manager)
     manager.switch(scene)
-    assert scene.next_level_id == 2
+    assert scene.next_level_id == data.LEVELS[1].id
     scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
     assert scene.next_button.rect.bottom <= config.WINDOW_H
     assert scene.next_button.rect.top > scene.menu_button.rect.bottom
@@ -62,8 +77,7 @@ def test_a_fixed_level_clear_shows_the_next_button():
 
 def test_the_next_button_starts_the_next_level_like_the_selector():
     manager = _manager(1)
-    function = data.LEVELS[1]          # sanity: level 2 is registered
-    assert function.id == 2
+    second = data.LEVELS[1].id         # Level 2, whatever its id
     # The imported function is used as the editor's starting formulas.
     from vector_drift.function_library import make_function
     imported = make_function("vortex", "-y", "x")
@@ -73,17 +87,17 @@ def test_the_next_button_starts_the_next_level_like_the_selector():
     manager.switch(scene)
     _click(scene, scene.next_button.rect)
     assert isinstance(manager.scene, GameScene)
-    assert manager.session.level_id == 2
+    assert manager.session.level_id == second
     assert manager.session.fx_text == "-y"
     assert manager.session.fy_text == "x"
     # A fresh history for the new level, not a carry-over from level 1.
-    assert manager.session.editor_history[0] == 2
+    assert manager.session.editor_history[0] == second
     assert manager.session.editor_history[1] == ("-y", "x")
     assert manager.session.level_source == "levels"
 
 
 def test_the_last_campaign_level_has_no_next_button():
-    manager = _manager(14)
+    manager = _manager(data.LEVELS[-1].id)
     scene = WinScene(manager)
     manager.switch(scene)
     assert scene.next_level_id is None

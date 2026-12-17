@@ -206,8 +206,14 @@ JA: dict[str, str] = {
     "The planet is straight to your right, on the same line as the ship (y = 0). The ship starts at rest, so it moves the way the force pushes it.": "惑星は真右、宇宙船と同じ直線上（y = 0）にあります。宇宙船は静止状態から始まり、力が押す方向へ動きます。",
     "Push only to the right: make Fx positive and keep Fy = 0. A constant force gives constant acceleration (F = ma).": "右方向だけに押します。Fx を正にし、Fy = 0 を保ってください。一定の力は一定の加速度を生みます（F = ma）。",
     "Any positive Fx works, as long as it is not too small to arrive in time.": "時間内に到達できれば、正の Fx ならどんな値でも構いません。",
+    # hints.toml — level 15 (First Pull, Level 2)
+    "A rock sits on the straight line between the ship and the planet, so a constant push like in {level:1} crashes into it. You need a curved path.": "宇宙船と惑星を結ぶ直線上に岩があるので、{level:1}のように一定の力で押すと衝突します。曲がった進路が必要です。",
+    "Make the force depend on where the ship is. Fy = -y pulls the ship back toward the line y = 0: the farther away it is, the harder the pull. The ship swings across the line and out to the other side, as far as it started.": "力が宇宙船の位置によって変わるようにします。Fy = -y は宇宙船を直線 y = 0 へ引き戻します。離れているほど強く引かれます。宇宙船は直線を越えて反対側へ、出発したときと同じ距離まで揺れます。",
+    "Move the line: Fy = 2 - y pulls toward y = 2 instead. The ship starts 4 m below that line, so it swings up to 4 m above it, to y = 6, the height of the planet, passing over the rock on the way.": "直線を動かします。Fy = 2 - y にすると、代わりに y = 2 へ引き寄せます。宇宙船はその直線の 4 m 下から出発するので、直線の 4 m 上、つまり惑星の高さ y = 6 まで揺れ上がり、途中で岩の上を越えます。",
+    "Add a steady push to the right, Fx = 3, so the ship travels across the map while it swings.": "一定の右向きの推力 Fx = 3 を加えると、宇宙船は揺れながらマップを横切ります。",
+    "Push right while pulling toward the line y = 2:": "右へ押しながら、直線 y = 2 へ引き寄せます：",
     # hints.toml — level 2
-    "A rock blocks the middle. Pushing straight right, like in Level 1, crashes into it. You need a curved path.": "中央に岩があります。第 1 ステージのようにまっすぐ右へ押すと衝突します。曲がった進路が必要です。",
+    "A rock blocks the middle again. This level introduces a new kind of force: one that turns the ship around a point instead of pulling it toward a line.": "また中央に岩があります。このステージでは新しい種類の力を紹介します。直線へ引き寄せるのではなく、宇宙船をある点の周りで回転させる力です。",
     "Try a swirl: F = (-y, x) always pushes sideways, turning the ship around the point (0, 0).": "渦を試してみましょう。F = (-y, x) は常に横方向へ押し、宇宙船を点 (0, 0) の周りで回転させます。",
     "The swirl only pushes sideways and never pulls inward, so inertia carries the ship outward: it spirals, getting wider. Centered at (0, 0), the ship starts 7 m away and the force is too strong, so it gets flung out.": "渦は横方向へ押すだけで内側へ引っ張らないため、慣性で宇宙船は外側へ運ばれ、渦巻きはどんどん広がります。中心を (0, 0) にすると、宇宙船は 7 m 離れた地点から始まり、力が強すぎて外へ飛び出してしまいます。",
     "Move the swirl center: replace x with (x - h) to center it at (h, 0). Put the center just to the right of the ship, so the spiral starts small and opens up around the rock.": "渦の中心を動かします。x を (x - h) に置き換えると中心が (h, 0) になります。中心を宇宙船の少し右に置けば、渦は小さく始まり、岩の周りで広がっていきます。",
@@ -216,18 +222,18 @@ JA: dict[str, str] = {
     "The planet is sealed by a ring of rocks. Grab a Shockwave first: it blasts nearby rocks and opens a gap.": "惑星は岩の輪に囲まれています。まず衝撃波を手に入れましょう。近くの岩を爆破して隙間を開けます。",
     "Plan the route: go up to the top Shockwave first, then come down to the planet. So Fy should push up on the left and down on the right. Fy = -x does exactly that, and a constant Fx moves you right.": "ルートを考えます。まず上方の衝撃波へ上がり、そこから惑星へ下ります。つまり Fy は左では上へ、右では下へ押す必要があります。Fy = -x がぴったりで、一定の Fx が右へ進ませます。",
     "But F = (3, -x) climbs too fast and flies off the top. Add -2y to pull the ship back down as it climbs.": "しかし F = (3, -x) は上昇が速すぎて上部へ飛び出します。-2y を加えると、上昇中に宇宙船を引き戻せます。",
-    "Together, Fy = -x - 2y works like a spring pulling the ship toward the slanted line y = -x/2: high on the left, low on the right.": "合わせると Fy = -x - 2y は、斜めの直線 y = -x/2（左が高く右が低い）へ宇宙船を引くバネのように働きます。",
+    "Together, Fy = -x - 2y works like a spring pulling the ship toward the slanted line y = -x/2: high on the left, low on the right. It is the pull from {level:15}, with the line tilted.": "合わせると Fy = -x - 2y は、斜めの直線 y = -x/2（左が高く右が低い）へ宇宙船を引くバネのように働きます。{level:15}の引き寄せを、直線を傾けて使ったものです。",
     "Two mirrored routes:": "2 つの対称なルート：",
     "Top Shockwave": "上方の衝撃波",
     "Bottom Shockwave": "下方の衝撃波",
     # hints.toml — level 4
     "A wall of rocks seals x = 0 from top to bottom. There is no way around it; the only way through is the wormhole. Its black hole sits at (-3, 4), far above the ship's starting height (y = 0).": "岩の壁が x = 0 を上から下までふさぎます。回り込む道はなく、通り抜けるにはワームホールだけです。ブラックホールは (-3, 4) にあり、宇宙船の出発高度（y = 0）よりかなり高い場所にあります。",
-    "Use the spring from Level 3: Fy = -k(y - line) pulls the ship toward a line. Make the line slope down as x grows, so it is high on the left, for example y = 0.5 - x/4. Push right with a steady Fx = 2.": "第 3 ステージのバネを使います。Fy = -k(y - line) は宇宙船をある直線へ引っ張ります。x が増えるほど低くなる（左が高い）直線にしましょう。例えば y = 0.5 - x/4 です。一定の Fx = 2 で右へ押します。",
+    "Use the spring from {level:3}: Fy = -k(y - line) pulls the ship toward a line. Make the line slope down as x grows, so it is high on the left, for example y = 0.5 - x/4. Push right with a steady Fx = 2.": "{level:3}のバネを使います。Fy = -k(y - line) は宇宙船をある直線へ引っ張ります。x が増えるほど低くなる（左が高い）直線にしましょう。例えば y = 0.5 - x/4 です。一定の Fx = 2 で右へ押します。",
     "The ship starts about 2 m below that line, so it swings roughly as far above it. The spring strength k does not change how high it swings, only where it peaks: a stiffer spring peaks sooner. Pick k so the peak lands near the black hole (x = -3).": "宇宙船はその直線より約 2 m 下から始まるので、同じくらいの高さまで上がります。バネの強さ k は上がる高さではなく、最高点の位置だけを変えます。硬いバネほど早く最高点に達します。最高点がブラックホール（x = -3）の近くになるよう k を選びましょう。",
     "The same field keeps working after the teleport. At the white hole (2, 4) the line has dropped to y = 0, well below the ship, so the same spring pulls it back down into the target.": "テレポート後も同じ力場が効き続けます。ホワイトホール (2, 4) では直線が y = 0 まで下がっており、宇宙船よりかなり低いので、同じバネが宇宙船を目標へ引き下ろします。",
     "A spring toward the line y = 0.5 - x/4, with a steady push to the right. Pushing harder needs a stiffer spring:": "直線 y = 0.5 - x/4 へ向かうバネと、一定の右への推力です。強く押すほど硬いバネが必要です：",
     # hints.toml — level 5
-    "Pushing straight right hits the first rock. Use the swirl from Level 2: F = (-y, x - h) turns the ship around the point (h, 0). Put the center just right of the ship and the spiral swings down, passes under both rocks, and curls back up into the planet.": "まっすぐ右へ押すと最初の岩に当たります。第 2 ステージの渦を使いましょう。F = (-y, x - h) は宇宙船を点 (h, 0) の周りで回転させます。中心を宇宙船の少し右に置くと、渦は下へ広がり、2 つの岩の下を通って惑星へ向かって巻き上がります。",
+    "Pushing straight right hits the first rock. Use the swirl from {level:2}: F = (-y, x - h) turns the ship around the point (h, 0). Put the center just right of the ship and the spiral swings down, passes under both rocks, and curls back up into the planet.": "まっすぐ右へ押すと最初の岩に当たります。{level:2}の渦を使いましょう。F = (-y, x - h) は宇宙船を点 (h, 0) の周りで回転させます。中心を宇宙船の少し右に置くと、渦は下へ広がり、2 つの岩の下を通って惑星へ向かって巻き上がります。",
     "The center decides where the spiral comes back to y = 0 on the right. Here it has to sit about 1.3 m right of the ship, near (-6.7, 0). But a round swirl centered there loops about 4.8 m high and crashes into the rows of rocks above and below.": "中心の位置で、渦が右側の y = 0 に戻る場所が決まります。ここでは宇宙船の右約 1.3 m、(-6.7, 0) の近くに置く必要があります。しかしそこを中心にした円形の渦は約 4.8 m まで周回し、上下の岩の列に衝突します。",
     "The two coefficients do not have to match. In F = (-a y, b (x - h)), the left-right motion stays exactly the same, but every height is multiplied by the square root of b/a. A bigger a squashes the round spiral into a flat ellipse.": "2 つの係数は同じである必要はありません。F = (-a y, b (x - h)) では左右の動きはまったく同じですが、高さはすべて sqrt(b/a) 倍になります。a を大きくすると円形の渦が平たい楕円に潰れます。",
     "Keep Fy = x + 6.7 and double the y term: Fx = -2y. Now a/b = 2, so the loop is 1/sqrt(2), about 0.7 times as tall: it peaks near 3.4 m, slips between the rock rows, and still lands on the planet.": "Fy = x + 6.7 はそのままにし、y の項を 2 倍して Fx = -2y とします。すると a/b = 2 なので、ループの高さは 1/sqrt(2)、約 0.7 倍になります。最高点は 3.4 m 近くになり、岩の列の間をすり抜けて惑星に着きます。",
@@ -244,38 +250,38 @@ JA: dict[str, str] = {
     "Over the wall": "壁の上を通過",
     # hints.toml — level 7
     "The wall seals x = 0 except two thin slits at the very edges. Grab a Shield first: for 3 seconds it absorbs your next hit, so you can pass through one rock or bounce off the edge once.": "壁は x = 0 をふさぎ、両端に細い隙間が 2 つあるだけです。まずシールドを取りましょう。3 秒間、次の衝突を吸収するので、岩を 1 つ通過するか、端で 1 回反発できます。",
-    "Reuse the swirl from Level 2, turned around: F = (-y, x - h) turns the ship around the point (h, 0). Put the center just left of the ship, at (6, 0). It starts by pushing up, so the spiral climbs through the top Shield and curls to the left.": "第 2 ステージの渦を逆向きに使います。F = (-y, x - h) は宇宙船を点 (h, 0) の周りで回転させます。中心を宇宙船の左側、(6, 0) に置きましょう。最初は上へ押すので、渦は上方のシールドを抜けて左へ巻き上がります。",
+    "Reuse the swirl from {level:2}, turned around: F = (-y, x - h) turns the ship around the point (h, 0). Put the center just left of the ship, at (6, 0). It starts by pushing up, so the spiral climbs through the top Shield and curls to the left.": "{level:2}の渦を逆向きに使います。F = (-y, x - h) は宇宙船を点 (h, 0) の周りで回転させます。中心を宇宙船の左側、(6, 0) に置きましょう。最初は上へ押すので、渦は上方のシールドを抜けて左へ巻き上がります。",
     "The ship reaches the wall while the Shield is still on, passes through one rock, and the same spiral keeps curling down into the planet.": "宇宙船はシールドが有効なうちに壁へ到達し、岩を 1 つ通過します。その後も同じ渦が下へ巻き続け、惑星へ入ります。",
-    "The Level 2 swirl turned around, centered at (6, 0). Mirror it to use the bottom Shield:": "逆向きにした第 2 ステージの渦、中心は (6, 0) です。鏡像にすると下方のシールドが使えます：",
+    "The {level:2} swirl turned around, centered at (6, 0). Mirror it to use the bottom Shield:": "逆向きにした{level:2}の渦、中心は (6, 0) です。鏡像にすると下方のシールドが使えます：",
     "Top Shield": "上方のシールド",
     "Bottom Shield": "下方のシールド",
     # hints.toml — level 8 (sections 1 and 2)
     "The checkpoint is straight to your right, on the same line as the ship (y = 0). The ship starts at rest, so it moves the way the force pushes it.": "チェックポイントは真右、宇宙船と同じ直線上（y = 0）にあります。宇宙船は静止状態から始まり、力が押す方向へ動きます。",
     # hints.toml — level 9, section 1
-    "A row of rocks blocks the straight way up to the checkpoint. Use the swirl from Level 2, turned on its side.": "チェックポイントへ真っ直ぐ上がる道を岩の列がふさいでいます。第 2 ステージの渦を横向きに使いましょう。",
+    "A row of rocks blocks the straight way up to the checkpoint. Use the swirl from {level:2}, turned on its side.": "チェックポイントへ真っ直ぐ上がる道を岩の列がふさいでいます。{level:2}の渦を横向きに使いましょう。",
     "F = (-(y - k), x) turns the ship around the point (0, k). Put the center 1 m above the ship, at (0, -4.5): the ship swings out to the right, around the rocks, and curls back into the checkpoint.": "F = (-(y - k), x) は宇宙船を点 (0, k) の周りで回転させます。中心を宇宙船の 1 m 上、(0, -4.5) に置くと、宇宙船は右へ大きく揺れ、岩を回ってチェックポイントへ向かって巻き上がります。",
     "The swirl around (0, -4.5). Its mirror goes round the left side:": "(0, -4.5) の周りの渦です。鏡像は左側を回ります：",
     "Right side": "右側",
     "Left side": "左側",
     # hints.toml — level 9, section 2
     "The planet is sealed by a ring of rocks again. The Shockwave on the left can blast a gap in the ring.": "惑星が再び岩の輪に囲まれています。左側の衝撃波で輪に隙間を開けられます。",
-    "The planet is above you now, so push up with a steady Fy = 2. For left and right, use the spring from Level 3: Fx = -2(x - line) pulls the ship toward a line.": "惑星は今は真上にあるので、一定の Fy = 2 で上へ押します。左右には第 3 ステージのバネを使いましょう。Fx = -2(x - line) は宇宙船を直線へ引き寄せます。",
+    "The planet is above you now, so push up with a steady Fy = 2. For left and right, use the spring from {level:3}: Fx = -2(x - line) pulls the ship toward a line.": "惑星は今は真上にあるので、一定の Fy = 2 で上へ押します。左右には{level:3}のバネを使いましょう。Fx = -2(x - line) は宇宙船を直線へ引き寄せます。",
     "Use the slanted line x = y/2. At the start (y = -5.5) it is far to the left, so the ship is pulled left to the Shockwave. Higher up the line moves right, and the ship swings back through the gap into the planet.": "斜めの直線 x = y/2 を使います。開始時（y = -5.5）は線がはるか左にあるので、宇宙船は左の衝撃波へ引かれます。上がるほど線は右へ移り、宇宙船は隙間を通って惑星へ揺れ戻ります。",
     "A steady push up, with a spring toward the line x = y/2:": "一定の上への推力と、直線 x = y/2 へ向かうバネ：",
     # hints.toml — level 10, section 1
     "A wall of rocks seals x = 2 from top to bottom. The only way across is the wormhole: its black hole sits straight above the ship, at (-7, 1.5).": "岩の壁が x = 2 を上から下までふさぎます。通り抜けるにはワームホールだけです。ブラックホールは宇宙船の真上、(-7, 1.5) にあります。",
-    "Use the spring from Level 4: Fy = -k(y - line) pulls the ship toward a line, and a steady Fx = 2 pushes it right. Take the line y = -x/2: at the start it is far above the ship, so the ship swings up into the black hole.": "第 4 ステージのバネを使います。Fy = -k(y - line) は宇宙船を直線へ引き、一定の Fx = 2 が右へ押します。直線は y = -x/2 にしましょう。開始時は宇宙船よりかなり上にあるので、宇宙船は上へ揺れてブラックホールへ入ります。",
+    "Use the spring from {level:4}: Fy = -k(y - line) pulls the ship toward a line, and a steady Fx = 2 pushes it right. Take the line y = -x/2: at the start it is far above the ship, so the ship swings up into the black hole.": "{level:4}のバネを使います。Fy = -k(y - line) は宇宙船を直線へ引き、一定の Fx = 2 が右へ押します。直線は y = -x/2 にしましょう。開始時は宇宙船よりかなり上にあるので、宇宙船は上へ揺れてブラックホールへ入ります。",
     "The same field keeps working after the teleport. The ship leaves the white hole (4, -1) still moving up, and a stiff spring, k = 3, makes the swing peak right at the checkpoint.": "テレポート後も同じ力場が効きます。宇宙船はホワイトホール (4, -1) を上向きのまま出て、硬いバネ k = 3 によって揺れの最高点がちょうどチェックポイントに来ます。",
     "A spring toward the line y = -x/2 with k = 3, and a steady push to the right:": "k = 3 で直線 y = -x/2 へ向かうバネと、一定の右への推力：",
     # hints.toml — level 10, section 2
     "The planet sits in the top-right corner, sealed by an L-shaped wall of rocks. Grab the Shield below first: for 3 seconds it lets you pass through one rock.": "惑星は右上の角にあり、L 字型の岩の壁に囲まれています。まず下のシールドを取りましょう。3 秒間、岩を 1 つ通過できます。",
-    "Use the swirl from Level 7: F = (-(y - k), x - h) turns the ship around the point (h, k). Put the center 1 m right of the ship and 2 m above it, at (-6, -2.5).": "第 7 ステージの渦を使います。F = (-(y - k), x - h) は宇宙船を点 (h, k) の周りで回転させます。中心を宇宙船の右 1 m、上 2 m の (-6, -2.5) に置きましょう。",
+    "Use the swirl from {level:7}: F = (-(y - k), x - h) turns the ship around the point (h, k). Put the center 1 m right of the ship and 2 m above it, at (-6, -2.5).": "{level:7}の渦を使います。F = (-(y - k), x - h) は宇宙船を点 (h, k) の周りで回転させます。中心を宇宙船の右 1 m、上 2 m の (-6, -2.5) に置きましょう。",
     "The ship swings out to the right along the bottom, through the Shield, then curls up through the bottom of the wall into the planet while the Shield is still on.": "宇宙船は底部に沿って右へ揺れ出し、シールドを通過します。そしてシールドが有効なうちに壁の下から上へ巻き、惑星へ入ります。",
     "The swirl around (-6, -2.5):": "(-6, -2.5) の周りの渦：",
     # hints.toml — level 11, section 1
     "A wall of rocks runs from the top edge to the bottom edge. Grab the Unbound above you first: for the rest of that life you can fly past the map edge and over the end of the wall.": "岩の壁が上端から下端まで続いています。まず上の境界解除を取りましょう。その機が残っている間はマップ外へ飛び、壁の端を越えられます。",
-    "This is Level 6 flown the other way. A spring toward x = 0, Fx = -0.25x, swings the ship from x = 8 across to x = -8. A spring toward y = 6, Fy = 6 - y, lifts it to y = 12, off the top of the map, and brings it back down to y = 0 just as x arrives.": "これは第 6 ステージを逆方向に飛ぶものです。x = 0 へ向かうバネ Fx = -0.25x が宇宙船を x = 8 から x = -8 へ揺れながら進ませます。y = 6 へ向かうバネ Fy = 6 - y が宇宙船をマップ外の y = 12 まで持ち上げ、x が到達する頃にちょうど y = 0 へ戻します。",
-    "Level 6's arch, over the top of the wall:": "第 6 ステージのアーチ、壁の上端を越える：",
+    "This is {level:6} flown the other way. A spring toward x = 0, Fx = -0.25x, swings the ship from x = 8 across to x = -8. A spring toward y = 6, Fy = 6 - y, lifts it to y = 12, off the top of the map, and brings it back down to y = 0 just as x arrives.": "これは{level:6}を逆方向に飛ぶものです。x = 0 へ向かうバネ Fx = -0.25x が宇宙船を x = 8 から x = -8 へ揺れながら進ませます。y = 6 へ向かうバネ Fy = 6 - y が宇宙船をマップ外の y = 12 まで持ち上げ、x が到達する頃にちょうど y = 0 へ戻します。",
+    "{level:6}'s arch, over the top of the wall:": "{level:6}のアーチ、壁の上端を越える：",
     # hints.toml — level 11, section 2
     "Same wall, but this time the only Unbound is below you. Your formula from the last section flies over the top without it.": "同じ壁ですが、今度は境界解除が下にしかありません。前のセクションの式では、それなしで上端を飛び越えてしまいます。",
     "Change one sign: a spring toward y = -6 instead of y = 6 turns the arch upside down, so it runs under the bottom of the wall.": "符号を 1 つ変えましょう。y = 6 ではなく y = -6 へ向かうバネにするとアーチが上下逆転し、壁の下端の下を通ります。",
@@ -308,8 +314,8 @@ JA: dict[str, str] = {
     "A switch at y = -1: a spring below it, a push to the right above it:": "y = -1 にスイッチ：下はバネ、上は右への推力：",
     # hints.toml — level 13, section 3
     "No switch needed here. The planet sits in the bottom-right corner, sealed in by an L-shaped wall. Grab the Shield on your right first, then break through the wall within 3 seconds.": "ここではスイッチは不要です。惑星は右下の角にあり、L 字型の壁に封じ込められています。まず右のシールドを取り、3 秒以内に壁を突破しましょう。",
-    "This is the swirl from Level 10, flipped upside down. F = (y - 2.5, -x - 7) circles clockwise around (-7, 2.5): it swings the ship right through the Shield, then down through the wall into the planet.": "これは第 10 ステージの渦を上下反転したものです。F = (y - 2.5, -x - 7) は (-7, 2.5) の周りを時計回りに回ります。宇宙船は右へ揺れてシールドを通り、次に下へ壁を抜けて惑星へ入ります。",
-    "Level 10's swirl, flipped upside down:": "第 10 ステージの渦、上下反転：",
+    "This is the swirl from {level:10}, flipped upside down. F = (y - 2.5, -x - 7) circles clockwise around (-7, 2.5): it swings the ship right through the Shield, then down through the wall into the planet.": "これは{level:10}の渦を上下反転したものです。F = (y - 2.5, -x - 7) は (-7, 2.5) の周りを時計回りに回ります。宇宙船は右へ揺れてシールドを通り、次に下へ壁を抜けて惑星へ入ります。",
+    "{level:10}'s swirl, flipped upside down:": "{level:10}の渦、上下反転：",
     # hints.toml — level 14, section 1
     "A row of rocks cuts the map in two at y = -4.8, from edge to edge. You start under it and the checkpoint is above it, so the only way round is outside the map: grab the Unbound in the tunnel and fly out past the right edge.": "y = -4.8 に岩の列が端から端までマップを二分しています。あなたはその下に、チェックポイントは上にあるので、回り道はマップの外だけです。トンネル内で境界解除を取り、右端の外へ飛び出しましょう。",
     "Fx = 4 - x is a spring toward x = 4. It flings the ship right along the tunnel and out past the edge at x = 10 at about 10.4 m/s; the ship swings out to x = 16 and comes back.": "Fx = 4 - x は x = 4 へ向かうバネです。宇宙船をトンネルに沿って右へ飛ばし、約 10.4 m/s で x = 10 の端から外へ出ます。宇宙船は x = 16 まで揺れ出て、戻ってきます。",
@@ -441,7 +447,8 @@ JA: dict[str, str] = {
 
     # data_levels.py — level names
     "First Drift": "初めてのドリフト",
-    "First Bounce": "初めての反発",
+    "First Pull": "初めての引き寄せ",
+    "First Swirl": "初めての渦",
     "First Blast": "初めての爆破",
     "First Wormhole": "初めてのワームホール",
     "First Extratime": "初めての時間延長",

@@ -45,6 +45,7 @@ class GameCoreMixin:
         self.pause_menu = None          # Esc menu; while open the level is paused
         self.pause_settings = None
         self.pause_help = None          # formula reference over the pause menu
+        self.pause_lesson = None        # a Field Blocks lesson page opened from the help
         self.radio = FlightRadio(self.audio) if hasattr(self.audio, "radio_position") else None
         self.full_level = self._load_level()
         # Multi-section levels: self.level is always the CURRENT section as an

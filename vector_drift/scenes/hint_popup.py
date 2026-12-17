@@ -85,7 +85,8 @@ class HintPopup:
             self._rebuild_layout()
 
     def _text_lines(self, text):
-        return wrap_text(text, TEXT_SIZE, self.card.width - 2 * px(PAD))
+        from ..i18n import hint_text
+        return wrap_text(hint_text(text), TEXT_SIZE, self.card.width - 2 * px(PAD))
 
     def _formula_lines(self, answer):
         """The answer's formula text: one line if it clears the Apply button, else Fx / Fy."""
@@ -211,7 +212,9 @@ class HintPopup:
     def _draw_answer(self, surface, answer, button, lines, label_y, row):
         """One answer row: optional label, then Fx / Fy (one line or two) with Apply on the right."""
         if answer.label:
-            draw_text(surface, answer.label, (row.x, label_y), 15, config.TEXT_DIM, kind="bold")
+            from ..i18n import hint_text
+            draw_text(surface, hint_text(answer.label), (row.x, label_y), 15, config.TEXT_DIM,
+                      kind="bold")
         pygame.draw.rect(surface, config.BG, row, border_radius=px(4))
         y = row.centery - (len(lines) - 1) * px(ANSWER_LINE_H) // 2
         for line in lines:

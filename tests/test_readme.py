@@ -73,7 +73,7 @@ def test_readme_documents_experience_and_levels():
     from vector_drift import config
     text = README.read_text(encoding="utf-8")
     xp = _section(text, "Experience and Levels")
-    for name in ("XP_FIXED_LEVEL_BASE", "XP_RANDOM_MAP", "XP_DAILY", "XP_DAILY_STREAK_STEP",
+    for name in ("XP_FIXED_LEVEL_FIRST", "XP_FIXED_LEVEL_STEP", "XP_RANDOM_MAP", "XP_DAILY", "XP_DAILY_STREAK_STEP",
                  "XP_DAILY_STREAK_CAP", "XP_ACHIEVEMENT_TIERS", "XP_ACHIEVEMENT_SINGLE",
                  "XP_LEVEL_FIRST", "XP_LEVEL_STEP", "LEVEL_UP_COINS", "LEVEL_MILESTONE_EVERY",
                  "LEVEL_MILESTONE_COINS"):
@@ -163,3 +163,22 @@ def test_readme_documents_the_trajectory_preview_and_the_first_start():
     tutorial = text.split("\n### Tutorial\n", 1)[1].split("\n## ", 1)[0]
     assert ("the story, then **Basics**, then **What is a vector field?**, and only then opens "
             "the level selector") in tutorial
+
+
+def test_readme_follows_the_campaign_order():
+    from vector_drift import data
+    text = README.read_text(encoding="utf-8").replace("\r\n", "\n")
+    assert "First Bounce" not in text
+    formulas = _section(text, "The Formula Language")
+    assert "| 2 — First Pull | `3` | `2 - y` |" in formulas
+    assert "| 5 — First Swirl | `-y` | `x + 6` |" in formulas
+    levels = _section(text, "Levels and Procedural Generation")
+    assert f"`1`–`{len(data.LEVELS)}`" in levels
+
+
+def test_readme_tells_developers_how_levels_are_numbered():
+    text = README.read_text(encoding="utf-8").replace("\r\n", "\n")
+    development = _section(text, "Development and Testing")
+    assert "never change a level's id" in development
+    assert "order of `LEVELS`" in development
+    assert "`{level:ID}`" in development

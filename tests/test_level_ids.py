@@ -71,7 +71,7 @@ def test_fixed_ids_start_at_one_and_have_no_gaps():
 
 def test_the_random_level_has_a_fixed_id_and_is_numbered_after_the_campaign():
     assert RANDOM_LEVEL_ID == 999 and is_dynamic_level(RANDOM_LEVEL_ID)
-    random_number = _last_fixed_id() + 1
+    random_number = len(_fixed_levels()) + 1
     assert level_number(RANDOM_LEVEL_ID) == random_number
     # Level number N flies shipNN when that ship is made, else ship01.
     ship = f"ship{random_number:02d}"
@@ -80,11 +80,29 @@ def test_the_random_level_has_a_fixed_id_and_is_numbered_after_the_campaign():
     assert [level_number(level.id) for level in all_levels()] == list(range(1, random_number + 1))
 
 
-def test_a_fixed_level_is_numbered_by_its_id():
-    for level in _fixed_levels():
-        assert level_number(level.id) == level.id
-        ship = f"ship{level.id:02d}"
+def test_a_fixed_level_is_numbered_by_its_place_in_levels():
+    for number, level in enumerate(_fixed_levels(), start=1):
+        assert level_number(level.id) == number
+        ship = f"ship{number:02d}"
         assert default_ship_id(level.id) == (ship if ship in SHIPS else "ship01")
+
+
+def _reorder(monkeypatch, order):
+    """Swap data.LEVELS for the real levels in ``order`` (ids), for one test."""
+    by_id = {level.id: level for level in _fixed_levels()}
+    monkeypatch.setattr(data, "LEVELS", [by_id[level_id] for level_id in order])
+
+
+def test_a_reordered_campaign_numbers_levels_by_place(monkeypatch):
+    _reorder(monkeypatch, (1, 5, 2))
+    assert [level_number(level_id) for level_id in (1, 5, 2)] == [1, 2, 3]
+    assert level_number(RANDOM_LEVEL_ID) == 4                 # right after the last fixed level
+    assert [level.id for level in all_levels()] == [1, 5, 2, RANDOM_LEVEL_ID]
+    assert [level_number(level.id) for level in all_levels()] == [1, 2, 3, 4]
+    # The ship goes with the number, not the id.
+    assert default_ship_id(5) == ("ship02" if "ship02" in SHIPS else "ship01")
+    # A custom level keeps its own id as its number.
+    assert level_number(1001) == 1001
 
 
 def test_adding_a_fixed_level_moves_the_random_number_not_its_id(next_fixed_level):
@@ -92,8 +110,8 @@ def test_adding_a_fixed_level_moves_the_random_number_not_its_id(next_fixed_leve
     assert RANDOM_LEVEL_ID == 999 and is_dynamic_level(RANDOM_LEVEL_ID)
     assert not is_dynamic_level(new_id)
     assert get_level(new_id) is next_fixed_level
-    assert level_number(new_id) == new_id
-    assert level_number(RANDOM_LEVEL_ID) == new_id + 1
+    assert level_number(new_id) == len(_fixed_levels())
+    assert level_number(RANDOM_LEVEL_ID) == len(_fixed_levels()) + 1
 
 
 # --- the save data of the random level stays its own ----------------------------------
@@ -122,12 +140,12 @@ def test_a_new_fixed_level_does_not_show_the_random_levels_progress(monkeypatch,
     new_card = _card_texts(monkeypatch, LevelSelectScene(manager), next_fixed_level.id)
     assert "Not cleared yet" in new_card
     assert not any("Best" in text or "Maps cleared" in text for text in new_card)
-    assert str(next_fixed_level.id) in new_card
+    assert str(level_number(next_fixed_level.id)) in new_card
 
     random_card = _card_texts(monkeypatch, LevelSelectScene(manager), RANDOM_LEVEL_ID)
     assert "Maps cleared 3" in random_card
     assert not any("Best" in text for text in random_card)
-    assert str(next_fixed_level.id + 1) in random_card      # shown after the new level
+    assert str(level_number(next_fixed_level.id) + 1) in random_card      # shown after the new level
     assert str(RANDOM_LEVEL_ID) not in random_card
 
 
@@ -139,8 +157,9 @@ def test_the_level_select_lists_every_number_once_in_order(next_fixed_level):
     shown = [scene.level_numbers[lid] for lid in scene.level_ids]
     assert shown == list(range(1, len(shown) + 1))
     assert len(shown) == config.PLANNED_LEVELS
-    assert scene.level_ids[next_fixed_level.id - 1] == next_fixed_level.id
-    assert scene.level_ids[next_fixed_level.id] == RANDOM_LEVEL_ID
+    new_number = level_number(next_fixed_level.id)
+    assert scene.level_ids[new_number - 1] == next_fixed_level.id
+    assert scene.level_ids[new_number] == RANDOM_LEVEL_ID
 
 
 def test_the_random_record_does_not_complete_the_campaign(next_fixed_level):

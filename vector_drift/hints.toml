@@ -25,7 +25,7 @@ answers = [
 
 [level.2]
 steps = [
-  "A rock blocks the middle. Pushing straight right, like in Level 1, crashes into it. You need a curved path.",
+  "A rock blocks the middle again. This level introduces a new kind of force: one that turns the ship around a point instead of pulling it toward a line.",
   "Try a swirl: F = (-y, x) always pushes sideways, turning the ship around the point (0, 0).",
   "The swirl only pushes sideways and never pulls inward, so inertia carries the ship outward: it spirals, getting wider. Centered at (0, 0), the ship starts 7 m away and the force is too strong, so it gets flung out.",
   "Move the swirl center: replace x with (x - h) to center it at (h, 0). Put the center just to the right of the ship, so the spiral starts small and opens up around the rock.",
@@ -42,7 +42,7 @@ steps = [
   "The planet is sealed by a ring of rocks. Grab a Shockwave first: it blasts nearby rocks and opens a gap.",
   "Plan the route: go up to the top Shockwave first, then come down to the planet. So Fy should push up on the left and down on the right. Fy = -x does exactly that, and a constant Fx moves you right.",
   "But F = (3, -x) climbs too fast and flies off the top. Add -2y to pull the ship back down as it climbs.",
-  "Together, Fy = -x - 2y works like a spring pulling the ship toward the slanted line y = -x/2: high on the left, low on the right.",
+  "Together, Fy = -x - 2y works like a spring pulling the ship toward the slanted line y = -x/2: high on the left, low on the right. It is the pull from {level:15}, with the line tilted.",
 ]
 answer_note = "Two mirrored routes:"
 answers = [
@@ -59,7 +59,7 @@ answers = [
 [level.4]
 steps = [
   "A wall of rocks seals x = 0 from top to bottom. There is no way around it; the only way through is the wormhole. Its black hole sits at (-3, 4), far above the ship's starting height (y = 0).",
-  "Use the spring from Level 3: Fy = -k(y - line) pulls the ship toward a line. Make the line slope down as x grows, so it is high on the left, for example y = 0.5 - x/4. Push right with a steady Fx = 2.",
+  "Use the spring from {level:3}: Fy = -k(y - line) pulls the ship toward a line. Make the line slope down as x grows, so it is high on the left, for example y = 0.5 - x/4. Push right with a steady Fx = 2.",
   "The ship starts about 2 m below that line, so it swings roughly as far above it. The spring strength k does not change how high it swings, only where it peaks: a stiffer spring peaks sooner. Pick k so the peak lands near the black hole (x = -3).",
   "The same field keeps working after the teleport. At the white hole (2, 4) the line has dropped to y = 0, well below the ship, so the same spring pulls it back down into the target.",
 ]
@@ -77,7 +77,7 @@ answers = [
 
 [level.5]
 steps = [
-  "Pushing straight right hits the first rock. Use the swirl from Level 2: F = (-y, x - h) turns the ship around the point (h, 0). Put the center just right of the ship and the spiral swings down, passes under both rocks, and curls back up into the planet.",
+  "Pushing straight right hits the first rock. Use the swirl from {level:2}: F = (-y, x - h) turns the ship around the point (h, 0). Put the center just right of the ship and the spiral swings down, passes under both rocks, and curls back up into the planet.",
   "The center decides where the spiral comes back to y = 0 on the right. Here it has to sit about 1.3 m right of the ship, near (-6.7, 0). But a round swirl centered there loops about 4.8 m high and crashes into the rows of rocks above and below.",
   "The two coefficients do not have to match. In F = (-a y, b (x - h)), the left-right motion stays exactly the same, but every height is multiplied by the square root of b/a. A bigger a squashes the round spiral into a flat ellipse.",
   "Keep Fy = x + 6.7 and double the y term: Fx = -2y. Now a/b = 2, so the loop is 1/sqrt(2), about 0.7 times as tall: it peaks near 3.4 m, slips between the rock rows, and still lands on the planet.",
@@ -114,10 +114,10 @@ answers = [
 [level.7]
 steps = [
   "The wall seals x = 0 except two thin slits at the very edges. Grab a Shield first: for 3 seconds it absorbs your next hit, so you can pass through one rock or bounce off the edge once.",
-  "Reuse the swirl from Level 2, turned around: F = (-y, x - h) turns the ship around the point (h, 0). Put the center just left of the ship, at (6, 0). It starts by pushing up, so the spiral climbs through the top Shield and curls to the left.",
+  "Reuse the swirl from {level:2}, turned around: F = (-y, x - h) turns the ship around the point (h, 0). Put the center just left of the ship, at (6, 0). It starts by pushing up, so the spiral climbs through the top Shield and curls to the left.",
   "The ship reaches the wall while the Shield is still on, passes through one rock, and the same spiral keeps curling down into the planet.",
 ]
-answer_note = "The Level 2 swirl turned around, centered at (6, 0). Mirror it to use the bottom Shield:"
+answer_note = "The {level:2} swirl turned around, centered at (6, 0). Mirror it to use the bottom Shield:"
 answers = [
   { label = "Top Shield", fx = "-y", fy = "x - 6", blocks = [
     { kind = "swirl", options = { direction = "ccw" }, params = { a = 6, b = 0, sx = 1, sy = 1 } },
@@ -153,7 +153,7 @@ answers = [
 
 [level.9.section.1]
 steps = [
-  "A row of rocks blocks the straight way up to the checkpoint. Use the swirl from Level 2, turned on its side.",
+  "A row of rocks blocks the straight way up to the checkpoint. Use the swirl from {level:2}, turned on its side.",
   "F = (-(y - k), x) turns the ship around the point (0, k). Put the center 1 m above the ship, at (0, -4.5): the ship swings out to the right, around the rocks, and curls back into the checkpoint.",
 ]
 answer_note = "The swirl around (0, -4.5). Its mirror goes round the left side:"
@@ -169,7 +169,7 @@ answers = [
 [level.9.section.2]
 steps = [
   "The planet is sealed by a ring of rocks again. The Shockwave on the left can blast a gap in the ring.",
-  "The planet is above you now, so push up with a steady Fy = 2. For left and right, use the spring from Level 3: Fx = -2(x - line) pulls the ship toward a line.",
+  "The planet is above you now, so push up with a steady Fy = 2. For left and right, use the spring from {level:3}: Fx = -2(x - line) pulls the ship toward a line.",
   "Use the slanted line x = y/2. At the start (y = -5.5) it is far to the left, so the ship is pulled left to the Shockwave. Higher up the line moves right, and the ship swings back through the gap into the planet.",
 ]
 answer_note = "A steady push up, with a spring toward the line x = y/2:"
@@ -183,7 +183,7 @@ answers = [
 [level.10.section.1]
 steps = [
   "A wall of rocks seals x = 2 from top to bottom. The only way across is the wormhole: its black hole sits straight above the ship, at (-7, 1.5).",
-  "Use the spring from Level 4: Fy = -k(y - line) pulls the ship toward a line, and a steady Fx = 2 pushes it right. Take the line y = -x/2: at the start it is far above the ship, so the ship swings up into the black hole.",
+  "Use the spring from {level:4}: Fy = -k(y - line) pulls the ship toward a line, and a steady Fx = 2 pushes it right. Take the line y = -x/2: at the start it is far above the ship, so the ship swings up into the black hole.",
   "The same field keeps working after the teleport. The ship leaves the white hole (4, -1) still moving up, and a stiff spring, k = 3, makes the swing peak right at the checkpoint.",
 ]
 answer_note = "A spring toward the line y = -x/2 with k = 3, and a steady push to the right:"
@@ -197,7 +197,7 @@ answers = [
 [level.10.section.2]
 steps = [
   "The planet sits in the top-right corner, sealed by an L-shaped wall of rocks. Grab the Shield below first: for 3 seconds it lets you pass through one rock.",
-  "Use the swirl from Level 7: F = (-(y - k), x - h) turns the ship around the point (h, k). Put the center 1 m right of the ship and 2 m above it, at (-6, -2.5).",
+  "Use the swirl from {level:7}: F = (-(y - k), x - h) turns the ship around the point (h, k). Put the center 1 m right of the ship and 2 m above it, at (-6, -2.5).",
   "The ship swings out to the right along the bottom, through the Shield, then curls up through the bottom of the wall into the planet while the Shield is still on.",
 ]
 answer_note = "The swirl around (-6, -2.5):"
@@ -210,9 +210,9 @@ answers = [
 [level.11.section.1]
 steps = [
   "A wall of rocks runs from the top edge to the bottom edge. Grab the Unbound above you first: for the rest of that life you can fly past the map edge and over the end of the wall.",
-  "This is Level 6 flown the other way. A spring toward x = 0, Fx = -0.25x, swings the ship from x = 8 across to x = -8. A spring toward y = 6, Fy = 6 - y, lifts it to y = 12, off the top of the map, and brings it back down to y = 0 just as x arrives.",
+  "This is {level:6} flown the other way. A spring toward x = 0, Fx = -0.25x, swings the ship from x = 8 across to x = -8. A spring toward y = 6, Fy = 6 - y, lifts it to y = 12, off the top of the map, and brings it back down to y = 0 just as x arrives.",
 ]
-answer_note = "Level 6's arch, over the top of the wall:"
+answer_note = "{level:6}'s arch, over the top of the wall:"
 answers = [
   { fx = "-0.25x", fy = "6 - y", blocks = [
     { kind = "pull", options = { axis = "x" }, params = { c = 0, m = 0, k = 0.25 } },
@@ -307,9 +307,9 @@ answers = [
 [level.13.section.3]
 steps = [
   "No switch needed here. The planet sits in the bottom-right corner, sealed in by an L-shaped wall. Grab the Shield on your right first, then break through the wall within 3 seconds.",
-  "This is the swirl from Level 10, flipped upside down. F = (y - 2.5, -x - 7) circles clockwise around (-7, 2.5): it swings the ship right through the Shield, then down through the wall into the planet.",
+  "This is the swirl from {level:10}, flipped upside down. F = (y - 2.5, -x - 7) circles clockwise around (-7, 2.5): it swings the ship right through the Shield, then down through the wall into the planet.",
 ]
-answer_note = "Level 10's swirl, flipped upside down:"
+answer_note = "{level:10}'s swirl, flipped upside down:"
 answers = [
   { fx = "y - 2.5", fy = "-x - 7", blocks = [
     { kind = "swirl", options = { direction = "cw" }, params = { a = -7, b = 2.5, sx = 1, sy = 1 } },
@@ -356,5 +356,20 @@ answers = [
   { fx = "(x + 2) + abs(x + 2)", fy = "3", blocks = [
     { kind = "switch", options = { target = "fx", var = "x", side = "above" }, params = { c = -2, k = 1 } },
     { kind = "push", options = {}, params = { fx = 0, fy = 3 } },
+  ] },
+]
+
+[level.15]
+steps = [
+  "A rock sits on the straight line between the ship and the planet, so a constant push like in {level:1} crashes into it. You need a curved path.",
+  "Make the force depend on where the ship is. Fy = -y pulls the ship back toward the line y = 0: the farther away it is, the harder the pull. The ship swings across the line and out to the other side, as far as it started.",
+  "Move the line: Fy = 2 - y pulls toward y = 2 instead. The ship starts 4 m below that line, so it swings up to 4 m above it, to y = 6, the height of the planet, passing over the rock on the way.",
+  "Add a steady push to the right, Fx = 3, so the ship travels across the map while it swings.",
+]
+answer_note = "Push right while pulling toward the line y = 2:"
+answers = [
+  { fx = "3", fy = "2 - y", blocks = [
+    { kind = "push", options = {}, params = { fx = 3, fy = 0 } },
+    { kind = "pull", options = { axis = "y" }, params = { c = 2, m = 0, k = 1 } },
   ] },
 ]

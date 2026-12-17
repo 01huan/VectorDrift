@@ -29,15 +29,32 @@ def test_continue_starts_the_first_uncleared_level():
 
 
 def test_continue_skips_cleared_levels():
+    from vector_drift import data
+    first, second, third = (level.id for level in data.LEVELS[:3])
     mgr = _manager()
-    mgr.session.records = {1: 12.5, 2: 9.0}
+    mgr.session.records = {first: 12.5, second: 9.0}
     scene = LevelSelectScene(mgr)
     mgr.switch(scene)
-    assert scene.continue_id == 3
+    assert scene.continue_id == third
     assert scene.continue_button.label == "Continue: level 3"
     pos = scene.continue_button.rect.center
     scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=pos))
-    assert mgr.session.level_id == 3
+    assert mgr.session.level_id == third
+
+
+def test_continue_follows_the_order_of_levels_not_the_ids(monkeypatch):
+    from vector_drift import data
+    by_id = {level.id: level for level in data.LEVELS}
+    monkeypatch.setattr(data, "LEVELS", [by_id[1], by_id[5], by_id[2]])
+    mgr = _manager()
+    mgr.session.records = {1: 12.5}
+    scene = LevelSelectScene(mgr)
+    assert scene.continue_id == 5                         # second in the list, though id 2 is lower
+    assert scene.continue_button.label == "Continue: level 2"
+
+    mgr.session.records = {1: 12.5, 5: 3.0, 2: 4.0}       # everything cleared, nothing played
+    mgr.session.level_id = None
+    assert LevelSelectScene(mgr).continue_id == 2         # the last level in the list
 
 
 def test_continue_after_everything_is_cleared_stays_in_the_campaign():

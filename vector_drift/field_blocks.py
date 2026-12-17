@@ -599,10 +599,27 @@ def describe_entry(entry):
     return describe(entry)
 
 
+# --- formula templates ---------------------------------------------------------------------------
+
+# What each block writes, with letters for its parameters, for the formula
+# help's Blocks list. One common setting each: Pull toward a line y = mx + c,
+# Swirl counterclockwise, Switch on the "greater than" side; the lessons show
+# the others. Ramp and Switch act on Fx or Fy, so their left side is just F.
+# Formulas, not sentences: never translated.
+BLOCK_TEMPLATES = {
+    "push": ("Fx = a", "Fy = b"),
+    "pull": ("Fy = k(c + mx - y)",),
+    "swirl": ("Fx = -sx(y - b)", "Fy = sy(x - a)"),
+    "ramp": ("F = k(x - c)",),
+    "switch": ("F = k((x - c) + abs(x - c))",),
+}
+
+
 __all__ = [
     "BLOCKS_PATH", "BLOCK_IDS", "BLOCK_PARAMS", "BLOCK_OPTIONS", "MAX_BLOCKS",
     "FieldBlockFormatError", "ParamSpec", "OptionSpec", "BlockSpec",
     "parse_blocks", "load_blocks", "blocks", "block_spec",
     "BlockError", "Block", "FunctionRef", "snap", "fmt_number", "describe",
     "describe_entry", "DESCRIBE_TEMPLATES", "block_terms", "compose",
+    "BLOCK_TEMPLATES",
 ]

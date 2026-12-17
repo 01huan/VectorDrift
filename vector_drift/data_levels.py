@@ -1,10 +1,13 @@
 """Hand-designed campaign levels (fixed content only).
 
-Rule: campaign levels are only ever added at the end, with the next id.
-A level's id is its identity in saves (best time, clear reward,
-achievements, coins, replays), so a released id is never renumbered and
-never reused. The number the player sees is data.level_number; for a
-campaign level it is the id.
+Rule: a new campaign level takes the next unused id. A level's id is its
+identity in saves (best time, clear reward, achievements, coins, replays,
+hints.toml), so a released id is never renumbered and never reused. The
+number the player sees is data.level_number: a campaign level's place in
+LEVELS. The order of LEVELS is the order of the campaign, so a level is
+inserted or moved by moving its entry, never by changing its id. The
+comments below name other levels by id ("level 3's ring" is id 3), as
+hints.toml does.
 
 Dynamic levels (the random level, id RANDOM_LEVEL_ID = 999, numbered right
 after the last campaign level) live in :mod:`vector_drift.level_presets` and
@@ -30,17 +33,25 @@ LEVELS = [
         target_radius=1.0,
         ship_id="ship01",
     ),
+    # First Pull: the step between level 1's constant push and the swirl. A
+    # rock sits right on the straight line from the ship (-7, -2) to the
+    # planet (7, 6), so every constant force fails, bounces included: the
+    # force has to depend on where the ship is. It teaches the pull toward a
+    # line: Fy = c - y swings the ship across the line y = c and out to the
+    # same distance on the other side. Its id is 15 (the next free id when it
+    # was added); its place in LEVELS makes it Level 2.
+    # Reference solution: F = (3, 2 - y). Pulled toward y = 2 from 4 m below,
+    # the ship swings up to y = 6, the planet's height, passing over the rock.
     LevelSpec(
-        id=2,
-        name="First Bounce",
-        start=(-7.0, 0.0),
-        target_center=(7.0, 0.0),
+        id=15,
+        name="First Pull",
+        start=(-7.0, -2.0),
+        target_center=(7.0, 6.0),
         target_radius=1.0,
         ship_id="ship01",
         obstacles=(
-            ObstacleSpec(center=(0.0, 0.0), radius=1.2),
+            ObstacleSpec(center=(0.0, 2.0), radius=1.2),
         ),
-        pickups=(PickupSpec(center=(0.0, 3.0), radius=0.45, kind="money"),),
     ),
     # Shockwave intro: a ring of 9 bumpers (r 2.6 m around the target, every
     # 40 deg from 180 deg) seals the target until one shockwave blasts a gap.
@@ -105,6 +116,22 @@ LEVELS = [
         holes=(
             HoleSpec.from_centers((-3.0, 4.0), (2.0, 4.0), 0.5),
         ),
+    ),
+    # The swirl intro (id 2): a force that turns the ship around a point
+    # instead of pulling it toward a line. It comes after First Pull, First
+    # Blast and First Wormhole, which all pull toward a line, so it sits
+    # after id 4 in the campaign. Reference solution: F = (-y, x + 6).
+    LevelSpec(
+        id=2,
+        name="First Swirl",
+        start=(-7.0, 0.0),
+        target_center=(7.0, 0.0),
+        target_radius=1.0,
+        ship_id="ship01",
+        obstacles=(
+            ObstacleSpec(center=(0.0, 0.0), radius=1.2),
+        ),
+        pickups=(PickupSpec(center=(0.0, 3.0), radius=0.45, kind="money"),),
     ),
     LevelSpec(
         id=5,

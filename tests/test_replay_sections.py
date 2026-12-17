@@ -232,7 +232,8 @@ def test_the_level_row_names_the_section(monkeypatch):
                         lambda surface, text, *a, **k: (texts.append(text), real(surface, text, *a, **k))[1])
     scene = _replay(_record(8, section_index=1), _record(1))
     scene.draw(_surface())
-    assert "8 · Section 2 / 2" in texts
+    from vector_drift.data import level_number
+    assert f"{level_number(8)} · Section 2 / 2" in texts        # the number shown, not the id
 
     texts.clear()
     scene._load(1)

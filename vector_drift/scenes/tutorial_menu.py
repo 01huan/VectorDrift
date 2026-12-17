@@ -39,11 +39,14 @@ def blocks_lesson_label(session):
     return t("Field Blocks ({done}/{total})", done=done, total=total)
 
 
-def open_blocks_lesson(manager, index=0):
-    """The lesson "Field Blocks" on page ``index``; Back, Esc and Done lead back to the menu."""
+def open_blocks_lesson(manager, index=0, on_close=None):
+    """The lesson "Field Blocks" on page ``index``; Back, Esc and Done lead back to the menu.
+
+    With ``on_close`` they call it instead and the screen stays (LessonScene).
+    """
     from .lesson import LessonScene
     return LessonScene(manager, index, lesson=tutorial().blocks_lesson, done=TutorialMenuScene,
-                       save_clears=True)
+                       save_clears=True, on_close=on_close)
 
 
 class TutorialMenuScene(Scene):
