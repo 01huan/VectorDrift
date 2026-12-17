@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping
+from decimal import Decimal
 from functools import lru_cache
 
 from .expr_errors import ParseError
@@ -21,7 +22,8 @@ _OLD_INVERSES = {"asin": "arcsin", "acos": "arccos", "atan": "arctan"}
 
 def _number_text(value):
     """A number as the player typed it (no exponent): 2, 0.5."""
-    return f"{value:f}".rstrip("0").rstrip(".")
+    text = format(Decimal(repr(float(value))), "f")
+    return text.rstrip("0").rstrip(".") if "." in text else text
 
 
 class Parser:

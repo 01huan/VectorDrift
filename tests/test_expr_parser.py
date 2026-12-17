@@ -590,6 +590,7 @@ def test_a_power_on_a_function_name_is_written_as_in_maths_books(text, same_as):
     [
         ("sin^-2(x)", "Write sin(x)^-2", 4),
         ("sin^0.5(x)", "Write sin(x)^0.5", 4),
+        ("sin^2.0000001(x)", "Write sin(x)^2.0000001", 4),
         ("sin^0(x)", "Write sin(x)^0", 4),
         ("sin^(1 + 1)(x)", "Write sin(x)^(...)", 4),
         ("sin^x(x)", "Write sin(x)^x", 4),
