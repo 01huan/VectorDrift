@@ -15,6 +15,9 @@ class GameUpdateMixin:
 
     def update(self, dt):
         self.t += dt
+        if self.pause_lesson is not None:
+            self.pause_lesson.update(dt)    # a lesson page over the paused level runs alone
+            return
         if getattr(self, "_params_dirty", False):
             self._params_dirty = False
             self._validate()                # a slider was dragged since the last frame

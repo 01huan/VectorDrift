@@ -12,6 +12,7 @@ from ..data import (is_custom_map, section_level)
 from ..level_presets import is_dynamic_level
 from ..image_assets import COIN_BALANCE
 from ..preferences import PAUSE
+from ..tutorial import tutorial
 from ..ui import coin_price_parts, get_font
 from .base import back_label
 from .daily_answer_popup import DailyAnswerPopup
@@ -30,6 +31,9 @@ class GameUIMixin:
     def draw(self, surface):
         if self.pause_settings is not None:
             self.pause_settings.draw(surface)
+            return
+        if self.pause_lesson is not None:
+            self.pause_lesson.draw(surface)
             return
         surface.fill(config.BG)
         self._draw_plot(surface)
@@ -105,6 +109,9 @@ class GameUIMixin:
         self._update_cursor()
 
     def _handle_pause_event(self, event):
+        if self.pause_lesson is not None:
+            self.pause_lesson.handle_event(event)
+            return
         if self.pause_help is not None:
             if self.pause_help.handle_event(event) == "close":
                 self.pause_help = None
@@ -158,6 +165,26 @@ class GameUIMixin:
             self.manager.switch(MenuScene(self.manager))
         elif action == "quit":
             self.manager.quit()
+
+    def _open_block_lesson(self, block_id):
+        """The Field Blocks lesson page of ``block_id``, over the paused level.
+
+        The lesson borrows the session's formulas, ship and level and gives
+        them back when it closes; the level itself is not touched. Back, Esc
+        and Done close it and the formula help shows again. Its flights must
+        not count for achievements, which look at manager.scene (this level),
+        so the level counts for nothing while the lesson is open.
+        """
+        from .tutorial_menu import open_blocks_lesson
+        index = [page.id for page in tutorial().blocks_lesson.pages].index(block_id)
+        self.counts_for_progress = False
+        self.pause_lesson = open_blocks_lesson(self.manager, index, on_close=self._close_block_lesson)
+
+    def _close_block_lesson(self):
+        lesson, self.pause_lesson = self.pause_lesson, None
+        del self.counts_for_progress
+        if lesson is not None:
+            lesson.on_exit()            # stops its thruster; giving the session back twice is safe
 
     def _close_pause_settings(self):
         self.pause_settings = None
@@ -600,6 +627,8 @@ class GameUIMixin:
         """Leaving the level: stop the thruster sound and the background solve."""
         if self.pause_settings is not None:
             self.pause_settings.on_exit()
+        if self.pause_lesson is not None:
+            self.pause_lesson.on_exit()
         self.audio.stop_loop("thruster_loop")
         self.pickup_fx.clear()
         if self._layer_builder is not None:
