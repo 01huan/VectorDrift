@@ -48,6 +48,7 @@ from .validation_grid import (
     _astar,
     _build_grid,
     _cell,
+    _finite_point,
     _inflated,
     _nearest_free,
     _reachable,
@@ -95,6 +96,21 @@ def validate_level(level, *, preset=None, route=None, segments=None,
                "lives": level.lives, "target_radius": level.target_radius}
     teleports = teleports or ()
     walls = walls or ()
+
+    # Sanitise the endpoints once: every check below may do math on them.
+    start = _finite_point(level.start)
+    target = _finite_point(level.target_center)
+    if start is None or target is None:
+        _check(checks, "endpoints_in_bounds", False, "error",
+               "start/target are not finite (x, y) coordinates")
+        return ValidationReport(
+            level_id=getattr(level, "id", 0),
+            seed=seed,
+            generator=module,
+            checks=checks,
+            metrics=metrics,
+        )
+    level = dataclasses.replace(level, start=start, target_center=target)
 
     _endpoint_checks(level, preset, checks)
     if module == "wormhole_network":

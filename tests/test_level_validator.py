@@ -1,6 +1,7 @@
 """Tests for the Procedural Level Validator (level_validator)."""
 
 import json
+import math
 import os
 
 os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
@@ -318,3 +319,45 @@ def test_require_solver_with_the_probe_disabled_is_an_error():
     assert not check.passed
     assert check.severity == "error"
     assert not report.ok
+
+
+# --- garbage coordinates are reported, never raised -------------------------
+
+@pytest.mark.parametrize("bad", [(float("nan"), 0.0), (float("inf"), 0.0),
+                                (10**400, 0.0)])
+def test_garbage_endpoint_coordinates_are_reported_not_raised(bad):
+    level = LevelSpec(
+        id=997, name="Garbage", start=bad, target_center=(7.0, 0.0),
+        target_radius=1.0, ship_id="ship01", time_limit=10.0, lives=3,
+        obstacles=(),
+    )
+    report = _validate(level)
+    assert not report.ok
+    assert "endpoints_in_bounds" in [c.name for c in report.errors]
+
+
+def test_a_garbage_section_coordinate_is_reported_for_that_screen():
+    from vector_drift.data import SectionSpec, multi_section_level
+
+    level = multi_section_level(
+        id=998, name="Two screens", ship_id="ship01",
+        sections=(
+            SectionSpec(start=(float("nan"), 0.0), target_center=(7.0, 0.0)),
+            SectionSpec(start=(-7.0, 0.0), target_center=(7.0, 0.0)),
+        ), lives=3)
+    report = _validate(level)
+    assert not report.ok
+    errors = [c for c in report.errors if c.name == "endpoints_in_bounds"]
+    assert [c.details.get("section") for c in errors] == [1]
+
+
+def test_grid_helpers_fail_safely_on_garbage_coordinates():
+    from vector_drift.validation_grid import _build_grid, _cell, _reachable
+
+    assert _cell((float("nan"), 0.0)) is None
+    assert _cell((10**400, 0.0)) is None
+    blocked, _w, _h = _build_grid((((float("nan"), 0.0), 1.0),
+                                   ((1.0, 2.0), float("inf"))))
+    assert not any(blocked)
+    assert _reachable(_fixed_level(), (), (float("nan"), 0.0),
+                      (0.0, 0.0)) == (False, math.inf)

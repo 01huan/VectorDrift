@@ -11,6 +11,15 @@ from .data import SHIPS
 _RESOLUTION = 0.12
 
 
+def _finite_point(point):
+    """``point`` as a finite (x, y) float pair, or None when it is not one."""
+    try:
+        x, y = float(point[0]), float(point[1])
+    except (TypeError, ValueError, OverflowError, IndexError, KeyError):
+        return None
+    return (x, y) if math.isfinite(x) and math.isfinite(y) else None
+
+
 def _as_discs(obstacles, hull):
     """Normalise obstacles to [(center, radius + hull)] discs.
 
@@ -36,21 +45,32 @@ def _build_grid(obstacles, resolution=_RESOLUTION):
     h = int(2 * config.WORLD_HALF_H / resolution) + 1
     blocked = bytearray(w * h)
     for (cx, cy), r in obstacles:
-        j0 = max(0, int((cy - r + config.WORLD_HALF_H) / resolution) - 1)
-        j1 = min(h - 1, int((cy + r + config.WORLD_HALF_H) / resolution) + 1)
-        r2 = r * r
-        for j in range(j0, j1 + 1):
-            cy_cell = -config.WORLD_HALF_H + j * resolution
-            dy = cy_cell - cy
-            dy2 = dy * dy
-            if dy2 > r2:
-                continue
-            half = math.sqrt(r2 - dy2)
-            col0 = max(0, int((cx - half + config.WORLD_HALF_W) / resolution))
-            col1 = min(w - 1, int((cx + half + config.WORLD_HALF_W) / resolution))
-            row_base = j * w
-            for i in range(col0, col1 + 1):
-                blocked[row_base + i] = 1
+        center = _finite_point((cx, cy))
+        try:
+            r = float(r)
+        except (TypeError, ValueError, OverflowError):
+            continue
+        if center is None or not math.isfinite(r) or r <= 0.0:
+            continue
+        cx, cy = center
+        try:
+            j0 = max(0, int((cy - r + config.WORLD_HALF_H) / resolution) - 1)
+            j1 = min(h - 1, int((cy + r + config.WORLD_HALF_H) / resolution) + 1)
+            r2 = r * r
+            for j in range(j0, j1 + 1):
+                cy_cell = -config.WORLD_HALF_H + j * resolution
+                dy = cy_cell - cy
+                dy2 = dy * dy
+                if dy2 > r2:
+                    continue
+                half = math.sqrt(r2 - dy2)
+                col0 = max(0, int((cx - half + config.WORLD_HALF_W) / resolution))
+                col1 = min(w - 1, int((cx + half + config.WORLD_HALF_W) / resolution))
+                row_base = j * w
+                for i in range(col0, col1 + 1):
+                    blocked[row_base + i] = 1
+        except (OverflowError, ValueError):
+            continue  # a disc too large to rasterise: nothing safe to mark
     return blocked, w, h
 
 
@@ -66,14 +86,21 @@ def _grid_for_discs(discs, resolution):
 
 
 def _cell(point, resolution=_RESOLUTION):
-    i = int((point[0] + config.WORLD_HALF_W) / resolution)
-    j = int((point[1] + config.WORLD_HALF_H) / resolution)
+    point = _finite_point(point)
+    if point is None:
+        return None
+    x = max(-config.WORLD_HALF_W, min(config.WORLD_HALF_W, point[0]))
+    y = max(-config.WORLD_HALF_H, min(config.WORLD_HALF_H, point[1]))
+    i = int((x + config.WORLD_HALF_W) / resolution)
+    j = int((y + config.WORLD_HALF_H) / resolution)
     i = max(0, min(int(2 * config.WORLD_HALF_W / resolution), i))
     j = max(0, min(int(2 * config.WORLD_HALF_H / resolution), j))
     return i, j
 
 
 def _nearest_free(blocked, w, h, cell, max_radius=6):
+    if cell is None:
+        return None
     if not blocked[cell[1] * w + cell[0]]:
         return cell
     for radius in range(1, max_radius + 1):
@@ -139,13 +166,15 @@ def _reachable(level, obstacles, start, goal, resolution=_RESOLUTION,
                nearest=True):
     hull = SHIPS.get(level.ship_id, SHIPS["ship01"]).hull_radius
     blocked, w, h = _grid_for_discs(tuple(_as_discs(obstacles, hull)), resolution)
-    start_cell = _nearest_free(blocked, w, h, _cell(start, resolution))
-    goal_cell = (_nearest_free(blocked, w, h, _cell(goal, resolution))
-                 if nearest else _cell(goal, resolution))
+    start_cell = _cell(start, resolution)
+    goal_cell = _cell(goal, resolution)
+    if nearest:
+        start_cell = _nearest_free(blocked, w, h, start_cell)
+        goal_cell = _nearest_free(blocked, w, h, goal_cell)
     return _astar(blocked, w, h, start_cell, goal_cell)
 
 
 __all__ = [
-    "_RESOLUTION", "_as_discs", "_inflated", "_build_grid", "_cell",
-    "_nearest_free", "_astar", "_reachable",
+    "_RESOLUTION", "_as_discs", "_finite_point", "_inflated", "_build_grid",
+    "_cell", "_nearest_free", "_astar", "_reachable",
 ]
