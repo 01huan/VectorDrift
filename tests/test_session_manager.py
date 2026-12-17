@@ -23,6 +23,12 @@ def test_session_manager_bad_json(tmp_path):
     assert sm.load() is None
 
 
+def test_session_manager_non_utf8_file(tmp_path):
+    path = tmp_path / "session.json"
+    path.write_bytes(b'{"access_token": "\xff\xfe"}')
+    assert SessionManager(path).load() is None
+
+
 def test_session_manager_ignores_json_that_is_not_an_object(tmp_path):
     path = tmp_path / "session.json"
     for text in ("[1, 2]", '"token"', "42", "null"):
