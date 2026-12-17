@@ -152,6 +152,17 @@ def test_one_level_lists_each_launch_with_its_result(log_file, capsys):
     assert "REACHED (checkpoint)" in text
 
 
+def test_one_level_lists_a_grouped_level_too(log_file, capsys):
+    # The random/daily/custom/community levels share one row each, but --level
+    # still finds their launches by the number shown on screen.
+    assert play_report.main(["--file", str(log_file), "--level", "16"]) == 0
+    out = capsys.readouterr().out
+    rows = [line for line in out.splitlines() if line.startswith("2026-")]
+    assert len(rows) == 2                       # the two blocked launches of D
+    assert "blocked: Unexpected end" in out
+    assert "blocked: Unknown name 'q'" in out
+
+
 def test_no_log_file_is_explained_not_an_error(tmp_path, capsys):
     assert play_report.main(["--file", str(tmp_path / "missing.jsonl")]) == 0
     assert "No play log" in capsys.readouterr().out

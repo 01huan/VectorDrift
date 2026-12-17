@@ -239,8 +239,7 @@ def level_launches(entries, number):
     """Every launch and blocked launch on the level shown as ``number``, with its result."""
     visits = _visits(entries)
     numbers = _numbers(visits)
-    wanted = {code for code, visit in visits.items()
-              if visit.kind not in GROUP_ROWS and numbers.get(visit.level) == number}
+    wanted = {code for code, visit in visits.items() if numbers.get(visit.level) == number}
     rows, waiting = [], {}
     for entry in entries:
         code = entry.get("visit")
