@@ -20,9 +20,12 @@ class FunctionNamer:
 
     BTN_H = 32
 
-    def __init__(self, fx="", fy="", *, placeholder="Name this function"):
+    def __init__(self, fx="", fy="", *, placeholder="Name this function", blocks=()):
         self.fx = ""
         self.fy = ""
+        # The blocks the field was built from (kept with the function); none
+        # for a typed formula.
+        self.blocks = tuple(blocks or ())
         self.name_input = TextInput((0, 0, 1, 1), placeholder, font_size=15,
                                     max_length=MAX_NAME_LEN)
         self.save_button = Button((0, 0, 1, 1), "Save", style="primary", font_size=14)
@@ -82,7 +85,8 @@ class FunctionNamer:
         the Function Lab saves it.  User-caused failures (bad name, full
         library, unparsable formulas) never raise: they come back as a message.
         """
-        result = save_current_function(session, self.name_input.text, self.fx, self.fy)
+        result = save_current_function(session, self.name_input.text, self.fx, self.fy,
+                                       blocks=self.blocks)
         self.say(result.message, config.SUCCESS if result.ok else config.WARNING)
         if result.ok:
             from ..account.integration import save_progress

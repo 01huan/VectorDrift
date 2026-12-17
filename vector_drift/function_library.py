@@ -264,7 +264,8 @@ class SaveFunctionResult:
 
 
 def save_current_function(session: Any, name: Any, fx: Any, fy: Any, *,
-                          description: Any = "", tags: Any = ()) -> SaveFunctionResult:
+                          description: Any = "", tags: Any = (),
+                          blocks: Any = ()) -> SaveFunctionResult:
     """Store ``fx``/``fy`` as a new named function in ``session.function_library``.
 
     This is the data-side operation shared by the game screen and the win
@@ -297,7 +298,8 @@ def save_current_function(session: Any, name: Any, fx: Any, fy: Any, *,
         return SaveFunctionResult(
             False, f"The library holds at most {MAX_FUNCTIONS} functions.")
 
-    saved = make_function(clean, fx, fy, description=description, tags=tags)
+    saved = make_function(clean, fx, fy, description=description, tags=tags,
+                          blocks=blocks)
     session.function_library = functions + [saved]
     return SaveFunctionResult(True, f"Saved “{saved.name}” to the Function Lab.", saved)
 

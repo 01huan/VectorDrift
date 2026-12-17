@@ -134,6 +134,39 @@ def test_the_win_screen_uses_the_stats_formulas_as_a_fallback():
     assert (scene.namer.fx, scene.namer.fy) == ("5", "0")
 
 
+def test_the_win_screen_saves_the_blocks_of_a_field_built_from_blocks():
+    from vector_drift.field_blocks import Block, compose
+
+    push = Block("push", params={"fx": 2, "fy": 0})
+    manager = _manager()
+    manager.session.level_id = 1
+    manager.session.fx_text, manager.session.fy_text = compose([push])
+    manager.session.stats = {"fx": compose([push])[0], "fy": compose([push])[1]}
+    manager.session.blocks = [push.to_dict()]
+    scene = WinScene(manager)
+    manager.switch(scene)
+    _click(scene, scene.save_function_button.rect)
+    _name_in(scene, scene.namer, "pusher")
+    _click(scene, scene.namer.save_button.rect)
+    assert manager.session.function_library[0].blocks == (push.to_dict(),)
+
+
+def test_the_win_screen_saves_no_blocks_once_the_formulas_changed():
+    from vector_drift.field_blocks import Block
+
+    manager = _manager()
+    manager.session.level_id = 1
+    manager.session.fx_text, manager.session.fy_text = "7", "0"
+    manager.session.stats = {"fx": "7", "fy": "0"}
+    manager.session.blocks = [Block("push", params={"fx": 2, "fy": 0}).to_dict()]
+    scene = WinScene(manager)
+    manager.switch(scene)
+    _click(scene, scene.save_function_button.rect)
+    _name_in(scene, scene.namer, "edited")
+    _click(scene, scene.namer.save_button.rect)
+    assert manager.session.function_library[0].blocks == ()
+
+
 def test_the_win_screen_save_does_not_trigger_replay():
     manager, scene = _win()
     _click(scene, scene.save_function_button.rect)

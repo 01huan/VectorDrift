@@ -39,7 +39,7 @@ class WinScene(Scene):
         self.xp_bar_rect = None
         self.save_popup = False
         self.save_popup_card = None
-        self.namer = FunctionNamer(*self._current_formulas())
+        self.namer = FunctionNamer(*self._current_formulas(), blocks=self._flown_blocks())
 
     def _place_buttons(self):
         """Four buttons in one centred row inside the card's bottom area."""
@@ -70,6 +70,23 @@ class WinScene(Scene):
         values = getattr(self.session, "param_values", None) or {}
         return (substitute(self.session.fx_text, values) or stats.get("fx", "") or "",
                 substitute(self.session.fy_text, values) or stats.get("fy", "") or "")
+
+    def _flown_blocks(self):
+        """The blocks of the field that cleared, when the formulas are still theirs.
+
+        A field written with the Blocks tab keeps them in the session; if the
+        formulas were edited by hand since, they no longer match it and only
+        the text is saved.
+        """
+        from ..builder import DETACHED, BlockList
+
+        blocks = tuple(getattr(self.session, "blocks", ()) or ())
+        if not blocks:
+            return ()
+        block_list = BlockList.from_dicts(blocks)
+        if block_list.state(self._current_formulas()) == DETACHED:
+            return ()
+        return tuple(block_list.to_dicts())
 
     def update(self, dt):
         self.xp_t += dt
