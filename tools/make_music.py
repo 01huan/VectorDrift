@@ -15,6 +15,7 @@ tail is folded back onto the start, so the loop point has no gap or click.
 Random choices use fixed seeds, so the files come out the same every time.
 """
 
+import argparse
 import sys
 import wave
 from pathlib import Path
@@ -533,6 +534,11 @@ def write_wav(path, samples):
 
 
 def main(names=None):
+    parser = argparse.ArgumentParser(
+        description="Synthesize the game's music tracks into assets/music/*.wav.")
+    parser.add_argument("names", nargs="*", choices=TRACKS,
+                        help="tracks to render (default: all of them)")
+    names = parser.parse_args(names).names
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     for name in names or TRACKS:
         samples, loops = render(name)

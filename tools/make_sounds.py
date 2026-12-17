@@ -8,6 +8,7 @@ so the files are ours (no license to track) and can be remade at any time:
 The noise uses a fixed seed per sound, so running it twice gives the same files.
 """
 
+import argparse
 import sys
 import wave
 from pathlib import Path
@@ -341,6 +342,11 @@ def write_wav(path, samples):
 
 
 def main(names=None):
+    parser = argparse.ArgumentParser(
+        description="Synthesize the game's sound effects into assets/sounds/*.wav.")
+    parser.add_argument("names", nargs="*", choices=SOUNDS,
+                        help="sounds to render (default: all of them)")
+    names = parser.parse_args(names).names
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     for name in names or SOUNDS:
         path = OUT_DIR / f"{name}.wav"
