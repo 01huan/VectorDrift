@@ -240,7 +240,7 @@ BUILDER_TAB = True
 
 # --- Level select ------------------------------------------------------------
 # Level numbers shown even before they exist (as "Coming soon" cards).  The
-# list always reaches the highest real level id, whichever is larger.
+# list always reaches the highest real level number, whichever is larger.
 PLANNED_LEVELS = 24
 
 # --- Daily challenge ---------------------------------------------------------
