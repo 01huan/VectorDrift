@@ -216,6 +216,21 @@ def test_a_saved_function_joins_the_blocks_formula():
     assert scene.blocks_state == SYNCED
 
 
+def test_a_function_with_variables_gets_sliders_in_the_lab():
+    scene = _scene()
+    scene.session.function_library = [make_function("scaled", "a*x + b", "0")]
+    _press(scene, _add_rect(scene).center)
+    _press(scene, scene.add_menu_item_rect(6).center)
+    editor = scene._sync_block_editor()
+    assert [row.name for row in editor.sliders()] == ["a", "b"]
+    slider = editor.sliders()[0]
+    left, right, y = slider.track()
+    _press(scene, (right, y))
+    assert scene.block_list.blocks[0].params["a"] == slider.max
+    assert scene.editor.lines == list(compose(scene.block_list.blocks))
+    assert scene.blocks_state == SYNCED
+
+
 def test_a_function_row_has_no_editor_box_and_removes_cleanly():
     scene = _scene()
     scene.session.function_library = [make_function("vortex", "-y", "x")]

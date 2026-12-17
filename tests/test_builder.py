@@ -180,6 +180,18 @@ def test_a_function_the_editor_cannot_hold_is_refused():
     assert len(blocks.blocks) == 1
 
 
+def test_a_function_entry_gives_each_variable_a_slider_value():
+    from vector_drift.field_blocks import FunctionRef
+
+    ref = FunctionRef("f", "a*x + b", "0")
+    assert dict(ref.params) == {"a": 1.0, "b": 1.0}
+    tuned = FunctionRef("f", "a*x + b", "0", params={"a": 2.5, "zzz": 4})
+    assert dict(tuned.params) == {"a": 2.5, "b": 1.0}        # unknown names are dropped
+    assert compose([tuned]) == ("(2.5)*x + (1)", "0")        # the values are written in
+    assert FunctionRef.from_dict(tuned.to_dict()) == tuned   # and round-trip
+    assert hash(tuned) == hash(FunctionRef("f", "a*x + b", "0", params={"a": 2.5}))
+
+
 def test_a_function_joins_a_blocks_formula_as_its_own_group():
     from vector_drift.field_blocks import FunctionRef
 

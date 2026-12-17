@@ -186,16 +186,35 @@ def test_the_add_menu_shows_a_functions_description(monkeypatch):
     assert any("spins the ship around" in text for text in seen)
 
 
-def test_a_function_with_a_variable_gets_a_slider_after_adding_it():
+def test_a_function_with_a_variable_gets_its_own_slider():
     from vector_drift.function_library import make_function
 
     scene = _scene()
     scene.session.function_library = [make_function("scaled", "a*x", "0")]
     _press(scene, _add_rect(scene).center)
     _press(scene, scene.add_menu_item_rect(6).center)
-    assert "a*x" in scene.editor.lines[0]
-    # The letters of a function block are the editor's parameters: sliders again.
-    assert set(scene._formula_params()) == {"a"}
+    # The block owns the variable: its box has the slider, the formula the value.
+    editor = scene._sync_block_editor()
+    assert [row.name for row in editor.sliders()] == ["a"]
+    assert scene.editor.lines[0] == "(1)*x"
+
+
+def test_dragging_a_functions_slider_writes_the_value():
+    from vector_drift.builder import SYNCED
+    from vector_drift.field_blocks import compose
+    from vector_drift.function_library import make_function
+
+    scene = _scene()
+    scene.session.function_library = [make_function("scaled", "a*x", "0")]
+    _press(scene, _add_rect(scene).center)
+    _press(scene, scene.add_menu_item_rect(6).center)
+    slider = scene._sync_block_editor().sliders()[0]
+    left, right, y = slider.track()
+    _press(scene, (right, y))
+    entry = scene.block_list.blocks[0]
+    assert entry.params["a"] == slider.max
+    assert scene.editor.lines == list(compose(scene.block_list.blocks))
+    assert scene.builder_state == SYNCED
 
 
 def test_four_rows_the_add_button_and_the_formulas_fit_the_tab():

@@ -334,15 +334,36 @@ class FunctionRef:
 
     The formulas are a snapshot taken when the function was added: editing
     the saved function later does not change a field that already uses it.
+    ``params`` holds this use's values for the function's variables (the
+    game's single-letter parameters): the blocks panel gives each one a
+    slider and compose() writes the values into the formula. The saved
+    function itself is never changed by them.
     """
 
     name: str
     fx: str
     fy: str
+    params: object = None          # {variable: value}
+
+    def __post_init__(self):
+        object.__setattr__(self, "params", MappingProxyType(self._checked_params()))
+
+    def _checked_params(self):
+        from .formula_params import PARAM_DEFAULT, clamp, find_params
+
+        given = dict(self.params or {})
+        return {name: clamp(given.get(name, PARAM_DEFAULT))
+                for name in find_params(self.fx, self.fy)}
+
+    def __hash__(self):
+        return hash((self.name, self.fx, self.fy, tuple(self.params.items())))
 
     def to_dict(self):
-        """Plain JSON data: {"function": {"name": ..., "fx": ..., "fy": ...}}."""
-        return {"function": {"name": self.name, "fx": self.fx, "fy": self.fy}}
+        """Plain JSON data: {"function": {"name": ..., "fx": ..., "fy": ..., "params": ...}}."""
+        function = {"name": self.name, "fx": self.fx, "fy": self.fy}
+        if self.params:
+            function["params"] = dict(self.params)
+        return {"function": function}
 
     @classmethod
     def from_dict(cls, data):
@@ -355,13 +376,16 @@ class FunctionRef:
         function = data.get("function")
         if not isinstance(function, dict):
             raise BlockError("a saved function entry needs a 'function' table")
-        unknown = set(function) - {"name", "fx", "fy"}
+        unknown = set(function) - {"name", "fx", "fy", "params"}
         if unknown:
             raise BlockError(f"saved function: unknown keys {sorted(unknown)}")
         for key in ("name", "fx", "fy"):
             if not isinstance(function.get(key), str):
                 raise BlockError(f"saved function: {key!r} must be a string")
-        return cls(function["name"], function["fx"], function["fy"])
+        params = function.get("params", {})
+        if not isinstance(params, dict):
+            raise BlockError("saved function: 'params' must be a table")
+        return cls(function["name"], function["fx"], function["fy"], params=params)
 
 
 # --- writing numbers and terms -------------------------------------------------------------------
@@ -506,11 +530,20 @@ def _join(groups):
 
 
 def _entry_exprs(entry):
-    """{"fx": group, "fy": group}: what ``entry`` adds to each component (empty: nothing)."""
+    """{"fx": group, "fy": group}: what ``entry`` adds to each component (empty: nothing).
+
+    A FunctionRef's variables are written as this use's values
+    (formula_params.substitute), so the field flies what the sliders say.
+    """
     if isinstance(entry, FunctionRef):
+        from .formula_params import substitute
+
         def group(text):
             text = (text or "").strip()
-            return "" if text in ("", "0") else text
+            if text in ("", "0"):
+                return ""
+            return substitute(text, entry.params)
+
         return {"fx": group(entry.fx), "fy": group(entry.fy)}
     return _block_exprs(entry)
 

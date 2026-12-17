@@ -47,13 +47,14 @@ from ..field_blocks import (
     BLOCK_OPTIONS,
     BLOCK_PARAMS,
     Block,
+    FunctionRef,
     describe_entry,
 )
 from ..i18n import verbatim
 from ..preferences import EDITOR_MODES
 from ..ui import Button, draw_text, fit_text
 from . import block_menu
-from .block_editor import BlockEditor
+from .block_editor import BlockEditor, FunctionEditor
 from .block_menu import DETACHED_TEXT, REUSE_LABEL, TYPED_TEXT, BlockMenu
 
 # The Text / Blocks tabs on the editor's header (logical px)
@@ -292,24 +293,32 @@ class LabBlocksMixin:
         return None if editor is None else editor.box
 
     # --- the selected block's editor ---------------------------------------------------------
-    def _sync_block_editor(self):
-        """The BlockEditor of the selected block, made again when the selection changes.
+    def _editable_names(self, entry):
+        """The rows the selected entry's editor shows ([] when it has no editor)."""
+        if isinstance(entry, Block):
+            return list(BLOCK_OPTIONS[entry.kind]) + list(BLOCK_PARAMS[entry.kind])
+        if isinstance(entry, FunctionRef):
+            return list(entry.params)      # one slider per variable of this use
+        return []
 
-        A saved function has nothing to edit (no sliders): it returns None.
+    def _sync_block_editor(self):
+        """The editor of the selected entry, made again when the selection changes.
+
+        A block gets its sliders and toggles, a saved function one slider per
+        variable; anything else (or a function without variables) has none.
         """
         index = self.block_list.selected
         entry = None if index is None else self.block_list.blocks[index]
-        if not isinstance(entry, Block):
+        names = self._editable_names(entry)
+        if not names:
             self.block_editor = self._block_editor_key = None
             if not self.add_menu_open:
                 self._close_boxes()
             return None
-        block = entry
-        names = list(BLOCK_OPTIONS[block.kind]) + list(BLOCK_PARAMS[block.kind])
         rows_h = len(names) * px(34)
         height = px(FLOAT_TITLE_H) + rows_h + px(FLOAT_PAD)
         box = self._float_rect(height)
-        key = (index, block, tuple(box.topleft))
+        key = (index, entry, tuple(box.topleft))
         if self._block_editor_key == key and self.block_editor is not None:
             # The editor may have been built while the formulas still matched;
             # the state is re-read on every use, never trusted from before.
@@ -317,7 +326,10 @@ class LabBlocksMixin:
             return self.block_editor
         area = pygame.Rect(box.x + px(FLOAT_PAD), box.y + px(FLOAT_TITLE_H),
                            box.w - 2 * px(FLOAT_PAD), rows_h)
-        editor = BlockEditor(block, names, area, on_change=self._block_edited)
+        if isinstance(entry, Block):
+            editor = BlockEditor(entry, names, area, on_change=self._block_edited)
+        else:
+            editor = FunctionEditor(entry, area, on_change=self._block_edited)
         editor.box = box
         editor.enabled = self.blocks_editable
         self.block_editor, self._block_editor_key = editor, key

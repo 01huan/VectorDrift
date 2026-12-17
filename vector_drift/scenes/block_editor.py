@@ -23,6 +23,8 @@ are rows of one list over a single shared range, with continuous values,
 no focus and no keyboard, and their tests reach into that row geometry.
 """
 
+from dataclasses import replace
+
 import pygame
 
 from .. import config
@@ -274,4 +276,92 @@ class BlockEditor:
                 row.draw(surface, enabled=self.enabled)
 
 
-__all__ = ["BlockEditor", "Slider", "ROW_H"]
+class FunctionEditor:
+    """Sliders for the variables of a saved function used as a block.
+
+    A saved function's Fx / Fy may use the game's parameter letters.  Used
+    as a block it gets one slider per letter, like a field block's
+    parameters: the values belong to this use only (the saved function is
+    not changed) and compose() writes them into the formula.
+
+    The owners use it like BlockEditor: ``block`` is the current
+    FunctionRef, ``sliders()`` its rows, ``set_block`` puts one back after a
+    refused change, and ``enabled = False`` locks it.
+    """
+
+    def __init__(self, ref, area, on_change=None):
+        from ..field_blocks import ParamSpec
+        from ..formula_params import PARAM_DEFAULT, PARAM_MAX, PARAM_MIN, PARAM_STEP
+
+        self.ref = ref
+        self.block = ref           # what the owners call the entry being edited
+        self.area = pygame.Rect(area)
+        self.on_change = on_change
+        self.enabled = True
+        self.focused = None
+        self._dragging = None
+        self.rows = []
+        for k, (name, value) in enumerate(ref.params.items()):
+            rect = pygame.Rect(self.area.x, self.area.y + k * px(ROW_H), self.area.w,
+                               px(ROW_H))
+            spec = ParamSpec(name, name, PARAM_MIN, PARAM_MAX, PARAM_STEP, PARAM_DEFAULT)
+            self.rows.append(Slider(spec, value, rect))
+
+    @property
+    def height(self):
+        """How tall the rows are together (px)."""
+        return len(self.rows) * px(ROW_H)
+
+    def sliders(self):
+        return list(self.rows)
+
+    def set_block(self, ref):
+        """Show ``ref`` again (a refused change): every slider takes its value."""
+        self.ref = self.block = ref
+        for row in self.rows:
+            row.value = snap(ref.params.get(row.name, row.spec.default), row.spec)
+        self.focused = self._dragging = None
+        for row in self.rows:
+            row.dragging = False
+
+    def _changed(self):
+        params = {row.name: row.value for row in self.rows}
+        self.ref = self.block = replace(self.ref, params=params)
+        if self.on_change is not None:
+            self.on_change(self.block)
+
+    def handle_event(self, event):
+        """Return True when the editor's rows took the event."""
+        if not self.enabled:
+            return False
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            for row in self.rows:
+                if row.on_track(event.pos):
+                    self.focused = self._dragging = row
+                    row.dragging = True
+                    if row.set_value(row.value_at(event.pos[0])):
+                        self._changed()
+                    return True
+            self.focused = None
+            return False
+        if event.type == pygame.MOUSEMOTION and self._dragging is not None:
+            if self._dragging.set_value(self._dragging.value_at(event.pos[0])):
+                self._changed()
+            return True
+        if event.type == pygame.MOUSEBUTTONUP and event.button == 1 and self._dragging is not None:
+            self._dragging.dragging = False
+            self._dragging = None
+            return True
+        if (event.type == pygame.KEYDOWN and self.focused is not None
+                and event.key in (pygame.K_LEFT, pygame.K_RIGHT)):
+            if self.focused.nudge(1 if event.key == pygame.K_RIGHT else -1):
+                self._changed()
+            return True
+        return False
+
+    def draw(self, surface):
+        for row in self.rows:
+            row.draw(surface, focused=row is self.focused, enabled=self.enabled)
+
+
+__all__ = ["BlockEditor", "FunctionEditor", "Slider", "ROW_H"]
