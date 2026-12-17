@@ -216,6 +216,17 @@ def _bomb_checks(level, checks):
            destroyed=destroyed_count)
 
 
+def _finite_center(value):
+    """A finite (x, y) float pair, or None when ``value`` is not one."""
+    if isinstance(value, (str, bytes, bytearray)):
+        return None
+    try:
+        x, y = float(value[0]), float(value[1])
+    except (TypeError, ValueError, OverflowError, IndexError, KeyError):
+        return None
+    return (x, y) if math.isfinite(x) and math.isfinite(y) else None
+
+
 def _wormhole_checks(level, walls, teleports, checks):
     hull = SHIPS.get(level.ship_id, SHIPS["ship01"]).hull_radius
     # 1) Every wall seals the world span it crosses.
@@ -254,15 +265,22 @@ def _wormhole_checks(level, walls, teleports, checks):
     # 2) Holes are inside the world and usable (not buried in rock).
     holes_ok = True
     hole_details = []
-    for entry in teleports:
-        try:
-            # place_holes() emits (black, white, radius); 2-tuples are the
-            # documented form.  Only the first two elements matter here.
-            black, white = entry[0], entry[1]
-            coords = (black[0], black[1], white[0], white[1])
-        except (TypeError, IndexError, KeyError):
-            continue  # malformed entry: skip it instead of crashing
-        if not all(isinstance(value, (int, float)) for value in coords):
+    for index, entry in enumerate(teleports):
+        # HoleSpec objects expose black_center/white_center; place_holes()
+        # emits (black, white, radius) and 2-tuples are the documented form.
+        black = getattr(entry, "black_center", None)
+        white = getattr(entry, "white_center", None)
+        if black is None and white is None:
+            try:
+                black, white = entry[0], entry[1]
+            except (TypeError, IndexError, KeyError):
+                black = white = None
+        black = _finite_center(black)
+        white = _finite_center(white)
+        if black is None or white is None:
+            holes_ok = False
+            hole_details.append({"entry": index,
+                                 "issue": "malformed or non-finite hole"})
             continue
         for point in (black, white):
             if (abs(point[0]) > config.WORLD_HALF_W or

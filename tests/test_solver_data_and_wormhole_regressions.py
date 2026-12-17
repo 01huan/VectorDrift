@@ -8,7 +8,7 @@ otherwise; ``evaluate_candidate`` passes its real ``dt`` and still overwrites
 
 B2-NEW-06: ``validation_checks._wormhole_checks`` must accept the 3-tuples
 ``random_level_rules.place_holes`` emits -- ``(black, white, radius)`` -- and
-skip malformed entries instead of raising on unpacking.
+report malformed entries instead of raising on unpacking.
 """
 
 import os
@@ -119,10 +119,41 @@ def test_wormhole_checks_three_tuples_match_two_tuples():
     assert _holes_check(pair).passed
 
 
-def test_wormhole_checks_skip_short_or_malformed_entries():
-    baseline = _holes_check(((BLACK, WHITE),))
+def test_wormhole_checks_reject_short_or_malformed_entries():
     garbage = (((),), ((BLACK,),), (None,), (BLACK,), ("ab",))
-    assert _holes_check(((BLACK, WHITE), *garbage)) == baseline
+    check = _holes_check(garbage)
+    assert not check.passed
+    assert len(check.details["holes"]) == len(garbage)
+
+
+def test_wormhole_checks_accept_hole_spec_entries():
+    from vector_drift.data import HoleSpec
+
+    pair = _holes_check(((BLACK, WHITE),))
+    spec = _holes_check((HoleSpec(black_center=BLACK, white_center=WHITE),))
+    assert spec == pair
+    assert spec.passed
+
+
+def test_wormhole_checks_report_a_hole_spec_buried_in_rock():
+    from vector_drift.data import HoleSpec
+
+    obstacle = (ObstacleSpec(center=BLACK, radius=1.0),)
+    check = _holes_check((HoleSpec(black_center=BLACK, white_center=WHITE),),
+                         level=_hole_level(obstacles=obstacle))
+    assert not check.passed
+    assert any(h["issue"] == "buried in rock" for h in check.details["holes"])
+
+
+@pytest.mark.parametrize("entry", [
+    ((float("nan"), 0.0), (1.0, 0.0)),
+    ((float("inf"), 0.0), (1.0, 0.0)),
+    ((10**400, 0.0), (1.0, 0.0)),
+])
+def test_wormhole_checks_reject_non_finite_or_overflowing_holes(entry):
+    check = _holes_check((entry,))
+    assert not check.passed
+    assert check.details["holes"]
 
 
 def test_wormhole_checks_three_tuple_details_match_two_tuple_for_bad_hole():
