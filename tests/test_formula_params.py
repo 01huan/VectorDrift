@@ -66,6 +66,13 @@ def test_clamp_keeps_values_on_the_slider(value, expected):
     assert clamp(value) == pytest.approx(expected)
 
 
+def test_a_huge_saved_value_is_dropped_instead_of_overflowing():
+    # A saved or community function can carry an int too large for float():
+    # the Lab documentedly drops broken data, so clamp falls back to the default.
+    assert clamp(10**400) == 1.0
+    assert clamp(-(10**400)) == 1.0
+
+
 @pytest.mark.parametrize("value, text", [(1.0, "1"), (-2.5, "-2.5"), (0.1, "0.1"), (0.0, "0"),
                                          (-0.0, "0"), (10, "10"), (0.30000000000000004, "0.3")])
 def test_values_are_written_as_typed(value, text):

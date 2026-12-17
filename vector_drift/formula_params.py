@@ -47,7 +47,7 @@ def clamp(value):
     """A slider value: within the range and on the step grid."""
     try:
         value = float(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return PARAM_DEFAULT
     if value != value:              # NaN
         return PARAM_DEFAULT
