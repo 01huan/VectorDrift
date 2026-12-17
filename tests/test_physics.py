@@ -804,3 +804,26 @@ def test_ability_calls_never_leave_non_finite_state():
 
     for value in (flight.x, flight.y, flight.vx, flight.vy):
         assert math.isfinite(value)
+
+
+# ---------------------------------------------------------------------------
+# Bounce loop safety cap
+# ---------------------------------------------------------------------------
+
+def test_the_bounce_cap_keeps_a_trapped_ship_between_the_rocks():
+    from vector_drift.data import LevelSpec, ObstacleSpec
+    d = 2 * (0.5 + SHIP.hull_radius) + 0.05
+    rocks = (ObstacleSpec(center=(-d / 2, 0.0), radius=0.5),
+             ObstacleSpec(center=(d / 2, 0.0), radius=0.5))
+    level = LevelSpec(id=993, name="Trapped", start=(0.0, 0.0), target_center=(9.0, 6.0),
+                      target_radius=0.5, ship_id=LEVEL.ship_id, obstacles=rocks)
+    gap = d / 2 - 0.5 - SHIP.hull_radius
+    for vx in (30.0, 6000.0):
+        flight = Flight(ForceField(), SHIP, level)
+        flight.vx = vx
+        flight.step()
+        # Never inside a rock or outside the map because the loop ran out.
+        assert abs(flight.x) <= gap + 1e-5
+        assert abs(flight.x) <= config.WORLD_HALF_W
+        assert abs(flight.y) <= config.WORLD_HALF_H
+        assert flight.outcome is Outcome.RUNNING

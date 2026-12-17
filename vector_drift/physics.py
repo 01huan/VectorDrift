@@ -699,6 +699,14 @@ class Flight:
             start = (hx, hy)
             self.bounces += 1
             self.trail.append((hx, hy))
+        else:
+            # Safety cap: end the path at the last contact, with the velocity
+            # already reflected there, instead of accepting an unresolved far
+            # end (which could sit inside a bumper or outside the map).
+            if self.trail[-1] != start:
+                self.trail.append(start)
+            self.x, self.y = start
+            return legs, None
         white = self._enter_hole(start, end, legs)
         if white is not None:
             return legs, white
