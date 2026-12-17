@@ -10,8 +10,8 @@ Functions that came from the Community carry their origin with them
 usage statistics to the published row and the lab can show where a function
 came from.
 
-The module only knows about the data: the lab screen and the game screen's
-function picker use it to store, list and restore the functions.
+The module only knows about the data: the lab screen and the blocks menu
+(a saved function is a block) use it to store, list and restore the functions.
 """
 
 from __future__ import annotations
@@ -203,6 +203,22 @@ def unique_name(name: Any, functions: Iterable[SavedFunction]) -> str:
     return with_suffix(new_id()[:4])
 
 
+def library(session: Any) -> list:
+    """The player's saved functions in ``session.function_library`` (SavedFunction objects).
+
+    Plain profile rows are read as functions; broken entries are skipped.
+    """
+    functions = []
+    for item in getattr(session, "function_library", ()) or ():
+        if isinstance(item, SavedFunction):
+            functions.append(item)
+        elif isinstance(item, dict):
+            function = SavedFunction.from_row(item)
+            if function is not None:
+                functions.append(function)
+    return functions
+
+
 def library_to_rows(functions: Iterable[SavedFunction]) -> list:
     """The library as plain rows for the player profile."""
     return [function.to_row() for function in (functions or ())]
@@ -254,7 +270,7 @@ def save_current_function(session: Any, name: Any, fx: Any, fy: Any, *,
         return SaveFunctionResult(False, "Fix the formulas before saving.")
 
     # The library normally holds SavedFunction objects, but tolerate plain
-    # rows too (the lab and the game's function picker do the same).
+    # rows too (library() does the same).
     functions = []
     for item in getattr(session, "function_library", ()) or ():
         function = item if isinstance(item, SavedFunction) else SavedFunction.from_row(item)
@@ -280,6 +296,6 @@ __all__ = [
     "new_id", "clean_name", "clean_description", "clean_tags",
     "clean_source", "clean_community_id",
     "make_function", "find_function", "name_taken", "unique_name",
-    "library_to_rows", "library_from_rows",
+    "library", "library_to_rows", "library_from_rows",
     "SaveFunctionResult", "save_current_function",
 ]

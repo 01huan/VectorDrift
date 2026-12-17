@@ -5,6 +5,10 @@ and Fy. The block lessons in the Tutorial and the block Builder use the same
 blocks. field_blocks.toml holds the content (names, summaries, parameter
 ranges, labels); the formulas are logic and live here, guarded by tests.
 
+A FunctionRef is a saved Function Lab function used the same way: the lab is
+where a function becomes a block, and its Fx / Fy join the field as one more
+group. compose() takes blocks and FunctionRefs together.
+
 Pure Python: no pygame, so everything here is tested directly.
 """
 
@@ -324,6 +328,42 @@ class Block:
         return cls(kind, options=data.get("options"), params=data.get("params"))
 
 
+@dataclass(frozen=True)
+class FunctionRef:
+    """A saved Function Lab function used like a block: its Fx / Fy join the field.
+
+    The formulas are a snapshot taken when the function was added: editing
+    the saved function later does not change a field that already uses it.
+    """
+
+    name: str
+    fx: str
+    fy: str
+
+    def to_dict(self):
+        """Plain JSON data: {"function": {"name": ..., "fx": ..., "fy": ...}}."""
+        return {"function": {"name": self.name, "fx": self.fx, "fy": self.fy}}
+
+    @classmethod
+    def from_dict(cls, data):
+        """The FunctionRef ``to_dict`` saved; broken data raises BlockError."""
+        if not isinstance(data, dict):
+            raise BlockError(f"a saved function entry must be a table, not {data!r}")
+        unknown = set(data) - {"function"}
+        if unknown:
+            raise BlockError(f"saved function entry: unknown keys {sorted(unknown)}")
+        function = data.get("function")
+        if not isinstance(function, dict):
+            raise BlockError("a saved function entry needs a 'function' table")
+        unknown = set(function) - {"name", "fx", "fy"}
+        if unknown:
+            raise BlockError(f"saved function: unknown keys {sorted(unknown)}")
+        for key in ("name", "fx", "fy"):
+            if not isinstance(function.get(key), str):
+                raise BlockError(f"saved function: {key!r} must be a string")
+        return cls(function["name"], function["fx"], function["fy"])
+
+
 # --- writing numbers and terms -------------------------------------------------------------------
 
 def fmt_number(value):
@@ -435,35 +475,56 @@ def block_terms(block):
 
 # --- joining blocks into one formula ----------------------------------------------------------------
 
-def _join(exprs):
-    """Several blocks' expressions on one component (rule 6), each kept as its own group.
+def _join(groups):
+    """Several entries' expressions on one component (rule 6), each kept as its own group.
 
-    The first goes as it is. A later one is joined with " + ", or, when it
-    starts with a minus, with " - " if it is one term (-0.25x - (y - 2)) and
-    bracketed after " + " if it has several (2 + (-(y + 1) + abs(y + 1))).
+    A group is a list of monomials (a block's) or the text of a saved
+    function's formula. The first goes as it is. A later one is joined with
+    " + ", or, when it starts with a minus and is one term, with " - "; one
+    with several terms is bracketed after " + " ((2 + (-(y + 1) + abs(y + 1)))).
+    A saved function's text is always bracketed unless it goes first: its
+    shape (a sum, a division) is not known here.
     """
     out = ""
-    for expr in exprs:
-        text = _render(expr)
+    for group in groups:
+        if isinstance(group, str):
+            if not out:
+                out = group
+            else:
+                out += f" + ({group})"
+            continue
+        text = _render(group)
         if not out:
             out = text
         elif not text.startswith("-"):
             out += f" + {text}"
-        elif len(expr) == 1:
+        elif len(group) == 1:
             out += f" - {text[1:]}"
         else:
             out += f" + ({text})"
     return out or "0"
 
 
+def _entry_exprs(entry):
+    """{"fx": group, "fy": group}: what ``entry`` adds to each component (empty: nothing)."""
+    if isinstance(entry, FunctionRef):
+        def group(text):
+            text = (text or "").strip()
+            return "" if text in ("", "0") else text
+        return {"fx": group(entry.fx), "fy": group(entry.fy)}
+    return _block_exprs(entry)
+
+
 def compose(blocks):
     """(Fx text, Fy text) of ``blocks`` together, in their order; "0" for a component with no term.
 
-    Every block keeps its own group (nothing is expanded or collected), so
-    the formula shows how each block is written. The texts always parse
-    (expr_parser.parse_expression) without problems.
+    ``blocks`` are field_blocks.Block or FunctionRef entries. Every entry
+    keeps its own group (nothing is expanded or collected), so the formula
+    shows how each one is written. The texts of the blocks always parse
+    (expr_parser.parse_expression) without problems; a saved function's text
+    is the one it was saved with.
     """
-    parts = [_block_exprs(block) for block in blocks]
+    parts = [_entry_exprs(entry) for entry in blocks]
     return tuple(_join([p[c] for p in parts if p[c]]) for c in ("fx", "fy"))
 
 
@@ -486,8 +547,10 @@ SWITCH_TEXT = {"above": "Switch: only where {var} > {c}",
                "below": "Switch: only where {var} < {c}"}
 TARGET_TEXT = ", on {component}"
 STRENGTH_TEXT = ", strength {k}"
+FUNCTION_TEXT = "Function “{name}”: Fx = {fx}, Fy = {fy}"
 DESCRIBE_TEMPLATES = (PUSH_TEXT, PULL_TEXT, *SWIRL_TEXT.values(), SWIRL_STRENGTH_TEXT,
-                      RAMP_TEXT, *SWITCH_TEXT.values(), TARGET_TEXT, STRENGTH_TEXT)
+                      RAMP_TEXT, *SWITCH_TEXT.values(), TARGET_TEXT, STRENGTH_TEXT,
+                      FUNCTION_TEXT)
 
 
 def _strength(block):
@@ -529,10 +592,17 @@ def describe(block):
     return text + target + _strength(block)
 
 
+def describe_entry(entry):
+    """describe() for a block; a saved function's name and formulas for a FunctionRef."""
+    if isinstance(entry, FunctionRef):
+        return t(FUNCTION_TEXT, name=entry.name, fx=entry.fx, fy=entry.fy)
+    return describe(entry)
+
+
 __all__ = [
     "BLOCKS_PATH", "BLOCK_IDS", "BLOCK_PARAMS", "BLOCK_OPTIONS", "MAX_BLOCKS",
     "FieldBlockFormatError", "ParamSpec", "OptionSpec", "BlockSpec",
     "parse_blocks", "load_blocks", "blocks", "block_spec",
-    "BlockError", "Block", "snap", "fmt_number", "describe", "DESCRIBE_TEMPLATES",
-    "block_terms", "compose",
+    "BlockError", "Block", "FunctionRef", "snap", "fmt_number", "describe",
+    "describe_entry", "DESCRIBE_TEMPLATES", "block_terms", "compose",
 ]

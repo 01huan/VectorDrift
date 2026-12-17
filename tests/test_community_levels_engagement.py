@@ -549,44 +549,17 @@ def test_function_lab_save_syncs_a_published_function(monkeypatch):
 
 # ======================================================= functions: usage
 
-def _audio():
-    return SimpleNamespace(play=lambda *a, **k: None, start_loop=lambda *a, **k: None,
-                           stop_loop=lambda *a, **k: None, update=lambda *a, **k: None,
-                           set_music=lambda *a, **k: None, toggle_mute=lambda: None)
-
-
-def test_picking_a_saved_function_marks_it_for_usage_counting(monkeypatch):
-    from vector_drift.scenes.game_functions import load
-    scene = SimpleNamespace()
-    scene.session = SceneManager(_audio()).session
-    scene.editor = SimpleNamespace(
-        lines=["-y", "x"], set_lines=lambda lines: setattr(scene.editor, "lines", lines))
-    scene.lab_popup = True
-    scene._on_text_change = lambda editor: None
-    scene._load_formulas = lambda fx, fy: scene.editor.set_lines([fx, fy])
-    scene.lab_page = 0
+def test_a_saved_function_joins_the_blocks_with_its_formulas():
+    # the lab is where a function becomes a block: adding it to the blocks
+    # carries its Fx / Fy into the field
+    from vector_drift.builder import BlockList
     community_function = SavedFunction(id="imp-1", name="vortex", fx="-y", fy="x",
                                       community_id="remote-1")
-    load(scene, community_function)
-    assert scene.session.imported_function_id == "imp-1"
-
-
-def test_load_marks_imported_id_chosen_in_the_popup(monkeypatch):
-    # the community usage pipeline keys off imported_function_id: make sure
-    # picking from the in-game library registers it
-    from vector_drift.scenes.game_functions import load
-    scene = SimpleNamespace()
-    scene.session = SceneManager(_audio()).session
-    scene.session.function_library = [make_function("own", "1", "1")]
-    scene.editor = SimpleNamespace(
-        lines=["1", "1"], set_lines=lambda lines: setattr(scene.editor, "lines", lines))
-    scene.lab_popup = True
-    scene._on_text_change = lambda editor: None
-    scene._load_formulas = lambda fx, fy: scene.editor.set_lines([fx, fy])
-    scene.lab_page = 0
-    target = scene.session.function_library[0]
-    load(scene, target)
-    assert scene.session.imported_function_id == target.id
+    entries = BlockList()
+    assert entries.add_function(community_function)
+    assert entries.formulas() == ("-y", "x")
+    restored = BlockList.from_dicts(entries.to_dicts())
+    assert restored.blocks == entries.blocks
 
 
 # ========================================================== unique names

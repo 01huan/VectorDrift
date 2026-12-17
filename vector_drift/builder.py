@@ -1,16 +1,17 @@
 """The Builder's blocks list: the logic behind the editor's Blocks tab.
 
-The player builds a field from up to MAX_BLOCKS field blocks; the Builder
-writes compose(blocks) into the Fx / Fy editor. The formulas stay the only
-truth (launch, preview, PROBLEMS, replays and records read the editor
-only), and the sync goes one way, blocks to formulas: a formula edited by
-hand is never parsed back into blocks. Whether the editor still says what
-the blocks say is a plain comparison (sync_state), never a stored flag.
+The player builds a field from up to MAX_BLOCKS field blocks (or functions
+saved in the Function Lab, each used as one entry); the Builder writes
+compose(blocks) into the Fx / Fy editor. The formulas stay the only truth
+(launch, preview, PROBLEMS, replays and records read the editor only), and
+the sync goes one way, blocks to formulas: a formula edited by hand is never
+parsed back into blocks. Whether the editor still says what the blocks say is
+a plain comparison (sync_state), never a stored flag.
 
 Pure Python: no pygame, so everything here is tested directly.
 """
 
-from .field_blocks import MAX_BLOCKS, Block, BlockError, compose
+from .field_blocks import MAX_BLOCKS, Block, BlockError, FunctionRef, compose
 
 # What the editor holds next to the blocks (sync_state).
 SYNCED = "synced"           # exactly compose(blocks)
@@ -59,12 +60,38 @@ class BlockList:
         return sync_state(self._blocks, lines)
 
     # --- changing --------------------------------------------------------------------------
-    def add(self, kind):
-        """A ``kind`` block with its default values, last, and selected; False when full."""
+    def _fits(self, limit, entries):
+        """Whether the formulas of ``entries`` stay within ``limit`` (with no limit: always).
+
+        ``limit`` is the editor's line cap: a formula the editor would have to
+        cut can never match the blocks again, so a change that would not fit
+        is refused instead.
+        """
+        if limit is None:
+            return True
+        fx, fy = compose(entries)
+        return max(len(fx), len(fy)) <= limit
+
+    def add(self, kind, limit=None):
+        """A ``kind`` block with its default values, last, and selected; False when
+        full (or, with ``limit``, when the formulas would be longer than it)."""
         block = Block(kind)                 # an unknown kind raises BlockError (a ValueError)
-        if not self.can_add:
+        if not self.can_add or not self._fits(limit, self._blocks + [block]):
             return False
         self._blocks.append(block)
+        self.selected = len(self._blocks) - 1
+        return True
+
+    def add_function(self, function, limit=None):
+        """A saved Function Lab function (``name`` / ``fx`` / ``fy``) as one entry,
+        last, and selected; False when full (or, with ``limit``, when the
+        formulas would be longer than it)."""
+        if not self.can_add:
+            return False
+        entry = FunctionRef(str(function.name), str(function.fx), str(function.fy))
+        if not self._fits(limit, self._blocks + [entry]):
+            return False
+        self._blocks.append(entry)
         self.selected = len(self._blocks) - 1
         return True
 
@@ -82,9 +109,17 @@ class BlockList:
             raise IndexError(f"no block {index} (there are {len(self._blocks)})")
         self.selected = index
 
-    def replace(self, index, block):
-        """Block ``index`` becomes ``block`` (its parameters or options changed)."""
+    def replace(self, index, block, limit=None):
+        """Block ``index`` becomes ``block`` (its parameters or options changed).
+
+        With ``limit``, nothing changes and False is returned when the
+        formulas would be longer than it.
+        """
+        entries = self._blocks[:index] + [block] + self._blocks[index + 1:]
+        if not self._fits(limit, entries):
+            return False
         self._blocks[index] = block
+        return True
 
     def load(self, blocks):
         """Every block replaced by ``blocks`` (a Hint answer's), nothing selected."""
@@ -100,11 +135,18 @@ class BlockList:
 
     @classmethod
     def from_dicts(cls, data):
-        """The blocks Session.blocks holds; a broken entry is dropped, at most MAX_BLOCKS kept."""
+        """The blocks Session.blocks holds; a broken entry is dropped, at most MAX_BLOCKS kept.
+
+        An entry is a field block ({"kind": ...}) or a saved function
+        ({"function": ...}).
+        """
         blocks = []
         for entry in data or ():
             try:
-                blocks.append(Block.from_dict(entry))
+                if isinstance(entry, dict) and "function" in entry:
+                    blocks.append(FunctionRef.from_dict(entry))
+                else:
+                    blocks.append(Block.from_dict(entry))
             except BlockError:
                 continue
         return cls(blocks)

@@ -15,7 +15,9 @@ SWIRL = Block("swirl", params={"a": -6})
 def test_the_module_never_imports_pygame():
     code = ("import sys; import vector_drift.builder; "
             "sys.exit(1 if 'pygame' in sys.modules else 0)")
-    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    # stdin is not inherited: under pytest capture its handle is invalid on Windows.
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
+                            stdin=subprocess.DEVNULL)
     assert result.returncode == 0, result.stderr or "builder imported pygame"
 
 
@@ -110,6 +112,81 @@ def test_saving_and_restoring_through_the_session():
     assert BlockList.from_dicts([{"kind": "spin"}, PUSH.to_dict()]).blocks == (PUSH,)
     assert len(BlockList.from_dicts([PUSH.to_dict()] * 6).blocks) == MAX_BLOCKS
     assert BlockList.from_dicts(None).blocks == ()
+
+
+# --- saved Function Lab functions as entries ----------------------------------------
+
+def _saved(name="vortex", fx="-y", fy="x"):
+    from types import SimpleNamespace
+    return SimpleNamespace(name=name, fx=fx, fy=fy)
+
+
+def test_a_saved_function_is_one_entry_and_joins_the_formulas():
+    from vector_drift.field_blocks import FunctionRef, describe_entry
+
+    blocks = BlockList()
+    assert blocks.add_function(_saved())
+    assert blocks.blocks == (FunctionRef("vortex", "-y", "x"),)
+    assert blocks.selected == 0
+    assert blocks.formulas() == ("-y", "x")
+    assert "vortex" in describe_entry(blocks.blocks[0])
+
+
+def test_a_function_entry_counts_toward_the_limit():
+    blocks = BlockList()
+    for k in range(MAX_BLOCKS):
+        assert blocks.add_function(_saved(f"f{k}"))
+    assert not blocks.can_add
+    assert not blocks.add_function(_saved("one more"))
+
+
+def test_a_function_entry_round_trips_through_the_session():
+    from vector_drift.field_blocks import FunctionRef
+
+    blocks = BlockList([PUSH])
+    blocks.add_function(_saved())
+    saved = blocks.to_dicts()
+    assert BlockList.from_dicts(saved).blocks == (PUSH, FunctionRef("vortex", "-y", "x"))
+    # A broken function entry is dropped like a broken block.
+    assert BlockList.from_dicts([{"function": {"name": "no formulas"}}]).blocks == ()
+    assert BlockList.from_dicts([{"function": "junk"}]).blocks == ()
+
+
+def test_a_block_or_a_slider_that_would_overflow_the_editor_is_refused():
+    from types import SimpleNamespace
+
+    blocks = BlockList()
+    assert blocks.add_function(SimpleNamespace(name="long", fx="x" * 996, fy="0"))
+    assert blocks.add("push", limit=1000)                 # "x"*996 + " + 3" is exactly 1000
+    assert blocks.formulas()[0] == "x" * 996 + " + 3"
+    # One more character would be cut by the editor: the block is refused.
+    assert not blocks.add("push", limit=1000)
+    assert len(blocks.blocks) == 2
+    # A slider that would grow the formula past the cap changes nothing either.
+    wider = Block("push", params={"fx": -10, "fy": 0})
+    assert not blocks.replace(1, wider, limit=1000)
+    assert blocks.blocks[1] == Block("push")
+    assert blocks.replace(1, Block("push", params={"fx": 1, "fy": 0}), limit=1000)
+
+
+def test_a_function_the_editor_cannot_hold_is_refused():
+    from types import SimpleNamespace
+
+    blocks = BlockList()
+    assert blocks.add_function(SimpleNamespace(name="long", fx="x" * 600, fy="0"), limit=1000)
+    # 600 + " + (" + 600 + ")" is over the limit: refused, nothing changed.
+    assert not blocks.add_function(SimpleNamespace(name="long2", fx="y" * 600, fy="0"),
+                                   limit=1000)
+    assert len(blocks.blocks) == 1
+
+
+def test_a_function_joins_a_blocks_formula_as_its_own_group():
+    from vector_drift.field_blocks import FunctionRef
+
+    ref = FunctionRef("f", "x - 2", "0")
+    push = Block("push", params={"fx": 1, "fy": 0})
+    assert compose([push, ref]) == ("1 + (x - 2)", "0")
+    assert compose([ref, push]) == ("x - 2 + 1", "0")
 
 
 # --- does the editor still say what the blocks say? -------------------------------------------
