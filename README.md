@@ -207,9 +207,10 @@ The editor shows syntax colours, underlines the first error, and limits typed in
 
 ## The Blocks Tab
 
-On fixed campaign levels, the Daily Challenge and random levels, the editor has two tabs: **Text** (the two formula boxes) and **Blocks**. Text is the default, and the game remembers the tab you used last. The Blocks tab builds a field from the same blocks as the Field Blocks lesson (Push, Pull, Swirl, Ramp, Switch), for players who would rather not start from algebra:
+On every level with the editor (the campaign, the Daily Challenge, random, custom and community levels; not the tutorial or the lessons), the editor has two tabs: **Text** (the two formula boxes) and **Blocks**. Text is the default, and the game remembers the tab you used last. The Blocks tab builds a field from the same blocks as the Field Blocks lesson (Push, Pull, Swirl, Ramp, Switch), for players who would rather not start from algebra:
 
 - **+ Add block** adds a block to a list of at most 4. Select a block in the list and its sliders and options appear in a box on the map, beside the field they change; the block's guide lines are drawn on the map, the selected one brighter than the rest.
+- The same menu also lists the functions you saved in the Function Lab (the lab is where a function becomes a block). Picking one adds it as a row carrying its `Fx`/`Fy`; it joins the field like any block, counts toward the 4, and is removed with its cross. The menu scrolls with the mouse wheel when it is long.
 - Every change writes the formulas `Fx = …` and `Fy = …` into the editor, shown read-only under the list. The sync goes one way only, blocks to formulas. Dragging a slider counts as one undo step when you let go, so Ctrl+Z on the Text tab undoes it.
 - If you edit the formulas by hand on the Text tab, the blocks no longer match them. The list and the block box turn dim and locked, a line says so, and **Use blocks again** writes the blocks' formulas back (one undo step). Typing them back exactly matches the blocks again: nothing is stored, the game just compares the two.
 - If you typed a formula and the list is empty, adding a block asks first whether to replace your formula.
@@ -321,7 +322,11 @@ The editor lets you build a level by pointing and clicking: place the launch pad
 
 ## Function Lab
 
-The Function Lab is a full-screen code editor for `Fx`/`Fy` pairs. Write a formula, watch a live preview fly it on an empty field, give it a name and description, tag it, and save it to your profile (up to 60 functions). Saved functions appear in the in-game function picker, so you can fly any campaign or random level with a field you wrote earlier. Functions downloaded from the community keep their origin, and usage is attributed back to the published row. Player-written names, descriptions and formulas are always displayed verbatim — translations never rewrite your code.
+The Function Lab is a full-screen editor for `Fx`/`Fy` pairs. Write a formula, watch a live preview fly it on an empty field, give it a name and description, tag it, and save it to your profile (up to 60 functions).
+
+The lab's editor has the same **Text** / **Blocks** tabs as the game (Blocks opens first): build the field from the five blocks, adjust them with sliders, and the formulas appear read-only at the bottom left. The add menu also lists the functions you already saved, so a function you made earlier is a block you can build the next one from. A saved function is a snapshot: editing it later does not change a field that already uses it.
+
+Saved functions appear in the Blocks tab's **+ Add block** menu, in the game and in the lab, so you can combine a field you wrote earlier into any level. Functions downloaded from the community keep their origin. Player-written names, descriptions and formulas are always displayed verbatim — translations never rewrite your code.
 
 ## Community
 
@@ -470,6 +475,9 @@ Display mode, display size (75%, 90%, 100%), music, sound and key bindings are a
 | Action | Control |
 |---|---|
 | Edit / preview | Click in the editor; the preview flies the current field |
+| Switch tabs | Click Text or Blocks on the editor's header |
+| Add a block or a saved function | + Add block on the Blocks tab (the menu scrolls with the wheel) |
+| Adjust a block | Click its row; the sliders float on the preview |
 | Complete a function | Type a prefix, then Tab or Enter; Up/Down choose, Esc closes |
 | Save a function | Save button, then choose a name and optional tags |
 | Cancel a dialog | Esc |
