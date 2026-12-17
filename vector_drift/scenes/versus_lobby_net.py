@@ -8,7 +8,7 @@ import logging
 import time
 
 from ..versus_match import (HOST_SEAT, MAX_PLAYERS, PROTOCOL_VERSION, MapChoice, load_level,
-                            selectable_maps)
+                            selectable_maps, wire_preview)
 from ..versus_net import VersusGuest, VersusServer, parse_address
 from .versus_lobby_shared import (JOIN_TIMEOUT_S, players_from_message, players_to_message,
                                   wire_duration)
@@ -210,6 +210,14 @@ class LobbyNetMixin:
         else:
             self._send({"type": "ready", "ready": mine["ready"]})
 
+    def _toggle_preview(self):
+        """Host: turn the match's trajectory preview on or off for everyone."""
+        if not self.is_host or any(info["ready"] for info in self.players.values()):
+            return                      # locked once someone is ready, like map and time
+        self.preview_enabled = not self.preview_enabled
+        self._send({"type": "preview", "enabled": self.preview_enabled})
+        self.audio.play("click")
+
     def _maybe_start(self):
         """The host starts when every connected player is ready (at least two)."""
         if not self.is_host or self._started or len(self.players) < 2:
@@ -240,6 +248,7 @@ class LobbyNetMixin:
                 self._forget_transport(transport)
         message = {"type": "start", "map": self.map_choice.to_dict(),
                    "duration": float(self.duration),
+                   "preview": self.preview_enabled,
                    "players": players_to_message(self.players)}
         self._started = True
         sent = [transport for transport in targets if self._send(message, transport)]
@@ -262,6 +271,7 @@ class LobbyNetMixin:
         try:
             scene = VersusScene(self.manager, peer, self.map_choice, self.seat,
                                names, duration=self.duration,
+                               preview_enabled=self.preview_enabled,
                                seat_map=dict(self.seat_map))
         except Exception:   # noqa: BLE001 - a bad map must not quit the game
             log.exception("could not open the LAN Match")
@@ -351,6 +361,7 @@ class LobbyNetMixin:
                         "name": self.players.get(HOST_SEAT, {}).get("name", ""),
                         "map": self.map_choice.to_dict(),
                         "duration": float(self.duration),
+                        "preview": self.preview_enabled,
                         "players": players_to_message(self.players)}, transport)
             self._broadcast_players()
             self._begin_ready()
@@ -377,6 +388,7 @@ class LobbyNetMixin:
             duration = wire_duration(message.get("duration"))
             if duration is not None:
                 self.duration = duration
+            self.preview_enabled = wire_preview(message.get("preview"))
             self._begin_ready()
         elif kind == "players" and not self.is_host:
             # The host owns the roster: a guest never rewrites the host's list.
@@ -389,6 +401,8 @@ class LobbyNetMixin:
             duration = wire_duration(message.get("duration"))
             if duration is not None:
                 self.duration = duration
+        elif kind == "preview" and not self.is_host:
+            self.preview_enabled = wire_preview(message.get("enabled"))
         elif kind == "map" and not self.is_host:
             choice = self._accept_map(message.get("map"))
             if choice is not None:
@@ -410,6 +424,7 @@ class LobbyNetMixin:
             duration = wire_duration(message.get("duration"))
             if duration is not None:
                 self.duration = duration
+            self.preview_enabled = wire_preview(message.get("preview"))
             players = players_from_message(message.get("players"))
             if players:
                 self.players = players

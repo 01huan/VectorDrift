@@ -27,9 +27,9 @@ preview shows the path, not the result.
 Settings > Display > Trajectory preview turns it off (preferences
 trajectory_preview); off means nothing is computed at all, and a change made
 in the pause menu's settings takes effect on the next frame. Tutorial screens
-and the lesson's pages have no preview (show_preview). LAN Match never has
-one, whatever the setting: its screen (versus.py) is not a GameScene and has
-no preview code, so every player plays with the same help.
+and the lesson's pages have no preview (show_preview). In LAN Match the host
+chooses per match whether everyone gets it (off by default); the match screen
+draws it with build_preview_layer, the same picture as here.
 """
 
 import copy
@@ -103,81 +103,9 @@ class GamePreviewMixin:
         key = (id(preview), plot.size, vp.zoom)
         cached = getattr(self, "_preview_layer", None)
         if cached is None or cached[0] != key or cached[1] is not preview:
-            layer = pygame.Surface(plot.size, pygame.SRCALPHA)
-            core = max(1, px(DOT_RADIUS))
-            ring = max(1, px(DOT_RING))
-            glow = max(core + ring + 1, round(core * 2.2))
-            centers = self._preview_centers(preview, plot, vp, glow)
-            for center in centers:          # the halo first: a draw replaces pixels, not blends
-                pygame.draw.circle(layer, DOT_GLOW, center, glow)
-            self._draw_preview_path(layer, self._indexed_runs(preview, plot, vp),
-                                    len(preview.points))
-            for center in centers:
-                pygame.draw.circle(layer, DOT_RING_COLOR, center, core + ring)
-                pygame.draw.circle(layer, DOT_COLOR, center, core)
+            layer = build_preview_layer(preview, plot, vp)
             cached = self._preview_layer = (key, preview, layer)
         surface.blit(cached[2], plot.topleft)
-
-    @staticmethod
-    def _preview_centers(preview, plot, vp, margin):
-        """Plot-local centers of the dots that can be drawn (the rest are off the map)."""
-        centers = []
-        for x, y in preview.sampled(DOT_EVERY_S)[1:]:          # the ship covers the first
-            try:
-                sx, sy = vp.to_screen(x, y)
-                center = (round(sx) - plot.x, round(sy) - plot.y)
-            except (TypeError, ValueError, OverflowError):
-                continue                    # far off the map (Unbound): nothing to draw
-            if (-margin <= center[0] <= plot.w + margin
-                    and -margin <= center[1] <= plot.h + margin):
-                centers.append(center)      # outside the layer it is invisible anyway
-        return centers
-
-    @staticmethod
-    def _indexed_runs(preview, plot, vp):
-        """Every step's point as plot-local polylines of (step index, point).
-
-        A run ends at a wormhole jump (the path never joins the two ends) and
-        where a point cannot be drawn. Each point keeps its step index, so the
-        path fades by flight time across the whole flight, jumps included.
-        Coordinates are clamped to the plot plus a cull margin (as the trails
-        are): pygame refuses coordinates that overflow a C int, and points
-        that far out cannot show anyway.
-        """
-        cull = MAX_PX_CULL
-        breaks = set(preview.breaks)
-        runs, run = [], []
-        for i, (x, y) in enumerate(preview.points):
-            if i in breaks:
-                if len(run) > 1:
-                    runs.append(run)
-                run = []
-            try:
-                sx, sy = vp.to_screen(x, y)
-                run.append((i, (min(max(round(sx) - plot.x, -cull), plot.w + cull),
-                                min(max(round(sy) - plot.y, -cull), plot.h + cull))))
-            except (TypeError, ValueError, OverflowError):
-                if len(run) > 1:
-                    runs.append(run)
-                run = []
-        if len(run) > 1:
-            runs.append(run)
-        return runs
-
-    def _draw_preview_path(self, layer, runs, total):
-        """The path under the dots: a dark under-line, then the warm line fading ahead.
-
-        The segment from step ``i`` fades by i / (total - 1) of the whole
-        flight's ``total`` points, so a jump does not start the fade again.
-        """
-        width = max(1, px(DOT_RADIUS * 0.5))
-        last = max(1, total - 1)
-        for run in runs:
-            points = [point for _i, point in run]
-            pygame.draw.lines(layer, (*OUTLINE, 255), False, points, width + max(1, px(DOT_RING)))
-            for (i, a), (_j, b) in zip(run, run[1:]):
-                fade = 1.0 - PATH_FADE * i / last
-                pygame.draw.line(layer, (*DOT_COLOR[:3], round(170 * fade)), a, b, width)
 
     def _compute_preview(self):
         """Fly the next launch ahead of time on copies of the pickups; None if that fails."""
@@ -189,4 +117,84 @@ class GamePreviewMixin:
             return None
 
 
-__all__ = ["GamePreviewMixin"]
+# --- the picture (shared with the LAN Match pane, which draws its own preview) -------------
+def preview_centers(preview, plot, vp, margin):
+    """Plot-local centers of the dots that can be drawn (the rest are off the map)."""
+    centers = []
+    for x, y in preview.sampled(DOT_EVERY_S)[1:]:          # the ship covers the first
+        try:
+            sx, sy = vp.to_screen(x, y)
+            center = (round(sx) - plot.x, round(sy) - plot.y)
+        except (TypeError, ValueError, OverflowError):
+            continue                    # far off the map (Unbound): nothing to draw
+        if (-margin <= center[0] <= plot.w + margin
+                and -margin <= center[1] <= plot.h + margin):
+            centers.append(center)      # outside the layer it is invisible anyway
+    return centers
+
+
+def indexed_runs(preview, plot, vp):
+    """Every step's point as plot-local polylines of (step index, point).
+
+    A run ends at a wormhole jump (the path never joins the two ends) and
+    where a point cannot be drawn. Each point keeps its step index, so the
+    path fades by flight time across the whole flight, jumps included.
+    Coordinates are clamped to the plot plus a cull margin (as the trails
+    are): pygame refuses coordinates that overflow a C int, and points
+    that far out cannot show anyway.
+    """
+    cull = MAX_PX_CULL
+    breaks = set(preview.breaks)
+    runs, run = [], []
+    for i, (x, y) in enumerate(preview.points):
+        if i in breaks:
+            if len(run) > 1:
+                runs.append(run)
+            run = []
+        try:
+            sx, sy = vp.to_screen(x, y)
+            run.append((i, (min(max(round(sx) - plot.x, -cull), plot.w + cull),
+                            min(max(round(sy) - plot.y, -cull), plot.h + cull))))
+        except (TypeError, ValueError, OverflowError):
+            if len(run) > 1:
+                runs.append(run)
+            run = []
+    if len(run) > 1:
+        runs.append(run)
+    return runs
+
+
+def draw_preview_path(layer, runs, total):
+    """The path under the dots: a dark under-line, then the warm line fading ahead.
+
+    The segment from step ``i`` fades by i / (total - 1) of the whole
+    flight's ``total`` points, so a jump does not start the fade again.
+    """
+    width = max(1, px(DOT_RADIUS * 0.5))
+    last = max(1, total - 1)
+    for run in runs:
+        points = [point for _i, point in run]
+        pygame.draw.lines(layer, (*OUTLINE, 255), False, points, width + max(1, px(DOT_RING)))
+        for (i, a), (_j, b) in zip(run, run[1:]):
+            fade = 1.0 - PATH_FADE * i / last
+            pygame.draw.line(layer, (*DOT_COLOR[:3], round(170 * fade)), a, b, width)
+
+
+def build_preview_layer(preview, plot, vp):
+    """The whole preview drawn into a plot-sized transparent surface."""
+    layer = pygame.Surface(plot.size, pygame.SRCALPHA)
+    core = max(1, px(DOT_RADIUS))
+    ring = max(1, px(DOT_RING))
+    glow = max(core + ring + 1, round(core * 2.2))
+    centers = preview_centers(preview, plot, vp, glow)
+    for center in centers:          # the halo first: a draw replaces pixels, not blends
+        pygame.draw.circle(layer, DOT_GLOW, center, glow)
+    draw_preview_path(layer, indexed_runs(preview, plot, vp), len(preview.points))
+    for center in centers:
+        pygame.draw.circle(layer, DOT_RING_COLOR, center, core + ring)
+        pygame.draw.circle(layer, DOT_COLOR, center, core)
+    return layer
+
+
+__all__ = ["GamePreviewMixin", "build_preview_layer", "draw_preview_path",
+           "indexed_runs", "preview_centers"]

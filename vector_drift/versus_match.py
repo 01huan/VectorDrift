@@ -28,7 +28,7 @@ from dataclasses import dataclass
 
 from . import config
 
-PROTOCOL_VERSION = 3             # 3: the map choice carries random-level tuning
+PROTOCOL_VERSION = 4             # 4: the host's trajectory preview choice travels with the match
 MAX_PLAYERS = config.VERSUS_MAX_PLAYERS
 MATCH_DURATION = config.VERSUS_MATCH_SECONDS
 MAX_MESSAGE_BYTES = config.VERSUS_MAX_MESSAGE
@@ -574,6 +574,15 @@ def _short_text(value):
     return value[:config.MAX_EXPR_TEXT_LEN]
 
 
+def wire_preview(value):
+    """The host's trajectory preview choice from the wire: only a real True is on.
+
+    Missing (an old peer), a string, a number or any other value reads as off,
+    the match default: the choice is a yes/no, never truthy text.
+    """
+    return value is True
+
+
 @dataclass(frozen=True)
 class Snapshot:
     """One player's visible state, sent to everyone else.
@@ -676,5 +685,5 @@ __all__ = [
     "MAP_CATEGORIES", "selectable_map_categories", "selectable_map_choices",
     "map_with_level", "random_summary", "SHARED_LEVEL_ID",
     "MatchClock", "fmt_match_clock", "RankEntry", "rank_entries", "MatchState",
-    "Snapshot", "encode_message", "decode_message",
+    "Snapshot", "encode_message", "decode_message", "wire_preview",
 ]

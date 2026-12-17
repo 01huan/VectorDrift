@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import logging
 
-from ..versus_match import MAX_PLAYERS, MatchClock, MatchState
+from ..versus_match import MAX_PLAYERS, MatchClock, MatchState, wire_preview
 from ..versus_net import local_ip
 from ..versus_player import OpponentView
 from .versus_shared import RESUME_TIMEOUT_S, _is_server, _number
@@ -74,7 +74,7 @@ class VersusMigrationMixin:
                             "left": seat in left,
                             "lives": self._lives_of(seat)})
         return {"duration": self.duration, "remaining": self._remaining(),
-                "players": players}
+                "preview": self.preview_enabled, "players": players}
 
     def _start_relay(self):
         """A player asked to be the successor: open the listener they can join."""
@@ -205,6 +205,7 @@ class VersusMigrationMixin:
         duration = _number(state.get("duration"))
         if duration is not None and duration > 0:
             self.duration = max(1.0, min(3600.0, duration))
+        self.preview_enabled = wire_preview(state.get("preview"))
         remaining = _number(state.get("remaining"))
         self.clock = MatchClock(self.duration, now=self.now)
         self.clock.start(max(0.0, min(self.duration, remaining
@@ -294,6 +295,7 @@ class VersusMigrationMixin:
         self._send({"type": "resume_ok", "seat": new,
                     "players": [{"seat": s, "name": self._name_of(s)} for s in self.seats],
                     "duration": self.duration, "remaining": self._remaining(),
+                    "preview": self.preview_enabled,
                     "standing": standing},
                    transport_seat)
 
@@ -320,6 +322,7 @@ class VersusMigrationMixin:
         duration = _number(message.get("duration"))
         if duration is not None and duration > 0:
             self.duration = max(1.0, min(3600.0, duration))
+        self.preview_enabled = wire_preview(message.get("preview"))
         remaining = _number(message.get("remaining"))
         self._clock_sync = (self.now(), max(0.0, min(self.duration, remaining
                                                      if remaining is not None else self.duration)))

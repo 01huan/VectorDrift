@@ -39,6 +39,7 @@ from .versus_layout import (TITLE_H, WINDOW_MAX_W, WINDOW_MIN_W, WINDOW_STEP, cl
                             window_from_prefs, window_to_prefs)
 from .versus_draw import VersusDrawMixin
 from .versus_migration import VersusMigrationMixin
+from .versus_preview import VersusPreviewMixin
 from .versus_render import PaneRenderer
 from .versus_shared import (DRAG_REBUILD_S, RESUME_TIMEOUT_S, UNCLAIMED_TIMEOUT_S, WATCHDOG_S,
                             _is_server, _number)
@@ -47,11 +48,12 @@ from .versus_sync import VersusSyncMixin
 log = logging.getLogger(__name__)
 
 
-class VersusScene(VersusDrawMixin, VersusMigrationMixin, VersusSyncMixin, Scene):
+class VersusScene(VersusDrawMixin, VersusMigrationMixin, VersusSyncMixin,
+                   VersusPreviewMixin, Scene):
     music = "challenge"
 
     def __init__(self, manager, link, map_choice, seat, names, duration=None,
-                 now=time.monotonic, seat_map=None):
+                 now=time.monotonic, seat_map=None, preview_enabled=False):
         super().__init__(manager)
         self.link = link
         self.map_choice = map_choice
@@ -71,6 +73,8 @@ class VersusScene(VersusDrawMixin, VersusMigrationMixin, VersusSyncMixin, Scene)
         self.duration = (duration if duration is not None and duration > 0
                          else float(config.VERSUS_MATCH_SECONDS))
         self.now = now
+        # The host's choice for this match: the LAN Match preview (off by default).
+        self.preview_enabled = bool(preview_enabled)
         # The level is built first: a slow generated map must not eat match time.
         self.level = load_level(map_choice)
         self.clock = MatchClock(self.duration, now=now)
@@ -427,6 +431,7 @@ class VersusScene(VersusDrawMixin, VersusMigrationMixin, VersusSyncMixin, Scene)
             self._refresh_ui()
             if not self.is_host:
                 self._guest_clock_fallback()
+        self._update_preview()
         for view in self.others.values():
             view.update(dt)
 

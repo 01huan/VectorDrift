@@ -181,6 +181,7 @@ class VersusDrawMixin:
         renderer.draw_section(surface, level, section, total, pickups, holes, launch,
                               self._t, self.ship)
         if local:
+            self._draw_preview(surface, renderer)
             points = view.trail_points()
             breaks = getattr(view.flight, "trail_breaks", ()) if view.flight else ()
             renderer.draw_path(surface, points, breaks)

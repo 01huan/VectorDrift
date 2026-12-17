@@ -79,9 +79,12 @@ def manager(preferences=None):
     return SceneManager(audio, preferences=preferences)
 
 
-def make_scene(seat=HOST_SEAT, now=None, map_choice=None, preferences=None, names=None):
+def make_scene(seat=HOST_SEAT, now=None, map_choice=None, preferences=None, names=None,
+               preview=None):
     link = FakeServerLink() if seat == HOST_SEAT else FakeGuestLink()
     kwargs = {} if now is None else {"now": now}
+    if preview is not None:
+        kwargs["preview_enabled"] = preview
     scene = VersusScene(manager(preferences), link, map_choice or MapChoice(1), seat,
                         names or {0: "Alice", 1: "Bob"}, **kwargs)
     return scene, link
@@ -551,3 +554,38 @@ def test_a_denied_resume_stops_waiting():
     scene._poll_resume()
     assert scene._connection_lost
     assert scene._resuming is None
+
+
+def test_rematch_carries_the_preview_choice_back_to_the_lobby():
+    scene, _ = make_scene(preview=True)
+    _clear_level_one(scene)
+    scene._on_message({"type": "event", "seat": 1, "kind": "left"})
+    scene.update(1 / 60)
+    scene._rematch_clicked()
+    lobby = scene.manager.scene
+    assert lobby.__class__.__name__ == "VersusLobbyScene"
+    assert lobby.preview_enabled
+
+
+# ---------------------------------------------------------------- preview choice
+def test_the_migration_state_carries_the_preview_choice():
+    scene, _ = make_scene(preview=True)
+    assert scene._migration_state()["preview"] is True
+
+
+def test_a_new_host_keeps_the_preview_choice():
+    state = _migrate_state()
+    state["preview"] = True
+    scene, _relay = make_migrated_host(lambda: 0.0, state=state)
+    assert scene.preview_enabled
+
+
+def test_a_resuming_guest_learns_the_preview_choice():
+    now = [0.0]
+    scene, _ = make_scene(seat=1, now=lambda: now[0])
+    scene._resuming = {"deadline": now[0] + 8.0, "sent": True, "seat_was": 1}
+    scene._apply_resume({"seat": 1,
+                         "players": [{"seat": 0, "name": "Alice"},
+                                     {"seat": 1, "name": "Bob"}],
+                         "preview": True})
+    assert scene.preview_enabled

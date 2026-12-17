@@ -399,7 +399,7 @@ class VersusSyncMixin:
                         seat_names[seat] = name
         lobby = VersusLobbyScene(self.manager, peer=link, seat=self.seat,
                                  names=seat_names, map_choice=self.map_choice,
-                                 duration=self.duration,
+                                 duration=self.duration, preview=self.preview_enabled,
                                  seat_map=dict(self._seat_map),
                                  renumbered=self._renumbered)
         if self.is_host and _is_server(link):

@@ -149,12 +149,20 @@ class VersusPlayer:
         return valid
 
     # ------------------------------------------------------------------ actions
+    def make_flight(self, pickups=None):
+        """A fresh Flight from the current launch point.
+
+        ``pickups`` defaults to this player's own; a preview passes copies, so
+        flying it ahead of time consumes nothing of the real run.
+        """
+        return Flight(self.field, self.ship, self.level, start=self.launch_pos,
+                      pickups=self.pickups if pickups is None else pickups, holes=self.holes)
+
     def launch(self):
         """Start a flight from the current launch point; False when not allowed."""
         if self.phase != SETUP or self.lives <= 0 or self.ship is None or not self.validate():
             return False
-        self.flight = Flight(self.field, self.ship, self.level, start=self.launch_pos,
-                             pickups=self.pickups, holes=self.holes)
+        self.flight = self.make_flight()
         self.attempts += 1
         self.phase = FLIGHT
         return True

@@ -483,6 +483,100 @@ def test_the_ready_screen_leaves_room_for_the_error_and_the_button():
     assert scene.card.y + px(374) + px(21) < scene.ready_button.rect.top
 
 
+# ---------------------------------------------------------------- preview choice
+def test_the_host_can_toggle_the_trajectory_preview():
+    scene = make_lobby("host")
+    scene.players = {}
+    assert not scene.preview_enabled
+    scene._toggle_preview()
+    assert scene.preview_enabled
+    assert scene.peer.sent[-1][1] == {"type": "preview", "enabled": True}
+    scene._toggle_preview()
+    assert not scene.preview_enabled
+
+
+def test_clicking_the_preview_button_toggles_it():
+    scene = make_lobby("host")
+    scene.mode = "ready"
+    scene.players = {}
+    rect = scene.preview_button.rect
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=rect.center))
+    assert scene.preview_enabled
+    assert any(m.get("type") == "preview" for _target, m in scene.peer.sent)
+
+
+def test_a_guest_cannot_toggle_the_preview():
+    scene = make_lobby("ready")               # seat 1, the guest
+    scene._toggle_preview()
+    assert not scene.preview_enabled
+    assert not any(m.get("type") == "preview" for m in scene.peer.sent)
+
+
+def test_the_preview_is_locked_once_someone_is_ready():
+    scene = make_lobby("host")
+    scene.players = {0: {"name": "Alice", "ready": False},
+                     1: {"name": "Bob", "ready": True}}
+    scene._toggle_preview()
+    assert not scene.preview_enabled
+
+
+def test_the_guest_follows_the_preview_choice():
+    scene = make_lobby("join")
+    scene._on_message({"type": "preview", "enabled": True})
+    assert scene.preview_enabled
+    scene._on_message({"type": "preview", "enabled": "false"})   # not a real no
+    assert not scene.preview_enabled
+
+
+def test_the_welcome_and_start_carry_the_preview():
+    host = make_lobby("host")
+    host.preview_enabled = True
+    host._on_message({"type": "join", "protocol": PROTOCOL_VERSION, "name": "Bob"}, seat=1)
+    welcome = next(m for target, m in host.peer.sent
+                   if target == 1 and m.get("type") == "welcome")
+    assert welcome["preview"] is True
+    host.players = {0: {"name": "Alice", "ready": True},
+                    1: {"name": "Bob", "ready": True}}
+    peer = FakeServerLink()
+    host.peer = peer
+    host._host_start()
+    start = next(m for _target, m in peer.sent if m.get("type") == "start")
+    assert start["preview"] is True
+
+
+def test_the_guest_reads_the_preview_from_the_welcome():
+    scene = make_lobby("join")
+    scene._on_message({"type": "welcome", "protocol": PROTOCOL_VERSION, "seat": 2,
+                       "map": {"level_id": 1}, "duration": 300, "preview": True,
+                       "players": [{"seat": 0, "name": "Alice", "ready": False}]})
+    assert scene.preview_enabled
+
+
+def test_the_preview_button_is_the_hosts_to_click():
+    surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
+    host = make_lobby("host")
+    host.mode = "ready"
+    host.players = {}
+    host._draw_preview_choice(surface)
+    assert host.preview_button.enabled
+    guest = make_lobby("ready")
+    guest._draw_preview_choice(surface)
+    assert not guest.preview_button.enabled
+
+
+def test_the_guest_reads_the_preview_from_the_start():
+    scene = make_lobby("ready")
+    scene._on_message({"type": "start", "map": {"level_id": 1}, "duration": 300,
+                       "preview": True,
+                       "players": [{"seat": 0, "name": "Alice", "ready": True},
+                                   {"seat": 1, "name": "Bob", "ready": True}]})
+    assert scene.preview_enabled
+    scene.update(1 / 60)
+    match = scene.manager.scene
+    assert match.__class__.__name__ == "VersusScene"
+    assert match.preview_enabled
+
+
 # ---------------------------------------------------------------- match time
 def test_the_welcome_carries_the_match_time():
     scene = make_lobby("host")

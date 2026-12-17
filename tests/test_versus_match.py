@@ -247,10 +247,16 @@ def test_an_oversized_message_is_refused():
         vm.encode_message({"type": "big", "data": "x" * vm.MAX_MESSAGE_BYTES})
 
 
+@pytest.mark.parametrize("value,expected", [(True, True), (False, False), (None, False),
+                                           (1, False), ("true", False), ({}, False)])
+def test_the_preview_choice_from_the_wire_is_a_strict_yes_or_no(value, expected):
+    assert vm.wire_preview(value) is expected
+
+
 def test_protocol_constants_match_the_config():
     assert vm.MATCH_DURATION == config.VERSUS_MATCH_SECONDS == 300.0
     assert vm.MAX_PLAYERS == config.VERSUS_MAX_PLAYERS
-    assert vm.PROTOCOL_VERSION == 3
+    assert vm.PROTOCOL_VERSION == 4
     assert json.loads(vm.encode_message({"type": "x"}))["type"] == "x"
 
 

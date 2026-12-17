@@ -24,15 +24,17 @@ the refresh fails, the levels already downloaded stay selectable).
 
 Messages in the lobby (see versus_match for the shared wire helpers)::
 
-    guest -> host  {"type": "join", "protocol": 3, "name": "..."}
-    host  -> guest {"type": "welcome", "protocol": 3, "seat": 1, "name": "...",
-                    "map": {...}, "duration": 300.0, "players": [...]}
+    guest -> host  {"type": "join", "protocol": 4, "name": "..."}
+    host  -> guest {"type": "welcome", "protocol": 4, "seat": 1, "name": "...",
+                    "map": {...}, "duration": 300.0, "preview": false,
+                    "players": [...]}
     host  -> all   {"type": "players", "players": [...]}
     host  -> all   {"type": "map", "map": {...}}
     host  -> all   {"type": "duration", "duration": 300.0}
+    host  -> all   {"type": "preview", "enabled": false}
     either -> host {"type": "ready", "ready": true}
     host  -> all   {"type": "start", "map": {...}, "duration": 300.0,
-                    "players": [...]}
+                    "preview": false, "players": [...]}
     host  -> guest {"type": "error", "error": "protocol" | "full" | "started"}
 
 The roster is keyed by *identity* seat (what the player is called on every
@@ -72,7 +74,7 @@ class VersusLobbyScene(LobbyNetMixin, LobbyPickerMixin, Scene):
     music = "menu"
 
     def __init__(self, manager, peer=None, seat=None, names=None, map_choice=None,
-                 duration=None, seat_map=None, renumbered=None):
+                 duration=None, seat_map=None, renumbered=None, preview=None):
         super().__init__(manager)
         from .. import tips
         tips.show(manager, tips.VERSUS)
@@ -102,6 +104,8 @@ class VersusLobbyScene(LobbyNetMixin, LobbyPickerMixin, Scene):
         initial = wire_duration(duration) if duration is not None else None
         self.duration = (initial if initial is not None
                          else float(config.VERSUS_MATCH_SECONDS))
+        # The host's choice for the match: trajectory preview, off by default.
+        self.preview_enabled = bool(preview)
         self._join_sent = False
         self._started = False
         self._start_pending = False   # guest: a start waiting for the end of the poll batch
@@ -151,6 +155,9 @@ class VersusLobbyScene(LobbyNetMixin, LobbyPickerMixin, Scene):
         self.next_map_button = Button((0, 0, px(44), px(40)), "›", style="plain", font_size=18)
         self.time_prev_button = Button((0, 0, px(44), px(40)), "‹", style="plain", font_size=18)
         self.time_next_button = Button((0, 0, px(44), px(40)), "›", style="plain", font_size=18)
+        self.preview_button = Button((0, 0, px(190), px(30)), "Preview: Off",
+                                     style="plain", font_size=14)
+        self.preview_button.rect.topright = (card.right - px(16), card.y + px(44))
         self.choose_map_button = Button((0, 0, px(220), px(32)), "Choose map",
                                         style="plain", font_size=14)
         self.picker_done = Button((cx - px(100), picker.bottom - px(52), px(200), px(40)),
@@ -294,6 +301,9 @@ class VersusLobbyScene(LobbyNetMixin, LobbyPickerMixin, Scene):
         if self.choose_map_button.handle_event(event) == "click":
             self._open_picker()
             return
+        if self.preview_button.handle_event(event) == "click":
+            self._toggle_preview()
+            return
         if self.leave_button.handle_event(event) == "click":
             self._leave_room()
             return
@@ -436,6 +446,7 @@ class VersusLobbyScene(LobbyNetMixin, LobbyPickerMixin, Scene):
     def _draw_ready(self, surface):
         draw_text(surface, "MATCH LOBBY", (self.card.centerx, self.card.y + px(26)), 24,
                   config.ACCENT, kind="bold", anchor="center")
+        self._draw_preview_choice(surface)
         if self.is_host:
             # The address stays visible once players join: latecomers can still join.
             draw_text(surface, t("Room"), (self.card.centerx - px(100), self.card.y + px(58)),
@@ -482,6 +493,15 @@ class VersusLobbyScene(LobbyNetMixin, LobbyPickerMixin, Scene):
         draw_text(surface, fmt_match_clock(self.duration),
                   (self.card.centerx, y + px(26)), 20, config.TEXT, kind="bold",
                   anchor="center")
+
+    def _draw_preview_choice(self, surface):
+        """The trajectory preview switch: the host toggles it, guests see it."""
+        locked = any(info["ready"] for info in self.players.values())
+        self.preview_button.enabled = self.is_host and not locked
+        self.preview_button.label = ("Preview: On" if self.preview_enabled
+                                     else "Preview: Off")
+        self.preview_button.style = "primary" if self.preview_enabled else "plain"
+        self.preview_button.draw(surface)
 
     def on_exit(self):
         if self.peer is not None:

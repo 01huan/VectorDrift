@@ -1,6 +1,5 @@
 """The Trajectory preview setting, and where the preview is never computed (LAN Match)."""
 
-import inspect
 import json
 from types import SimpleNamespace
 
@@ -131,25 +130,60 @@ def test_off_means_the_preview_is_never_computed(tmp_path, monkeypatch):
 
 # --- LAN Match --------------------------------------------------------------------------------
 
-def test_lan_match_never_computes_a_preview(monkeypatch):
-    """Same help for every player: the match screen has no preview, whatever the setting."""
+def test_lan_match_preview_is_off_unless_the_host_enables_it(monkeypatch):
+    """The match default is off: nothing is computed, whatever the display setting."""
     from tests.test_versus_scene import draw, make_scene
-    from vector_drift.scenes import versus, versus_draw, versus_render
-    from vector_drift import versus_player
+    from vector_drift.scenes import versus_preview
 
-    monkeypatch.setattr(game_preview, "compute_preview",
-                        lambda *a, **k: pytest.fail("computed a preview in a LAN Match"))
-    import vector_drift.trajectory_preview as tp
-    monkeypatch.setattr(tp, "compute_preview",
-                        lambda *a, **k: pytest.fail("computed a preview in a LAN Match"))
+    monkeypatch.setattr(versus_preview, "compute_preview",
+                        lambda *a, **k: pytest.fail("computed a preview while it is off"))
     preferences = GamePreferences()
     assert preferences.trajectory_preview is True
     scene, _link = make_scene(preferences=preferences)
-    assert not isinstance(scene, game_preview.GamePreviewMixin)
     scene.me_editor.set_lines(["5", "0"], record=False)
     for _ in range(3):
         scene.update(1 / 60)
         draw(scene)
-    for module in (versus, versus_draw, versus_render, versus_player):
-        source = inspect.getsource(module)
-        assert "trajectory_preview" not in source and "compute_preview" not in source
+    assert scene.preview is None
+
+
+def test_lan_match_preview_follows_the_hosts_choice(monkeypatch):
+    from tests.test_versus_scene import draw, make_scene
+    from vector_drift.scenes import versus_preview
+
+    real = versus_preview.compute_preview
+    calls = []
+    monkeypatch.setattr(versus_preview, "compute_preview",
+                        lambda *a, **k: calls.append(1) or real(*a, **k))
+    scene, _link = make_scene(preview=True)
+    scene.me_editor.set_lines(["5", "0"], record=False)
+    scene.update(1 / 60)
+    assert calls and scene.preview is not None
+    draw(scene)
+    # Only the local pane gets the picture, never the opponent window.
+    assert scene._preview_layer[2].get_size() == scene.me_map.size
+    # The same inputs: the cached preview is kept, not flown again.
+    count = len(calls)
+    scene.update(1 / 60)
+    draw(scene)
+    assert len(calls) == count
+    # In flight there is no preview; it is not computed either.
+    scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN))
+    assert scene.me.phase == "flight"
+    scene.update(1 / 60)
+    assert scene.preview is None
+
+
+def test_the_lan_preview_consumes_nothing_of_the_run():
+    from tests.test_versus_scene import make_scene
+    from vector_drift.pickups import PickupState
+
+    scene, _link = make_scene(preview=True)
+    scene.me_editor.set_lines(["5", "0"], record=False)
+    # Right on the launch point, so the previewed flight really flies through
+    # it: passing the real list instead of copies would consume it.
+    pickup = PickupState(center=scene.me.launch_pos, radius=0.6, kind="shield")
+    scene.me.pickups.append(pickup)
+    scene.update(1 / 60)
+    assert scene.preview is not None
+    assert pickup.consumed is False
