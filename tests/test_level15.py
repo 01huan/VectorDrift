@@ -80,6 +80,24 @@ def test_first_pull_flies_the_level_two_ship(level_id):
     assert default_ship_id(level_id) == ("ship02" if "ship02" in SHIPS else "ship01")
 
 
+@pytest.mark.usefixtures("pygame_display")
+def test_the_first_pull_answer_is_free():
+    from types import SimpleNamespace
+
+    from vector_drift.scenes.base import SceneManager
+    from vector_drift.scenes.game import GameScene
+
+    assert 15 in config.FREE_ANSWER_LEVELS
+    audio = SimpleNamespace(play=lambda *a, **k: None, start_loop=lambda *a, **k: None,
+                            stop_loop=lambda *a, **k: None)
+    manager = SceneManager(audio)
+    manager.session.level_id = 15
+    scene = GameScene(manager)
+    manager.switch(scene)
+    assert int(manager.session.money) == 0
+    assert scene._answer_price() == 0
+
+
 # --- translations -----------------------------------------------------------------------
 @pytest.mark.parametrize("language", ["zh-TW", "ja", "ko"])
 def test_first_pull_is_translated(language):
