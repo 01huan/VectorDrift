@@ -57,14 +57,18 @@ def level_number(level_id):
     """The number the player sees for a level: its slot on the level select.
 
     A level's id is its identity in saves (best time, clear reward,
-    achievements, replays) and never changes; its number is only its place
-    and may move. A fixed level's number is its id. Dynamic levels (the
-    random level, id RANDOM_LEVEL_ID = 999) come right after the last fixed
-    level, in id order. Any other id (custom, community) is its own number.
+    achievements, replays, hints.toml) and never changes; its number is only
+    its place and may move. A fixed level's number is its place in LEVELS
+    (the first one is 1), so reordering LEVELS reorders the campaign.
+    Dynamic levels (the random level, id RANDOM_LEVEL_ID = 999) come right
+    after the last fixed level, in dynamic_ids() order. Any other id
+    (custom, community) is its own number.
     """
     if is_dynamic_level(level_id):
-        last_fixed = max((level.id for level in LEVELS), default=0)
-        return last_fixed + 1 + dynamic_ids().index(level_id)
+        return len(LEVELS) + 1 + dynamic_ids().index(level_id)
+    for number, level in enumerate(LEVELS, start=1):
+        if level.id == level_id:
+            return number
     return level_id
 
 
