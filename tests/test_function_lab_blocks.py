@@ -560,10 +560,30 @@ def test_a_function_layer_can_be_opened_until_the_last_one():
     assert editor.height == height + editor._links[0][1].height  # its entry + the back row
     _press(scene, editor._links[0][1].center)                    # into Push
     assert editor.title.startswith("Push")
-    assert editor.height == editor._back.height                  # just the back row
+    assert len(editor.sliders()) == 2                            # its fx and fy
     assert editor.box.bottom <= config.WINDOW_H
     _press(scene, editor._back.center)                           # back up
     assert editor.title.startswith("Function")
+
+
+def test_a_nested_block_can_be_adjusted_and_the_root_follows():
+    manager = _manager()
+    push = Block("push", params={"fx": 2, "fy": 0})
+    base = make_function("base", "2", "0", blocks=[push.to_dict()])
+    manager.session.function_library = [base]
+    scene = FunctionLabScene(manager)
+    manager.switch(scene)
+    _press(scene, _add_rect(scene).center)
+    _press(scene, scene.add_menu_item_rect(6).center)          # base as a block
+    editor = scene._sync_block_editor()
+    _press(scene, editor._links[0][1].center)                  # into Push
+    slider = editor.sliders()[0]                               # its fx
+    _left, right, y = slider.track()
+    _press(scene, (right, y))
+    root = scene.block_list.blocks[0]
+    assert root.fx == "10"                                     # the function follows
+    assert scene.editor.lines == list(compose(scene.block_list.blocks))
+    assert scene.blocks_state == SYNCED
 
 
 def test_a_function_block_follows_the_function_it_came_from():

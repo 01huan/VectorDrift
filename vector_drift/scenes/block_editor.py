@@ -300,15 +300,15 @@ class FunctionEditor:
 
     The selected function shows a slider per variable and one row per entry it
     was made from (a block or another function). Clicking a row goes into that
-    entry - a function shows its own entries again - down to the last layer; a
-    back row climbs out.
+    entry - a function shows its own entries again, a field block its
+    parameters - down to the last layer; a back row climbs out.
 
-    Only the selected function's variables are editable: the deeper layers
-    are a view of how it is built (a nested function's values belong to the
-    saved function it copies, not to this use).
+    Every layer is editable: a variable or parameter changed at any depth is
+    written into that entry, and every function above it writes its formula
+    again from its entries (compose), so the field follows the change.
 
     The owners use it like BlockEditor: ``block`` is the root FunctionRef,
-    ``sliders()`` its variable rows, ``set_block`` puts one back after a
+    ``sliders()`` the shown layer's rows, ``set_block`` puts one back after a
     refused change, ``place`` re-flows it in a resized box, and
     ``enabled = False`` locks it.
     """
@@ -317,40 +317,44 @@ class FunctionEditor:
 
     def __init__(self, ref, area, on_change=None):
         self.root = ref
-        self.block = ref           # what the owners call the entry being edited
-        self.stack = [ref]         # the path shown, the root first
+        self.block = ref            # what the owners call the entry being edited
+        self.stack = [(ref, None)]  # (entry, its index in the one above) per layer
         self.area = pygame.Rect(area)
         self.box = None
         self.on_change = on_change
         self.enabled = True
         self.focused = None
         self._dragging = None
-        self._rows = []            # the root's variable sliders
-        self._links = []           # (entry, rect): a row that goes into it
-        self._back = None          # the back row, when below the root
-        self._scroll = 0           # px the rows are scrolled up
-        self._build_rows()
+        self._sliders = []          # the shown layer's rows
+        self._links = []            # (entry, rect): a row that goes into it
+        self._back = None           # the back row, when below the root
+        self._scroll = 0            # px the rows are scrolled up
+        self._build_sliders()
         self._layout()
 
     # --- the layers -------------------------------------------------------------------
     @property
     def current(self):
         """The layer shown: the root, or what was opened inside it."""
-        return self.stack[-1]
+        return self.stack[-1][0]
 
     @property
     def title(self):
         """The box's title: the layer shown."""
         return describe_entry(self.current)
 
+    @staticmethod
+    def _layer_height(entry):
+        return (len(entry.params) * px(ROW_H)
+                + len(getattr(entry, "entries", ())) * px(LINK_H))
+
     @classmethod
     def rows_height(cls, ref):
         """The rows height of the first layer: the root's variables and entries."""
-        return min(len(ref.params) * px(ROW_H)
-                   + len(getattr(ref, "entries", ())) * px(LINK_H), MAX_ROWS_H)
+        return min(cls._layer_height(ref), MAX_ROWS_H)
 
     def _content_height(self):
-        rows = len(self._rows) * px(ROW_H) + len(self._links) * px(LINK_H)
+        rows = len(self._sliders) * px(ROW_H) + len(self._links) * px(LINK_H)
         return rows + (px(LINK_H) if self._back is not None else 0)
 
     @property
@@ -359,22 +363,32 @@ class FunctionEditor:
         return min(self._content_height(), MAX_ROWS_H)
 
     def sliders(self):
-        return list(self._rows)
+        return list(self._sliders)
 
-    def _build_rows(self):
+    def _build_sliders(self):
+        """The shown layer's rows: its variables (a function) or parameters (a block)."""
         from ..field_blocks import ParamSpec
         from ..formula_params import PARAM_DEFAULT, PARAM_MAX, PARAM_MIN, PARAM_STEP
 
-        self._rows = []
-        for name, value in self.root.params.items():
-            spec = ParamSpec(name, name, PARAM_MIN, PARAM_MAX, PARAM_STEP, PARAM_DEFAULT)
-            self._rows.append(Slider(spec, value, pygame.Rect(0, 0, 0, px(ROW_H))))
+        layer = self.current
+        values = layer.params
+        if isinstance(layer, Block):
+            spec = block_spec(layer.kind)
+            specs = [(p.name, p.label, p.min, p.max, p.step, p.default) for p in spec.params]
+        else:
+            specs = [(name, name, PARAM_MIN, PARAM_MAX, PARAM_STEP, PARAM_DEFAULT)
+                     for name in values]
+        self._sliders = []
+        for name, label, low, high, step, default in specs:
+            spec = ParamSpec(name, label, low, high, step, default)
+            self._sliders.append(Slider(spec, values.get(name, default),
+                                        pygame.Rect(0, 0, 0, px(ROW_H))))
 
     def _layout(self):
         """Every row of the layer shown in the area, from the top, scrolled."""
         x, y, w = self.area.x, 0, self.area.w
         rows = []
-        for row in self._rows:
+        for row in self._sliders:
             rows.append((row, pygame.Rect(x, y, w, px(ROW_H))))
             y += px(ROW_H)
         back = None
@@ -402,18 +416,51 @@ class FunctionEditor:
     def set_block(self, ref):
         """Show ``ref`` again (a refused change): back to its first layer."""
         self.root = self.block = ref
-        self.stack = [ref]
-        self._build_rows()
+        self.stack = [(ref, None)]
+        self._scroll = 0
         self.focused = self._dragging = None
-        for row in self._rows:
-            row.dragging = False
+        self._build_sliders()
+        self._layout()
+
+    def _go(self, index):
+        """Open entry ``index`` of the shown layer."""
+        if len(self.stack) >= self.MAX_DEPTH:
+            return
+        self.stack.append((self.current.entries[index], index))
+        self._entered()
+
+    def _up(self):
+        """Climb out of the shown layer."""
+        self.stack.pop()
+        self._entered()
+
+    def _entered(self):
+        self._scroll = 0
+        self.focused = self._dragging = None
+        self._build_sliders()
         self._layout()
 
     # --- changes ------------------------------------------------------------------------
     def _changed(self):
-        params = {row.name: row.value for row in self._rows}
-        self.root = self.block = replace(self.root, params=params)
-        self.stack[0] = self.root
+        """The sliders changed their layer: it and every layer above are written again."""
+        from ..field_blocks import compose
+
+        layer = self.current
+        values = {row.name: row.value for row in self._sliders}
+        if isinstance(layer, Block):
+            entry = Block(layer.kind, options=dict(layer.options), params=values)
+        else:
+            entry = replace(layer, params=values)
+        depth = len(self.stack) - 1
+        self.stack[depth] = (entry, self.stack[depth][1])
+        for k in range(depth - 1, -1, -1):
+            parent, parent_index = self.stack[k]
+            entries = list(parent.entries)
+            entries[self.stack[k + 1][1]] = entry
+            fx, fy = compose(entries)
+            entry = replace(parent, entries=entries, fx=fx, fy=fy)
+            self.stack[k] = (entry, parent_index)
+        self.root = self.block = self.stack[0][0]
         if self.on_change is not None:
             self.on_change(self.block)
 
@@ -432,17 +479,14 @@ class FunctionEditor:
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             if not self.area.collidepoint(event.pos):
                 return False
-            for entry, rect in self._links:
+            for k, (_entry, rect) in enumerate(self._links):
                 if rect.collidepoint(event.pos):
-                    if len(self.stack) < self.MAX_DEPTH:
-                        self.stack.append(entry)
-                        self._layout()
+                    self._go(k)
                     return True
             if self._back is not None and self._back.collidepoint(event.pos):
-                self.stack.pop()
-                self._layout()
+                self._up()
                 return True
-            for row in self._rows:
+            for row in self._sliders:
                 if row.on_track(event.pos):
                     self.focused = self._dragging = row
                     row.dragging = True
@@ -471,7 +515,7 @@ class FunctionEditor:
         previous = surface.get_clip()
         surface.set_clip(self.area.clip(previous))   # the scrolled rows stay in the box
         try:
-            for row in self._rows:
+            for row in self._sliders:
                 row.draw(surface, focused=row is self.focused, enabled=self.enabled)
             if self._back is not None:
                 self._draw_link(surface, self._back, "‹ Back", config.TEXT_DIM)
