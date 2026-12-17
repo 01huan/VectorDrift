@@ -743,7 +743,6 @@ ZH_TW: dict[str, str] = {
     "Use ^ for powers, e.g. x^2": "次方請用 ^，例如 x^2",
     "Write {a} or {b}": "請寫成 {a} 或 {b}",
     "Unknown function '{name}'": "未知函數 '{name}'",
-    "At most 3 parameters": "最多 3 個參數",
     "Formula no longer valid: arrows hidden": "算式已不適用：不顯示箭頭",
     "Unexpected character '{char}'": "出現非預期字元 '{char}'",
     "Enter only the expression, without '='": "只需輸入運算式，不要輸入 '='",

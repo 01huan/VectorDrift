@@ -159,7 +159,7 @@ The formulas are not `eval()` strings. Vector Drift implements a small, real lan
 - Functions always take brackets: `sin(x)`, not `sin x`. As in maths books, `sin^2(x)` means `sin(x)^2` (any power 1, 2, 3, … of `sin`, `cos`, `tan`, `cot`, `sec`, `csc`, `sinh`, `cosh`, `tanh`, `log`, `ln`, `log10`) and `sin^-1(x)`, also written `sin^(-1)(x)` or `sin^{-1}(x)`, means `arcsin(x)`; for any other power write it after the call, e.g. `sin(x)^-2`. The inverse functions are named `arcsin`, `arccos` and `arctan`; without a parameter `a`, the old spelling `asin(x)` says so.
 - An `=` sign is not part of a formula: the editor's `Fx` and `Fy` boxes already supply it.
 - Spaces are ignored, so `1 000` is 1000, `2 x` is `2x` and `x y` is `xy`, that is `x*y`.
-- In a level, a single letter other than `x`, `y` and `e` is a parameter: `a*(5 - x)` shows a slider for `a` (from −10 to 10 in steps of 0.1, starting at 1) in place of TELEMETRY while you set up a launch, and the arrows follow it as you drag. Up to three parameters; replays and saved functions keep the formula with the values written in, e.g. `(1.5)*(5 - x)`.
+- In a level, a single letter other than `x`, `y` and `e` is a parameter: `a*(5 - x)` shows a slider for `a` (from −10 to 10 in steps of 0.1, starting at 1) in place of TELEMETRY while you set up a launch, and the arrows follow it as you drag (as many parameters as you like: the slider list scrolls). Replays and saved functions keep the formula with the values written in, e.g. `(1.5)*(5 - x)`.
 - `e` is always Euler's number, so `1e-5` means 1·e − 5; write powers of ten with `^`, e.g. `10^-5`.
 
 **Built-in functions (22):**

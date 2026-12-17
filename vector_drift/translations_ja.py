@@ -932,7 +932,6 @@ JA: dict[str, str] = {
     "Use ^ for powers, e.g. x^2": "累乗には ^ を使います（例: x^2）",
     "Write {a} or {b}": "{a} か {b} と書いてください",
     "Unknown function '{name}'": "未知の関数 '{name}'",
-    "At most 3 parameters": "パラメータは 3 つまでです",
     "Formula no longer valid: arrows hidden": "式が無効なため矢印は非表示",
     "Unexpected character '{char}'": "予期しない文字 '{char}'",
     "Enter only the expression, without '='": "式だけを入力してください。'=' は不要です",

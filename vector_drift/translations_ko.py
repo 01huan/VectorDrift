@@ -708,7 +708,6 @@ KO: dict[str, str] = {
     "Use ^ for powers, e.g. x^2": "거듭제곱은 ^를 쓰세요(예: x^2)",
     "Write {a} or {b}": "{a} 또는 {b}로 쓰세요",
     "Unknown function '{name}'": "알 수 없는 함수 '{name}'",
-    "At most 3 parameters": "매개변수는 최대 3개입니다",
     "Formula no longer valid: arrows hidden": "수식이 유효하지 않아 화살표 숨김",
     "Unexpected character '{char}'": "예상치 못한 문자 '{char}'",
     "Enter only the expression, without '='": "'=' 없이 수식만 입력하세요",
