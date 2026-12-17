@@ -586,6 +586,26 @@ def test_a_nested_block_can_be_adjusted_and_the_root_follows():
     assert scene.blocks_state == SYNCED
 
 
+def test_removing_another_block_keeps_the_drill_down():
+    manager = _manager()
+    push = Block("push", params={"fx": 2, "fy": 0})
+    manager.session.function_library = [
+        make_function("base", "2", "0", blocks=[push.to_dict()])]
+    scene = FunctionLabScene(manager)
+    manager.switch(scene)
+    _press(scene, _add_rect(scene).center)
+    _press(scene, scene.add_menu_item_rect(0).center)          # Push
+    _press(scene, _add_rect(scene).center)
+    _press(scene, scene.add_menu_item_rect(6).center)          # base, selected
+    editor = scene._sync_block_editor()
+    _press(scene, editor._links[0][1].center)                  # into its entry
+    assert len(editor.stack) == 2
+    _press(scene, scene.block_remove_rect(0).center)           # remove Push, above
+    assert len(scene.block_list.blocks) == 1
+    now = scene._sync_block_editor()
+    assert now is editor and len(now.stack) == 2               # still in the layer
+
+
 def test_a_nested_adjustment_survives_the_community_round_trip():
     manager = _manager()
     push = Block("push", params={"fx": 2, "fy": 0})

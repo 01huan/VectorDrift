@@ -340,8 +340,9 @@ class LabBlocksMixin:
             return None
         editor = self.block_editor
         if (editor is not None and self._block_editor_key is not None
-                and self._block_editor_key[:2] == (index, entry)):
-            # Same entry: the box may have been dragged, clamped or resized by
+                and self._block_editor_key[1] == entry):
+            # The same entry (its index may have moved when another row was
+            # removed): the box may have been dragged, clamped or resized by
             # an opened layer, so its rows are re-flowed, never rebuilt (a
             # rebuild would lose the layer).  The state is re-read, too.
             inner = getattr(editor, "height", rows_h)
@@ -351,6 +352,7 @@ class LabBlocksMixin:
                                box.w - 2 * px(FLOAT_PAD), inner)
             editor.place(box, area)
             editor.enabled = self.blocks_editable
+            self._block_editor_key = (index, entry, tuple(box.topleft))
             return editor
         height = px(FLOAT_TITLE_H) + rows_h + px(FLOAT_PAD)
         box = self._float_rect(height)
