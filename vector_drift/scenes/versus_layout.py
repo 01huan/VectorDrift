@@ -85,7 +85,7 @@ def window_from_prefs(data, area=None):
         w_share = float(data.get("w", 0.0))
         x_share = float(data.get("x", 0.0))
         y_share = float(data.get("y", 0.0))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return default_window_rect(area), True
     if not 0.1 <= w_share <= 0.8:
         return default_window_rect(area), True

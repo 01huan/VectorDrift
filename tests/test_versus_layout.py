@@ -45,6 +45,13 @@ def test_bad_prefs_fall_back_to_the_default():
     assert rect == layout.default_window_rect(area)
 
 
+def test_an_overflowing_saved_number_falls_back_to_the_default():
+    area = layout.play_area_rect()
+    rect, visible = layout.window_from_prefs({"y": 10 ** 400}, area)
+    assert visible is True
+    assert rect == layout.default_window_rect(area)
+
+
 def test_the_map_keeps_its_aspect_inside_the_window():
     rect = layout.default_window_rect()
     map_ = layout.map_rect(rect)
