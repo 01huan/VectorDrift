@@ -944,6 +944,13 @@ ZH_TW: dict[str, str] = {
     "Preview: On": "預覽：開",
     "Preview: Off": "預覽：關",
     "Shows the first 1.5 s of the next launch.": "顯示下一次發射前 1.5 秒的軌跡。",
+    # Settings: the Data tab (the local play log)
+    "Data": "資料",
+    "Play log": "遊玩紀錄",
+    "Log: On": "紀錄：開",
+    "Log: Off": "紀錄：關",
+    "Saved on this computer only, never uploaded.": "只存在這台電腦，不會上傳。",
+    "Records each launch (with its formulas), its result and which help you opened.": "記錄每次發射（含輸入的算式）、結果，以及用了哪些說明功能。",
     # tutorial.toml — the lesson "Field Blocks"
     "Field Blocks": "力場積木",
     "Field Blocks ({done}/{total})": "力場積木（{done}/{total}）",
