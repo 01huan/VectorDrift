@@ -85,6 +85,22 @@ def test_guests_can_browse_but_not_rate_or_favorite(monkeypatch):
     assert row["rating_count"] == 1
 
 
+def test_the_tags_search_box_is_drawn(monkeypatch):
+    scene = _scene(monkeypatch)
+    drawn = []
+    widget_type = type(scene.tag_input)
+    original_draw = widget_type.draw
+
+    def recording_draw(widget, surface):
+        drawn.append(widget.placeholder)
+        return original_draw(widget, surface)
+
+    monkeypatch.setattr(widget_type, "draw", recording_draw)
+    surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
+    scene.draw(surface)
+    assert "tag" in drawn
+
+
 def test_favorite_toggle_updates_local_state(monkeypatch):
     scene = _scene(monkeypatch)
     calls = []

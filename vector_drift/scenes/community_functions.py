@@ -136,6 +136,9 @@ class CommunityFunctionsScene(CommunityBrowserScene):
     def _filter_caption(self):
         return "At least"
 
+    def _draw_extra_toolbar(self, surface):
+        self.tag_input.draw(surface)
+
     def _draw_extra_filters(self, surface):
         self.min_uses_input.draw(surface)
 
