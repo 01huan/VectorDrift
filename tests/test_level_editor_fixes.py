@@ -423,3 +423,26 @@ def test_imported_level_with_more_than_three_sections_stays_editable():
     assert editor.add_checkpoint() is False
     assert editor.delete_checkpoint() is True
     assert editor.section_count == 3
+
+
+def test_save_and_export_refuse_an_overlap_in_another_section(monkeypatch):
+    from vector_drift import level_files
+
+    editor = LevelEditorScene(_Manager())
+    editor.add_checkpoint()
+    editor.obstacles.append({"center": (1.0, 1.0), "radius": 0.5})
+    editor.obstacles.append({"center": (1.0, 1.0), "radius": 0.5})
+    editor.prev_section()
+    shown = (editor.section_index, editor.start, editor.target,
+             list(editor.obstacles), editor.time_limit)
+    asked = []
+    monkeypatch.setattr(level_files, "ask_save_level_path", lambda name: asked.append(name))
+
+    assert editor._build_spec("Overlap") is None
+    assert editor.message == "Objects cannot overlap"
+
+    editor._export_level()
+    assert asked == []
+    assert editor.message == "Objects cannot overlap"
+    assert (editor.section_index, editor.start, editor.target,
+            editor.obstacles, editor.time_limit) == shown

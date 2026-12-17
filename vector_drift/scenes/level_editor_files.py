@@ -72,11 +72,22 @@ class EditorFilesMixin:
         ``reserve_id=False`` is for Export: it builds the same spec without
         consuming a new local id, since exporting must not change the profile.
         """
-        if any(self._overlaps(self._object_center(ref), self._object_radius(ref), ignore=ref)
-               for ref in self._object_refs()):
-            self.message = "Objects cannot overlap"
-            return None
         self._save_current_section()
+        # Check every section, not only the one on screen: overlapping
+        # objects are invalid anywhere in the level, not just where the
+        # player happens to be looking.
+        shown = self.section_index
+        pending = (self.selected, self.context_menu, self.moving)
+        try:
+            for index in range(len(self.sections)):
+                self._apply_section(index)
+                if any(self._overlaps(self._object_center(ref), self._object_radius(ref), ignore=ref)
+                       for ref in self._object_refs()):
+                    self.message = "Objects cannot overlap"
+                    return None
+        finally:
+            self._apply_section(shown)
+            self.selected, self.context_menu, self.moving = pending
         level_id = None if save_as else (self.level.id if self.level is not None else None)
         if level_id is None and not reserve_id:
             # A placeholder for the exported document; the id is ignored when
