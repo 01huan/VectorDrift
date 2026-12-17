@@ -344,6 +344,7 @@ class FunctionRef:
     fx: str
     fy: str
     params: object = None          # {variable: value}
+    function_id: str = ""          # the saved function it came from (BlockList.refresh)
 
     def __post_init__(self):
         object.__setattr__(self, "params", MappingProxyType(self._checked_params()))
@@ -356,13 +357,17 @@ class FunctionRef:
                 for name in find_params(self.fx, self.fy)}
 
     def __hash__(self):
-        return hash((self.name, self.fx, self.fy, tuple(self.params.items())))
+        return hash((self.name, self.fx, self.fy, tuple(self.params.items()),
+                     self.function_id))
 
     def to_dict(self):
-        """Plain JSON data: {"function": {"name": ..., "fx": ..., "fy": ..., "params": ...}}."""
+        """Plain JSON data: {"function": {"name": ..., "fx": ..., "fy": ...,
+        "params": ..., "id": ...}}."""
         function = {"name": self.name, "fx": self.fx, "fy": self.fy}
         if self.params:
             function["params"] = dict(self.params)
+        if self.function_id:
+            function["id"] = self.function_id
         return {"function": function}
 
     @classmethod
@@ -376,7 +381,7 @@ class FunctionRef:
         function = data.get("function")
         if not isinstance(function, dict):
             raise BlockError("a saved function entry needs a 'function' table")
-        unknown = set(function) - {"name", "fx", "fy", "params"}
+        unknown = set(function) - {"name", "fx", "fy", "params", "id"}
         if unknown:
             raise BlockError(f"saved function: unknown keys {sorted(unknown)}")
         for key in ("name", "fx", "fy"):
@@ -385,7 +390,11 @@ class FunctionRef:
         params = function.get("params", {})
         if not isinstance(params, dict):
             raise BlockError("saved function: 'params' must be a table")
-        return cls(function["name"], function["fx"], function["fy"], params=params)
+        function_id = function.get("id", "")
+        if not isinstance(function_id, str):
+            raise BlockError("saved function: 'id' must be a string")
+        return cls(function["name"], function["fx"], function["fy"], params=params,
+                   function_id=function_id)
 
 
 # --- writing numbers and terms -------------------------------------------------------------------

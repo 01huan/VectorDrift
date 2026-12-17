@@ -116,9 +116,9 @@ def test_saving_and_restoring_through_the_session():
 
 # --- saved Function Lab functions as entries ----------------------------------------
 
-def _saved(name="vortex", fx="-y", fy="x"):
+def _saved(name="vortex", fx="-y", fy="x", fid=""):
     from types import SimpleNamespace
-    return SimpleNamespace(name=name, fx=fx, fy=fy)
+    return SimpleNamespace(id=fid, name=name, fx=fx, fy=fy)
 
 
 def test_a_saved_function_is_one_entry_and_joins_the_formulas():
@@ -138,6 +138,24 @@ def test_a_function_entry_counts_toward_the_limit():
         assert blocks.add_function(_saved(f"f{k}"))
     assert not blocks.can_add
     assert not blocks.add_function(_saved("one more"))
+
+
+def test_refresh_follows_the_function_and_keeps_its_values():
+    from vector_drift.field_blocks import FunctionRef
+
+    blocks = BlockList()
+    blocks.add_function(_saved("base", "a*x + b", "0", fid="f1"))
+    blocks.replace(0, FunctionRef("base", "a*x + b", "0",
+                                  params={"a": 2.5, "b": 1.0}, function_id="f1"))
+    assert blocks.refresh([_saved("renamed", "a*x + b + c", "0", fid="f1")])
+    entry = blocks.blocks[0]
+    assert entry.name == "renamed" and entry.fx == "a*x + b + c"
+    # The use keeps its own values; a new variable starts at 1.
+    assert dict(entry.params) == {"a": 2.5, "b": 1.0, "c": 1.0}
+    assert not blocks.refresh([_saved("renamed", "a*x + b + c", "0", fid="f1")])
+    # A function gone from the library keeps what it had.
+    assert not blocks.refresh([])
+    assert blocks.blocks[0] == entry
 
 
 def test_a_function_entry_round_trips_through_the_session():

@@ -139,6 +139,8 @@ class GameBuilderMixin:
             x += px(width + TAB_GAP)
         self._light_builder_tabs()
         self.block_list = BlockList.from_dicts(getattr(self.session, "blocks", None))
+        # The functions it uses are read as they are now, not as they were saved.
+        self.block_list.refresh(library(self.session))
         self.add_button = Button((0, 0, 0, px(ADD_H)), "+ Add block", style="plain", font_size=ADD_SIZE)
         self.block_menu = BlockMenu()   # the add menu's rows (blocks and saved functions)
         self.add_menu_open = False

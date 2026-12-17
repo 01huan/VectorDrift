@@ -83,17 +83,42 @@ class BlockList:
         return True
 
     def add_function(self, function, limit=None):
-        """A saved Function Lab function (``name`` / ``fx`` / ``fy``) as one entry,
-        last, and selected; False when full (or, with ``limit``, when the
-        formulas would be longer than it)."""
+        """A saved Function Lab function (``name`` / ``fx`` / ``fy`` / ``id``) as one
+        entry, last, and selected; False when full (or, with ``limit``, when
+        the formulas would be longer than it)."""
         if not self.can_add:
             return False
-        entry = FunctionRef(str(function.name), str(function.fx), str(function.fy))
+        entry = FunctionRef(str(function.name), str(function.fx), str(function.fy),
+                            function_id=str(getattr(function, "id", "") or ""))
         if not self._fits(limit, self._blocks + [entry]):
             return False
         self._blocks.append(entry)
         self.selected = len(self._blocks) - 1
         return True
+
+    def refresh(self, functions):
+        """Update the saved-function entries from ``functions`` (by id), in place.
+
+        A function edited after it was used changes the blocks that use it:
+        their name and formulas follow, and each use keeps its own parameter
+        values (a variable that is gone is dropped, a new one starts at 1).
+        A function that is no longer in the library keeps what it had.
+        Returns True when an entry changed.
+        """
+        by_id = {getattr(f, "id", None): f for f in functions or ()}
+        updated, changed = [], False
+        for entry in self._blocks:
+            fid = getattr(entry, "function_id", "")
+            function = by_id.get(fid) if fid else None
+            if function is not None:
+                fresh = FunctionRef(str(function.name), str(function.fx),
+                                    str(function.fy), params=dict(entry.params),
+                                    function_id=fid)
+                if fresh != entry:
+                    changed, entry = True, fresh
+            updated.append(entry)
+        self._blocks = updated
+        return changed
 
     def remove(self, index):
         """Take block ``index`` away; the selection stays on its block (none if it was this one)."""

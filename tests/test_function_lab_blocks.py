@@ -510,6 +510,30 @@ def test_saving_keeps_the_blocks_and_loading_restores_them():
     assert scene.blocks_state == SYNCED
 
 
+def test_a_function_block_follows_the_function_it_came_from():
+    from dataclasses import replace
+
+    manager = _manager()
+    base = make_function("base", "x", "0")
+    manager.session.function_library = [base]
+    scene = FunctionLabScene(manager)
+    manager.switch(scene)
+    _press(scene, _add_rect(scene).center)
+    _press(scene, scene.add_menu_item_rect(6).center)          # base as a block
+    assert scene.block_list.blocks[0].function_id == base.id
+    scene.name_input.set_text("combo")
+    _press(scene, scene.save_button.rect.center)
+    combo = next(f for f in manager.session.function_library if f.name == "combo")
+    # The base function changes...
+    manager.session.function_library[0] = replace(base, fx="2*x")
+    scene._new()
+    scene._load(combo)
+    # ...and the block that uses it follows.
+    assert scene.block_list.blocks[0].fx == "2*x"
+    assert scene.editor.lines[0] == "2*x"
+    assert scene.blocks_state == SYNCED
+
+
 def test_a_hand_edited_formula_saves_no_blocks():
     scene = _scene([PUSH], lines=("5", "0"))                 # edited by hand
     scene.name_input.set_text("typed")
