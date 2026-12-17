@@ -172,6 +172,33 @@ def test_a_silent_player_is_timed_out_from_the_start():
     assert 1 in scene.departed         # it never sent a single message
 
 
+def test_the_watchdog_does_not_drop_guests_after_the_result():
+    now = [0.0]
+    scene, link = make_scene(now=lambda: now[0])
+    _clear_level_one(scene)
+    link.inbox.append((1, {"type": "event", "seat": 1, "kind": "cleared",
+                          "remaining": 100.0}))
+    scene.update(1 / 60)
+    assert scene.ranking is not None
+    now[0] += WATCHDOG_S + 1.0
+    scene.update(1 / 60)
+    assert scene.departed == set()          # the result card keeps the roster
+    assert link.seats() == (1,)
+
+
+def test_a_closed_guest_socket_is_still_dropped_after_the_result():
+    now = [0.0]
+    scene, link = make_scene(now=lambda: now[0])
+    _clear_level_one(scene)
+    link.inbox.append((1, {"type": "event", "seat": 1, "kind": "cleared",
+                          "remaining": 100.0}))
+    scene.update(1 / 60)
+    assert scene.ranking is not None
+    link._seats[1] = False                   # the socket really closed
+    scene.update(1 / 60)
+    assert 1 in scene.departed
+
+
 def test_the_last_player_standing_ends_the_match():
     scene, link = make_scene()
     link._seats[1] = False        # the guest's socket closed (seat still listed)

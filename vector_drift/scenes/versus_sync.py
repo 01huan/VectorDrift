@@ -77,7 +77,9 @@ class VersusSyncMixin:
             for seat in list(link.seats()):
                 if not link.connected(seat):
                     self._on_seat_gone(seat)
-                elif now - self._heard.get(seat, now) > WATCHDOG_S:
+                elif not self.finished and now - self._heard.get(seat, now) > WATCHDOG_S:
+                    # After the result nobody needs to send anything any more:
+                    # only a closed socket still means the guest is gone.
                     self._on_seat_gone(seat)
             self._link_alive = True
         else:
