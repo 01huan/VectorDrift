@@ -347,3 +347,32 @@ def test_full_page_keeps_the_new_card_on_screen():
     new_rect = scene.cards[-1][1]
     assert scene.page_count == 1
     assert new_rect.bottom <= config.WINDOW_H
+
+
+@pytest.mark.parametrize("delete_from_last", [False, True])
+def test_deleting_a_checkpoint_keeps_the_goal_and_moves_the_objects(delete_from_last):
+    editor = LevelEditorScene(_Manager())
+    # Section 2 is drawn at section 1's target, not at its own start.
+    editor.start, editor.target, editor.time_limit = (-7.0, 0.0), (7.0, 0.0), 10.0
+    editor.add_checkpoint()
+    editor.start, editor.target = (0.0, 1.0), (6.0, 1.0)
+    editor.target_radius = 2.0
+    editor.time_limit = 25.0
+    editor.obstacles.append({"center": (2.0, 2.0), "radius": 0.4})
+    editor.pickups.append({"center": (3.0, 1.0), "radius": 0.3, "kind": "life"})
+    editor.holes.append({"black_center": (1.0, 1.0), "white_center": (2.5, 1.0), "radius": 0.5})
+    if not delete_from_last:
+        editor.prev_section()
+
+    assert editor.delete_checkpoint() is True
+
+    assert editor.section_count == 1
+    assert editor.start == (-7.0, 0.0)
+    # The shift is section 1's target (7, 0) minus section 2's start (0, 1):
+    # the goal keeps its place on the ship path, at (6, 1) + (7, -1).
+    assert editor.target == (13.0, 0.0)
+    assert editor.target_radius == 2.0
+    assert editor.time_limit == 35.0
+    assert editor.obstacles == [{"center": (9.0, 1.0), "radius": 0.4}]
+    assert editor.pickups == [{"center": (10.0, 0.0), "radius": 0.3, "kind": "life"}]
+    assert editor.holes == [{"black_center": (8.0, 0.0), "white_center": (9.5, 0.0), "radius": 0.5}]

@@ -161,6 +161,44 @@ class EditorSectionsMixin:
     def add_section(self):
         return self.add_checkpoint()
 
+    def _merge_section_states(self, first, second):
+        """Merge ``second`` into ``first`` across the checkpoint between them.
+
+        ``second`` is drawn shifted by ``first``'s target minus its start
+        (see data.section_shift), so its objects move by that shift. The
+        merged screen keeps the first start, the second goal (shifted, with
+        its radius) and the sum of both time limits.
+        """
+        first_target = tuple(first.get("target", first.get("target_center", (7.0, 0.0))))
+        second_start = tuple(second.get("start", (-7.0, 0.0)))
+        second_target = tuple(second.get("target", second.get("target_center", (7.0, 0.0))))
+        dx = first_target[0] - second_start[0]
+        dy = first_target[1] - second_start[1]
+
+        def shifted(items, keys):
+            moved = []
+            for item in items or ():
+                copy = dict(item)
+                for key in keys:
+                    x, y = copy[key]
+                    copy[key] = (x + dx, y + dy)
+                moved.append(copy)
+            return moved
+
+        merged = dict(first)
+        merged["target"] = (second_target[0] + dx, second_target[1] + dy)
+        merged["target_center"] = merged["target"]
+        merged["target_radius"] = float(second.get("target_radius", merged.get("target_radius", 1.0)))
+        merged["time_limit"] = (float(first.get("time_limit", 10.0))
+                                + float(second.get("time_limit", 10.0)))
+        merged["obstacles"] = (list(first.get("obstacles", ()))
+                               + shifted(second.get("obstacles", ()), ("center",)))
+        merged["pickups"] = (list(first.get("pickups", ()))
+                             + shifted(second.get("pickups", ()), ("center",)))
+        merged["holes"] = (list(first.get("holes", ()))
+                           + shifted(second.get("holes", ()), ("black_center", "white_center")))
+        return merged
+
     def delete_checkpoint(self):
         # Delete a checkpoint boundary, merging sections to avoid data loss.
         if len(self.sections) <= 1:
@@ -168,21 +206,15 @@ class EditorSectionsMixin:
         self._save_current_section()
         if self.section_index < len(self.sections) - 1:
             # Merge next section into current.
-            cur = self.sections[self.section_index]
-            nxt = self.sections[self.section_index + 1]
-            cur["obstacles"] = list(cur.get("obstacles", [])) + list(nxt.get("obstacles", []))
-            cur["pickups"] = list(cur.get("pickups", [])) + list(nxt.get("pickups", []))
-            cur["holes"] = list(cur.get("holes", [])) + list(nxt.get("holes", []))
+            self.sections[self.section_index] = self._merge_section_states(
+                self.sections[self.section_index], self.sections[self.section_index + 1])
             del self.sections[self.section_index + 1]
             self._apply_section(self.section_index)
             return True
         # Current is last: merge into previous and move back.
         if self.section_index > 0:
-            prev = self.sections[self.section_index - 1]
-            cur = self.sections[self.section_index]
-            prev["obstacles"] = list(prev.get("obstacles", [])) + list(cur.get("obstacles", []))
-            prev["pickups"] = list(prev.get("pickups", [])) + list(cur.get("pickups", []))
-            prev["holes"] = list(prev.get("holes", [])) + list(cur.get("holes", []))
+            self.sections[self.section_index - 1] = self._merge_section_states(
+                self.sections[self.section_index - 1], self.sections[self.section_index])
             del self.sections[self.section_index]
             self.section_index -= 1
             self._apply_section(self.section_index)
