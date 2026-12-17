@@ -11,7 +11,7 @@ a plain comparison (sync_state), never a stored flag.
 Pure Python: no pygame, so everything here is tested directly.
 """
 
-from .field_blocks import MAX_BLOCKS, Block, BlockError, FunctionRef, compose
+from .field_blocks import MAX_BLOCKS, Block, BlockError, FunctionRef, compose, entry_from_dict
 
 # What the editor holds next to the blocks (sync_state).
 SYNCED = "synced"           # exactly compose(blocks)
@@ -89,7 +89,8 @@ class BlockList:
         if not self.can_add:
             return False
         entry = FunctionRef(str(function.name), str(function.fx), str(function.fy),
-                            function_id=str(getattr(function, "id", "") or ""))
+                            function_id=str(getattr(function, "id", "") or ""),
+                            entries=getattr(function, "blocks", ()) or ())
         if not self._fits(limit, self._blocks + [entry]):
             return False
         self._blocks.append(entry)
@@ -113,7 +114,8 @@ class BlockList:
             if function is not None:
                 fresh = FunctionRef(str(function.name), str(function.fx),
                                     str(function.fy), params=dict(entry.params),
-                                    function_id=fid)
+                                    function_id=fid,
+                                    entries=getattr(function, "blocks", ()) or ())
                 if fresh != entry:
                     changed, entry = True, fresh
             updated.append(entry)
@@ -168,10 +170,7 @@ class BlockList:
         blocks = []
         for entry in data or ():
             try:
-                if isinstance(entry, dict) and "function" in entry:
-                    blocks.append(FunctionRef.from_dict(entry))
-                else:
-                    blocks.append(Block.from_dict(entry))
+                blocks.append(entry_from_dict(entry))
             except BlockError:
                 continue
         return cls(blocks)

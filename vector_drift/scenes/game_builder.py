@@ -321,45 +321,53 @@ class GameBuilderMixin:
         return editor.box
 
     # --- the selected block's editor ---------------------------------------------------------
-    def _editable_names(self, entry):
-        """The rows the selected entry's editor shows ([] when it has no editor)."""
+    def _rows_height(self, entry):
+        """The rows height of the selected entry's editor (0: no editor)."""
         if isinstance(entry, Block):
-            return list(BLOCK_OPTIONS[entry.kind]) + list(BLOCK_PARAMS[entry.kind])
+            return (len(BLOCK_OPTIONS[entry.kind]) + len(BLOCK_PARAMS[entry.kind])) * px(34)
         if isinstance(entry, FunctionRef):
-            return list(entry.params)      # one slider per variable of this use
-        return []
+            # Its variables, then the entries it is made of (a box to open layer by layer).
+            return FunctionEditor.rows_height(entry)
+        return 0
 
     def _sync_block_editor(self):
         """The editor of the selected entry, made again when the selection changes.
 
-        A block gets its sliders and toggles, a saved function one slider per
-        variable; anything else (or a function without variables) has none.
+        A block gets its sliders and toggles, a saved function its variables and
+        what it is made of; anything else has none.
         """
         index = self.block_list.selected
         entry = None if index is None else self.block_list.blocks[index]
-        names = self._editable_names(entry)
-        if not names:
+        rows_h = self._rows_height(entry)
+        if not rows_h:
             self.block_editor = self._block_editor_key = None
             if not self.add_menu_open:
                 self._box_closed()
             return None
-        rows_h = len(names) * px(34)
+        editor = self.block_editor
+        if (editor is not None and self._block_editor_key is not None
+                and self._block_editor_key[:2] == (index, entry)):
+            # Same entry: a layer may have opened or closed, so only the size
+            # changes.  The state is re-read on every use, never trusted.
+            rows_h = getattr(editor, "height", rows_h)
+            height = px(FLOAT_TITLE_H) + rows_h + px(FLOAT_PAD)
+            box = self._float_rect(height, entry if isinstance(entry, Block) else None)
+            area = pygame.Rect(box.x + px(FLOAT_PAD), box.y + px(FLOAT_TITLE_H),
+                               box.w - 2 * px(FLOAT_PAD), rows_h)
+            editor.place(box, area)
+            editor.enabled = self.blocks_editable
+            return editor
         height = px(FLOAT_TITLE_H) + rows_h + px(FLOAT_PAD)
         box = self._float_rect(height, entry if isinstance(entry, Block) else None)
-        key = (index, entry, tuple(box.topleft))
-        if self._block_editor_key == key and self.block_editor is not None:
-            # The editor may have been built while the formulas still matched;
-            # the state is re-read on every use, never trusted from before.
-            self.block_editor.enabled = self.blocks_editable
-            return self.block_editor
         area = pygame.Rect(box.x + px(FLOAT_PAD), box.y + px(FLOAT_TITLE_H),
                            box.w - 2 * px(FLOAT_PAD), rows_h)
         if isinstance(entry, Block):
+            names = list(BLOCK_OPTIONS[entry.kind]) + list(BLOCK_PARAMS[entry.kind])
             editor = BlockEditor(entry, names, area, on_change=self._block_edited)
         else:
             editor = FunctionEditor(entry, area, on_change=self._block_edited)
         editor.box = box
-        self.block_editor, self._block_editor_key = editor, key
+        self.block_editor, self._block_editor_key = editor, (index, entry, tuple(box.topleft))
         return editor
 
     def _block_edited(self, block):
@@ -723,7 +731,8 @@ class GameBuilderMixin:
             if editor is not None:
                 editor.enabled = self.blocks_editable
                 box = editor.box
-                self._draw_float_box(surface, box, verbatim(describe_entry(editor.block)))
+                title = getattr(editor, "title", None) or describe_entry(editor.block)
+                self._draw_float_box(surface, box, verbatim(title))
                 editor.draw(surface)
 
     def _draw_builder_confirm(self, surface):

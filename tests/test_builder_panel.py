@@ -199,6 +199,21 @@ def test_a_function_with_a_variable_gets_its_own_slider():
     assert scene.editor.lines[0] == "(1)*x"
 
 
+def test_a_function_made_of_blocks_shows_them_in_the_game_too():
+    from vector_drift.field_blocks import Block
+    from vector_drift.function_library import make_function
+
+    push = Block("push", params={"fx": 2, "fy": 0})
+    scene = _scene()
+    scene.session.function_library = [
+        make_function("base", "2", "0", blocks=[push.to_dict()])]
+    _press(scene, _add_rect(scene).center)
+    _press(scene, scene.add_menu_item_rect(6).center)
+    editor = scene._sync_block_editor()
+    assert [entry for entry, _rect in editor._links] == [push]
+    _draw(scene)
+
+
 def test_dragging_a_functions_slider_writes_the_value():
     from vector_drift.builder import SYNCED
     from vector_drift.field_blocks import compose

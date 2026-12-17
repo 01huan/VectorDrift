@@ -29,7 +29,15 @@ import pygame
 
 from .. import config
 from ..config import px
-from ..field_blocks import BLOCK_OPTIONS, BLOCK_PARAMS, Block, block_spec, fmt_number, snap
+from ..field_blocks import (
+    BLOCK_OPTIONS,
+    BLOCK_PARAMS,
+    Block,
+    block_spec,
+    describe_entry,
+    fmt_number,
+    snap,
+)
 from ..i18n import verbatim
 from ..ui import Button, draw_text, fit_text
 
@@ -194,6 +202,10 @@ class BlockEditor:
     def sliders(self):
         return [row.slider for row in self.rows if row.kind == "param"]
 
+    def place(self, box, area):
+        """The box moved: the rows keep their layout."""
+        self.box = box
+
     def set_block(self, block):
         """Show ``block`` (Reset): every row takes its value, nothing is reported."""
         self.block = block
@@ -276,66 +288,136 @@ class BlockEditor:
                 row.draw(surface, enabled=self.enabled)
 
 
+LINK_H = 26                     # a row that opens something, or the back row
+
+
 class FunctionEditor:
-    """Sliders for the variables of a saved function used as a block.
+    """A saved function's layers in one box: its variables and what it is made of.
 
-    A saved function's Fx / Fy may use the game's parameter letters.  Used
-    as a block it gets one slider per letter, like a field block's
-    parameters: the values belong to this use only (the saved function is
-    not changed) and compose() writes them into the formula.
+    The selected function shows a slider per variable and one row per entry it
+    was made from (a block or another function). Clicking a row goes into that
+    entry - a function shows its own entries again - down to the last layer; a
+    back row climbs out.
 
-    The owners use it like BlockEditor: ``block`` is the current
-    FunctionRef, ``sliders()`` its rows, ``set_block`` puts one back after a
-    refused change, and ``enabled = False`` locks it.
+    Only the selected function's variables are editable: the deeper layers
+    are a view of how it is built (a nested function's values belong to the
+    saved function it copies, not to this use).
+
+    The owners use it like BlockEditor: ``block`` is the root FunctionRef,
+    ``sliders()`` its variable rows, ``set_block`` puts one back after a
+    refused change, ``place`` re-flows it in a resized box, and
+    ``enabled = False`` locks it.
     """
 
-    def __init__(self, ref, area, on_change=None):
-        from ..field_blocks import ParamSpec
-        from ..formula_params import PARAM_DEFAULT, PARAM_MAX, PARAM_MIN, PARAM_STEP
+    MAX_DEPTH = 12
 
-        self.ref = ref
+    def __init__(self, ref, area, on_change=None):
+        self.root = ref
         self.block = ref           # what the owners call the entry being edited
+        self.stack = [ref]         # the path shown, the root first
         self.area = pygame.Rect(area)
+        self.box = None
         self.on_change = on_change
         self.enabled = True
         self.focused = None
         self._dragging = None
-        self.rows = []
-        for k, (name, value) in enumerate(ref.params.items()):
-            rect = pygame.Rect(self.area.x, self.area.y + k * px(ROW_H), self.area.w,
-                               px(ROW_H))
-            spec = ParamSpec(name, name, PARAM_MIN, PARAM_MAX, PARAM_STEP, PARAM_DEFAULT)
-            self.rows.append(Slider(spec, value, rect))
+        self._rows = []            # the root's variable sliders
+        self._links = []           # (entry, rect): a row that goes into it
+        self._back = None          # the back row, when below the root
+        self._build_rows()
+        self._layout()
+
+    # --- the layers -------------------------------------------------------------------
+    @property
+    def current(self):
+        """The layer shown: the root, or what was opened inside it."""
+        return self.stack[-1]
+
+    @property
+    def title(self):
+        """The box's title: the layer shown."""
+        return describe_entry(self.current)
+
+    @classmethod
+    def rows_height(cls, ref):
+        """The rows height of the first layer: the root's variables and entries."""
+        return (len(ref.params) * px(ROW_H)
+                + len(getattr(ref, "entries", ())) * px(LINK_H))
 
     @property
     def height(self):
-        """How tall the rows are together (px)."""
-        return len(self.rows) * px(ROW_H)
+        """How tall the rows are together (px), the layer shown included."""
+        rows = len(self._rows) * px(ROW_H) + len(self._links) * px(LINK_H)
+        return rows + (px(LINK_H) if self._back is not None else 0)
 
     def sliders(self):
-        return list(self.rows)
+        return list(self._rows)
+
+    def _build_rows(self):
+        from ..field_blocks import ParamSpec
+        from ..formula_params import PARAM_DEFAULT, PARAM_MAX, PARAM_MIN, PARAM_STEP
+
+        self._rows = []
+        for name, value in self.root.params.items():
+            spec = ParamSpec(name, name, PARAM_MIN, PARAM_MAX, PARAM_STEP, PARAM_DEFAULT)
+            self._rows.append(Slider(spec, value, pygame.Rect(0, 0, 0, px(ROW_H))))
+
+    def _layout(self):
+        """Every row of the layer shown in the area, from the top."""
+        x, y, w = self.area.x, self.area.y, self.area.w
+        for row in self._rows:
+            row.rect = pygame.Rect(x, y, w, px(ROW_H))
+            y += px(ROW_H)
+        self._back = None
+        self._links = []
+        if len(self.stack) > 1:
+            self._back = pygame.Rect(x, y, w, px(LINK_H))
+            y += px(LINK_H)
+        for entry in getattr(self.current, "entries", ()):
+            self._links.append((entry, pygame.Rect(x, y, w, px(LINK_H))))
+            y += px(LINK_H)
+
+    def place(self, box, area):
+        """The box (and the rows area in it) changed size: re-flow the rows."""
+        self.box = box
+        self.area = pygame.Rect(area)
+        self._layout()
 
     def set_block(self, ref):
-        """Show ``ref`` again (a refused change): every slider takes its value."""
-        self.ref = self.block = ref
-        for row in self.rows:
-            row.value = snap(ref.params.get(row.name, row.spec.default), row.spec)
+        """Show ``ref`` again (a refused change): back to its first layer."""
+        self.root = self.block = ref
+        self.stack = [ref]
+        self._build_rows()
         self.focused = self._dragging = None
-        for row in self.rows:
+        for row in self._rows:
             row.dragging = False
+        self._layout()
 
+    # --- changes ------------------------------------------------------------------------
     def _changed(self):
-        params = {row.name: row.value for row in self.rows}
-        self.ref = self.block = replace(self.ref, params=params)
+        params = {row.name: row.value for row in self._rows}
+        self.root = self.block = replace(self.root, params=params)
+        self.stack[0] = self.root
         if self.on_change is not None:
             self.on_change(self.block)
 
+    # --- input --------------------------------------------------------------------------
     def handle_event(self, event):
         """Return True when the editor's rows took the event."""
         if not self.enabled:
             return False
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            for row in self.rows:
+            for entry, rect in self._links:
+                if rect.collidepoint(event.pos):
+                    if len(self.stack) < self.MAX_DEPTH:
+                        self.stack.append(entry)
+                        self._layout()
+                    return True
+            if self._back is not None and self._back.collidepoint(event.pos):
+                self.stack.pop()
+                self._layout()
+                return True
+            for row in self._rows:
                 if row.on_track(event.pos):
                     self.focused = self._dragging = row
                     row.dragging = True
@@ -359,9 +441,22 @@ class FunctionEditor:
             return True
         return False
 
+    # --- drawing ------------------------------------------------------------------------
     def draw(self, surface):
-        for row in self.rows:
+        for row in self._rows:
             row.draw(surface, focused=row is self.focused, enabled=self.enabled)
+        if self._back is not None:
+            self._draw_link(surface, self._back, "‹ Back", config.TEXT_DIM)
+        for entry, rect in self._links:
+            self._draw_link(surface, rect, describe_entry(entry), config.TEXT)
+
+    def _draw_link(self, surface, rect, text, color):
+        """A row that goes somewhere: its line, a bottom rule and the text."""
+        pygame.draw.line(surface, config.EDITOR_BORDER, (rect.x, rect.bottom - 1),
+                         (rect.right - 1, rect.bottom - 1), max(1, px(1)))
+        line = fit_text(verbatim(text), rect.w - px(28), 13)
+        draw_text(surface, verbatim(line), (rect.x + px(6), rect.centery), 13, color,
+                  anchor="midleft")
 
 
 __all__ = ["BlockEditor", "FunctionEditor", "Slider", "ROW_H"]

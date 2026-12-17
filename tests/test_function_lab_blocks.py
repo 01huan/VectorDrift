@@ -510,6 +510,34 @@ def test_saving_keeps_the_blocks_and_loading_restores_them():
     assert scene.blocks_state == SYNCED
 
 
+def test_a_function_layer_can_be_opened_until_the_last_one():
+    manager = _manager()
+    from vector_drift.field_blocks import FunctionRef
+
+    push = Block("push", params={"fx": 2, "fy": 0})
+    inner = make_function("inner", "2", "0", blocks=[push.to_dict()])
+    inner_entry = FunctionRef(inner.name, inner.fx, inner.fy, function_id=inner.id,
+                              entries=inner.blocks).to_dict()
+    base = make_function("base", "x", "0", blocks=[inner_entry])
+    manager.session.function_library = [base]
+    scene = FunctionLabScene(manager)
+    manager.switch(scene)
+    _press(scene, _add_rect(scene).center)
+    _press(scene, scene.add_menu_item_rect(6).center)          # base as a block
+    editor = scene._sync_block_editor()
+    assert editor.title.startswith("Function")                   # base
+    height = editor.height                                      # base: one link row
+    _press(scene, editor._links[0][1].center)                    # into inner
+    assert editor.title.startswith("Function") and editor._back is not None
+    assert editor.height == height + editor._links[0][1].height  # its entry + the back row
+    _press(scene, editor._links[0][1].center)                    # into Push
+    assert editor.title.startswith("Push")
+    assert editor.height == editor._back.height                  # just the back row
+    assert editor.box.bottom <= config.WINDOW_H
+    _press(scene, editor._back.center)                           # back up
+    assert editor.title.startswith("Function")
+
+
 def test_a_function_block_follows_the_function_it_came_from():
     from dataclasses import replace
 

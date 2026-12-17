@@ -345,9 +345,11 @@ class FunctionRef:
     fy: str
     params: object = None          # {variable: value}
     function_id: str = ""          # the saved function it came from (BlockList.refresh)
+    entries: tuple = ()            # what that function is made of (Block / FunctionRef each)
 
     def __post_init__(self):
         object.__setattr__(self, "params", MappingProxyType(self._checked_params()))
+        object.__setattr__(self, "entries", self._checked_entries())
 
     def _checked_params(self):
         from .formula_params import PARAM_DEFAULT, clamp, find_params
@@ -356,9 +358,21 @@ class FunctionRef:
         return {name: clamp(given.get(name, PARAM_DEFAULT))
                 for name in find_params(self.fx, self.fy)}
 
+    def _checked_entries(self):
+        entries = []
+        for data in self.entries or ():
+            try:
+                if isinstance(data, dict):
+                    entries.append(entry_from_dict(data))
+                elif isinstance(data, (Block, FunctionRef)):
+                    entries.append(data)
+            except BlockError:
+                continue
+        return tuple(entries)
+
     def __hash__(self):
         return hash((self.name, self.fx, self.fy, tuple(self.params.items()),
-                     self.function_id))
+                     self.function_id, self.entries))
 
     def to_dict(self):
         """Plain JSON data: {"function": {"name": ..., "fx": ..., "fy": ...,
@@ -368,6 +382,8 @@ class FunctionRef:
             function["params"] = dict(self.params)
         if self.function_id:
             function["id"] = self.function_id
+        if self.entries:
+            function["entries"] = [entry.to_dict() for entry in self.entries]
         return {"function": function}
 
     @classmethod
@@ -381,7 +397,7 @@ class FunctionRef:
         function = data.get("function")
         if not isinstance(function, dict):
             raise BlockError("a saved function entry needs a 'function' table")
-        unknown = set(function) - {"name", "fx", "fy", "params", "id"}
+        unknown = set(function) - {"name", "fx", "fy", "params", "id", "entries"}
         if unknown:
             raise BlockError(f"saved function: unknown keys {sorted(unknown)}")
         for key in ("name", "fx", "fy"):
@@ -393,8 +409,18 @@ class FunctionRef:
         function_id = function.get("id", "")
         if not isinstance(function_id, str):
             raise BlockError("saved function: 'id' must be a string")
+        entries = function.get("entries", [])
+        if not isinstance(entries, list):
+            raise BlockError("saved function: 'entries' must be a list")
         return cls(function["name"], function["fx"], function["fy"], params=params,
-                   function_id=function_id)
+                   function_id=function_id, entries=entries)
+
+
+def entry_from_dict(data):
+    """One blocks-list entry from its ``to_dict`` data: a Block or a FunctionRef."""
+    if isinstance(data, dict) and "function" in data:
+        return FunctionRef.from_dict(data)
+    return Block.from_dict(data)
 
 
 # --- writing numbers and terms -------------------------------------------------------------------
@@ -661,7 +687,7 @@ __all__ = [
     "BLOCKS_PATH", "BLOCK_IDS", "BLOCK_PARAMS", "BLOCK_OPTIONS", "MAX_BLOCKS",
     "FieldBlockFormatError", "ParamSpec", "OptionSpec", "BlockSpec",
     "parse_blocks", "load_blocks", "blocks", "block_spec",
-    "BlockError", "Block", "FunctionRef", "snap", "fmt_number", "describe",
-    "describe_entry", "DESCRIBE_TEMPLATES", "block_terms", "compose",
+    "BlockError", "Block", "FunctionRef", "entry_from_dict", "snap", "fmt_number",
+    "describe", "describe_entry", "DESCRIBE_TEMPLATES", "block_terms", "compose",
     "BLOCK_TEMPLATES",
 ]

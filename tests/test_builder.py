@@ -210,6 +210,19 @@ def test_a_function_entry_gives_each_variable_a_slider_value():
     assert hash(tuned) == hash(FunctionRef("f", "a*x + b", "0", params={"a": 2.5}))
 
 
+def test_a_function_entry_carries_what_the_function_is_made_of():
+    from vector_drift.field_blocks import FunctionRef, entry_from_dict
+
+    push = Block("push", params={"fx": 2})
+    ref = FunctionRef("f", "2", "0", entries=[push.to_dict()])
+    assert ref.entries == (push,)
+    assert FunctionRef.from_dict(ref.to_dict()) == ref
+    assert entry_from_dict(ref.to_dict()) == ref
+    assert entry_from_dict(push.to_dict()) == push
+    # Broken entries are dropped, never a crash.
+    assert FunctionRef("f", "x", "y", entries=["junk", {"kind": "nope"}]).entries == ()
+
+
 def test_a_function_joins_a_blocks_formula_as_its_own_group():
     from vector_drift.field_blocks import FunctionRef
 
