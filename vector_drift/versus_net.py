@@ -422,7 +422,9 @@ class VersusGuest:
         try:
             sock.settimeout(self._timeout)
             sock.connect(self._address)
-        except OSError as exc:
+        except (OSError, TypeError, ValueError, UnicodeError) as exc:
+            # A NUL byte or a lone surrogate in the host name is not an
+            # OSError: the thread must still report it instead of dying.
             if not self._closed.is_set():
                 self.error = f"Could not connect to {self._address[0]}:{self._address[1]} ({exc})"
             _close_socket(sock)

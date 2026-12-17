@@ -124,6 +124,17 @@ def test_a_guest_reports_a_refused_connection():
         guest.close()
 
 
+@pytest.mark.parametrize("host", ["\x00", "\ud800"])
+def test_a_guest_reports_an_unusable_host_address(host):
+    guest = VersusGuest(host, 47613, timeout=1.0)
+    try:
+        assert wait_until(lambda: guest.error is not None)
+        assert not guest.waiting
+        assert not guest.connected
+    finally:
+        guest.close()
+
+
 def test_garbage_and_oversized_lines_do_not_crash_the_link(pair):
     server, guest = pair
     seat = server.seats()[0]
