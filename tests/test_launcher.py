@@ -2,6 +2,7 @@
 
 import os
 import re
+import subprocess
 from pathlib import Path
 
 LAUNCHER = Path(__file__).resolve().parent.parent / "run.bat"
@@ -65,6 +66,41 @@ def test_launcher_quotes_the_interpreter_path():
     assert not re.findall(r'^\s*%(?:PY_RUN|PY_EXE|PY_READY|VENV_PY)%\s', text, re.M)
     for variable in ("%PY_RUN%", "%PY_EXE%", "%VENV_PY%"):
         assert f'"{variable}"' in text
+
+
+def test_launcher_echoes_a_path_with_cmd_metacharacters_safely(tmp_path):
+    # A project below "C:\\Games\\Fun & Stuff" puts cmd metacharacters in the
+    # interpreter path: an unquoted echo stops at the & and cmd.exe runs the
+    # rest of the path as a command.  The echoes and the refusal message are
+    # run for real, like the launcher runs them.
+    if os.name != "nt":
+        return
+    text = _text()
+    echoes = [line for line in text.splitlines()
+              if line.startswith("echo") and "%PY_RUN%" in line]
+    assert echoes
+    start = text.index("\n:remove_venv") + 1
+    remove_venv = text[start:text.index("\n:", start)]
+    script = tmp_path / "echo.bat"
+    script.write_text(
+        "@echo off\r\n"
+        'pushd "%~dp0"\r\n'
+        'set "PY_RUN=C:\\Games\\Fun & Stuff\\.venv\\Scripts\\python.exe"\r\n'
+        + "\r\n".join(echoes) + "\r\n"
+        'call :remove_venv "C:\\Games\\Fun & Stuff\\elsewhere"\r\n'
+        "popd\r\n"
+        + remove_venv.replace("\n", "\r\n"),
+        encoding="ascii",
+    )
+
+    result = subprocess.run(
+        ["cmd", "/c", str(script)],
+        capture_output=True, text=True, timeout=60,
+        stdin=subprocess.DEVNULL,
+    )
+
+    path = r"C:\Games\Fun & Stuff"
+    assert result.stdout.count(path) == len(echoes) + 1, result.stdout + result.stderr
 
 
 def test_launcher_calls_the_candidate_interpreter():

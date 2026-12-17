@@ -93,12 +93,12 @@ if errorlevel 1 (
 :use_venv
 set "IN_VENV=1"
 set "PY_RUN=%VENV_PY%"
-echo [setup] Using the private environment: %PY_RUN%
+echo [setup] Using the private environment: "%PY_RUN%"
 goto :deps
 
 :use_system
 set "PY_RUN=%PY_READY%"
-echo [setup] Using the system Python: %PY_RUN%
+echo [setup] Using the system Python: "%PY_RUN%"
 "%PY_RUN%" -c "import pygame, numpy, supabase, dotenv" >nul 2>&1
 if not errorlevel 1 (
     echo [setup] All dependencies are already installed.
@@ -218,7 +218,7 @@ rem  deleted, so a wrong path cannot wipe something else.
 if "%~1"=="%CD%\.venv" (
     rmdir /s /q "%~1" >nul 2>&1
 ) else (
-    echo [setup] Refusing to remove %~1 - keeping it.
+    echo [setup] Refusing to remove "%~1" - keeping it.
 )
 goto :eof
 
