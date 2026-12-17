@@ -511,6 +511,24 @@ Display mode, display size (75%, 90%, 100%), music, sound and key bindings are a
 
 The Settings screen offers separate music and sound sliders, toggles, display mode and size, the [trajectory preview](#trajectory-preview) switch, and rebinding for launch, pause and every ability (letters, digits or F1–F12, with duplicate keys rejected). Language can be switched between **English**, **繁體中文**, **日本語** and **한국어**. The translation layer handles game text while deliberately leaving player-authored formulas, level names and descriptions untouched. All text is drawn with the bundled Noto Sans CJK face in `assets/fonts/`, so Chinese, Japanese and Korean render identically on Windows, macOS and Linux without any system font; when that file is missing, system font stacks are used (see [Requirements](#requirements)).
 
+### Play log
+
+The game keeps a **play log** of what happens on this computer, so a demo booth can see where new players get stuck: in the syntax or in the idea, on which level, and whether they used the Hint, the Blocks tab or a block lesson. It records each launch with its formulas and result, launches the formulas blocked (with the parser's error), the Hint, answers seen, the formula help, lesson pages, the screens opened and the time spent on each level. It does not tell players apart and never resets progress.
+
+- It is written to `~/.vector_drift/play_log.jsonl`, one JSON object per line; past 10 MB the file becomes `play_log.1.jsonl` and a new one starts.
+- It is **saved on this computer only and never uploaded**; it is not part of the cloud save.
+- It is on by default; turn it off with **Settings → Data → Log: Off**.
+- Delete the file (and `play_log.1.jsonl`) to clear it.
+
+Read it with the report script, which prints a plain-text table per level (visits, clears, launches, blocked launches, misses by result, launches left unfinished, launches to clear, median time and how often each kind of help was used), the five most common formula errors, the screens opened and the lesson pages:
+
+```bash
+python tools/play_report.py                     # the whole log
+python tools/play_report.py --since 2026-12-20  # from that day on
+python tools/play_report.py --level 3           # every launch on level 3 with its formulas and result
+python tools/play_report.py --file other.jsonl  # another log
+```
+
 ## Optional Supabase Setup
 
 Everything works offline as a guest, and the game ships with a default public Supabase project already configured for the Community features. To use your own project instead, copy `.env.example` to `.env` and fill in your credentials:
@@ -537,8 +555,9 @@ VectorDrift/
 ├── tools/
 │   ├── make_music.py           Synthesizes the music tracks
 │   ├── make_sounds.py          Synthesizes the sound effects
-│   └── check_daily.py          Checks the daily generator
-├── tests/                      266 test modules + conftest, 5,754 collected tests
+│   ├── check_daily.py          Checks the daily generator
+│   └── play_report.py          Summarizes the local play log
+├── tests/                      271 test modules + conftest, 5,815 collected tests
 └── vector_drift/
     ├── config.py               Layout, physics, economy and daily constants
     ├── expr_lexer/parser/grammar/evaluator/registry.py   The formula language
@@ -553,6 +572,7 @@ VectorDrift/
     ├── tutorial.py / tutorial.toml / intro_story.toml    All teaching and story content
     ├── achievements.py / xp.py / money.py                Progression systems
     ├── replay.py               Frame-by-frame flight recording
+    ├── play_log.py             The local play log (never uploaded)
     ├── versus_match.py / versus_net.py / versus_player.py
     │                           LAN Match rules, LAN link and per-side play
     ├── i18n.py / translations*.py                        Four-language interface
