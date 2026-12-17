@@ -691,7 +691,8 @@ class FunctionLabScene(LabBlocksMixin, Scene):
                 or self.desc_input.active or self.tags_input.active)
 
     def handle_event(self, event):
-        if self._delete_confirm_event(event):
+        if getattr(self, "delete_confirm", None) is not None and \
+                self._delete_confirm_event(event):
             return                     # the warning owns every event while it is up
         if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
             # Esc closes the open box first, then the editor's autocomplete,
