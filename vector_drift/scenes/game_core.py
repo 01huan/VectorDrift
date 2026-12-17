@@ -328,8 +328,13 @@ class GameCoreMixin:
         return panel.params()
 
     def _params_shown(self):
-        """Whether the editor's footer shows the sliders (setting up, parameters used)."""
-        return self.param_panel is not None and self.state == SETUP and bool(self.param_panel.names)
+        """Whether the editor's footer shows the sliders (setting up, parameters used).
+
+        The Blocks tab draws the Builder in the editor's place, footer included:
+        the sliders are not there, so they take no clicks or wheel either.
+        """
+        return (self.param_panel is not None and self.state == SETUP
+                and bool(self.param_panel.names) and not self.on_blocks_tab)
 
     def _typed_formulas(self):
         """(Fx, Fy) as they fly: each parameter written as its slider value.

@@ -205,6 +205,17 @@ def test_more_than_three_parameters_scroll_into_view(monkeypatch):
 
 
 @pytestmark_scene
+def test_the_hidden_parameter_panel_takes_nothing_on_the_blocks_tab():
+    scene = _scene("a + b", "0")
+    area = scene.editor.footer_body
+    _left, right, y = scene.param_panel.track(area, 0)
+    scene.set_editor_mode("blocks")
+    before = dict(scene.session.param_values)
+    _click(scene, (right, y))                 # where the slider was, now Builder space
+    assert dict(scene.session.param_values) == before
+
+
+@pytestmark_scene
 def test_the_sliders_are_only_there_while_setting_up():
     scene = _scene("a", "0")
     scene._try_launch()
