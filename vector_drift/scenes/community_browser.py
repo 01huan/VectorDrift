@@ -173,6 +173,10 @@ class CommunityBrowserScene(CommunityDrawMixin, CommunityEngagementMixin, Scene)
         state = (self._state_store().get(self.kind) or {}) if self.session is not None else {}
         if not state:
             return
+        # Restoring the widgets fires their on_change callbacks, which would
+        # store a half-restored state over the one being read: keep the store
+        # untouched until the restore is complete.
+        self._restoring = True
         try:
             self.name_input.set_text(state.get("name_query", ""))
             self.uploader_input.set_text(state.get("uploader_query", ""))
@@ -184,9 +188,11 @@ class CommunityBrowserScene(CommunityDrawMixin, CommunityEngagementMixin, Scene)
             self._restore_extra_state(state)
         except Exception:  # noqa: BLE001 - a corrupt saved state never breaks the page
             pass
+        finally:
+            self._restoring = False
 
     def _store_state(self) -> None:
-        if self.session is None:
+        if self.session is None or getattr(self, "_restoring", False):
             return
         self._state_store()[self.kind] = self._snapshot_state()
 
@@ -420,8 +426,10 @@ class CommunityBrowserScene(CommunityDrawMixin, CommunityEngagementMixin, Scene)
         """A search box, a filter or a sort button changed: rebuild the list."""
         self._dirty = True
         # New results are a new list: showing the old page number could land
-        # in the middle (or at the end) of them.
-        self.page = 0
+        # in the middle (or at the end) of them.  A restore is not an edit:
+        # its page comes from the saved state.
+        if not getattr(self, "_restoring", False):
+            self.page = 0
         self._store_state()
 
     def _on_sort_picked(self, value):
