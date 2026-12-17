@@ -709,7 +709,7 @@ class Flight:
         for ability_id, attr in self.ABILITY_CHARGE_ATTRS.items():
             try:
                 setattr(self, attr, max(0, int(charges.get(ability_id, 0))))
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, OverflowError):
                 setattr(self, attr, 0)
 
     def boost(self, impulse=None):

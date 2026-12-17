@@ -60,7 +60,7 @@ def charge_count(session, ability_id: str) -> int:
         return 0
     try:
         return max(0, int(charges.get(ability_id, 0)))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return 0
 
 
@@ -77,7 +77,7 @@ def consume_ability(session, ability_id: str) -> bool:
         return False
     try:
         left = int(charges.get(ability_id, 0))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return False
     if left <= 0:
         return False

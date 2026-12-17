@@ -111,6 +111,16 @@ def test_set_ability_charges_maps_ids_to_counters():
     assert flight.magnet_charges == 0
 
 
+@pytest.mark.parametrize("bad", [float("inf"), float("-inf"), float("nan")])
+def test_non_finite_ability_charges_count_as_zero(bad):
+    session = FakeSession(charges={"ability_boost": bad})
+    assert charge_count(session, "ability_boost") == 0
+    assert consume_ability(session, "ability_boost") is False
+    flight = make_flight()
+    flight.set_ability_charges(session.ability_charges)
+    assert flight.boost_charges == 0
+
+
 def test_boost_uses_a_charge_and_adds_speed():
     flight = make_flight()
     flight.set_ability_charges({"ability_boost": 1})
