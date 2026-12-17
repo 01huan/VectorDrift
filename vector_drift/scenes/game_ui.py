@@ -156,12 +156,9 @@ class GameUIMixin:
             # Like Retry on the fail screen: same level, ship and seed, formulas kept.
             self.manager.switch(GameScene(self.manager))
         elif action == "levels":
-            if is_daily_level(self.level.id):
-                from .daily_page import DailyScene
-                self.manager.switch(DailyScene(self.manager))
-            else:
-                from .levels import LevelSelectScene
-                self.manager.switch(LevelSelectScene(self.manager))
+            from .base import back_scene_for_level
+            Target = back_scene_for_level(self.session, self)
+            self.manager.switch(Target(self.manager))
         elif action == "menu":
             from .menu import MenuScene
             self.manager.switch(MenuScene(self.manager))

@@ -230,6 +230,41 @@ def test_restart_replays_the_level_with_full_lives_and_the_same_formulas(level_i
     assert fresh.pause_menu is None
 
 
+@pytest.mark.parametrize("level_id, source, custom, target_name", [
+    (config.DAILY_LEVEL_ID, None, False, "DailyScene"),
+    (-101, "community", False, "CommunityLevelsScene"),
+    (4242, "level_editor", True, "LevelEditorMenuScene"),
+])
+def test_the_pause_levels_row_matches_the_hud_button(level_id, source, custom, target_name,
+                                                     monkeypatch):
+    from vector_drift.scenes.base import back_scene_for_level
+    from vector_drift.scenes.community_levels import CommunityLevelsScene
+
+    monkeypatch.setattr(CommunityLevelsScene, "_load", lambda self: None)
+
+    def configured(manager):
+        scene = _scene(1, manager)
+        manager.session.level_id = level_id
+        manager.session.level_source = source
+        if custom:
+            manager.session.custom_level_ids.add(level_id)
+        return scene
+
+    hud_manager = _manager()
+    hud_scene = configured(hud_manager)
+    _click(hud_scene, hud_scene.level_button.rect)
+    hud_target = type(hud_manager.scene)
+
+    pause_manager = _manager()
+    pause_scene = configured(pause_manager)
+    _key(pause_scene, pygame.K_ESCAPE)
+    _press(pause_scene, "levels")
+
+    assert hud_target.__name__ == target_name
+    assert type(pause_manager.scene) is hud_target
+    assert back_scene_for_level(pause_manager.session, pause_scene) is hud_target
+
+
 @pytest.mark.parametrize("action, target", [("levels", LevelSelectScene), ("menu", MenuScene)])
 def test_levels_and_main_menu_leave_and_stop_the_solver(action, target, solver_stops):
     manager = _manager()
