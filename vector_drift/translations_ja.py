@@ -208,6 +208,10 @@ JA: dict[str, str] = {
     "Any positive Fx works, as long as it is not too small to arrive in time.": "時間内に到達できれば、正の Fx ならどんな値でも構いません。",
     # hints.toml — level 15 (First Pull, Level 2)
     "A rock sits on the straight line between the ship and the planet, so a constant push like in {level:1} crashes into it. You need a curved path.": "宇宙船と惑星を結ぶ直線上に岩があるので、{level:1}のように一定の力で押すと衝突します。曲がった進路が必要です。",
+    "Make the force depend on where the ship is. Fy = -y pulls the ship back toward the line y = 0: the farther away it is, the harder the pull. The ship swings across the line and out to the other side, as far as it started.": "力が宇宙船の位置によって変わるようにします。Fy = -y は宇宙船を直線 y = 0 へ引き戻します。離れているほど強く引かれます。宇宙船は直線を越えて反対側へ、出発したときと同じ距離まで揺れます。",
+    "Move the line: Fy = 2 - y pulls toward y = 2 instead. The ship starts 4 m below that line, so it swings up to 4 m above it, to y = 6, the height of the planet, passing over the rock on the way.": "直線を動かします。Fy = 2 - y にすると、代わりに y = 2 へ引き寄せます。宇宙船はその直線の 4 m 下から出発するので、直線の 4 m 上、つまり惑星の高さ y = 6 まで揺れ上がり、途中で岩の上を越えます。",
+    "Add a steady push to the right, Fx = 3, so the ship travels across the map while it swings.": "一定の右向きの推力 Fx = 3 を加えると、宇宙船は揺れながらマップを横切ります。",
+    "Push right while pulling toward the line y = 2:": "右へ押しながら、直線 y = 2 へ引き寄せます：",
     # hints.toml — level 2
     "A rock blocks the middle. Pushing straight right, like in {level:1}, crashes into it. You need a curved path.": "中央に岩があります。{level:1}のようにまっすぐ右へ押すと衝突します。曲がった進路が必要です。",
     "Try a swirl: F = (-y, x) always pushes sideways, turning the ship around the point (0, 0).": "渦を試してみましょう。F = (-y, x) は常に横方向へ押し、宇宙船を点 (0, 0) の周りで回転させます。",
@@ -443,6 +447,7 @@ JA: dict[str, str] = {
 
     # data_levels.py — level names
     "First Drift": "初めてのドリフト",
+    "First Pull": "初めての引き寄せ",
     "First Bounce": "初めての反発",
     "First Blast": "初めての爆破",
     "First Wormhole": "初めてのワームホール",

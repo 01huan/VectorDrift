@@ -12,6 +12,10 @@ KO: dict[str, str] = {
     "Any positive Fx works, as long as it is not too small to arrive in time.": "양수인 Fx면 아무 값이나 가능합니다. 단, 제시간에 도착할 만큼 충분히 커야 합니다.",
     # hints.toml — level 15 (First Pull, Level 2)
     "A rock sits on the straight line between the ship and the planet, so a constant push like in {level:1} crashes into it. You need a curved path.": "우주선과 행성을 잇는 직선 위에 바위가 있어서, {level:1}처럼 일정한 힘으로 밀면 부딪힙니다. 휘어진 경로가 필요합니다.",
+    "Make the force depend on where the ship is. Fy = -y pulls the ship back toward the line y = 0: the farther away it is, the harder the pull. The ship swings across the line and out to the other side, as far as it started.": "힘이 우주선의 위치에 따라 달라지게 하세요. Fy = -y는 우주선을 y = 0 선 쪽으로 다시 당깁니다. 멀리 있을수록 더 세게 당깁니다. 우주선은 선을 지나 반대편으로, 출발했던 거리만큼 휘어 나갑니다.",
+    "Move the line: Fy = 2 - y pulls toward y = 2 instead. The ship starts 4 m below that line, so it swings up to 4 m above it, to y = 6, the height of the planet, passing over the rock on the way.": "선을 옮기세요: Fy = 2 - y로 바꾸면 대신 y = 2 쪽으로 당깁니다. 우주선은 그 선보다 4 m 아래에서 출발하므로 선 위 4 m, 즉 행성의 높이인 y = 6까지 휘어 올라가며 도중에 바위 위를 지나갑니다.",
+    "Add a steady push to the right, Fx = 3, so the ship travels across the map while it swings.": "일정한 오른쪽 추력 Fx = 3을 더하면 우주선이 휘어 움직이면서 지도를 가로질러 갑니다.",
+    "Push right while pulling toward the line y = 2:": "오른쪽으로 밀면서 y = 2 선 쪽으로 당깁니다:",
     # hints.toml — level 2
     "A rock blocks the middle. Pushing straight right, like in {level:1}, crashes into it. You need a curved path.": "가운데를 바위가 막고 있습니다. {level:1}처럼 곧바로 오른쪽으로 밀면 부딪힙니다. 휘어진 경로가 필요합니다.",
     "Try a swirl: F = (-y, x) always pushes sideways, turning the ship around the point (0, 0).": "소용돌이를 써 보세요: F = (-y, x)는 항상 옆으로 밀어 우주선이 (0, 0)을 중심으로 회전하게 합니다.",
@@ -243,6 +247,7 @@ KO: dict[str, str] = {
     "Get flung by an infinite force": "무한한 힘에 튕겨 나가기",
     # data_levels.py — level names
     "First Drift": "첫 항해",
+    "First Pull": "첫 당김",
     "First Bounce": "첫 튕김",
     "First Blast": "첫 폭발",
     "First Wormhole": "첫 웜홀",

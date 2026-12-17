@@ -16,6 +16,10 @@ ZH_TW: dict[str, str] = {
     "Any positive Fx works, as long as it is not too small to arrive in time.": "任何正的 Fx 都行，只要別小到無法按時抵達。",
     # hints.toml — level 15 (First Pull, Level 2)
     "A rock sits on the straight line between the ship and the planet, so a constant push like in {level:1} crashes into it. You need a curved path.": "飛船和星球之間的直線上有一塊岩石，所以像{level:1}那樣用固定的力推會撞上去。你需要一條彎曲的路徑。",
+    "Make the force depend on where the ship is. Fy = -y pulls the ship back toward the line y = 0: the farther away it is, the harder the pull. The ship swings across the line and out to the other side, as far as it started.": "讓力隨飛船的位置改變。Fy = -y 會把飛船拉回 y = 0 這條線：離得越遠，拉力越強。飛船會盪過這條線，到另一側同樣遠的地方。",
+    "Move the line: Fy = 2 - y pulls toward y = 2 instead. The ship starts 4 m below that line, so it swings up to 4 m above it, to y = 6, the height of the planet, passing over the rock on the way.": "把線移開：改用 Fy = 2 - y，就會拉向 y = 2。飛船一開始在這條線下方 4 m，所以會往上盪到線上方 4 m，也就是星球所在的高度 y = 6，途中從岩石上方越過。",
+    "Add a steady push to the right, Fx = 3, so the ship travels across the map while it swings.": "再加上固定的向右推力 Fx = 3，讓飛船一邊擺盪、一邊橫越地圖。",
+    "Push right while pulling toward the line y = 2:": "一邊往右推，一邊拉向 y = 2 這條線：",
     # hints.toml — level 2
     "A rock blocks the middle. Pushing straight right, like in {level:1}, crashes into it. You need a curved path.": "中間有一塊岩石擋著。像{level:1}那樣直接往右推會撞上去，你需要一條彎曲的路徑。",
     "Try a swirl: F = (-y, x) always pushes sideways, turning the ship around the point (0, 0).": "試試漩渦：F = (-y, x) 總是往側向推，讓飛船繞著 (0, 0) 旋轉。",
@@ -251,6 +255,7 @@ ZH_TW: dict[str, str] = {
 
     # data_levels.py — level names
     "First Drift": "初次漂移",
+    "First Pull": "初次牽引",
     "First Bounce": "初次反彈",
     "First Blast": "初次爆破",
     "First Wormhole": "初次蟲洞",

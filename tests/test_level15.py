@@ -78,3 +78,13 @@ def test_first_pull_gives_level_two_xp():
 @pytest.mark.parametrize("level_id", [15])
 def test_first_pull_flies_the_level_two_ship(level_id):
     assert default_ship_id(level_id) == ("ship02" if "ship02" in SHIPS else "ship01")
+
+
+# --- translations -----------------------------------------------------------------------
+@pytest.mark.parametrize("language", ["zh-TW", "ja", "ko"])
+def test_first_pull_is_translated(language):
+    from vector_drift import i18n
+    catalog = i18n._CATALOGS[language]
+    hint = get_hint(15)
+    texts = ["First Pull", *hint.steps, hint.answer_note]
+    assert [text for text in texts if text not in catalog] == []
