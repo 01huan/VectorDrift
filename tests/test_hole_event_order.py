@@ -100,3 +100,25 @@ def test_a_pickup_before_the_hole_is_taken():
                        pickups=(PickupSpec(center=(-0.5, 0.0), radius=0.1, kind="extratime"),))
     assert flight.teleports == 1
     assert [e["kind"] for e in flight.pickup_events] == ["extratime"]
+
+
+def test_a_hole_before_a_pole_takes_the_ship_instead_of_flinging():
+    # Fx = -1/(x+3) has a pole at x = -3, past the black hole at x = -5.
+    level = _level(start=(-7.0, 0.0), obstacles=(), pickups=(),
+                   holes=(HoleSpec(black_center=(-5.0, 0.0), white_center=WHITE, radius=0.5),),
+                   target_center=(0.0, 9.0), target_radius=0.1)
+    flight = Flight(_field("-1/(x+3)", "0"), SHIP, level)
+    flight.vx = 5.0 / config.DT
+    flight.step()
+    assert flight.teleports == 1
+    assert flight.flings == 0
+    assert (flight.x, flight.y) == WHITE
+
+    # The pole alone still flings.
+    level = _level(start=(-7.0, 0.0), obstacles=(), pickups=(), holes=(),
+                   target_center=(0.0, 9.0), target_radius=0.1)
+    flight = Flight(_field("-1/(x+3)", "0"), SHIP, level)
+    flight.vx = 5.0 / config.DT
+    flight.step()
+    assert flight.flings == 1
+    assert flight.outcome is Outcome.OUT_OF_BOUNDS

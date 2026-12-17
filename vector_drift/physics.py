@@ -292,9 +292,10 @@ class Flight:
         # force in between (tan(x) at x = pi/2, 1/x^2 at x = 0) is stepped
         # over: its kicks are whatever the nearby samples happen to give.
         # Passing through one flings the ship off the field instead (unless
-        # a bumper comes first).
+        # a bumper or a black hole comes first).
         pole = self._pole_between(p0, nxy)
-        if pole is not None and not self._bumper_before(p0, nxy, pole[0], solid):
+        if (pole is not None and not self._hole_before(p0, nxy, pole[0])
+                and not self._bumper_before(p0, nxy, pole[0], solid)):
             self._fling(p0, nxy, *pole)
             return self.outcome
 
@@ -412,6 +413,11 @@ class Flight:
             if t is not None and (first is None or t < first[0]):
                 first = (t, white)
         return first
+
+    def _hole_before(self, start, end, t):
+        """True if the first black hole on start->end is entered before parameter t."""
+        hole = self._first_hole(start, end)
+        return hole is not None and hole[0] < t
 
     def _enter_hole(self, start, end, legs, before=1.0):
         """End this step's path at the first black hole on start->end, if any.
