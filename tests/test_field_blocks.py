@@ -3,6 +3,7 @@
 import copy
 import json
 import random
+import re
 import subprocess
 import sys
 import tomllib
@@ -541,3 +542,54 @@ def test_any_composed_formula_parses_and_is_the_sum_of_its_blocks(seed):
         x, y = rng.uniform(-10, 10), rng.uniform(-7.5, 7.5)
         want = [sum(f) for f in zip(*(_spec_force(b, x, y) for b in blocks))]
         assert field.at(x, y) == pytest.approx(want, abs=1e-9), (blocks, fx_text, fy_text)
+
+
+# --- 7. the formula templates the formula help lists -----------------------------------------------
+
+TEMPLATE_CASES = [
+    # (block, {template letter: value}, component an "F" template stands for)
+    (push(2, 3), {"a": 2, "b": 3}, None),
+    (pull("y", 1, 0.5, 2), {"c": 1, "m": 0.5, "k": 2}, None),
+    (swirl(a=1, b=2, sx=3, sy=4), {"a": 1, "b": 2, "sx": 3, "sy": 4}, None),
+    (ramp("fx", "x", 1, 2), {"c": 1, "k": 2}, "fx"),
+    (ramp("fy", "x", 1, 2), {"c": 1, "k": 2}, "fy"),
+    (switch("fx", "x", "above", 1, 2), {"c": 1, "k": 2}, "fx"),
+    (switch("fy", "x", "above", 1, 2), {"c": 1, "k": 2}, "fy"),
+]
+
+
+def _fill_template(text, values):
+    """A template's right side with its letters replaced by numbers.
+
+    Whole names are matched, so abs stays a function, sx and sy are their own
+    parameters, and mx becomes m times x instead of an unknown name.
+    """
+    def name(match):
+        word = match.group(0)
+        if word in ("x", "y", "abs"):
+            return word
+        if word == "mx":
+            return f"{values['m']}x"
+        return str(values[word])
+    return re.sub(r"[A-Za-z]+", name, text)
+
+
+def test_every_block_has_a_formula_template():
+    assert tuple(fb.BLOCK_TEMPLATES) == fb.BLOCK_IDS
+    for block_id, lines in fb.BLOCK_TEMPLATES.items():
+        assert isinstance(lines, tuple) and lines, block_id
+        for line in lines:
+            assert line.split(" = ", 1)[0] in ("Fx", "Fy", "F"), (block_id, line)
+    assert "BLOCK_TEMPLATES" in fb.__all__
+
+
+@pytest.mark.parametrize("block, values, target", TEMPLATE_CASES)
+def test_a_filled_template_is_what_the_block_writes(block, values, target):
+    fx_text, fy_text = fb.compose([block])
+    want = {"fx": parse_expression(fx_text), "fy": parse_expression(fy_text)}
+    for line in fb.BLOCK_TEMPLATES[block.kind]:
+        left, right = line.split(" = ", 1)
+        component = {"Fx": "fx", "Fy": "fy", "F": target}[left]
+        got = parse_expression(_fill_template(right, values))
+        for x, y in [(0, 0), (2.5, -1), (-3, 4), (1, 1), (-0.5, -6)]:
+            assert got.evaluate(x, y) == pytest.approx(want[component].evaluate(x, y)), (line, x, y)
