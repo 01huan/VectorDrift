@@ -126,8 +126,8 @@ class LabBlocksMixin:
                                    font_size=ADD_SIZE)
         self.block_menu = BlockMenu()   # the add menu's rows (blocks and saved functions)
         self.add_menu_open = False
-        self.block_editor = None        # BlockEditor of the selected block, or None
-        self._block_editor_key = None   # (index, block, box position) it was made for
+        self.block_editor = None        # the selected entry's editor (BlockEditor / FunctionEditor)
+        self._block_editor_key = None   # (index, entry, box) of that editor
         self._drag_before = None        # the editor's lines when a slider drag began
         self._float_topleft = None      # where the open box went when it opened
         self._dragged_topleft = None    # where a box was last dragged to

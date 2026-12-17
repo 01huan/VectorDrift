@@ -145,8 +145,8 @@ class GameBuilderMixin:
         self.add_button = Button((0, 0, 0, px(ADD_H)), "+ Add block", style="plain", font_size=ADD_SIZE)
         self.block_menu = BlockMenu()   # the add menu's rows (blocks and saved functions)
         self.add_menu_open = False
-        self.block_editor = None        # BlockEditor of the selected block, or None
-        self._block_editor_key = None   # (index, block) it was made for
+        self.block_editor = None        # the selected entry's editor (BlockEditor / FunctionEditor)
+        self._block_editor_key = None   # (index, entry, box) of that editor
         self._drag_before = None        # the editor's lines when a slider drag began
         self.reuse_button = Button((0, 0, 0, px(ADD_H)), REUSE_LABEL, style="primary", font_size=ADD_SIZE)
         self.builder_confirm = None     # the Replace / Cancel dialog's buttons while it is up
