@@ -148,6 +148,7 @@ class GameUIMixin:
             self.pause_settings = SettingsScene(self.manager, on_back=self._close_pause_settings)
         elif action == "help":
             self.pause_help = FormulaHelp()
+            self._log_event("formula_help_open")
         elif action == "abort":
             self.pause_menu = None
             self._abort()
@@ -265,6 +266,7 @@ class GameUIMixin:
             return
         self.audio.play("click")
         self.hint_popup = HintPopup(self.hint)
+        self._log_event("hint_open")
 
     def _handle_hint_event(self, event):
         popup = self.hint_popup
@@ -409,6 +411,7 @@ class GameUIMixin:
         """
         self.money = self.session.money
         self.solution_used = True
+        self._log_event("answer_seen")
         self._save_progress()
 
     def _pay_clear_reward(self):
@@ -626,6 +629,7 @@ class GameUIMixin:
 
     def on_exit(self):
         """Leaving the level: stop the thruster sound and the background solve."""
+        self._log_leave()
         if self.pause_settings is not None:
             self.pause_settings.on_exit()
         if self.pause_lesson is not None:

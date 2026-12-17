@@ -100,6 +100,8 @@ class GameFlightMixin:
                 self._abort()
             return
         if result == "disabled":
+            if self.state == SETUP and not self.valid:
+                self._log_launch_blocked()
             self.audio.play("error")
             return
         if (self.state == FLIGHT and event.type == pygame.KEYDOWN
@@ -223,6 +225,7 @@ class GameFlightMixin:
             self._params_dirty = False
             self._validate()                # fly the slider value just dragged to
             if not self.valid:
+                self._log_launch_blocked()
                 return
         self._replay_frames = []
         self._replay_pickup_events = []
@@ -239,6 +242,7 @@ class GameFlightMixin:
         except Exception:
             self._replay_initial_obstacle_centers = []
         if not self.valid:
+            self._log_launch_blocked()
             self.audio.play("error")
             return
         if is_custom_map(self.level.id, self.session):
@@ -260,6 +264,7 @@ class GameFlightMixin:
         self._shield_saved = False      # a shield took a hit this flight (Not a Scratch)
         self._replay_teleports = 0
         self.state = FLIGHT
+        self._log_launch()
         achievements.launched(self.manager)
         self._record_replay_frame(self.flight)
         self._record_community_stat("play")
@@ -275,6 +280,8 @@ class GameFlightMixin:
             self._end_flight(self.flight.outcome)
 
     def _end_flight(self, outcome):
+        # First: running out of lives switches to the fail screen below.
+        self._log_flight_end(outcome)
         self._store_replay(outcome)
         self._persist()
         self.audio.stop_loop("thruster_loop")

@@ -21,6 +21,7 @@ from .game_layout import (
 from .game_builder import GameBuilderMixin
 from .game_core import GameCoreMixin
 from .game_flight import GameFlightMixin
+from .game_log import GamePlayLogMixin
 from .game_pickups import GamePickupMixin
 from .game_preview import GamePreviewMixin
 from .game_update import GameUpdateMixin
@@ -29,7 +30,11 @@ from .game_render import GameRenderMixin
 
 
 class GameScene(GameCoreMixin, GameFlightMixin, GamePickupMixin, GamePreviewMixin,
-               GameUpdateMixin, GameUIMixin, GameRenderMixin, GameBuilderMixin, Scene):
+               GameUpdateMixin, GameUIMixin, GameRenderMixin, GameBuilderMixin, GamePlayLogMixin, Scene):
+    def __init__(self, manager, *args, **kwargs):
+        super().__init__(manager, *args, **kwargs)
+        self._start_play_log()          # level_enter, once the screen is built (game_log)
+
     @property
     def music(self):
         level_id = self.full_level.id

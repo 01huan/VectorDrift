@@ -115,6 +115,16 @@ class LessonScene(Scene):
         self.index = index
         self.next_button.label = "Done" if self.on_last_page else "Next"
         self.page = make_page(self, self.lesson.pages[index])
+        self._log("lesson_page", index, source="pause" if self.on_close is not None else "tutorial")
+
+    def _log(self, event, index, **fields):
+        """Write ``event`` for page ``index`` to the play log: the lesson's title, the page's id
+        (its number when it has none)."""
+        log = getattr(self.manager, "log", None)
+        if log is None:
+            return
+        page_id = getattr(self.lesson.pages[index], "id", None)
+        log(event, lesson=str(self.lesson.title), page=page_id or index + 1, **fields)
 
     def is_cleared(self, index):
         """Whether page ``index`` (0-based) has been cleared."""
@@ -125,13 +135,16 @@ class LessonScene(Scene):
     def mark_cleared(self, index):
         """Page ``index`` (0-based) was cleared: recorded (and saved) the first time only."""
         if not self.save_clears:
-            self.cleared.add(index)
+            if index not in self.cleared:
+                self.cleared.add(index)
+                self._log("lesson_cleared", index)
             return
         record = self.session.blocks_lesson_cleared
         page_id = self.lesson.pages[index].id
         if page_id in record:
             return
         record.add(page_id)
+        self._log("lesson_cleared", index)
         save_progress(self.manager.account, self.session)
 
     @property

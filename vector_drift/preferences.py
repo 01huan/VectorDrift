@@ -59,6 +59,8 @@ class GamePreferences:
         # The setup screen's trajectory preview: on unless saved as False
         # (an older file without the key keeps it on).
         self.trajectory_preview = data.get("trajectory_preview") is not False
+        # The local play log (play_log.py): on unless saved as False.
+        self.play_log = data.get("play_log") is not False
         # The editor tab the player used last (Text unless saved as Blocks).
         mode = data.get("editor_mode")
         self.editor_mode = mode if mode in EDITOR_MODES else "text"

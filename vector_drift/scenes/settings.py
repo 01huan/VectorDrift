@@ -11,8 +11,11 @@ from .base import Scene
 
 CARD_W, CARD_H = 780, 596
 SUBTITLE_Y = 141
-TABS = ("Audio", "Display", "Controls", "Language")
+TABS = ("Audio", "Display", "Controls", "Language", "Data")
 MODE_LABELS = ("Automatic", "Windowed", "Fullscreen")
+# The Data tab's notes under the play log switch (play_log.py).
+PLAY_LOG_NOTES = ("Saved on this computer only, never uploaded.",
+                  "Records each launch (with its formulas), its result and which help you opened.")
 
 
 def _layout():
@@ -74,6 +77,7 @@ class SettingsScene(Scene):
         self.size_buttons = self._row_buttons([f"{value}%" for value in DISPLAY_SIZES], top + px(126), 42)
         self.preview_button = Button((self.left, top + px(221), px(160), px(42)), "",
                                      style="plain", font_size=16)
+        self.log_button = Button((self.left, top, px(160), px(42)), "", style="plain", font_size=16)
         actions = [(LAUNCH, "Launch", pygame.K_RETURN), (PAUSE, "Pause", pygame.K_ESCAPE)]
         actions.extend((ability.id, ability.name, ability.key_code) for ability in all_abilities())
         self.key_buttons = [
@@ -130,6 +134,8 @@ class SettingsScene(Scene):
             self._display_event(event)
         elif self.tab == "Controls":
             self._controls_event(event)
+        elif self.tab == "Data":
+            self._data_event(event)
         else:
             for language, button in self.language_buttons:
                 if button.handle_event(event) == "click":
@@ -182,6 +188,13 @@ class SettingsScene(Scene):
             if button.handle_event(event) == "click":
                 self._set_display(settings.display_mode, size)
                 return
+
+    def _data_event(self, event):
+        if self.log_button.handle_event(event) == "click":
+            self.preferences.play_log = not self.preferences.play_log
+            self.message = ""
+            self._save()
+            self.audio.play("click")
 
     def _set_display(self, mode, size):
         settings = self.preferences
@@ -249,6 +262,8 @@ class SettingsScene(Scene):
             self._draw_display(surface)
         elif self.tab == "Controls":
             self._draw_controls(surface)
+        elif self.tab == "Data":
+            self._draw_data(surface)
         else:
             self._draw_language(surface)
         if self.message:
@@ -295,6 +310,19 @@ class SettingsScene(Scene):
                         self.right - button.rect.right - px(16), 15)
         draw_text(surface, note, (button.rect.right + px(16), button.rect.centery), 15,
                   config.TEXT_DIM, anchor="midleft")
+
+    def _draw_data(self, surface):
+        button = self.log_button
+        on = self.preferences.play_log
+        draw_text(surface, "Play log", (self.left, button.rect.top - px(30)), 19, config.TEXT, kind="bold")
+        button.label = "Log: On" if on else "Log: Off"
+        button.style = "primary" if on else "plain"
+        button.draw(surface)
+        y = button.rect.bottom + px(16)
+        for note in PLAY_LOG_NOTES:
+            draw_text(surface, fit_text(note, self.right - self.left, 15), (self.left, y), 15,
+                      config.TEXT_DIM)
+            y += px(24)
 
     def _draw_controls(self, surface):
         draw_text(surface, "Select an action to change its key.", (self.left, self.card.y + px(SUBTITLE_Y)),

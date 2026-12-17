@@ -1103,6 +1103,13 @@ KO: dict[str, str] = {
     "Preview: On": "미리보기: 켜짐",
     "Preview: Off": "미리보기: 꺼짐",
     "Shows the first 1.5 s of the next launch.": "다음 발사의 처음 1.5초를 보여 줍니다.",
+    # Settings: the Data tab (the local play log)
+    "Data": "데이터",
+    "Play log": "플레이 기록",
+    "Log: On": "기록: 켜짐",
+    "Log: Off": "기록: 꺼짐",
+    "Saved on this computer only, never uploaded.": "이 컴퓨터에만 저장되며 업로드되지 않습니다.",
+    "Records each launch (with its formulas), its result and which help you opened.": "발사할 때의 수식과 결과, 열어 본 도움말을 기록합니다.",
     # tutorial.toml — the lesson "Field Blocks"
     "Field Blocks": "힘의 장 블록",
     "Field Blocks ({done}/{total})": "힘의 장 블록 ({done}/{total})",

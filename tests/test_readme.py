@@ -182,3 +182,12 @@ def test_readme_tells_developers_how_levels_are_numbered():
     assert "never change a level's id" in development
     assert "order of `LEVELS`" in development
     assert "`{level:ID}`" in development
+
+
+def test_readme_documents_the_play_log():
+    text = README.read_text(encoding="utf-8").replace("\r\n", "\n")
+    section = text.split("\n### Play log\n", 1)[1].split("\n## ", 1)[0]
+    for fact in ("`~/.vector_drift/play_log.jsonl`", "**saved on this computer only and never uploaded**",
+                 "**Settings → Data → Log: Off**", "Delete the file", "python tools/play_report.py",
+                 "--since", "--level"):
+        assert fact in section, fact

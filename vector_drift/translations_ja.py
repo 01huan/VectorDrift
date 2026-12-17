@@ -1134,6 +1134,13 @@ JA: dict[str, str] = {
     "Preview: On": "プレビュー：オン",
     "Preview: Off": "プレビュー：オフ",
     "Shows the first 1.5 s of the next launch.": "次の発射の最初の 1.5 秒を表示します。",
+    # Settings: the Data tab (the local play log)
+    "Data": "データ",
+    "Play log": "プレイ記録",
+    "Log: On": "記録：オン",
+    "Log: Off": "記録：オフ",
+    "Saved on this computer only, never uploaded.": "このパソコンにだけ保存し、送信しません。",
+    "Records each launch (with its formulas), its result and which help you opened.": "発射ごとの数式と結果、開いたヘルプを記録します。",
     # tutorial.toml — the lesson "Field Blocks"
     "Field Blocks": "力場ブロック",
     "Field Blocks ({done}/{total})": "力場ブロック（{done}/{total}）",
