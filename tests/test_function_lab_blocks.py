@@ -586,6 +586,28 @@ def test_a_nested_block_can_be_adjusted_and_the_root_follows():
     assert scene.blocks_state == SYNCED
 
 
+def test_a_nested_adjustment_survives_the_community_round_trip():
+    manager = _manager()
+    push = Block("push", params={"fx": 2, "fy": 0})
+    manager.session.function_library = [
+        make_function("base", "2", "0", blocks=[push.to_dict()])]
+    scene = FunctionLabScene(manager)
+    manager.switch(scene)
+    _press(scene, _add_rect(scene).center)
+    _press(scene, scene.add_menu_item_rect(6).center)
+    editor = scene._sync_block_editor()
+    _press(scene, editor._links[0][1].center)                  # into Push
+    slider = editor.sliders()[0]
+    _left, right, y = slider.track()
+    _press(scene, (right, y))                                  # its fx
+    assert scene.block_list.blocks[0].fx == "10"
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1,
+                                         pos=scene.community_button.rect.center))
+    lab = manager.scene.back_to(manager)
+    assert lab.blocks_state == SYNCED
+    assert lab.block_list.blocks[0].fx == "10"
+
+
 def test_a_function_block_follows_the_function_it_came_from():
     from dataclasses import replace
 

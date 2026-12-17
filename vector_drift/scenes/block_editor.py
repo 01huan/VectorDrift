@@ -137,17 +137,23 @@ class _OptionRow:
         self.spec = spec
         self.name = spec.name
         self.label = spec.label
-        self.rect = pygame.Rect(rect)
         self.value = value
+        self.values = [v for v, _label in spec.values]
+        self.buttons = [Button((0, 0, 0, px(TOGGLE_H)), label, style="plain",
+                               font_size=TOGGLE_SIZE) for _v, label in spec.values]
+        self.rect = pygame.Rect(rect)
+        self.place(self.rect)
+        self._light()
+
+    def place(self, rect):
+        """The row moved: the toggles follow it."""
+        self.rect = pygame.Rect(rect)
         x0 = self.rect.x + px(LABEL_W + GAP)
-        n = len(spec.values)
+        n = len(self.buttons)
         width = (self.rect.right - x0 - (n - 1) * px(GAP)) // n
         top = self.rect.centery - px(TOGGLE_H) // 2
-        self.values = [v for v, _label in spec.values]
-        self.buttons = [Button((x0 + k * (width + px(GAP)), top, width, px(TOGGLE_H)), label,
-                               style="plain", font_size=TOGGLE_SIZE)
-                        for k, (_v, label) in enumerate(spec.values)]
-        self._light()
+        for k, button in enumerate(self.buttons):
+            button.rect = pygame.Rect(x0 + k * (width + px(GAP)), top, width, px(TOGGLE_H))
 
     def _light(self):
         for value, button in zip(self.values, self.buttons):
@@ -203,8 +209,16 @@ class BlockEditor:
         return [row.slider for row in self.rows if row.kind == "param"]
 
     def place(self, box, area):
-        """The box moved: the rows keep their layout."""
+        """The box moved: every row follows it."""
         self.box = box
+        self.area = pygame.Rect(area)
+        for k, row in enumerate(self.rows):
+            rect = pygame.Rect(self.area.x, self.area.y + k * px(ROW_H), self.area.w,
+                               px(ROW_H))
+            if row.kind == "param":
+                row.rect = row.slider.rect = rect
+            else:
+                row.place(rect)
 
     def set_block(self, block):
         """Show ``block`` (Reset): every row takes its value, nothing is reported."""
@@ -458,7 +472,9 @@ class FunctionEditor:
             entries = list(parent.entries)
             entries[self.stack[k + 1][1]] = entry
             fx, fy = compose(entries)
-            entry = replace(parent, entries=entries, fx=fx, fy=fy)
+            # It no longer mirrors the saved function: a later refresh must
+            # keep this adjustment instead of reading the library again.
+            entry = replace(parent, entries=entries, fx=fx, fy=fy, function_id="")
             self.stack[k] = (entry, parent_index)
         self.root = self.block = self.stack[0][0]
         if self.on_change is not None:

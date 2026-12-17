@@ -138,9 +138,10 @@ class GameBuilderMixin:
                                             font_size=TAB_SIZE))
             x += px(width + TAB_GAP)
         self._light_builder_tabs()
+        # Kept as the session holds them: a retry must not undo an adjustment
+        # made with the function editor (the entries follow the library when
+        # one is loaded, not when a scene starts).
         self.block_list = BlockList.from_dicts(getattr(self.session, "blocks", None))
-        # The functions it uses are read as they are now, not as they were saved.
-        self.block_list.refresh(library(self.session))
         self.add_button = Button((0, 0, 0, px(ADD_H)), "+ Add block", style="plain", font_size=ADD_SIZE)
         self.block_menu = BlockMenu()   # the add menu's rows (blocks and saved functions)
         self.add_menu_open = False
@@ -347,13 +348,14 @@ class GameBuilderMixin:
         editor = self.block_editor
         if (editor is not None and self._block_editor_key is not None
                 and self._block_editor_key[:2] == (index, entry)):
-            # Same entry: a layer may have opened or closed, so only the size
-            # changes.  The state is re-read on every use, never trusted.
-            rows_h = getattr(editor, "height", rows_h)
-            height = px(FLOAT_TITLE_H) + rows_h + px(FLOAT_PAD)
+            # Same entry: the box may have been dragged, clamped or resized by
+            # an opened layer, so its rows are re-flowed, never rebuilt (a
+            # rebuild would lose the layer).  The state is re-read, too.
+            inner = getattr(editor, "height", rows_h)
+            height = px(FLOAT_TITLE_H) + inner + px(FLOAT_PAD)
             box = self._float_rect(height, entry if isinstance(entry, Block) else None)
             area = pygame.Rect(box.x + px(FLOAT_PAD), box.y + px(FLOAT_TITLE_H),
-                               box.w - 2 * px(FLOAT_PAD), rows_h)
+                               box.w - 2 * px(FLOAT_PAD), inner)
             editor.place(box, area)
             editor.enabled = self.blocks_editable
             return editor

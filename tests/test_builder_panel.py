@@ -232,6 +232,28 @@ def test_dragging_a_functions_slider_writes_the_value():
     assert scene.builder_state == SYNCED
 
 
+def test_a_nested_adjustment_survives_a_retry():
+    from vector_drift.builder import SYNCED
+    from vector_drift.function_library import make_function
+    from vector_drift.scenes.game import GameScene
+
+    scene = _scene()
+    push = Block("push", params={"fx": 2, "fy": 0})
+    scene.session.function_library = [
+        make_function("base", "2", "0", blocks=[push.to_dict()])]
+    scene.add_function(scene.session.function_library[0])
+    editor = scene._sync_block_editor()
+    _press(scene, editor._links[0][1].center)                  # into Push
+    slider = editor.sliders()[0]
+    _left, right, y = slider.track()
+    _press(scene, (right, y))                                  # its fx
+    assert scene.block_list.blocks[0].fx == "10"
+    again = GameScene(scene.manager)                           # what Retry builds
+    scene.manager.switch(again)
+    assert again.builder_state == SYNCED
+    assert again.block_list.blocks[0].fx == "10"
+
+
 def test_four_rows_the_add_button_and_the_formulas_fit_the_tab():
     scene = _scene([PUSH, PULL, SWIRL, SWITCH])
     _press(scene, scene.block_row_rect(2).center)
