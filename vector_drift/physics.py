@@ -510,16 +510,21 @@ class Flight:
         """True if the segment p0->p1 hits one of ``obstacles`` before parameter t.
 
         Same rules as _bounce_along_path: under shield protection the first
-        bumper touched is passed, so only a later one can block. A phased ship
-        passes through every bumper, so none of them block the way to a pole.
+        bumper touched is passed, so only a later one can block. That first
+        bumper uses the protection up here too: the fling skips the bounce
+        path, so the edge must not take the same shield afterwards. A phased
+        ship passes through every bumper, so none of them block the way to a
+        pole.
         """
         if self.phase_remaining > 0.0:
             return False
-        hits = sorted(hit for center, radius, _ in obstacles
-                      if (hit := segment_circle_first_hit(p0, p1, center, radius)) is not None)
-        if self.shield_remaining > 0.0:
+        hits = sorted(
+            (hit, center) for center, radius, _ in obstacles
+            if (hit := segment_circle_first_hit(p0, p1, center, radius)) is not None)
+        if self.shield_remaining > 0.0 and hits and hits[0][0] < t:
+            self._use_shield(hits[0][1])
             hits = hits[1:]
-        return bool(hits) and hits[0] < t
+        return bool(hits) and hits[0][0] < t
 
     def _use_shield(self, center):
         """Protection is used up on touching a bumper or the map edge; the scene plays shield_break."""

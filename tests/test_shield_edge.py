@@ -175,6 +175,22 @@ def test_fling_with_shield_bounces_once_then_fails_as_usual():
     assert len(_used(flight)) == 1
 
 
+def test_a_pole_cannot_spend_the_shield_twice():
+    # The rock is passed with the shield, then the pole flings the ship to
+    # the edge: that edge bounce must not reuse the shield.
+    rock = ObstacleSpec(center=(-5.0, 0.0), radius=0.5)
+    pickups = (PickupSpec(center=(-7.0, 0.0), radius=0.3, kind="shield"),)
+    for fx in ("-1/(x+3)", "0"):                       # with the pole / without it
+        lv = _level(start=(-7.0, 0.0), target=(7.0, 0.0),
+                    obstacles=[rock], pickups=pickups)
+        flight = Flight(_field(fx, "0"), SHIP, lv)
+        flight.step()                                 # take the shield
+        flight.vx = 600.0
+        flight.step()
+        assert [e["center"] for e in _used(flight)] == [(-5.0, 0.0)]
+        assert flight.shield_remaining == 0.0
+
+
 def test_fling_without_shield_is_unchanged():
     lv = _level(start=(-7.0, 0.0), target=(7.0, 0.0), pickups=())
     flight = Flight(_field("-x", "tan(x)"), SHIP, lv)
