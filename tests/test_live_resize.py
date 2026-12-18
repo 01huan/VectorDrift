@@ -42,6 +42,19 @@ def test_draw_frame_scales_the_frame_into_the_letterbox():
     assert display.get_at((298, 50))[:3] == (1, 2, 3)
 
 
+def test_draw_frame_keeps_the_margins_on_the_generic_smoothscale(generic_smoothscale):
+    # The code path macOS arm64 runs with pygame: it wrote a frame scaled up
+    # into the letterbox over the margins (the macos-latest / Python 3.11 job).
+    frame = pygame.Surface((128, 72))
+    frame.fill((200, 10, 10))
+    display = pygame.Surface((300, 100))
+    assert draw_frame(display, frame, (1, 2, 3))
+    x, y, w, h = fit_rect((300, 100), (128, 72))
+    assert display.get_at((x + w // 2, y + h // 2))[:3] == pytest.approx((200, 10, 10), abs=3)
+    assert display.get_at((1, 50))[:3] == (1, 2, 3)
+    assert display.get_at((298, 50))[:3] == (1, 2, 3)
+
+
 def test_draw_frame_copies_a_frame_of_the_same_size():
     frame = pygame.Surface((64, 36))
     frame.fill((5, 200, 5))

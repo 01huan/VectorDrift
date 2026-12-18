@@ -49,6 +49,8 @@ def draw_frame(display, frame, background):
     """Paint ``frame`` letterboxed on ``display``; True when something was drawn."""
     import pygame
 
+    from .surface_scale import smoothscale_into
+
     rect = fit_rect(display.get_size(), frame.get_size())
     if rect is None:
         return False
@@ -58,7 +60,7 @@ def draw_frame(display, frame, background):
         display.blit(frame, target)
     else:
         scaled = frame if frame.get_bitsize() in (24, 32) else frame.convert(display)
-        pygame.transform.smoothscale(scaled, target.size, display.subsurface(target))
+        smoothscale_into(scaled, display.subsurface(target))
     return True
 
 
