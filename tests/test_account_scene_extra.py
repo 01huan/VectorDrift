@@ -34,10 +34,23 @@ def test_account_scene_authenticated_flow():
     mgr.switch(scene)
     surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
     scene.draw(surface)
-    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=scene.refresh_button.rect.center))
-    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=scene.delete_local_button.rect.center))
-    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=scene.logout_button.rect.center))
-    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=scene.back_button.rect.center))
+    from vector_drift.scenes.menu import MenuScene
+    click = lambda button: scene.handle_event(
+        pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=button.rect.center))
+    click(scene.refresh_button)
+    assert scene.status == "Profile refreshed."
+    click(scene.delete_local_button)
+    assert scene.status == "Local data deleted."
+    # Logging out keeps the progress but makes the player a guest, on the menu.
+    mgr.session.display_name = "Pilot"
+    click(scene.logout_button)
+    assert isinstance(mgr.scene, MenuScene)
+    assert mgr.session.auth_status == "guest"
+    assert mgr.session.user_id is None and mgr.session.display_name is None
+    scene = AccountScene(mgr)
+    mgr.switch(scene)
+    click(scene.back_button)
+    assert isinstance(mgr.scene, MenuScene) and mgr.scene is not scene
 
 
 def test_long_display_name_stays_right_of_its_label(monkeypatch):
