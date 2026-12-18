@@ -320,8 +320,6 @@ KO: dict[str, str] = {
     "Local and cloud data differ. Choose which to keep.": "로컬 데이터와 클라우드 데이터가 다릅니다. 유지할 데이터를 선택하세요.",
     "Login failed: {error}": "로그인 실패: {error}",
     "Enter your email first.": "이메일을 먼저 입력해 주세요.",
-    "Sending reset email...": "비밀번호 재설정 이메일을 보내는 중...",
-    "Password reset email sent.": "비밀번호 재설정 이메일을 보냈습니다.",
     "Reset failed: {error}": "재설정 실패: {error}",
     "Please wait, contacting server...": "잠시만 기다려 주세요. 서버에 연결 중입니다...",
     "Local and cloud data differ.": "로컬 데이터와 클라우드 데이터가 다릅니다.",
@@ -331,6 +329,22 @@ KO: dict[str, str] = {
     "Creating account...": "계정 생성 중...",
     "Account created. Please verify your email, then log in.": "계정이 생성되었습니다. 이메일을 인증한 뒤 로그인해 주세요.",
     "Register failed: {error}": "회원가입 실패: {error}",
+    "Enter a valid email address.": "유효한 이메일 주소를 입력하세요.",
+    "Wrong email or password. Check the email address for typos.":
+        "이메일 또는 비밀번호가 올바르지 않습니다. 이메일 주소의 오타를 확인하세요.",
+    "Verify your email first: open the confirmation link sent to {email}.":
+        "먼저 이메일을 인증하세요: {email} 로 보낸 확인 링크를 여세요.",
+    "Sending reset email to {email}...": "{email} 로 재설정 이메일을 보내는 중...",
+    "If {email} has an account, a reset email was sent. No email? Check the spelling and spam.":
+        "{email} 계정이 있으면 재설정 이메일을 보냈습니다. 받지 못했다면 주소 오타와 스팸함을 확인하세요.",
+    "This email is already registered. Use Login or Forgot password.":
+        "이 이메일은 이미 등록되어 있습니다. 로그인 또는 비밀번호 찾기를 사용하세요.",
+    "This email address is not valid. Check it for typos.":
+        "이 이메일 주소는 유효하지 않습니다. 오타가 없는지 확인하세요.",
+    "Too many attempts - try again later.":
+        "시도가 너무 많습니다. 잠시 후 다시 시도하세요.",
+    "Cannot reach the server - check your connection.":
+        "서버에 연결할 수 없습니다. 네트워크 연결을 확인하세요.",
     # account.py
     "Not authenticated.": "로그인되지 않았습니다.",
     "Refreshing...": "새로고침 중...",

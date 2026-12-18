@@ -1,5 +1,8 @@
 """The display helpers in main.py."""
 
+import json
+from pathlib import Path
+
 import pygame
 import pytest
 
@@ -95,6 +98,28 @@ def test_main_explains_a_window_that_cannot_be_opened(monkeypatch, capsys):
     err = capsys.readouterr().err
     assert "cannot open" in err
     assert "VECTOR_DRIFT_WINDOWED" in err
+
+
+def test_main_reads_its_settings_from_a_test_home(tmp_path, monkeypatch):
+    # main.main() reads ~/.vector_drift/game_settings.json and writes the play
+    # log next to it: under pytest that folder must never be the real one, or
+    # a player's display setting starts the real game loop in a test.
+    home = Path.home()
+    assert home == tmp_path or tmp_path in home.parents     # checked before anything is written
+    (home / ".vector_drift").mkdir(parents=True, exist_ok=True)
+    (home / ".vector_drift" / "game_settings.json").write_text(
+        json.dumps({"display_mode": "fullscreen", "display_size": 90}), encoding="utf-8")
+    seen = []
+
+    def _no_window(mode, size):
+        seen.append((mode, size))
+        raise RuntimeError("Vector Drift cannot open a window: nope")
+
+    monkeypatch.setattr(main, "GameDisplay", _no_window)
+
+    assert main.main() == 1
+    assert seen == [("fullscreen", 90)]
+    assert not (home / ".vector_drift" / "play_log.jsonl").exists()
 
 
 def test_margin_rects_are_the_empty_strips_around_the_canvas(monkeypatch):

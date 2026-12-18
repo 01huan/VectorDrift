@@ -16,6 +16,37 @@ def test_session_manager_roundtrip(tmp_path):
     assert sm.load() is None
 
 
+def test_merge_keeps_the_other_fields_and_ignores_none(tmp_path):
+    path = tmp_path / "session.json"
+    sm = SessionManager(path)
+    sm.save({"user_id": "u1", "email": "a@b.com",
+             "access_token": "at", "refresh_token": "rt"})
+    sm.merge(access_token="at2", refresh_token="rt2", user_id=None, email=None)
+    assert sm.load() == {"user_id": "u1", "email": "a@b.com",
+                         "access_token": "at2", "refresh_token": "rt2"}
+
+
+def test_merge_starts_from_nothing_when_no_session_exists(tmp_path):
+    path = tmp_path / "session.json"
+    SessionManager(path).merge(access_token="at", refresh_token="rt", user_id=None)
+    assert SessionManager(path).load() == {"access_token": "at", "refresh_token": "rt"}
+
+
+def test_merge_with_nothing_to_change_writes_nothing(tmp_path):
+    path = tmp_path / "session.json"
+    SessionManager(path).merge(user_id=None, email=None)
+    assert not path.exists()
+
+
+def test_merge_can_refuse_under_the_lock(tmp_path):
+    # A sign-out must win over a refresh that was already in flight.
+    path = tmp_path / "session.json"
+    sm = SessionManager(path)
+    sm.merge(access_token="at", refresh_token="rt")
+    sm.merge(unless=lambda: True, access_token="at2", refresh_token="rt2")
+    assert sm.load() == {"access_token": "at", "refresh_token": "rt"}
+
+
 def test_session_manager_bad_json(tmp_path):
     path = tmp_path / "session.json"
     path.write_text("{bad", encoding="utf-8")

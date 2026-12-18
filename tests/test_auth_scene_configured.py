@@ -35,7 +35,8 @@ def _fake_account(monkeypatch, tmp_path):
     ))
     monkeypatch.setattr(am_mod, "get_client", lambda: client)
     am = AccountManager()
-    am.session_manager = SimpleNamespace(save=lambda d: None, clear=lambda: None, load=lambda: None)
+    am.session_manager = SimpleNamespace(save=lambda d, unless=None: None, clear=lambda: None,
+                                         load=lambda: None)
     am.profile_manager = SimpleNamespace(
         fetch=lambda uid: PlayerProfile(user_id=uid, money=5),
         ensure_exists=lambda uid, email=None: PlayerProfile(user_id=uid, money=5, display_name=email),

@@ -40,9 +40,19 @@ def reset_custom_level_registries():
 
 @pytest.fixture(autouse=True)
 def guest_save_in_tmp(tmp_path, monkeypatch):
-    """Keep the guest save file out of the real home folder."""
+    """Keep the guest save file, and everything else under ~, out of the real home folder.
+
+    Path.home() points at an empty folder in tmp_path, so code that builds
+    ~/.vector_drift/... (main.main()'s game settings and play log) never reads
+    or writes the player's real files.
+    """
+    from pathlib import Path
+
     from vector_drift.account import local_profile_manager
     monkeypatch.setattr(local_profile_manager, "_storage_path", lambda: tmp_path / "guest_profile.json")
+    home = tmp_path / "home"
+    home.mkdir(exist_ok=True)
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
 
 
 @pytest.fixture(autouse=True)

@@ -5,9 +5,26 @@ from __future__ import annotations
 import pygame
 
 from .. import config, render
+from ..account.validation import (
+    auth_error_kind,
+    describe_auth_error,
+    email_problem,
+    normalize_email,
+)
 from ..config import px
+from ..i18n import t
 from ..ui import Button, draw_text, get_font
 from .base import Scene
+
+
+def _auth_error_status(exc, email=""):
+    """The sentence for a failed auth call, translated when the cause is known.
+
+    None means the error was not recognised: the caller shows the raw text.
+    """
+    if auth_error_kind(exc) == "other":
+        return None
+    return t(describe_auth_error(exc), email=email)
 
 
 class _TextInput:
@@ -295,10 +312,14 @@ class LoginScene(Scene):
     def _try_login(self):
         if self._busy:
             return
-        email = self.email_input.text.strip()
+        email = normalize_email(self.email_input.text)
+        self.email_input.text = email
         password = self.password_input.text
         if not email or not password:
             self._set_status("Email and password are required.")
+            return
+        if email_problem(email):
+            self._set_status("Enter a valid email address.")
             return
         account = self.manager.account
         if account is None or not account.is_configured():
@@ -350,25 +371,37 @@ class LoginScene(Scene):
         def err(exc):
             self._busy = False
             self.login_button.enabled = True
-            self._set_status(f"Login failed: {exc}")
+            self._set_status(_auth_error_status(exc, email) or f"Login failed: {exc}")
 
         account.sign_in_async(email, password, on_success=ok, on_error=err)
     def _forgot_password(self):
-        email = self.email_input.text.strip()
+        email = normalize_email(self.email_input.text)
+        self.email_input.text = email
         if not email:
             self._set_status("Enter your email first.")
+            return
+        if email_problem(email):
+            self._set_status("Enter a valid email address.")
             return
         account = self.manager.account
         if account is None or not account.is_configured():
             self._set_status("Supabase is not configured.")
             return
-        self._set_status("Sending reset email...")
+        if account.is_busy:
+            self._set_status("Please wait, finishing previous request...")
+            return
+        self._set_status(t("Sending reset email to {email}...", email=email))
 
         def ok():
-            self._set_status("Password reset email sent.")
+            # Supabase always answers 200 here (it must not reveal whether an
+            # account exists), so a reset request for a mistyped address looks
+            # exactly like a delivered one: never promise that an email was sent.
+            self._set_status(t(
+                "If {email} has an account, a reset email was sent. "
+                "No email? Check the spelling and spam.", email=email))
 
         def err(exc):
-            self._set_status(f"Reset failed: {exc}")
+            self._set_status(_auth_error_status(exc, email) or f"Reset failed: {exc}")
 
         account.request_password_reset_async(email, on_success=ok, on_error=err)
 
@@ -448,12 +481,16 @@ class RegisterScene(Scene):
     def _try_register(self):
         if self._busy:
             return
-        email = self.email_input.text.strip()
+        email = normalize_email(self.email_input.text)
+        self.email_input.text = email
         name = self.name_input.text.strip()
         password = self.password_input.text
         confirm = self.confirm_input.text
         if not email or not password:
             self._set_status("Email and password are required.")
+            return
+        if email_problem(email):
+            self._set_status("Enter a valid email address.")
             return
         if password != confirm:
             self._set_status("Passwords do not match.")
@@ -501,7 +538,7 @@ class RegisterScene(Scene):
         def err(exc):
             self._busy = False
             self.register_button.enabled = True
-            self._set_status(f"Register failed: {exc}")
+            self._set_status(_auth_error_status(exc, email) or f"Register failed: {exc}")
 
         account.sign_up_async(email, password, name=name, on_success=ok, on_error=err)
 

@@ -524,8 +524,6 @@ JA: dict[str, str] = {
     "Local and cloud data differ. Choose which to keep.": "ローカルデータとクラウドデータが異なります。どちらを残すか選んでください。",
     "Login failed: {error}": "ログイン失敗：{error}",
     "Enter your email first.": "まずメールアドレスを入力してください。",
-    "Sending reset email...": "再設定メールを送信中…",
-    "Password reset email sent.": "パスワード再設定メールを送信しました。",
     "Reset failed: {error}": "再設定に失敗しました：{error}",
     "Please wait, contacting server...": "お待ちください。サーバーに接続中…",
     "Local and cloud data differ.": "ローカルデータとクラウドデータが異なります。",
@@ -535,6 +533,22 @@ JA: dict[str, str] = {
     "Creating account...": "アカウントを作成中…",
     "Account created. Please verify your email, then log in.": "アカウントを作成しました。メールアドレスを確認してからログインしてください。",
     "Register failed: {error}": "登録に失敗しました：{error}",
+    "Enter a valid email address.": "有効なメールアドレスを入力してください。",
+    "Wrong email or password. Check the email address for typos.":
+        "メールアドレスまたはパスワードが違います。メールアドレスの打ち間違いを確認してください。",
+    "Verify your email first: open the confirmation link sent to {email}.":
+        "先にメールを認証してください：{email} に届いた確認リンクを開いてください。",
+    "Sending reset email to {email}...": "{email} に再設定メールを送信中…",
+    "If {email} has an account, a reset email was sent. No email? Check the spelling and spam.":
+        "{email} のアカウントがあれば再設定メールを送信しました。届かない場合はアドレスの打ち間違いと迷惑メールフォルダを確認してください。",
+    "This email is already registered. Use Login or Forgot password.":
+        "このメールアドレスは登録済みです。「ログイン」または「パスワードを忘れた」を使ってください。",
+    "This email address is not valid. Check it for typos.":
+        "このメールアドレスは無効です。打ち間違いがないか確認してください。",
+    "Too many attempts - try again later.":
+        "試行回数が多すぎます。しばらくしてからもう一度お試しください。",
+    "Cannot reach the server - check your connection.":
+        "サーバーに接続できません。ネットワーク接続を確認してください。",
 
     # account.py
     "Not authenticated.": "ログインしていません。",

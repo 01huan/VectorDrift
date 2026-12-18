@@ -13,7 +13,7 @@ from .models import AccountUser, PlayerProfile
 from .profile_manager import ProfileManager
 from .local_profile_manager import LocalProfileManager
 from .session_manager import SessionManager
-from .supabase_client import get_client, is_configured
+from .supabase_client import get_client, is_configured, note_signed_in, note_signed_out
 
 log = logging.getLogger(__name__)
 
@@ -80,8 +80,24 @@ class AccountManager:
         self.last_error: Optional[str] = None
         self.is_busy: bool = False
 
+        # Bumped by every sign-out: a login/restore that was in flight then
+        # must not save its session or authenticate the player afterwards.
+        self._auth_lock = threading.Lock()
+        self._auth_generation = 0
+
     def is_configured(self) -> bool:
         return is_configured()
+
+    def _auth_epoch(self) -> int:
+        """The current sign-out generation."""
+        with self._auth_lock:
+            return self._auth_generation
+
+    def _invalidate_auth_results(self) -> None:
+        """Discard in-flight auth results and stop saving SDK sessions."""
+        with self._auth_lock:
+            self._auth_generation += 1
+        note_signed_out()
 
     def is_authenticated(self) -> bool:
         return self.current_user is not None and self.status == "authenticated"
@@ -147,7 +163,9 @@ class AccountManager:
         on_success: Optional[Callable[[AccountUser], None]] = None,
         on_error: Optional[Callable[[Exception], None]] = None,
     ) -> None:
-        def fn() -> tuple[AccountUser, Optional[PlayerProfile]]:
+        epoch = self._auth_epoch()
+
+        def fn() -> Optional[tuple[AccountUser, Optional[PlayerProfile]]]:
             client = get_client()
             display_name = (name or "").strip() or None
             credentials: dict = {"email": email, "password": password}
@@ -159,6 +177,12 @@ class AccountManager:
             user = getattr(resp, "user", None)
             if user is None:
                 raise AuthenticationError("Sign up failed: no user returned")
+            identities = getattr(user, "identities", None)
+            if isinstance(identities, list) and not identities:
+                # With email confirmation on, Supabase answers an address that
+                # already has an account with an obfuscated user (no
+                # identities) instead of an error: the address is not new.
+                raise AuthenticationError("User already registered")
             session = getattr(resp, "session", None)
             account_user = AccountUser(
                 id=user.id,
@@ -168,6 +192,8 @@ class AccountManager:
                 access_token=getattr(session, "access_token", None) if session else None,
                 refresh_token=getattr(session, "refresh_token", None) if session else None,
             )
+            if epoch != self._auth_epoch():
+                return None       # signed out meanwhile: drop the stale result
             if account_user.access_token and account_user.refresh_token:
                 self.session_manager.save(
                     {
@@ -175,7 +201,8 @@ class AccountManager:
                         "email": account_user.email,
                         "access_token": account_user.access_token,
                         "refresh_token": account_user.refresh_token,
-                    }
+                    },
+                    unless=lambda: epoch != self._auth_epoch(),
                 )
             profile: Optional[PlayerProfile] = None
             if account_user.access_token:
@@ -193,7 +220,11 @@ class AccountManager:
             return account_user, profile
 
         def success(result: Any) -> None:
+            if result is None or epoch != self._auth_epoch():
+                return
             account_user, profile = result
+            if account_user.access_token:
+                note_signed_in()
             self.current_user = account_user
             self.profile = profile
             if account_user.email_confirmed or account_user.access_token:
@@ -217,7 +248,9 @@ class AccountManager:
         on_success: Optional[Callable[[AccountUser], None]] = None,
         on_error: Optional[Callable[[Exception], None]] = None,
     ) -> None:
-        def fn() -> tuple[AccountUser, Optional[PlayerProfile]]:
+        epoch = self._auth_epoch()
+
+        def fn() -> Optional[tuple[AccountUser, Optional[PlayerProfile]]]:
             client = get_client()
             resp = client.auth.sign_in_with_password({"email": email, "password": password})
             user = getattr(resp, "user", None)
@@ -232,13 +265,16 @@ class AccountManager:
                 access_token=session.access_token,
                 refresh_token=session.refresh_token,
             )
+            if epoch != self._auth_epoch():
+                return None       # signed out meanwhile: drop the stale result
             self.session_manager.save(
                 {
                     "user_id": account_user.id,
                     "email": account_user.email,
                     "access_token": account_user.access_token,
                     "refresh_token": account_user.refresh_token,
-                }
+                },
+                unless=lambda: epoch != self._auth_epoch(),
             )
             profile = None
             try:
@@ -251,7 +287,10 @@ class AccountManager:
             return account_user, profile
 
         def success(result: Any) -> None:
+            if result is None or epoch != self._auth_epoch():
+                return
             account_user, profile = result
+            note_signed_in()
             self.current_user = account_user
             self.profile = profile
             self.status = "authenticated"
@@ -270,6 +309,12 @@ class AccountManager:
         on_success: Optional[Callable[[], None]] = None,
         on_error: Optional[Callable[[Exception], None]] = None,
     ) -> None:
+        # The player is signed out locally even if the request is refused or
+        # the revoke call fails: invalidate in-flight auth results right away
+        # so a login/restore that finishes later can neither win nor save its
+        # session, and the SDK's background refresh cannot save it back.
+        self._invalidate_auth_results()
+
         def fn() -> None:
             try:
                 get_client().auth.sign_out()
@@ -284,6 +329,8 @@ class AccountManager:
                 on_success()
 
         def error(exc: Exception) -> None:
+            # The request never ran (busy/not configured) but the player still
+            # ends up signed out locally.
             self.session_manager.clear()
             self.reset_to_guest()
             if on_error:
@@ -317,7 +364,9 @@ class AccountManager:
         on_success: Optional[Callable[[AccountUser], None]] = None,
         on_error: Optional[Callable[[Exception], None]] = None,
     ) -> None:
-        def fn() -> tuple[AccountUser, Optional[PlayerProfile]]:
+        epoch = self._auth_epoch()
+
+        def fn() -> Optional[tuple[AccountUser, Optional[PlayerProfile]]]:
             data = self.session_manager.load()
             if not data:
                 raise AuthenticationError("No saved session")
@@ -327,12 +376,29 @@ class AccountManager:
                 raise AuthenticationError("Saved session is incomplete")
             client = get_client()
             user = None
+            response = None
             try:
-                client.auth.set_session(access_token, refresh_token)
+                response = client.auth.set_session(access_token, refresh_token)
                 user_resp = client.auth.get_user()
                 user = getattr(user_resp, "user", None)
             except Exception:
                 user = None
+            # set_session may have refreshed an expired access token, rotating
+            # the refresh token with it: the client's copy is now the only
+            # valid one.  Use it for the fallback and for the save, never the
+            # stale pair from the file (a rotated token is rejected on reuse).
+            try:
+                live = client.auth.get_session()
+            except Exception:  # noqa: BLE001 - the saved tokens still work
+                live = None
+            if live is None:
+                # Older SDKs have no get_session(); set_session's own response
+                # still carries the session it just refreshed.
+                live = getattr(response, "session", None)
+            if live is not None:
+                access_token = getattr(live, "access_token", None) or access_token
+                refresh_token = getattr(live, "refresh_token", None) or refresh_token
+                user = user or getattr(live, "user", None)
             if user is None:
                 try:
                     resp = client.auth.refresh_session(refresh_token)
@@ -356,13 +422,16 @@ class AccountManager:
                 access_token=access_token,
                 refresh_token=refresh_token,
             )
+            if epoch != self._auth_epoch():
+                return None       # signed out meanwhile: drop the stale result
             self.session_manager.save(
                 {
                     "user_id": account_user.id,
                     "email": account_user.email,
                     "access_token": account_user.access_token,
                     "refresh_token": account_user.refresh_token,
-                }
+                },
+                unless=lambda: epoch != self._auth_epoch(),
             )
             profile = None
             if account_user.access_token:
@@ -375,7 +444,10 @@ class AccountManager:
             return account_user, profile
 
         def success(result: Any) -> None:
+            if result is None or epoch != self._auth_epoch():
+                return
             account_user, profile = result
+            note_signed_in()
             self.current_user = account_user
             self.profile = profile
             self.status = "authenticated"
