@@ -243,6 +243,20 @@ def test_step3_goes_out_of_bounds_and_back_to_start():
     assert mgr.scene.index == 3
 
 
+def test_escape_closes_the_autocomplete_before_leaving():
+    # As on a level: with the editor's popup open, Esc closes the popup
+    # first; only the next Esc leaves the tutorial.
+    mgr, scene = _open(0)
+    for ch in "si":
+        scene.handle_event(pygame.event.Event(pygame.TEXTINPUT, text=ch))
+    assert scene.editor.completion_open()
+    _key(scene, pygame.K_ESCAPE)
+    assert mgr.scene is scene
+    assert not scene.editor.completion_open()
+    _key(scene, pygame.K_ESCAPE)
+    assert isinstance(mgr.scene, LevelSelectScene)
+
+
 # --- step 4: Help ---------------------------------------------------------------------------
 def _key(scene, key):
     scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=key, mod=0,

@@ -130,6 +130,9 @@ class TutorialGameScene(GameScene):
         if event.type == pygame.MOUSEMOTION:
             self._mouse_pos = event.pos
         if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+            if self.editor.completion_open():
+                self.editor.close_completions()     # as on a level: Esc closes the popup first
+                return
             self.audio.play("click")
             self.leave()
             return
