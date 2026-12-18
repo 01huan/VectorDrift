@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 
 from . import config
+from .daily_blocks import blocks_for_field
 from .data import SHIPS, LevelSpec, ObstacleSpec, PickupSpec
 from .expr_parser import parse_expression
 from .physics import Flight, ForceField, Outcome
@@ -431,7 +432,11 @@ def place_coins(rng, route, rocks):
 
 @dataclass(frozen=True)
 class DailyMap:
-    """One day's map and its reference answer (``fx``, ``fy`` as typed)."""
+    """One day's map and its reference answer (``fx``, ``fy`` as typed).
+
+    ``blocks`` is the same answer as field blocks (daily_blocks), for the
+    Answer dialog and the Blocks tab; it flies the same field as fx, fy.
+    """
 
     day: date
     seed: int
@@ -441,11 +446,13 @@ class DailyMap:
     template: str
     attempts: int                       # attempts used (DAILY_MAX_ATTEMPTS for the fallback)
     is_fallback: bool = False
+    blocks: tuple = ()
 
 
 def _daily_map(day, seed, level, field, attempts, is_fallback=False):
     return DailyMap(day=day, seed=seed, level=level, fx=field.fx, fy=field.fy,
-                    template=field.template, attempts=attempts, is_fallback=is_fallback)
+                    template=field.template, attempts=attempts, is_fallback=is_fallback,
+                    blocks=blocks_for_field(field))
 
 
 def generate_daily(day):
