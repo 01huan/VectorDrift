@@ -60,6 +60,37 @@ def test_the_canvas_never_leaves_the_window(monkeypatch):
     assert canvas.get_height() <= display.get_height()
 
 
+def test_a_window_that_cannot_be_placed_does_not_stop_the_display(monkeypatch):
+    # The dummy driver of the official pygame package refuses window moves
+    # (pygame._sdl2.sdl2.error, a RuntimeError): opening the display must
+    # still succeed, exactly as it did before the placement code existed.
+    from pygame._sdl2 import sdl2
+
+    class _StubbornWindow:
+        def restore(self):
+            raise sdl2.error("window operations are not supported")
+
+        @property
+        def position(self):
+            return (0, 0)
+
+        @position.setter
+        def position(self, value):
+            raise sdl2.error("window operations are not supported")
+
+    monkeypatch.setattr(config, "FULLSCREEN", True)
+    monkeypatch.setattr(config, "SCREEN_SIZE", (1920, 1080))
+    monkeypatch.setattr(config, "WINDOW_W", 1280)
+    monkeypatch.setattr(config, "WINDOW_H", 720)
+    monkeypatch.setattr(main, "display_window", lambda: _StubbornWindow())
+
+    display, canvas, offset = main.open_display()
+
+    assert display.get_size() == (1920, 1080)
+    assert canvas.get_size() == (1280, 720)
+    assert offset == (320, 180)
+
+
 def test_open_display_falls_back_to_a_window_without_a_screen(monkeypatch):
     # No desktop size (no video driver): the game still opens a window
     # instead of crashing on the fullscreen path.

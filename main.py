@@ -38,6 +38,19 @@ def display_window():
         return None
 
 
+def _window_op(window, operation):
+    """Run one Window operation, ignoring a driver that cannot do it.
+
+    ``pygame._sdl2.sdl2.error`` is a ``RuntimeError``: the dummy video
+    driver (tests, a headless machine) refuses window moves, and a window
+    that cannot be placed must never stop the game.
+    """
+    try:
+        operation()
+    except (RuntimeError, AttributeError):
+        pass
+
+
 def fullscreen_set_mode(pygame, size):
     """set_mode for the borderless fullscreen window.
 
@@ -48,10 +61,10 @@ def fullscreen_set_mode(pygame, size):
     """
     window = display_window()
     if window is not None:
-        window.restore()
+        _window_op(window, window.restore)
     display = set_mode(pygame, size, pygame.NOFRAME)
     if window is not None:
-        window.position = (0, 0)
+        _window_op(window, lambda: setattr(window, "position", (0, 0)))
     return display
 
 
@@ -194,8 +207,9 @@ class GameDisplay:
         # Window.position is the client-area origin, so leave room for the
         # title bar above it (it scales with the display DPI).
         caption = round(40 * max(1.0, config.UI_SCALE))
-        window.position = (max(0, (dw - w) // 2) if dw else caption,
-                           max(caption, (dh - h) // 2) if dh else caption)
+        position = (max(0, (dw - w) // 2) if dw else caption,
+                    max(caption, (dh - h) // 2) if dh else caption)
+        _window_op(window, lambda: setattr(window, "position", position))
 
     def _attach(self, display, canvas, target, offset, resizable=False):
         self.display, self.canvas, self.target, self.offset = display, canvas, target, offset
