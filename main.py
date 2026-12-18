@@ -17,6 +17,44 @@ def set_mode(pygame, size, flags=0):
             f"Vector Drift cannot open a {size[0]}x{size[1]} window: {exc}") from exc
 
 
+def display_window():
+    """The SDL window behind the display, or None (no window, old pygame)."""
+    import warnings
+
+    import pygame
+    window_class = getattr(pygame, "Window", None)
+    if window_class is None:
+        try:
+            from pygame._sdl2.video import Window as window_class
+        except (ImportError, AttributeError):
+            return None
+    try:
+        with warnings.catch_warnings():
+            # pygame-ce deprecates mixing the display module and Window;
+            # reading the window is the only cross-platform way to place it.
+            warnings.simplefilter("ignore", DeprecationWarning)
+            return window_class.from_display_module()
+    except (pygame.error, AttributeError):
+        return None
+
+
+def fullscreen_set_mode(pygame, size):
+    """set_mode for the borderless fullscreen window.
+
+    An existing window is restored from the maximized/minimized state and
+    pinned to the top-left corner: a maximized window is clamped to the work
+    area and keeps its old position, which left the game smaller than the
+    screen and cut off at the top.
+    """
+    window = display_window()
+    if window is not None:
+        window.restore()
+    display = set_mode(pygame, size, pygame.NOFRAME)
+    if window is not None:
+        window.position = (0, 0)
+    return display
+
+
 def open_display():
     """Return (display, canvas, offset). The game draws on `canvas`, a
     WINDOW_W x WINDOW_H area centered on the display."""
@@ -33,14 +71,18 @@ def open_display():
         dw, dh = config.SCREEN_SIZE
         if not dw or not dh:
             # No desktop size (no video driver): fall back to a plain window.
-            display = set_mode(pygame, (config.WINDOW_W, config.WINDOW_H))
+            display = set_mode(pygame, (config.WINDOW_W, config.WINDOW_H), pygame.RESIZABLE)
             return display, display, (0, 0)
-        display = set_mode(pygame, (dw, dh), pygame.NOFRAME)
+        display = fullscreen_set_mode(pygame, (dw, dh))
+        # The OS may refuse the requested size (an ordinary window cannot
+        # cover the taskbar): fit the canvas into what was really opened.
+        dw, dh = display.get_size()
         w, h = min(config.WINDOW_W, dw), min(config.WINDOW_H, dh)
         offset = ((dw - w) // 2, (dh - h) // 2)
         display.fill(config.BG)
         return display, display.subsurface((*offset, w, h)), offset
-    display = set_mode(pygame, (config.WINDOW_W, config.WINDOW_H))
+    # A normal window: the user can drag, resize, minimize and maximize it.
+    display = set_mode(pygame, (config.WINDOW_W, config.WINDOW_H), pygame.RESIZABLE)
     return display, display, (0, 0)
 
 
@@ -72,13 +114,35 @@ class GameDisplay:
 
     def apply(self, mode, size):
         import pygame
+
+        try:
+            self._apply(mode, size)
+        except (RuntimeError, ValueError):
+            # The display may already have changed before the layout failed
+            # (set_mode succeeded, the rect did not fit): rebuild a drawable
+            # target from the current display so the next frame cannot touch
+            # a dangling surface, then report the failure.
+            display = pygame.display.get_surface()
+            if display is not None and hasattr(self, "target"):
+                try:
+                    self.resize()
+                except (RuntimeError, ValueError):
+                    pass
+            raise
+
+    def _apply(self, mode, size):
+        import pygame
         from vector_drift import config
 
         canvas_size = config.WINDOW_W, config.WINDOW_H
         if mode == "auto" and size == 100:
             display, canvas, offset = open_display()
             if canvas.get_size() == canvas_size:
-                self._attach(display, canvas, canvas, offset)
+                fullscreen = bool(config.FULLSCREEN and all(config.SCREEN_SIZE))
+                if not fullscreen:
+                    self._place_window(display)
+                self._attach(display, canvas, canvas, offset, resizable=not fullscreen)
+                self.fullscreen = fullscreen
                 return
 
         dw, dh = config.SCREEN_SIZE
@@ -93,17 +157,104 @@ class GameDisplay:
             bounds = canvas_size
         factor = min(1.0, bounds[0] / canvas_size[0], bounds[1] / canvas_size[1]) * size / 100
         target_size = tuple(max(1, round(axis * factor)) for axis in canvas_size)
-        display = set_mode(pygame, bounds if fullscreen else target_size, pygame.NOFRAME if fullscreen else 0)
+        if fullscreen:
+            display = fullscreen_set_mode(pygame, bounds)
+        else:
+            display = set_mode(pygame, target_size, pygame.RESIZABLE)
+            self._place_window(display)
+        # The OS may clamp the window (a maximized window cannot grow past the
+        # work area), so the target is fitted to what was really opened.
+        win_w, win_h = display.get_size()
+        factor = min(factor, win_w / canvas_size[0], win_h / canvas_size[1])
+        target_size = tuple(max(1, round(axis * factor)) for axis in canvas_size)
         rect = pygame.Rect((0, 0), target_size)
         rect.center = display.get_rect().center
         target = display.subsurface(rect)
         canvas = target if target_size == canvas_size else pygame.Surface(canvas_size).convert(display)
-        self._attach(display, canvas, target, rect.topleft)
+        self._attach(display, canvas, target, rect.topleft, resizable=not fullscreen)
+        self.fullscreen = fullscreen
 
-    def _attach(self, display, canvas, target, offset):
+    def _place_window(self, display):
+        """Center the window after leaving fullscreen.
+
+        The window is still at the fullscreen position (the top-left corner),
+        where the title bar would sit above the screen and could not be
+        grabbed.  Nothing happens when it was not fullscreen: the player's own
+        window position is kept.
+        """
+        if not getattr(self, "fullscreen", False):
+            return
+        window = display_window()
+        if window is None:
+            return
+        from vector_drift import config
+
+        dw, dh = config.SCREEN_SIZE
+        w, h = display.get_size()
+        # Window.position is the client-area origin, so leave room for the
+        # title bar above it (it scales with the display DPI).
+        caption = round(40 * max(1.0, config.UI_SCALE))
+        window.position = (max(0, (dw - w) // 2) if dw else caption,
+                           max(caption, (dh - h) // 2) if dh else caption)
+
+    def _attach(self, display, canvas, target, offset, resizable=False):
         self.display, self.canvas, self.target, self.offset = display, canvas, target, offset
+        self.resizable = resizable
+        self.window_size = display.get_size()
         self.margins = margin_rects(display, target, offset)
         self.input_scale = canvas.get_width() / target.get_width(), canvas.get_height() / target.get_height()
+
+    def resize(self):
+        """Fit the canvas to the current window size (the window is resizable).
+
+        The window itself is the source of truth, not the event payload: a
+        queued resize event can be older than the real window.  The game
+        keeps drawing on the fixed WINDOW_W x WINDOW_H canvas; only the
+        centered target area, the letterbox margins and the mouse mapping
+        change.  Returns True when the canvas had to be detached from the
+        display (the caller should then refresh any saved reference to it).
+        """
+        import pygame
+        from vector_drift import config
+
+        display = pygame.display.get_surface()
+        if display is None:
+            return False
+        width, height = display.get_size()
+        if width <= 0 or height <= 0:      # minimized: nothing to lay out
+            return False
+        canvas_size = config.WINDOW_W, config.WINDOW_H
+        factor = min(width / canvas_size[0], height / canvas_size[1])
+        target_size = tuple(max(1, round(axis * factor)) for axis in canvas_size)
+        rect = pygame.Rect((0, 0), target_size)
+        rect.center = display.get_rect().center
+        # Always rebuild the target: the display's backing surface can be
+        # swapped on a resize (even one that ends at the same size), which
+        # would leave an older subsurface dangling.
+        target = display.subsurface(rect)
+        # The display itself (and a subsurface of it) changes size with the
+        # window; keep a standalone canvas of the game's own size instead.
+        detached = self.canvas is self.display or self.canvas.get_parent() is not None
+        if detached:
+            canvas = pygame.Surface(canvas_size).convert(display)
+        else:
+            canvas = self.canvas
+        self._attach(display, canvas, target, rect.topleft, resizable=self.resizable)
+        return detached
+
+    def sync(self):
+        """Re-lay out when the display changed without a handled event.
+
+        A DPI or monitor change can resize the window while it is not
+        resizable (fullscreen), where size events are ignored; the target
+        would otherwise go stale.  Returns True when the canvas changed.
+        """
+        import pygame
+
+        display = pygame.display.get_surface()
+        if display is None or display.get_size() == self.window_size:
+            return False
+        return self.resize()
 
     def point(self, pos):
         x, y = pos
@@ -133,7 +284,10 @@ class GameDisplay:
         for rect in self.margins:
             self.display.fill(config.BG, rect)
         if self.canvas is not self.target:
-            pygame.transform.smoothscale(self.canvas, self.target.get_size(), self.target)
+            if self.target.get_size() == self.canvas.get_size():
+                self.target.blit(self.canvas, (0, 0))
+            else:
+                pygame.transform.smoothscale(self.canvas, self.target.get_size(), self.target)
         pygame.display.flip()
 
 
@@ -147,17 +301,39 @@ def run_loop(manager, game_display, clock, fps):
     import pygame
     from vector_drift.desktop import disable_ime
 
+    # A resizable window reports its new size as a legacy VIDEORESIZE event
+    # and as WINDOWSIZECHANGED; either one re-lays the canvas out.
+    resize_events = {pygame.VIDEORESIZE, pygame.WINDOWSIZECHANGED}
+
     while manager.running:
         try:
             dt = clock.tick(fps) / 1000.0
             for event in pygame.event.get():
                 if event.type == pygame.WINDOWFOCUSGAINED:
                     disable_ime()          # keep the IME detached after alt-tab
+                if getattr(game_display, "resizable", False) and event.type in resize_events:
+                    try:
+                        if game_display.resize():
+                            manager.screen = game_display.canvas
+                    except (RuntimeError, ValueError):
+                        # Keep the current layout: a window that cannot be
+                        # resized must not end the game.
+                        log.warning("could not resize the window", exc_info=True)
+                    continue
                 manager.handle_event(game_display.event(event))
                 if not manager.running:
                     break
             if not manager.running:
                 break
+            # A size change that came without an event (e.g. a DPI change in
+            # fullscreen) must not leave the target stale before drawing.
+            sync = getattr(game_display, "sync", None)
+            if sync is not None:
+                try:
+                    if sync():
+                        manager.screen = game_display.canvas
+                except (RuntimeError, ValueError):
+                    log.warning("could not sync the display", exc_info=True)
             manager.update(dt)
             manager.draw(game_display.canvas)
             game_display.present()
@@ -170,6 +346,23 @@ def run_loop(manager, game_display, clock, fps):
             except Exception:
                 pass
             break
+
+
+def apply_display(game_display, manager, mode, size):
+    """Change the display from the Settings screen; never ends the game."""
+    try:
+        game_display.apply(mode, size)
+    except (RuntimeError, ValueError):
+        # A display that cannot be changed (e.g. clamped by the OS) must not
+        # end the game.  The failed apply may still have replaced the canvas
+        # while repairing the layout, so refresh the screen too.
+        log.warning("could not change the display mode", exc_info=True)
+        manager.screen = game_display.canvas
+        return False
+    manager.screen = game_display.canvas
+    from vector_drift.desktop import disable_ime
+    disable_ime()
+    return True
 
 
 def make_play_log(preferences):
@@ -203,7 +396,7 @@ def main():
     preferences = GamePreferences(Path.home() / ".vector_drift" / "game_settings.json")
     try:
         game_display = GameDisplay(preferences.display_mode, preferences.display_size)
-    except RuntimeError as exc:
+    except (RuntimeError, ValueError) as exc:
         # A window that cannot be opened is a setup problem, not a crash:
         # explain it instead of dumping a traceback on the player.
         print(f"[ERROR] {exc}", file=sys.stderr)
@@ -231,17 +424,8 @@ def main():
     manager.screen = game_display.canvas
     manager.map_display_point = game_display.point
 
-    def apply_display(mode, size):
-        try:
-            game_display.apply(mode, size)
-        except RuntimeError:
-            log.warning("could not change the display mode", exc_info=True)
-            return False
-        manager.screen = game_display.canvas
-        disable_ime()
-        return True
-
-    manager.apply_display = apply_display
+    from functools import partial
+    manager.apply_display = partial(apply_display, game_display, manager)
 
     try:
         from vector_drift.account.integration import load_guest_profile_into_session
