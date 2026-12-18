@@ -445,6 +445,32 @@ def test_a_slider_drag_is_one_undo_step():
     assert scene.editor.lines == before
 
 
+def test_a_discarded_drag_does_not_join_the_next_undo_step():
+    scene = _scene([PUSH])
+    _press(scene, scene.block_row_rect(0).center)
+    slider = scene._sync_block_editor().sliders()[0]
+    left, right, y = slider.track()
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=(left, y), button=1))
+    scene.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=(right, y)))
+    first = list(scene.editor.lines)
+    # The box is closed mid-drag (Esc): the drag is abandoned, never released.
+    scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE, mod=0))
+    assert scene.block_list.selected is None
+    _press(scene, scene.block_row_rect(0).center)
+    slider = scene._sync_block_editor().sliders()[0]
+    left, right, y = slider.track()
+    middle = ((left + right) // 2, y)
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=middle, button=1))
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, pos=middle, button=1))
+    second = list(scene.editor.lines)
+    assert second != first
+    scene.set_editor_mode("text")
+    scene.editor.line = 0
+    scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_z, mod=pygame.KMOD_CTRL,
+                                          unicode="\x1a", scancode=0))
+    assert scene.editor.lines == first       # one undo takes back the second drag only
+
+
 def test_the_box_keeps_off_the_probes_start_and_path():
     from vector_drift.box_place import covers
 

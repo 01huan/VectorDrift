@@ -261,6 +261,7 @@ class LabBlocksMixin:
         """The open box closed or gives way to another: the next one is placed again."""
         self._float_topleft = None
         self._box_drag = None
+        self._drag_before = None      # an abandoned slider drag is not part of the next one
 
     def _open_box_rect(self):
         if not self.on_blocks_tab:
