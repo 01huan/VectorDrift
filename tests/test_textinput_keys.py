@@ -13,19 +13,28 @@ def test_textinput_keydown_branches():
     inp.text = "abc"
     inp.cursor = 1
     surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
-    keys = [
-        pygame.K_BACKSPACE, pygame.K_DELETE, pygame.K_LEFT, pygame.K_RIGHT,
-        pygame.K_HOME, pygame.K_END, pygame.K_TAB, pygame.K_KP0, pygame.K_KP1,
-        pygame.K_KP_PERIOD,
-    ]
-    for k in keys:
-        inp.handle_event(pygame.event.Event(pygame.KEYDOWN, key=k, mod=0, unicode=""))
-    # ctrl combos
-    for k in (pygame.K_c, pygame.K_v, pygame.K_x, pygame.K_a):
-        inp.handle_event(pygame.event.Event(pygame.KEYDOWN, key=k, mod=pygame.KMOD_CTRL, unicode=""))
-    # printable
-    inp.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_a, mod=0, unicode="z"))
-    # up/down
-    inp.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_UP, mod=0, unicode=""))
-    inp.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_DOWN, mod=0, unicode=""))
+
+    def press(key, mod=0, unicode=""):
+        inp.handle_event(pygame.event.Event(pygame.KEYDOWN, key=key, mod=mod, unicode=unicode))
+        return inp.text, inp.cursor
+
+    assert press(pygame.K_BACKSPACE) == ("bc", 0)
+    assert press(pygame.K_DELETE) == ("c", 0)
+    assert press(pygame.K_RIGHT) == ("c", 1)
+    assert press(pygame.K_LEFT) == ("c", 0)
+    assert press(pygame.K_END) == ("c", 1)
+    assert press(pygame.K_HOME) == ("c", 0)
+    assert press(pygame.K_TAB) == ("c", 0)            # no printable character
+    assert press(pygame.K_KP0) == ("0c", 1)
+    assert press(pygame.K_KP1) == ("01c", 2)
+    assert press(pygame.K_KP_PERIOD) == ("01.c", 3)
+    # The TEXTINPUT that follows a keypad digit is the same key: not typed twice.
+    inp.handle_event(pygame.event.Event(pygame.TEXTINPUT, text="."))
+    assert (inp.text, inp.cursor) == ("01.c", 3)
+    assert press(pygame.K_HOME) == ("01.c", 0)
+    assert press(pygame.K_a, mod=pygame.KMOD_CTRL) == ("01.c", 4)   # Ctrl+A: to the end
+    assert press(pygame.K_x, mod=pygame.KMOD_CTRL) == ("", 0)       # Ctrl+X: cut it all
+    assert press(pygame.K_a, unicode="z") == ("z", 1)
+    assert press(pygame.K_UP) == ("z", 1)
+    assert press(pygame.K_DOWN) == ("z", 1)
     inp.draw(surface)
