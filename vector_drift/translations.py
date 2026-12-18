@@ -325,8 +325,6 @@ ZH_TW: dict[str, str] = {
     "Local and cloud data differ. Choose which to keep.": "本機與雲端資料不同，請選擇要保留哪一份。",
     "Login failed: {error}": "登入失敗：{error}",
     "Enter your email first.": "請先輸入電子郵件。",
-    "Sending reset email...": "正在寄送重設密碼信件…",
-    "Password reset email sent.": "重設密碼信件已寄出。",
     "Reset failed: {error}": "重設失敗：{error}",
     "Please wait, contacting server...": "請稍候，正在連線至伺服器…",
     "Local and cloud data differ.": "本機與雲端資料不同。",
@@ -336,6 +334,22 @@ ZH_TW: dict[str, str] = {
     "Creating account...": "正在建立帳號…",
     "Account created. Please verify your email, then log in.": "帳號已建立。請驗證電子郵件後再登入。",
     "Register failed: {error}": "註冊失敗：{error}",
+    "Enter a valid email address.": "請輸入有效的電子郵件地址。",
+    "Wrong email or password. Check the email address for typos.":
+        "電子郵件或密碼錯誤，請檢查郵件地址是否打錯。",
+    "Verify your email first: open the confirmation link sent to {email}.":
+        "請先驗證電子郵件：開啟寄到 {email} 的確認連結。",
+    "Sending reset email to {email}...": "正在寄送重設密碼信件到 {email}…",
+    "If {email} has an account, a reset email was sent. No email? Check the spelling and spam.":
+        "若 {email} 有帳號，重設密碼信件已寄出。沒收到？請檢查地址是否正確，並查看垃圾郵件匣。",
+    "This email is already registered. Use Login or Forgot password.":
+        "這個電子郵件已註冊過，請改用「登入」或「忘記密碼」。",
+    "This email address is not valid. Check it for typos.":
+        "電子郵件地址無效，請檢查是否打錯。",
+    "Too many attempts - try again later.":
+        "嘗試次數太多，請稍後再試。",
+    "Cannot reach the server - check your connection.":
+        "無法連線至伺服器，請檢查網路連線。",
 
     # account.py
     "Not authenticated.": "尚未登入。",
