@@ -191,6 +191,31 @@ def test_a_pole_cannot_spend_the_shield_twice():
         assert flight.shield_remaining == 0.0
 
 
+def test_a_second_rock_before_a_pole_keeps_the_shield_for_the_first():
+    # Two rocks before the pole of tan(x) at pi/2: the second one blocks the
+    # fling, so the step is an ordinary bounce path. The shield carries the
+    # ship through the first rock and it bounces off the second one.
+    x0 = math.pi / 2 - 0.03
+    r = 0.05
+    big = r + SHIP.hull_radius
+
+    def rock(entry):
+        cy = big - 0.01
+        return ObstacleSpec(center=(entry + math.sqrt(big * big - cy * cy), cy), radius=r)
+
+    first, second = rock(x0 + 0.010), rock(x0 + 0.020)
+    lv = _level(start=(x0, 0.0), target=(7.0, 0.0), obstacles=[first, second], pickups=())
+    flight = Flight(_field("0", "tan(x)"), SHIP, lv)
+    flight.vx = 6.0
+    flight.shield_remaining = SHIELD_DURATION
+    flight.step()
+    assert flight.bounces == 1
+    contact = flight.trail[1]
+    assert math.dist(contact, second.center) == pytest.approx(big, abs=1e-4)
+    assert contact[0] > x0 + 0.015                   # past the first rock's surface
+    assert [e["center"] for e in _used(flight)] == [first.center]
+
+
 def test_fling_without_shield_is_unchanged():
     lv = _level(start=(-7.0, 0.0), target=(7.0, 0.0), pickups=())
     flight = Flight(_field("-x", "tan(x)"), SHIP, lv)

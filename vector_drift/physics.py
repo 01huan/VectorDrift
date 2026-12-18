@@ -296,7 +296,7 @@ class Flight:
         pole = self._pole_between(p0, nxy)
         if (pole is not None and not self._hole_before(p0, nxy, pole[0])
                 and not self._bumper_before(p0, nxy, pole[0], solid)):
-            self._fling(p0, nxy, *pole)
+            self._fling(p0, nxy, *pole, obstacles=solid)
             return self.outcome
 
         self.x, self.y = nxy
@@ -506,23 +506,25 @@ class Flight:
         # inside it.
         return [ob for ob in self.obstacles if math.dist(p0, ob[0]) >= ob[1]]
 
+    def _bumper_hits(self, p0, p1, obstacles):
+        """[(t, center)] of the bumpers the segment p0->p1 hits, first first."""
+        return sorted(
+            (hit, center) for center, radius, _ in obstacles
+            if (hit := segment_circle_first_hit(p0, p1, center, radius)) is not None)
+
     def _bumper_before(self, p0, p1, t, obstacles):
         """True if the segment p0->p1 hits one of ``obstacles`` before parameter t.
 
         Same rules as _bounce_along_path: under shield protection the first
-        bumper touched is passed, so only a later one can block. That first
-        bumper uses the protection up here too: the fling skips the bounce
-        path, so the edge must not take the same shield afterwards. A phased
-        ship passes through every bumper, so none of them block the way to a
-        pole.
+        bumper touched is passed, so only a later one can block. Only a check:
+        when a later bumper blocks, the bounce path still needs the shield to
+        pass the first one, so _fling spends it (see there). A phased ship
+        passes through every bumper, so none of them block the way to a pole.
         """
         if self.phase_remaining > 0.0:
             return False
-        hits = sorted(
-            (hit, center) for center, radius, _ in obstacles
-            if (hit := segment_circle_first_hit(p0, p1, center, radius)) is not None)
-        if self.shield_remaining > 0.0 and hits and hits[0][0] < t:
-            self._use_shield(hits[0][1])
+        hits = self._bumper_hits(p0, p1, obstacles)
+        if self.shield_remaining > 0.0:
             hits = hits[1:]
         return bool(hits) and hits[0][0] < t
 
@@ -569,7 +571,7 @@ class Flight:
         self.trail.append(contact)
         return contact, tuple(new_end)
 
-    def _fling(self, p0, p1, t, direction):
+    def _fling(self, p0, p1, t, direction, obstacles=()):
         """Reach the pole at p0 + t*(p1-p0), then shoot straight off the field.
 
         Pickups and the target on the way to the pole still count; past it
@@ -579,7 +581,13 @@ class Flight:
         target like any other step).
         An unbound ship cannot go out of bounds: it stops at the pole and the
         flight is DIVERGED instead (infinite force, no way to fly on).
+        A shielded ship that passed a bumper (``obstacles``) on the way to the
+        pole used the shield up there: the edge must not take it again.
         """
+        if self.shield_remaining > 0.0 and self.phase_remaining <= 0.0:
+            hits = self._bumper_hits(p0, p1, obstacles)
+            if hits and hits[0][0] < t:
+                self._use_shield(hits[0][1])
         pole = _lerp(p0, p1, t)
         self._take_pickups(p0, pole)
         self.trail.append(pole)
