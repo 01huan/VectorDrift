@@ -626,3 +626,19 @@ def test_a_resuming_guest_learns_the_preview_choice():
                                      {"seat": 1, "name": "Bob"}],
                          "preview": True})
     assert scene.preview_enabled
+
+
+def test_opening_the_menu_mid_drag_lets_go_of_the_window():
+    # Esc while the title bar is held: the button-up goes to the menu, so the
+    # window must not keep following a mouse that is no longer pressed.
+    scene, _ = make_scene()
+    start = (scene._window.x + 20, scene._window.y + 5)
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=start))
+    scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE, mod=0))
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, button=1, pos=start))
+    scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE, mod=0))
+    assert not scene._pause
+    before = scene._window.topleft
+    scene.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=(start[0] - 200, start[1] - 100),
+                                         rel=(0, 0), buttons=(0, 0, 0)))
+    assert scene._window.topleft == before

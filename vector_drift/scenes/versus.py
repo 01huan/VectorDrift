@@ -296,6 +296,12 @@ class VersusScene(VersusDrawMixin, VersusMigrationMixin, VersusSyncMixin,
             return
         if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
             self._pause = True
+            # The button-up of a title-bar drag now goes to the menu: let go
+            # here, or the window follows the unpressed mouse after Resume.
+            if self._dragging:
+                self._dragging = False
+                self._relayout()
+                self._remember_window()
             self.audio.play("click")
             return
         if self.focus_button.handle_event(event) == "click":
