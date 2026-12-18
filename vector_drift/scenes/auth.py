@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pygame
 
-from .. import config, render
+from .. import clipboard, config, render
 from ..account.validation import (
     auth_error_kind,
     describe_auth_error,
@@ -135,22 +135,13 @@ class _TextInput:
         elif event.key == pygame.K_END:
             self.cursor = len(self.text)
         elif ctrl and event.key == pygame.K_c:
-            try:
-                pygame.scrap.put_text(self.text)
-            except Exception:
-                pass
+            clipboard.put_text(self.text)
         elif ctrl and event.key == pygame.K_v:
-            try:
-                txt = pygame.scrap.get_text()
-            except Exception:
-                txt = None
+            txt = clipboard.get_text()
             if txt:
                 self._insert(txt)
         elif ctrl and event.key == pygame.K_x:
-            try:
-                pygame.scrap.put_text(self.text)
-            except Exception:
-                pass
+            clipboard.put_text(self.text)
             self.text = ""
             self.cursor = 0
         elif ctrl and event.key == pygame.K_a:

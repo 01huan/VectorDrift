@@ -12,7 +12,7 @@ from typing import Callable, Optional
 
 import pygame
 
-from . import config
+from . import clipboard, config
 from .config import px
 from .ui_fonts import draw_text, fit_text, get_font
 
@@ -151,23 +151,13 @@ class TextInput:
             self._update_scroll()
             return False
         if ctrl and not altgr and event.key == pygame.K_c:
-            try:
-                pygame.scrap.put_text(self._text)
-            except Exception:
-                pass
+            clipboard.put_text(self._text)
             return False
         if ctrl and not altgr and event.key == pygame.K_x:
-            try:
-                pygame.scrap.put_text(self._text)
-            except Exception:
-                pass
+            clipboard.put_text(self._text)
             return self._delete_all()
         if ctrl and not altgr and event.key == pygame.K_v:
-            try:
-                pasted = pygame.scrap.get_text()
-            except Exception:
-                pasted = None
-            return self._insert(pasted or "")
+            return self._insert(clipboard.get_text())
         # An unhandled Ctrl shortcut must not type its letter (Ctrl+Z used to
         # insert "z").  AltGr (Ctrl+Alt) still types through here.
         if ctrl and not altgr:

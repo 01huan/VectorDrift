@@ -8,7 +8,7 @@ this module are re-exported below.
 
 import pygame
 
-from . import config
+from . import clipboard, config
 from .config import px
 from .ui_fonts import get_font
 from .ui_editor_complete import CodeEditorCompleteMixin
@@ -25,18 +25,11 @@ from .ui_editor_syntax import (_dim, draw_squiggle, error_span, highlight)
 
 
 def clipboard_get():
-    try:
-        return pygame.scrap.get_text() if hasattr(pygame.scrap, "get_text") else ""
-    except Exception:            # clipboard unavailable on this platform
-        return ""
+    return clipboard.get_text()
 
 
 def clipboard_put(text):
-    try:
-        if hasattr(pygame.scrap, "put_text"):
-            pygame.scrap.put_text(text)
-    except Exception:            # clipboard unavailable on this platform
-        pass
+    clipboard.put_text(text)
 
 
 class CodeEditor(CodeEditorHistoryMixin, CodeEditTextMixin,
