@@ -10,14 +10,47 @@ from vector_drift.scenes.win import WinScene
 pytestmark = pytest.mark.usefixtures("pygame_display")
 
 
-def test_win_scene():
-    mgr = SceneManager(SimpleNamespace(play=lambda *a, **k: None, toggle_mute=lambda: None, start_loop=lambda *a, **k: None, stop_loop=lambda *a, **k: None))
+def _manager():
+    return SceneManager(SimpleNamespace(play=lambda *a, **k: None, toggle_mute=lambda: None,
+                                        start_loop=lambda *a, **k: None,
+                                        stop_loop=lambda *a, **k: None,
+                                        set_music=lambda *a, **k: None))
+
+
+def _fresh_win(mgr):
+    mgr.session.fx_text, mgr.session.fy_text = "-x", "-y"
     scene = WinScene(mgr)
     mgr.switch(scene)
+    return scene
+
+
+def test_win_scene():
+    from vector_drift.scenes.game import GameScene
+    from vector_drift.scenes.levels import LevelSelectScene
+    from vector_drift.scenes.menu import MenuScene
+
+    mgr = _manager()
+    scene = _fresh_win(mgr)
     surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
     scene.draw(surface)
-    for btn in (scene.play_again_button, scene.levels_button, scene.menu_button):
-        scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=btn.rect.center))
-        scene = WinScene(mgr)
-        mgr.switch(scene)
+
+    # Play again: the same level from a clean editor.
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1,
+                                          pos=scene.play_again_button.rect.center))
+    assert isinstance(mgr.scene, GameScene)
+    assert (mgr.session.fx_text, mgr.session.fy_text) == ("", "")
+
+    scene = _fresh_win(mgr)
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1,
+                                          pos=scene.levels_button.rect.center))
+    assert isinstance(mgr.scene, LevelSelectScene)
+
+    scene = _fresh_win(mgr)
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1,
+                                          pos=scene.menu_button.rect.center))
+    assert isinstance(mgr.scene, MenuScene)
+
+    scene = _fresh_win(mgr)
     scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN))
+    assert isinstance(mgr.scene, GameScene)
+    assert (mgr.session.fx_text, mgr.session.fy_text) == ("", "")
