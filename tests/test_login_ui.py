@@ -174,3 +174,12 @@ def test_escape_returns_to_menu_like_back():
     scene, manager = _login_scene()
     scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE, unicode="\x1b", mod=0))
     assert isinstance(manager.scene, MenuScene)
+
+
+def test_escape_on_register_returns_to_sign_in_like_back():
+    from vector_drift.scenes.auth import RegisterScene
+    manager = _manager()
+    manager.switch(RegisterScene(manager))
+    manager.scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE,
+                                                  unicode="\x1b", mod=0))
+    assert isinstance(manager.scene, LoginScene)

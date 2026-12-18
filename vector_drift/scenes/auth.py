@@ -480,6 +480,9 @@ class RegisterScene(Scene):
                 return
         elif event.type == pygame.KEYDOWN and event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
             self._try_register()
+        elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+            from .auth import LoginScene         # Esc works like Back
+            self.manager.switch(LoginScene(self.manager))
 
     def _try_register(self):
         if self._busy:
