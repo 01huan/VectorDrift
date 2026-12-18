@@ -280,6 +280,9 @@ class GameBuilderMixin:
         """Dragging a box by its title bar; True while the drag owns the mouse."""
         if self._box_drag is not None:
             if event.type == pygame.MOUSEMOTION:
+                if not getattr(event, "buttons", (1, 0, 0))[0]:
+                    self._box_drag = None       # its release was lost (a modal took it)
+                    return False
                 box = self._open_box_rect()
                 if box is None:
                     self._box_drag = None
@@ -403,6 +406,16 @@ class GameBuilderMixin:
             return
         self.editor.lines = before          # put the text from before the drag back quietly ...
         self.editor.set_lines(final)        # ... so writing the result again records one step
+
+    def _end_builder_gesture(self):
+        """End a box or slider drag: a modal opened, or its release was lost."""
+        self._box_drag = None
+        self._drag_before = None
+        editor = self.block_editor
+        if editor is None or editor._dragging is None:
+            return
+        editor._dragging.dragging = False
+        editor._dragging = None
 
     # --- changes to the list -----------------------------------------------------------------
     def _blocks_changed(self, record=True):
@@ -577,6 +590,9 @@ class GameBuilderMixin:
                 self.audio.play("click")
                 self.select_block(None)
                 return True
+            if (event.type == pygame.MOUSEMOTION
+                    and not getattr(event, "buttons", (1, 0, 0))[0]):
+                self._end_builder_gesture()     # a lost release: never follow it
             if editor.handle_event(event):
                 if self._drag_before is not None and editor._dragging is None:
                     self._end_slider_drag()

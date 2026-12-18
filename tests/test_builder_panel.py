@@ -47,6 +47,16 @@ def _press(scene, pos):
     scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, pos=pos, button=1))
 
 
+def _key(scene, key):
+    scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=key, mod=0, unicode="",
+                                          scancode=0))
+
+
+def _motion(scene, pos, held):
+    scene.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=pos, rel=(0, 0),
+                                          buttons=(1 if held else 0, 0, 0)))
+
+
 def _add_rect(scene):
     scene._place_add_button()           # it follows the list
     return scene.add_button.rect
@@ -133,6 +143,68 @@ def test_dragging_a_slider_changes_the_block_and_the_session():
     assert moved.params["a"] == slider.min and moved.params["b"] == SWIRL.params["b"]
     assert scene.session.blocks[1] == moved.to_dict()
     assert scene.block_list.selected == 1
+
+
+def test_the_pause_menu_ends_a_slider_drag_and_its_lost_release():
+    scene = _scene([PUSH, SWIRL])
+    _press(scene, scene.block_row_rect(1).center)
+    editor = scene._sync_block_editor()
+    slider = next(row.slider for row in editor.rows if row.name == "a")
+    left, right, y = slider.track()
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=(right, y), button=1))
+    _motion(scene, (right - 20, y), held=True)
+    assert editor._dragging is slider
+    held = scene.block_list.blocks[1]
+    _key(scene, pygame.K_ESCAPE)             # the pause menu takes the release ...
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, pos=(left, y), button=1))
+    _key(scene, pygame.K_ESCAPE)             # ... and resume leaves no drag behind
+    assert editor._dragging is None and not slider.dragging
+    assert scene._drag_before is None
+    _motion(scene, (left, y), held=False)
+    assert scene.block_list.blocks[1] == held
+
+
+def test_the_pause_menu_ends_a_box_drag_and_its_lost_release():
+    scene = _scene([PUSH])
+    _press(scene, _add_rect(scene).center)
+    title = scene._title_rect(scene.add_menu_rect()).center
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=title, button=1))
+    _motion(scene, (title[0] + 20, title[1] + 10), held=True)
+    assert scene._box_drag is not None
+    moved = scene.add_menu_rect().topleft
+    _key(scene, pygame.K_ESCAPE)
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, pos=title, button=1))
+    _key(scene, pygame.K_ESCAPE)
+    assert scene._box_drag is None
+    _motion(scene, (title[0] + 300, title[1] + 200), held=False)
+    assert scene.add_menu_rect().topleft == moved
+
+
+def test_a_motion_without_a_held_button_ends_a_slider_drag():
+    scene = _scene([PUSH, SWIRL])
+    _press(scene, scene.block_row_rect(1).center)
+    editor = scene._sync_block_editor()
+    slider = next(row.slider for row in editor.rows if row.name == "a")
+    left, right, y = slider.track()
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=(right, y), button=1))
+    _motion(scene, (right - 10, y), held=True)
+    held = scene.block_list.blocks[1]
+    _motion(scene, (left, y), held=False)    # a lost release: the drag ends, nothing moves
+    assert editor._dragging is None
+    assert scene.block_list.blocks[1] == held
+
+
+def test_a_motion_without_a_held_button_ends_a_box_drag():
+    scene = _scene([PUSH])
+    _press(scene, _add_rect(scene).center)
+    title = scene._title_rect(scene.add_menu_rect()).center
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=title, button=1))
+    _motion(scene, (title[0] + 20, title[1] + 10), held=True)
+    moved = scene.add_menu_rect().topleft
+    _motion(scene, (title[0] - 100, title[1] - 60), held=False)
+    assert scene._box_drag is None
+    _motion(scene, (title[0] + 120, title[1] + 80), held=True)
+    assert scene.add_menu_rect().topleft == moved
 
 
 def test_a_toggle_changes_an_option():
