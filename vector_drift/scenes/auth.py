@@ -137,7 +137,9 @@ class _TextInput:
         elif ctrl and event.key == pygame.K_c:
             clipboard.put_text(self.text)
         elif ctrl and event.key == pygame.K_v:
-            txt = clipboard.get_text()
+            # A one-line box cannot hold a line break (a line copied from
+            # Notepad ends in one); spaces stay, a password may have them.
+            txt = clipboard.get_text().replace("\r", "").replace("\n", "")
             if txt:
                 self._insert(txt)
         elif ctrl and event.key == pygame.K_x:

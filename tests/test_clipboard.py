@@ -98,3 +98,15 @@ def test_the_formula_editor_pastes(plain_pygame):
     editor.active = True
     editor.handle_event(_key(pygame.K_v))
     assert editor.lines[0] == "x - 6"
+
+
+@pytest.mark.parametrize("copied", ["  pass word \r\n", "  pass word \n", "  pass\r\n word \r"])
+def test_a_sign_in_box_drops_only_the_line_breaks_of_a_paste(plain_pygame, copied):
+    # A line copied from Notepad or a browser ends in a line break, which a
+    # one-line box cannot hold; the spaces may be part of the password.
+    clipboard.put_text(copied)
+    box = _TextInput((0, 0, 300, 30), password=True)
+    box.active = True
+    box.handle_event(_key(pygame.K_v))
+    assert box.text == copied.replace("\r", "").replace("\n", "")
+    assert box.cursor == len(box.text)
