@@ -222,6 +222,18 @@ def test_bad_kinds_options_and_params_are_rejected(kwargs, message):
         Block(**kwargs)
 
 
+def test_an_unparsable_saved_formula_is_rejected_at_load():
+    from vector_drift.field_blocks import FunctionRef, compose
+
+    with pytest.raises(BlockError, match="not a valid formula"):
+        FunctionRef.from_dict({"function": {"name": "f", "fx": "x +", "fy": "0"}})
+    # The function's own parameter letters are valid symbols.
+    ref = FunctionRef.from_dict({"function": {"name": "f", "fx": "a*x + b", "fy": "0"}})
+    assert dict(ref.params) == {"a": 1.0, "b": 1.0}
+    # The direct constructor is unchanged: only saved data is validated.
+    assert compose([FunctionRef("f", "x +", "0")]) == ("x +", "0")
+
+
 def test_an_overlong_saved_formula_is_rejected_before_it_is_read():
     from vector_drift.config import MAX_EXPR_TEXT_LEN
 

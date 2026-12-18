@@ -391,6 +391,8 @@ class FunctionRef:
         profile can never recurse without bound.
         """
         from .config import MAX_EXPR_TEXT_LEN
+        from .expr_analysis import diagnose_expression
+        from .formula_params import find_params
 
         if not isinstance(data, dict):
             raise BlockError(f"a saved function entry must be a table, not {data!r}")
@@ -410,6 +412,14 @@ class FunctionRef:
             if len(function[key]) > MAX_EXPR_TEXT_LEN:
                 raise BlockError(f"saved function: {key!r} is longer than "
                                  f"{MAX_EXPR_TEXT_LEN} characters")
+        values = {name: 1.0 for name in find_params(function["fx"], function["fy"])}
+        for key in ("fx", "fy"):
+            try:
+                error = diagnose_expression(function[key], values)[1]
+            except (RecursionError, MemoryError):
+                error = "too complex"
+            if error is not None:
+                raise BlockError(f"saved function: {key!r} is not a valid formula ({error})")
         params = function.get("params", {})
         if not isinstance(params, dict):
             raise BlockError("saved function: 'params' must be a table")
