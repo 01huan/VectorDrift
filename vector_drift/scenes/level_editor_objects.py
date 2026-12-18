@@ -126,7 +126,10 @@ class EditorObjectsMixin:
             self.selected = ("black_hole", len(self.holes) - 1)
             self.message = ""
             return
-        if self._overlaps(center, radius):
+        # The start and the target are single markers: placing one moves it,
+        # so its own current spot is not another object in the way.
+        own = (kind, None) if kind in ("start", "target") else None
+        if self._overlaps(center, radius, ignore=own):
             self.message = "Objects cannot overlap"
             return
         if kind == "start":

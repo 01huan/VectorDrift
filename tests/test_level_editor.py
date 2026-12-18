@@ -1,4 +1,5 @@
 import pygame
+import pytest
 
 from vector_drift import config, data
 from vector_drift.account import local_profile_manager as lpm
@@ -112,3 +113,18 @@ def test_the_playfield_shows_the_coordinate_under_the_mouse(pygame_display, monk
                         lambda surface, pos, viewport: seen.append((pos, viewport)))
     editor.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
     assert seen == [((10, 10), editor.viewport)]
+
+
+@pytest.mark.parametrize("kind, drop", [("target", (6.0, 0.0)), ("start", (-6.5, 0.0))])
+def test_placing_start_or_target_may_cover_its_own_default_spot(kind, drop):
+    # A new level shows the start and the target at their default spots; the
+    # palette tile moves that same marker, so dropping it close to where it
+    # is drawn now is not an overlap with another object.
+    editor = LevelEditorScene(_Manager())
+    index = editor.palette.index(kind)
+    editor.handle_event(_event(pygame.MOUSEBUTTONDOWN, button=1, pos=editor._palette_rect(index).center))
+    pos = tuple(int(c) for c in editor.viewport.to_screen(*drop))
+    editor.handle_event(_event(pygame.MOUSEBUTTONUP, button=1, pos=pos))
+    placed = editor.start if kind == "start" else editor.target
+    assert placed == pytest.approx(editor._screen_to_world(pos))
+    assert editor.message == ""
