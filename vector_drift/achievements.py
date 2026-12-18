@@ -348,16 +348,20 @@ def count(manager, key, amount=1):
 
 def clear(manager, *, level_id, kind, attempts, lives_left, total_time, fx, fy,
           solution_used=False, solver_used=False, resumed=False, bounces=0,
-          went_off_map=False, shield_saved=False, has_rocks=False, community_key=None):
+          went_off_map=False, shield_saved=False, has_rocks=False, community_key=None,
+          first_try=None):
     """A level was cleared. ``kind``: "campaign", "random", "daily", "community" or "custom".
 
     A daily clear counts only for the achievements of any kind of level.
+    ``first_try``: cleared without a failed launch. None keeps the old rule
+    (a single launch, attempts == 1), for callers that do not track sections.
     """
     if not _playing(manager):
         return
     session = manager.session
     if kind == "campaign":
-        if attempts == 1:
+        first_try = attempts == 1 if first_try is None else first_try
+        if first_try:
             _add_to_list(session, FIRST_TRY_LEVELS, level_id)
         if not solution_used:
             _add_to_list(session, CLEAN_CLEARS, level_id)

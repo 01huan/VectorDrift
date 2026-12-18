@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pygame
 import pytest
 
-from vector_drift import config
+from vector_drift import achievements, config
 from vector_drift.data import SectionSpec, multi_section_level
 from vector_drift.physics import Outcome
 from vector_drift.scenes import game as game_module
@@ -347,3 +347,38 @@ def test_a_checkpoint_in_a_tutorial_screen_counts_nothing(monkeypatch):
     _fly(scene)
     assert scene.state == PANNING
     assert "launches" not in scene.manager.session.achievement_progress
+
+
+# --- first try (Beginner's Luck) ---------------------------------------------------
+def _first_try_levels(scene):
+    return scene.manager.session.achievement_progress.get(achievements.FIRST_TRY_LEVELS, [])
+
+
+def test_a_multi_section_clear_without_a_failed_launch_is_a_first_try():
+    scene = _scene()
+    _fly(scene)
+    _finish_pan(scene)
+    _fly(scene)
+    assert scene.state == ARRIVED
+    assert scene.attempts == 2                  # one launch per section
+    assert TWO.id in _first_try_levels(scene)
+
+
+def test_a_failed_launch_in_section_one_is_not_a_first_try():
+    scene = _scene()
+    _lose_a_life(scene)
+    _fly(scene, "5", "0")
+    _finish_pan(scene)
+    _fly(scene)
+    assert scene.state == ARRIVED
+    assert TWO.id not in _first_try_levels(scene)
+
+
+def test_a_failed_launch_in_section_two_is_not_a_first_try():
+    scene = _scene()
+    _fly(scene)
+    _finish_pan(scene)
+    _lose_a_life(scene)
+    _fly(scene, "5", "0")
+    assert scene.state == ARRIVED
+    assert TWO.id not in _first_try_levels(scene)

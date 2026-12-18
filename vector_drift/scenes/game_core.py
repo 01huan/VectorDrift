@@ -91,6 +91,7 @@ class GameCoreMixin:
 
         self.lives = self.level.lives
         self.attempts = 0
+        self.failed_launches = 0        # launches that did not reach: not a first try
         self.total_time = 0.0
         self.resumed = False            # a time-up leg was continued this run (Fashionably Late)
         self._replay_frames = []

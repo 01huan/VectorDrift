@@ -308,6 +308,7 @@ class GameFlightMixin:
             return
 
         self._spend_life()
+        self.failed_launches += 1       # a missed launch: the run is no longer a first try
         reason = OUTCOME_TEXT[outcome]
         achievements.flight_ended(self.manager, outcome.name, self.lives)
         if self.lives <= 0:
@@ -478,6 +479,7 @@ class GameFlightMixin:
         lines = self._typed_formulas()
         achievements.clear(
             self.manager, level_id=level_id, kind=kind, attempts=self.attempts,
+            first_try=self.failed_launches == 0,
             lives_left=self.lives, total_time=self.total_time,
             fx=lines[0].strip() or "0", fy=lines[1].strip() or "0",
             solution_used=self.solution_used,

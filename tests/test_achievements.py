@@ -221,6 +221,32 @@ def test_first_try_counts_distinct_campaign_levels():
     assert ach.value(manager.session, ach.BY_ID["beginners_luck"]) == 1
 
 
+def test_a_first_try_is_a_clear_without_a_failed_launch():
+    # A multi-section level takes one launch per section, so attempts > 1.
+    manager = _manager()
+    _clear(manager, level_id=1, attempts=4, first_try=True)
+    assert 1 in manager.session.achievement_progress[ach.FIRST_TRY_LEVELS]
+    assert "beginners_luck.1" in _unlocked(manager)
+    # One failed launch in between: not a first try, however few launches.
+    manager = _manager()
+    _clear(manager, level_id=1, attempts=2, first_try=False)
+    assert ach.FIRST_TRY_LEVELS not in manager.session.achievement_progress
+
+
+def test_first_try_defaults_to_a_single_launch():
+    manager = _manager()
+    _clear(manager, level_id=1, attempts=1)
+    _clear(manager, level_id=2, attempts=2)
+    assert manager.session.achievement_progress[ach.FIRST_TRY_LEVELS] == [1]
+
+
+def test_every_campaign_level_first_try_unlocks_the_top_tier():
+    manager = _manager()
+    for lid in ach.campaign_level_ids():
+        _clear(manager, level_id=lid, first_try=True)
+    assert "beginners_luck.4" in _unlocked(manager)
+
+
 def test_losses():
     manager = _manager()
     for _ in range(9):
@@ -425,6 +451,20 @@ def test_clearing_level_1_first_try_in_the_game():
     assert "beginners_luck.1" in _unlocked(manager)
     assert manager.session.achievement_progress[ach.LAUNCHES] == 1
     assert 1 in manager.session.achievement_progress[ach.FIRST_TRY_LEVELS]
+
+
+def test_a_failed_launch_on_a_single_screen_level_is_not_a_first_try():
+    from vector_drift.hints import get_hint
+    manager, scene = _game(1)
+    scene.editor.set_lines(["0", "0"])
+    scene._on_text_change(scene.editor)
+    scene._try_launch()
+    scene.flight.abort()
+    scene._end_flight(Outcome.ABORTED)
+    answer = get_hint(1).answers[0]
+    _fly(scene, answer.fx, answer.fy)
+    assert "beginners_luck.1" not in _unlocked(manager)
+    assert ach.FIRST_TRY_LEVELS not in manager.session.achievement_progress
 
 
 def test_bounces_in_the_game_are_counted():
