@@ -294,7 +294,11 @@ class Block:
             value = given.get(param.name, param.default)
             if not _number(value):
                 raise BlockError(f"{self.kind} param {param.name}: must be a number, not {value!r}")
-            if not math.isfinite(value):
+            try:
+                finite = math.isfinite(value)
+            except OverflowError:              # an int too large for a float
+                finite = False
+            if not finite:
                 raise BlockError(f"{self.kind} param {param.name}: must be a finite number")
             params[param.name] = snap(value, param)
         return params

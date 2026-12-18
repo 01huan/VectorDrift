@@ -222,6 +222,14 @@ def test_bad_kinds_options_and_params_are_rejected(kwargs, message):
         Block(**kwargs)
 
 
+def test_a_huge_integer_param_is_a_block_error_not_an_overflow():
+    huge = 10 ** 1000                       # JSON can carry this; float() cannot
+    with pytest.raises(BlockError, match="push param fx: must be a finite number"):
+        Block("push", params={"fx": huge})
+    with pytest.raises(BlockError, match="push param fx: must be a finite number"):
+        Block.from_dict({"kind": "push", "params": {"fx": huge}})
+
+
 def test_a_block_cannot_be_changed():
     block = Block("push")
     with pytest.raises(FrozenInstanceError):
