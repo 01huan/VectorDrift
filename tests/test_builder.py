@@ -158,6 +158,11 @@ def test_refresh_follows_the_function_and_keeps_its_values():
     assert blocks.blocks[0] == entry
 
 
+@pytest.mark.parametrize("data", [True, False, 0, 1.5, object()])
+def test_non_iterable_saved_blocks_read_as_no_blocks(data):
+    assert BlockList.from_dicts(data).blocks == ()
+
+
 def test_deeply_nested_function_entries_are_cut_at_the_depth_cap():
     from vector_drift.field_blocks import MAX_ENTRY_DEPTH
 

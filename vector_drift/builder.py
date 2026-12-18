@@ -182,10 +182,15 @@ class BlockList:
         """The blocks Session.blocks holds; a broken entry is dropped, at most MAX_BLOCKS kept.
 
         An entry is a field block ({"kind": ...}) or a saved function
-        ({"function": ...}).
+        ({"function": ...}). Data that is not iterable (None, a number, True)
+        is read as no blocks, like an empty list.
         """
+        try:
+            entries = iter(data or ())
+        except TypeError:
+            entries = iter(())
         blocks = []
-        for entry in data or ():
+        for entry in entries:
             try:
                 blocks.append(entry_from_dict(entry))
             except (BlockError, RecursionError, MemoryError):
