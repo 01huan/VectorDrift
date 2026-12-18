@@ -121,7 +121,7 @@ class _TextInput:
         self._keydown_inserted = False
         self._last_keydown_char = ""
         mod = getattr(event, "mod", 0)
-        ctrl = bool(mod & pygame.KMOD_CTRL)
+        ctrl = clipboard.shortcut_held(mod)         # Cmd on macOS
         if event.key == pygame.K_BACKSPACE:
             self._delete_before()
         elif event.key == pygame.K_DELETE:

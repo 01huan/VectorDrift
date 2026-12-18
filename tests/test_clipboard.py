@@ -23,7 +23,13 @@ TEXT = "Pässwörd 密碼 x1"
 
 @pytest.fixture
 def plain_pygame(monkeypatch):
-    """pygame.scrap as pygame 2.x has it: no get_text / put_text."""
+    """pygame.scrap as pygame 2.x has it: no get_text / put_text.
+
+    SDL's clipboard needs the video subsystem, which a test elsewhere in the
+    same worker may have shut down.
+    """
+    if not pygame.display.get_init():
+        pygame.display.init()
     monkeypatch.setattr(pygame, "scrap", SimpleNamespace(get_init=lambda: False))
 
 
@@ -110,3 +116,85 @@ def test_a_sign_in_box_drops_only_the_line_breaks_of_a_paste(plain_pygame, copie
     box.handle_event(_key(pygame.K_v))
     assert box.text == copied.replace("\r", "").replace("\n", "")
     assert box.cursor == len(box.text)
+
+
+# --- macOS: Cmd is the shortcut key --------------------------------------------
+
+CMD = pygame.KMOD_LMETA
+
+
+@pytest.fixture
+def on_mac(monkeypatch):
+    monkeypatch.setattr(clipboard, "_on_mac", lambda: True)
+
+
+def _sign_in_box(text=""):
+    box = _TextInput((0, 0, 300, 30))
+    box.active = True
+    box.text, box.cursor = text, 0
+    return box
+
+
+def _text_field(text=""):
+    field = TextInput((0, 0, 300, 30))
+    field.active = True
+    field.text = text
+    field.cursor = 0
+    return field
+
+
+@pytest.mark.parametrize("make", [_sign_in_box, _text_field])
+def test_cmd_v_pastes_on_a_mac(plain_pygame, on_mac, make):
+    clipboard.put_text("pasted")
+    field = make()
+    field.handle_event(_key(pygame.K_v, CMD))
+    assert field.text == "pasted"
+
+
+@pytest.mark.parametrize("make", [_sign_in_box, _text_field])
+def test_cmd_c_copies_on_a_mac(plain_pygame, on_mac, make):
+    clipboard.put_text("")
+    field = make("copied")
+    field.handle_event(_key(pygame.K_c, CMD))
+    assert clipboard.get_text() == "copied"
+    assert field.text == "copied"
+
+
+@pytest.mark.parametrize("make", [_sign_in_box, _text_field])
+def test_cmd_x_cuts_on_a_mac(plain_pygame, on_mac, make):
+    clipboard.put_text("")
+    field = make("cut me")
+    field.handle_event(_key(pygame.K_x, CMD))
+    assert clipboard.get_text() == "cut me"
+    assert field.text == ""
+
+
+@pytest.mark.parametrize("make", [_sign_in_box, _text_field])
+def test_cmd_a_goes_to_the_end_on_a_mac(on_mac, make):
+    field = make("abc")
+    field.handle_event(_key(pygame.K_a, CMD))
+    assert field.cursor == 3
+    assert field.text == "abc"                 # no "a" typed
+
+
+def test_cmd_v_pastes_a_formula_on_a_mac(plain_pygame, on_mac):
+    clipboard.put_text("x - 6")
+    editor = CodeEditor((0, 0), 280)
+    editor.set_lines(["", ""])
+    editor.handle_event(_key(pygame.K_v, CMD))
+    assert editor.lines[0] == "x - 6"
+
+
+@pytest.mark.parametrize("make", [_sign_in_box, _text_field])
+def test_the_windows_key_is_not_a_shortcut_on_windows(plain_pygame, monkeypatch, make):
+    # Win+V is Windows' own clipboard history, not a paste into the game.
+    monkeypatch.setattr(clipboard, "_on_mac", lambda: False)
+    clipboard.put_text("pasted")
+    field = make()
+    field.handle_event(_key(pygame.K_v, pygame.KMOD_LGUI))
+    assert field.text == ""
+
+
+def test_shortcut_held():
+    assert clipboard.shortcut_held(pygame.KMOD_LCTRL)
+    assert not clipboard.shortcut_held(0)

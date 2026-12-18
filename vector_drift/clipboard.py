@@ -81,6 +81,21 @@ def _sdl_put_text(text):
     return True
 
 
+def shortcut_held(mod):
+    """Is the copy / paste shortcut key down in ``mod``: Ctrl, or Cmd on macOS?
+
+    Only on macOS: elsewhere the Windows / Super key's shortcuts are the
+    system's (Win+V is Windows' clipboard history).
+    """
+    if mod & pygame.KMOD_CTRL:
+        return True
+    return _on_mac() and bool(mod & pygame.KMOD_META)
+
+
+def _on_mac():
+    return sys.platform == "darwin"
+
+
 def get_text():
     """The clipboard's text ("" when it holds none or cannot be read)."""
     try:

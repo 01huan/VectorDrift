@@ -122,7 +122,7 @@ class TextInput:
         self._keydown_inserted = False
         self._last_keydown_char = ""
         mod = getattr(event, "mod", 0) or 0
-        ctrl = bool(mod & pygame.KMOD_CTRL)
+        ctrl = clipboard.shortcut_held(mod)         # Cmd on macOS
         # AltGr is reported as Ctrl+Alt, so it must keep typing instead of
         # triggering the Ctrl shortcuts (e.g. Polish "ą" via AltGr+A).
         altgr = ctrl and bool(mod & pygame.KMOD_ALT)

@@ -2,6 +2,7 @@
 
 import pygame
 
+from . import clipboard
 from .ui_editor_history import STEP_BREAKERS
 
 
@@ -142,7 +143,7 @@ class CodeEditorInputMixin:
         self._refresh_completions()
 
     def _key_down(self, event):
-        ctrl = event.mod & pygame.KMOD_CTRL
+        ctrl = clipboard.shortcut_held(event.mod)   # Cmd on macOS
         shift = bool(event.mod & pygame.KMOD_SHIFT)
         text = self.lines[self.line]
         sel = self.selection()
