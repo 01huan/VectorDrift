@@ -503,9 +503,8 @@ Display mode, display size (75%, 90%, 100%), music, sound and key bindings are a
 | Step frames | Left / Right arrows |
 | Scrub | Drag the timeline with the mouse |
 | Place / select object | Left click in the playfield |
-| Move / resize object | Drag; mouse wheel changes radius |
+| Move / resize object | Drag; mouse wheel or + / − changes radius |
 | Delete selection | Delete or Backspace |
-| Undo / redo | Editor buttons |
 
 ## Settings and Languages
 
