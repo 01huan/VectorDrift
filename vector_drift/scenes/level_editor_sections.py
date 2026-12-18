@@ -178,39 +178,22 @@ class EditorSectionsMixin:
     def _merge_section_states(self, first, second):
         """Merge ``second`` into ``first`` across the checkpoint between them.
 
-        ``second`` is drawn shifted by ``first``'s target minus its start
-        (see data.section_shift), so its objects move by that shift. The
-        merged screen keeps the first start, the second goal (shifted, with
-        its radius) and the sum of both time limits.
+        The merged screen keeps the first start, the second goal (with its
+        radius) and the sum of both time limits. ``second``'s goal and
+        objects keep the place they had on its own screen: shifting them by
+        the pan between the screens (data.section_shift, usually 14 m) put
+        them off the 20 m map, where the goal could never be reached.
         """
-        first_target = tuple(first.get("target", first.get("target_center", (7.0, 0.0))))
-        second_start = tuple(second.get("start", (-7.0, 0.0)))
         second_target = tuple(second.get("target", second.get("target_center", (7.0, 0.0))))
-        dx = first_target[0] - second_start[0]
-        dy = first_target[1] - second_start[1]
-
-        def shifted(items, keys):
-            moved = []
-            for item in items or ():
-                copy = dict(item)
-                for key in keys:
-                    x, y = copy[key]
-                    copy[key] = (x + dx, y + dy)
-                moved.append(copy)
-            return moved
-
         merged = dict(first)
-        merged["target"] = (second_target[0] + dx, second_target[1] + dy)
-        merged["target_center"] = merged["target"]
+        merged["target"] = second_target
+        merged["target_center"] = second_target
         merged["target_radius"] = float(second.get("target_radius", merged.get("target_radius", 1.0)))
         merged["time_limit"] = (float(first.get("time_limit", 10.0))
                                 + float(second.get("time_limit", 10.0)))
-        merged["obstacles"] = (list(first.get("obstacles", ()))
-                               + shifted(second.get("obstacles", ()), ("center",)))
-        merged["pickups"] = (list(first.get("pickups", ()))
-                             + shifted(second.get("pickups", ()), ("center",)))
-        merged["holes"] = (list(first.get("holes", ()))
-                           + shifted(second.get("holes", ()), ("black_center", "white_center")))
+        for key in ("obstacles", "pickups", "holes"):
+            merged[key] = (list(first.get(key, ()))
+                           + [dict(item) for item in second.get(key, ()) or ()])
         # The start comes from the first section, the goal from the second.
         merged["placed_start"] = bool(first.get("placed_start", True))
         merged["placed_target"] = bool(second.get("placed_target", True))

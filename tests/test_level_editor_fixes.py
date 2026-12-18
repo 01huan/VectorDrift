@@ -350,9 +350,8 @@ def test_full_page_keeps_the_new_card_on_screen():
 
 
 @pytest.mark.parametrize("delete_from_last", [False, True])
-def test_deleting_a_checkpoint_keeps_the_goal_and_moves_the_objects(delete_from_last):
+def test_deleting_a_checkpoint_keeps_the_goal_and_the_objects(delete_from_last):
     editor = LevelEditorScene(_Manager())
-    # Section 2 is drawn at section 1's target, not at its own start.
     editor.start, editor.target, editor.time_limit = (-7.0, 0.0), (7.0, 0.0), 10.0
     editor.add_checkpoint()
     editor.start, editor.target = (0.0, 1.0), (6.0, 1.0)
@@ -368,14 +367,13 @@ def test_deleting_a_checkpoint_keeps_the_goal_and_moves_the_objects(delete_from_
 
     assert editor.section_count == 1
     assert editor.start == (-7.0, 0.0)
-    # The shift is section 1's target (7, 0) minus section 2's start (0, 1):
-    # the goal keeps its place on the ship path, at (6, 1) + (7, -1).
-    assert editor.target == (13.0, 0.0)
+    # Section 2's goal and objects stay where they were on its own screen.
+    assert editor.target == (6.0, 1.0)
     assert editor.target_radius == 2.0
     assert editor.time_limit == 35.0
-    assert editor.obstacles == [{"center": (9.0, 1.0), "radius": 0.4}]
-    assert editor.pickups == [{"center": (10.0, 0.0), "radius": 0.3, "kind": "life"}]
-    assert editor.holes == [{"black_center": (8.0, 0.0), "white_center": (9.5, 0.0), "radius": 0.5}]
+    assert editor.obstacles == [{"center": (2.0, 2.0), "radius": 0.4}]
+    assert editor.pickups == [{"center": (3.0, 1.0), "radius": 0.3, "kind": "life"}]
+    assert editor.holes == [{"black_center": (1.0, 1.0), "white_center": (2.5, 1.0), "radius": 0.5}]
 
 
 @pytest.mark.parametrize("ref", [("start", None), ("target", None)])
@@ -446,3 +444,17 @@ def test_save_and_export_refuse_an_overlap_in_another_section(monkeypatch):
     assert editor.message == "Objects cannot overlap"
     assert (editor.section_index, editor.start, editor.target,
             editor.obstacles, editor.time_limit) == shown
+
+
+def test_deleting_a_checkpoint_keeps_the_goal_and_the_objects_on_the_map():
+    # Two ordinary screens (start x = -7, goal x = 7): shifting the second one
+    # by section 1's goal minus its start put the goal at x = 21, off the
+    # 20 m map, where the ship can never reach it and the editor cannot show it.
+    editor = LevelEditorScene(_Manager())
+    editor.add_checkpoint()
+    editor.obstacles.append({"center": (0.0, -2.0), "radius": 0.5})
+    assert editor.delete_checkpoint() is True
+    half_w, half_h = config.WORLD_HALF_W, config.WORLD_HALF_H
+    for x, y in [editor.target] + [o["center"] for o in editor.obstacles]:
+        assert abs(x) <= half_w and abs(y) <= half_h
+    assert editor.obstacles == [{"center": (0.0, -2.0), "radius": 0.5}]
