@@ -300,6 +300,74 @@ def test_the_applied_answer_reaches_the_target():
     assert scene.state == ARRIVED
 
 
+# --- Apply on the Blocks tab loads the answer's blocks ----------------------------------------
+
+def _fly(fx, fy, level):
+    """(outcome, steps) of fx, fy flown on ``level`` with the daily ship."""
+    from vector_drift.expr_parser import parse_expression
+    from vector_drift.physics import Flight, ForceField
+    field = ForceField.from_exprs(parse_expression(fx), parse_expression(fy))
+    flight = Flight(field, daily_level.DAILY_SHIP, level)
+    while flight.running:
+        flight.step()
+    return flight.outcome, flight.steps
+
+
+def test_the_popup_carries_the_day_s_blocks():
+    scene = _daily()
+    popup = _pay(scene)
+    assert popup.blocks == daily_level.daily_map(DAY).blocks
+    assert popup.blocks
+
+
+def test_apply_on_the_blocks_tab_loads_the_answer_s_blocks():
+    from vector_drift.builder import SYNCED
+    from vector_drift.field_blocks import compose
+    scene = _daily()
+    scene.set_editor_mode("blocks")
+    popup = _pay(scene)
+    answer = daily_level.daily_map(DAY)
+    _click(scene, popup.apply_button.rect)
+
+    assert scene.daily_popup is None
+    assert tuple(scene.block_list.blocks) == answer.blocks
+    assert scene.editor.lines == list(compose(answer.blocks))
+    assert scene.builder_state == SYNCED and scene.editor_mode == "blocks"
+    assert scene.session.blocks == [b.to_dict() for b in answer.blocks]
+    # The blocks may write the formula another way, but they fly the same flight.
+    assert _fly(*scene.editor.lines, answer.level) == _fly(answer.fx, answer.fy, answer.level)
+
+
+def test_apply_on_the_text_tab_still_loads_the_formulas_and_empties_the_blocks():
+    scene = _daily()
+    scene.set_editor_mode("blocks")
+    scene.block_list.load(daily_level.daily_map(DAY).blocks)
+    scene._blocks_changed()
+    scene.set_editor_mode("text")
+    popup = _pay(scene)
+    answer = daily_level.daily_map(DAY)
+    _click(scene, popup.apply_button.rect)
+
+    assert scene.editor.lines == [answer.fx, answer.fy]
+    assert scene.session.blocks == []
+    assert scene.editor_mode == "text"
+
+
+def test_apply_on_the_blocks_tab_is_one_undo_step():
+    scene = _daily()
+    scene.set_editor_mode("blocks")
+    scene.editor.set_lines(["", ""], record=False)
+    _click(scene, _pay(scene).apply_button.rect)
+    assert scene.editor.lines[0] and scene.editor.lines[1]
+    scene.set_editor_mode("text")
+    # The editor keeps one undo stack per line: one Ctrl+Z on each takes the Apply back.
+    for line in (0, 1):
+        scene.editor.line = line
+        scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_z,
+                                              mod=pygame.KMOD_CTRL, unicode="\x1a", scancode=0))
+        assert scene.editor.lines[line] == "", line
+
+
 # --- the price is the only cost (task 22) ----------------------------------------------------
 
 def _coins(scene):

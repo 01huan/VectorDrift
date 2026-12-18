@@ -46,8 +46,9 @@ def short_message(price):
 class DailyAnswerPopup:
     """One dialog; ``mode`` says which of its three faces is up."""
 
-    def __init__(self, fx, fy):
+    def __init__(self, fx, fy, blocks=()):
         self.fx, self.fy = fx, fy
+        self.blocks = tuple(blocks)     # the same answer as field blocks (Apply on the Blocks tab)
         self.mode = None
         self.message = ""
         self.card = pygame.Rect(0, 0, px(CARD_W), px(CARD_H["confirm"]))

@@ -129,8 +129,12 @@ def test_every_fill_from_elsewhere_goes_through_load_formulas(monkeypatch):
     from vector_drift.scenes import game_builder, game_ui
     sources = inspect.getsource(game_ui)
     assert "editor.set_lines(" not in sources
-    sources += inspect.getsource(game_builder.GameBuilderMixin._apply_answer)
-    assert sources.count("_load_formulas(") >= 3
+    # The Hint and the daily answer both apply through _apply_answer, which
+    # loads formulas with _load_formulas; the AI Solver loads them itself.
+    assert "_apply_answer(popup.fx, popup.fy, popup.blocks)" in sources
+    assert "self._apply_hint_answer(answer)" in sources
+    assert "_load_formulas(best.fx_text, best.fy_text)" in sources
+    assert "_load_formulas(fx, fy)" in inspect.getsource(game_builder.GameBuilderMixin._apply_answer)
 
 
 def test_the_ai_solver_apply_empties_the_blocks():

@@ -202,7 +202,7 @@ class GameUIMixin:
             return
         self.audio.play("click")
         answer = daily_level.daily_map(self.session.daily_day)
-        self.daily_popup = DailyAnswerPopup(answer.fx, answer.fy)
+        self.daily_popup = DailyAnswerPopup(answer.fx, answer.fy, blocks=answer.blocks)
         if self._daily_answer_paid():
             self._show_daily_answer()
         else:
@@ -227,8 +227,9 @@ class GameUIMixin:
         if action == "confirm":
             self._buy_daily_answer()
         elif action == "apply":
+            # Like a Hint answer: its blocks on the Blocks tab, its formulas on the Text tab.
             popup = self.daily_popup
-            self._load_formulas(popup.fx, popup.fy)
+            self._apply_answer(popup.fx, popup.fy, popup.blocks)
             self.daily_popup = None
         else:                                   # "cancel" / "close"
             self.daily_popup = None
