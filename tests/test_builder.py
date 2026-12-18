@@ -158,6 +158,23 @@ def test_refresh_follows_the_function_and_keeps_its_values():
     assert blocks.blocks[0] == entry
 
 
+def test_an_overlong_saved_formula_is_dropped_and_never_added():
+    from types import SimpleNamespace
+
+    from vector_drift.config import MAX_EXPR_TEXT_LEN
+    from vector_drift.field_blocks import FunctionRef
+
+    huge = SimpleNamespace(id="h1", name="huge", fx="a" * (MAX_EXPR_TEXT_LEN + 1), fy="0")
+    saved = [{"function": {"name": "huge", "fx": huge.fx, "fy": "0"}}]
+    assert BlockList.from_dicts(saved).blocks == ()
+    blocks = BlockList()
+    assert not blocks.add_function(huge)                    # before: compose took seconds
+    entry = FunctionRef("ok", "x", "0", function_id="h1")
+    blocks = BlockList([entry])
+    assert not blocks.refresh([huge])
+    assert blocks.blocks[0] == entry
+
+
 @pytest.mark.parametrize("data", [True, False, 0, 1.5, object()])
 def test_non_iterable_saved_blocks_read_as_no_blocks(data):
     assert BlockList.from_dicts(data).blocks == ()

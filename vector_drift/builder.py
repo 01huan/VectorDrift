@@ -22,6 +22,14 @@ DETACHED = "detached"       # blocks, but the formula was edited by hand
 _NOTHING_TYPED = ("", "0")
 
 
+def _saved_formula_fits(function):
+    """Whether a saved function's text is short enough for the blocks model."""
+    from .config import MAX_EXPR_TEXT_LEN
+
+    return max(len(str(getattr(function, "fx", ""))),
+               len(str(getattr(function, "fy", "")))) <= MAX_EXPR_TEXT_LEN
+
+
 def _nested_function_ids(entries):
     """Every saved-function id nested in FunctionRef ``entries`` (the entry itself excluded)."""
     ids, stack = set(), list(entries or ())
@@ -98,7 +106,7 @@ class BlockList:
         """A saved Function Lab function (``name`` / ``fx`` / ``fy`` / ``id``) as one
         entry, last, and selected; False when full (or, with ``limit``, when
         the formulas would be longer than it)."""
-        if not self.can_add:
+        if not self.can_add or not _saved_formula_fits(function):
             return False
         entry = FunctionRef(str(function.name), str(function.fx), str(function.fy),
                             function_id=str(getattr(function, "id", "") or ""),
@@ -127,7 +135,8 @@ class BlockList:
         for entry in self._blocks:
             fid = getattr(entry, "function_id", "")
             function = by_id.get(fid) if fid else None
-            if function is not None and fid not in _nested_function_ids(entry.entries) \
+            if function is not None and _saved_formula_fits(function) \
+                    and fid not in _nested_function_ids(entry.entries) \
                     and fid not in function_ids_in(getattr(function, "blocks", ())):
                 fresh = FunctionRef(str(function.name), str(function.fx),
                                     str(function.fy), params=dict(entry.params),

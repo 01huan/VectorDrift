@@ -390,6 +390,8 @@ class FunctionRef:
         nested past MAX_ENTRY_DEPTH are dropped like other broken entries, so a
         profile can never recurse without bound.
         """
+        from .config import MAX_EXPR_TEXT_LEN
+
         if not isinstance(data, dict):
             raise BlockError(f"a saved function entry must be a table, not {data!r}")
         unknown = set(data) - {"function"}
@@ -404,6 +406,10 @@ class FunctionRef:
         for key in ("name", "fx", "fy"):
             if not isinstance(function.get(key), str):
                 raise BlockError(f"saved function: {key!r} must be a string")
+        for key in ("fx", "fy"):
+            if len(function[key]) > MAX_EXPR_TEXT_LEN:
+                raise BlockError(f"saved function: {key!r} is longer than "
+                                 f"{MAX_EXPR_TEXT_LEN} characters")
         params = function.get("params", {})
         if not isinstance(params, dict):
             raise BlockError("saved function: 'params' must be a table")

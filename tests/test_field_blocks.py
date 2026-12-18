@@ -222,6 +222,14 @@ def test_bad_kinds_options_and_params_are_rejected(kwargs, message):
         Block(**kwargs)
 
 
+def test_an_overlong_saved_formula_is_rejected_before_it_is_read():
+    from vector_drift.config import MAX_EXPR_TEXT_LEN
+
+    huge = {"function": {"name": "huge", "fx": "a" * (MAX_EXPR_TEXT_LEN + 1), "fy": "0"}}
+    with pytest.raises(BlockError, match="longer than"):
+        fb.FunctionRef.from_dict(huge)      # before: find_params/substitute took seconds
+
+
 def test_mixed_type_unknown_keys_are_a_block_error_not_a_type_error():
     with pytest.raises(BlockError, match="unknown keys"):
         Block.from_dict({"kind": "push", 1: 2, "a": 3})
