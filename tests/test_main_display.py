@@ -764,3 +764,43 @@ def test_run_loop_survives_a_failed_resize(monkeypatch):
     assert not manager.quit_called
     assert output.target.get_size() == (1280, 720)      # old layout kept
     assert all(event.type != pygame.WINDOWSIZECHANGED for event in manager.events)
+
+
+_DROPPED_WINDOW_SCRIPT = r"""
+import gc, os, sys
+os.environ["SDL_VIDEODRIVER"] = "dummy"
+os.environ["SDL_AUDIODRIVER"] = "dummy"
+sys.path.insert(0, sys.argv[1])
+import pygame
+import main
+from vector_drift import config
+config.SCREEN_SIZE = (1920, 1080)
+config.WINDOW_W, config.WINDOW_H = 1280, 720
+pygame.init()
+pygame.display.set_mode((1, 1))
+output = main.GameDisplay("windowed", 100)
+window = main.display_window()
+assert window is not None
+del window                       # what fullscreen_set_mode / _place_window do
+gc.collect()
+output.apply("windowed", 90)     # the next display change reuses the freed memory
+pygame.event.get()               # reads the real window events queued by it
+print("alive")
+"""
+
+
+def test_window_events_after_a_dropped_window_handle_do_not_crash(tmp_path):
+    # pygame 2.6's Window.from_display_module() stores a borrowed pointer to
+    # itself in the SDL window; once the Window object is freed, the next real
+    # window event read it back from freed memory (an access violation in
+    # pygame.event.get, e.g. right after switching to fullscreen). Run in a
+    # child process so a crash fails this test instead of killing the run.
+    import subprocess
+    import sys
+
+    script = tmp_path / "dropped_window.py"
+    script.write_text(_DROPPED_WINDOW_SCRIPT, encoding="utf-8")
+    result = subprocess.run([sys.executable, str(script), str(Path(main.__file__).parent)],
+                            capture_output=True, text=True, timeout=60)
+    assert result.returncode == 0, result.stderr[-2000:]
+    assert "alive" in result.stdout

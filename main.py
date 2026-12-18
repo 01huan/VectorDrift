@@ -17,8 +17,19 @@ def set_mode(pygame, size, flags=0):
             f"Vector Drift cannot open a {size[0]}x{size[1]} window: {exc}") from exc
 
 
+# The last Window handed out by display_window(), kept alive on purpose:
+# pygame 2.6's Window.from_display_module() stores a borrowed pointer to the
+# Window object in the SDL window, and pygame.event.get() reads it back for
+# every real window event. Freeing the object left that pointer dangling, and
+# the next window event (e.g. after switching to fullscreen) crashed with an
+# access violation. Each call stores the new object in the window, so keeping
+# the latest one is enough.
+_display_window_ref = None
+
+
 def display_window():
     """The SDL window behind the display, or None (no window, old pygame)."""
+    global _display_window_ref
     import warnings
 
     import pygame
@@ -33,11 +44,13 @@ def display_window():
             # pygame-ce deprecates mixing the display module and Window;
             # reading the window is the only cross-platform way to place it.
             warnings.simplefilter("ignore", DeprecationWarning)
-            return window_class.from_display_module()
+            window = window_class.from_display_module()
     except (pygame.error, RuntimeError, AttributeError):
         # RuntimeError: pygame._sdl2.sdl2.error, raised by a video driver
         # without window support (the dummy driver of the official package).
         return None
+    _display_window_ref = window
+    return window
 
 
 def _window_op(window, operation):
