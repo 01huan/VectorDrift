@@ -163,6 +163,25 @@ def test_clicking_elsewhere_drops_the_focus():
     assert editor.focused is None
 
 
+# --- the function editor's layers -----------------------------------------------------------------
+def test_at_the_depth_cap_a_link_says_it_cannot_go_deeper():
+    from vector_drift.field_blocks import FunctionRef
+    from vector_drift.scenes.block_editor import FunctionEditor
+
+    entry = Block("push")
+    for k in range(FunctionEditor.MAX_DEPTH):
+        entry = FunctionRef(f"layer{k}", "2", "0", entries=(entry,))
+    editor = FunctionEditor(entry, AREA)
+    for _ in range(FunctionEditor.MAX_DEPTH - 1):
+        assert editor.handle_event(_down(editor._links[0][1].center))
+    assert len(editor.stack) == FunctionEditor.MAX_DEPTH
+    assert editor.handle_event(_down(editor._links[0][1].center))
+    assert len(editor.stack) == FunctionEditor.MAX_DEPTH       # nothing opened
+    assert "maximum depth" in editor.title.lower()             # but it was said
+    editor.handle_event(_down(editor._back.center))            # climbing out clears it
+    assert "maximum depth" not in editor.title.lower()
+
+
 # --- options and the Block ----------------------------------------------------------------------
 def test_a_toggle_makes_a_new_block_with_that_option():
     changes = []

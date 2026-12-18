@@ -343,6 +343,7 @@ class FunctionEditor:
         self._links = []            # (entry, rect): a row that goes into it
         self._back = None           # the back row, when below the root
         self._scroll = 0            # px the rows are scrolled up
+        self.notice = ""            # why the last click opened nothing (the depth cap)
         self._build_sliders()
         self._layout()
 
@@ -354,8 +355,9 @@ class FunctionEditor:
 
     @property
     def title(self):
-        """The box's title: the layer shown."""
-        return describe_entry(self.current)
+        """The box's title: the layer shown, and why it cannot go deeper."""
+        text = describe_entry(self.current)
+        return f"{text} · {self.notice}" if self.notice else text
 
     @staticmethod
     def _layer_height(entry):
@@ -437,8 +439,9 @@ class FunctionEditor:
         self._layout()
 
     def _go(self, index):
-        """Open entry ``index`` of the shown layer."""
+        """Open entry ``index`` of the shown layer (or say why it cannot)."""
         if len(self.stack) >= self.MAX_DEPTH:
+            self.notice = "Maximum depth reached."
             return
         self.stack.append((self.current.entries[index], index))
         self._entered()
@@ -450,6 +453,7 @@ class FunctionEditor:
 
     def _entered(self):
         self._scroll = 0
+        self.notice = ""
         self.focused = self._dragging = None
         self._build_sliders()
         self._layout()
