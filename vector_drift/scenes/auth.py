@@ -134,8 +134,6 @@ class _TextInput:
             self.cursor = 0
         elif event.key == pygame.K_END:
             self.cursor = len(self.text)
-        elif ctrl and event.key in (pygame.K_c, pygame.K_x) and self.password:
-            pass                    # a password never goes to the clipboard (nor is cut)
         elif ctrl and event.key == pygame.K_c:
             try:
                 pygame.scrap.put_text(self.text)

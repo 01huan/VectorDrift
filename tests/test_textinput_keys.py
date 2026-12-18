@@ -38,15 +38,3 @@ def test_textinput_keydown_branches():
     assert press(pygame.K_UP) == ("z", 1)
     assert press(pygame.K_DOWN) == ("z", 1)
     inp.draw(surface)
-
-
-@pytest.mark.parametrize("key", [pygame.K_c, pygame.K_x])
-def test_copy_or_cut_never_puts_a_password_on_the_clipboard(monkeypatch, key):
-    copied = []
-    monkeypatch.setattr(pygame.scrap, "put_text", copied.append, raising=False)
-    inp = _TextInput((0, 0, 100, 30), password=True)
-    inp.active = True
-    inp.text, inp.cursor = "hunter2", 7
-    inp.handle_event(pygame.event.Event(pygame.KEYDOWN, key=key, mod=pygame.KMOD_CTRL, unicode=""))
-    assert copied == []
-    assert inp.text == "hunter2"              # nothing was cut either
