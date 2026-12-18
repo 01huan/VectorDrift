@@ -543,3 +543,23 @@ def test_draw_preview_fallbacks(monkeypatch):
     scene._draw_preview(surface, {"level_data": data_}, rect)
     assert True
 
+
+
+def test_escape_leaves_like_back_after_freeing_a_focused_search_box(monkeypatch):
+    _sync_fetch(monkeypatch, rows=[])
+    left = []
+    from vector_drift.scenes.base import Scene
+
+    class _Back(Scene):
+        def __init__(self, manager):
+            super().__init__(manager)
+            left.append(manager)
+
+    scene = CommunityLevelsScene(_manager(), back_to=_Back)
+    scene.name_input.active = True
+    esc = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE, unicode="\x1b", mod=0)
+    scene.handle_event(esc)
+    assert not scene.name_input.active          # the first Esc only leaves the box
+    assert left == []
+    scene.handle_event(esc)
+    assert len(left) == 1                        # the next one goes Back

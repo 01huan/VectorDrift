@@ -213,6 +213,16 @@ class CommunityBrowserScene(CommunityDrawMixin, CommunityEngagementMixin, Scene)
         # list is open the page underneath must not react.
         if self.sort_menu.handle_event(event):
             return
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+            # Esc first leaves a focused search box, then works like Back
+            # (as on the other pages with a Back button).
+            focused = [widget for widget in self._input_widgets() if widget.active]
+            for widget in focused:
+                widget.active = False
+            if not focused:
+                self.audio.play("click")
+                self._go_back()
+            return
         if self.sort_dir_button.handle_event(event) == "click":
             self.audio.play("click")
             self.descending = not self.descending
