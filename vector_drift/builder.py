@@ -22,6 +22,18 @@ DETACHED = "detached"       # blocks, but the formula was edited by hand
 _NOTHING_TYPED = ("", "0")
 
 
+def _nested_function_ids(entries):
+    """Every saved-function id nested in FunctionRef ``entries`` (the entry itself excluded)."""
+    ids, stack = set(), list(entries or ())
+    while stack:
+        item = stack.pop()
+        if isinstance(item, FunctionRef):
+            if item.function_id:
+                ids.add(item.function_id)
+            stack.extend(item.entries)
+    return ids
+
+
 def sync_state(blocks, lines):
     """SYNCED, EMPTY, TYPED or DETACHED for ``blocks`` beside the editor's ``lines`` (Fx, Fy)."""
     lines = tuple(lines)
@@ -103,15 +115,20 @@ class BlockList:
         A function edited after it was used changes the blocks that use it:
         their name and formulas follow, and each use keeps its own parameter
         values (a variable that is gone is dropped, a new one starts at 1).
-        A function that is no longer in the library keeps what it had.
+        A function that is no longer in the library keeps what it had, and a
+        function that (directly or through another one) uses itself is never
+        expanded into its own entry: that would grow the saved data every time.
         Returns True when an entry changed.
         """
+        from .function_library import function_ids_in
+
         by_id = {getattr(f, "id", None): f for f in functions or ()}
         updated, changed = [], False
         for entry in self._blocks:
             fid = getattr(entry, "function_id", "")
             function = by_id.get(fid) if fid else None
-            if function is not None:
+            if function is not None and fid not in _nested_function_ids(entry.entries) \
+                    and fid not in function_ids_in(getattr(function, "blocks", ())):
                 fresh = FunctionRef(str(function.name), str(function.fx),
                                     str(function.fy), params=dict(entry.params),
                                     function_id=fid,

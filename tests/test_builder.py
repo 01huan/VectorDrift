@@ -173,6 +173,25 @@ def test_deeply_nested_function_entries_are_cut_at_the_depth_cap():
     assert depth(blocks.blocks[0]) <= MAX_ENTRY_DEPTH
 
 
+def test_refresh_never_expands_a_function_into_itself():
+    from vector_drift.field_blocks import FunctionRef
+    from vector_drift.function_library import SavedFunction
+
+    entry = FunctionRef("f", "x", "0", function_id="f1")
+    blocks = BlockList([entry])
+    function = SavedFunction(id="f1", name="f", fx="x", fy="0",
+                             blocks=(entry.to_dict(),))
+    sizes = []
+    for _ in range(6):                     # every Load + Save cycle
+        blocks.refresh([function])
+        saved = blocks.to_dicts()
+        sizes.append(len(repr(saved)))
+        blocks = BlockList.from_dicts(saved)
+        function = SavedFunction(id="f1", name="f", fx="x", fy="0",
+                                 blocks=(blocks.blocks[0].to_dict(),))
+    assert len(set(sizes)) == 1             # before: 152, 228, ... 562
+
+
 def test_a_function_entry_round_trips_through_the_session():
     from vector_drift.field_blocks import FunctionRef
 
