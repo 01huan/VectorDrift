@@ -62,7 +62,8 @@ class LevelEditorMenuScene(Scene):
             self.next_button = Button((config.WINDOW_W - px(160), config.WINDOW_H - px(86), px(100), px(46)), "Next", style="plain", font_size=17)
 
     def handle_event(self, event):
-        if self.back_button.handle_event(event) == "click":
+        if self.back_button.handle_event(event) == "click" or (
+                event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE):
             self.audio.play("click")
             from .levels import LevelSelectScene
             self.manager.switch(LevelSelectScene(self.manager))

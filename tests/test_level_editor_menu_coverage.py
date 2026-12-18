@@ -83,6 +83,12 @@ def test_back_button_switches_to_level_select(monkeypatch):
     assert isinstance(mgr.scene, LevelSelectScene)
 
 
+def test_escape_goes_back_to_level_select_like_back():
+    scene, mgr, level = _make_scene()
+    scene.handle_event(_event(pygame.KEYDOWN, key=pygame.K_ESCAPE, unicode="\x1b", mod=0))
+    assert isinstance(mgr.scene, LevelSelectScene)
+
+
 def test_new_card_switches_to_editor(monkeypatch):
     monkeypatch.setattr(level_editor_module, "LevelEditorScene", _FakeScene)
     scene, mgr, level = _make_scene()
