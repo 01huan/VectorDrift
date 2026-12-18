@@ -18,7 +18,7 @@ pytestmark = pytest.mark.usefixtures("pygame_display")
 
 class _FakeScene:
     def __init__(self, *args, **kwargs):
-        pass
+        self.args, self.kwargs = args, kwargs
 
 
 def _level(level_id=91001):
@@ -94,7 +94,8 @@ def test_new_card_switches_to_editor(monkeypatch):
     scene, mgr, level = _make_scene()
     rect = scene.cards[-1][1]
     scene.handle_event(_event(pygame.MOUSEBUTTONDOWN, button=1, pos=rect.center))
-    assert mgr.scene is not None
+    assert isinstance(mgr.scene, _FakeScene)
+    assert mgr.scene.args == (mgr,) and "level" not in mgr.scene.kwargs   # a new, empty level
 
 
 def test_community_button_switches(monkeypatch):
@@ -102,7 +103,7 @@ def test_community_button_switches(monkeypatch):
     scene, mgr, level = _make_scene()
     scene.community_button.handle_event = lambda ev: "click"
     scene.handle_event(_event(pygame.MOUSEBUTTONDOWN, button=1, pos=(0, 0)))
-    assert mgr.scene is not None
+    assert isinstance(mgr.scene, _FakeScene)
 
 
 def test_delete_local_level_via_event(monkeypatch):
@@ -158,7 +159,9 @@ def test_open_card_switches_to_game(monkeypatch):
     mgr.session.blocks = [{"kind": "push"}]
     rect = scene.cards[0][1]
     scene.handle_event(_event(pygame.MOUSEBUTTONDOWN, button=1, pos=rect.center))
-    assert mgr.scene is not None
+    assert isinstance(mgr.scene, _FakeScene)
+    assert mgr.session.level_id == level.id
+    assert mgr.session.level_source == "level_editor"
     assert mgr.session.blocks == []          # a fresh start, like the formulas
 
 
@@ -170,7 +173,8 @@ def test_right_click_edits_level(monkeypatch):
 
     rect = scene.cards[0][1]
     scene.handle_event(_event(pygame.MOUSEBUTTONDOWN, button=3, pos=rect.center))
-    assert mgr.scene is not None
+    assert isinstance(mgr.scene, _FakeScene)
+    assert mgr.scene.kwargs.get("level") is level
 
 
 def test_draw_empty_with_message(monkeypatch):
