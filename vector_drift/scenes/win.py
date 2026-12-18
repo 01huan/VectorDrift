@@ -118,7 +118,8 @@ class WinScene(Scene):
             start_level(self.manager, self.next_level_id)
             return
         if self.play_again_button.handle_event(event) == "click" or (
-                event.type == pygame.KEYDOWN and event.key == pygame.K_RETURN):
+                event.type == pygame.KEYDOWN
+                and event.key in (pygame.K_RETURN, pygame.K_KP_ENTER)):
             self.audio.play("click")
             from .game import GameScene
             self.session.fx_text = self.session.fy_text = ""     # a fresh run starts clean

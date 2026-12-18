@@ -54,3 +54,11 @@ def test_win_scene():
     scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN))
     assert isinstance(mgr.scene, GameScene)
     assert (mgr.session.fx_text, mgr.session.fy_text) == ("", "")
+
+
+def test_keypad_enter_plays_again_like_enter():
+    from vector_drift.scenes.game import GameScene
+    mgr = _manager()
+    scene = _fresh_win(mgr)
+    scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_KP_ENTER))
+    assert isinstance(mgr.scene, GameScene)
