@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pygame
 import pytest
 
-from vector_drift import config, ui
+from vector_drift import config, ui, ui_fonts
 from vector_drift.image_assets import COIN_BALANCE
 from vector_drift.scenes import shop as shop_scene_module
 from vector_drift.scenes.base import SceneManager
@@ -20,8 +20,14 @@ def scale(request, monkeypatch):
     monkeypatch.setattr(config, "UI_SCALE", s)
     monkeypatch.setattr(config, "WINDOW_W", config.px(config.BASE_W))
     monkeypatch.setattr(config, "WINDOW_H", config.px(config.BASE_H))
-    monkeypatch.setattr(ui, "_font_cache", {})     # fonts are sized for the current scale
-    return s
+    real_cache = ui_fonts._font_cache
+    before = dict(real_cache)
+    # Fonts are sized for the current scale. The cache lives in ui_fonts:
+    # ui only re-exports it, so replacing ui._font_cache would change nothing.
+    monkeypatch.setattr(ui_fonts, "_font_cache", {})
+    yield s
+    # Fonts made at this scale must not stay behind for later tests.
+    assert real_cache == before
 
 
 def _scene():
