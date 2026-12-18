@@ -375,6 +375,28 @@ def test_open_display_fits_a_screen_the_os_clamps(monkeypatch):
     assert offset == (0, 0)
 
 
+def test_a_frame_scaled_up_stays_inside_its_letterbox(monkeypatch, generic_smoothscale):
+    # macOS arm64 with pygame scales with the GENERIC code path, which wrote
+    # a frame scaled up in height between side margins with the wrong row
+    # pitch, over the margins: a wide window (or an ultrawide full screen)
+    # taller than 720 px on a Mac showed a broken picture.
+    monkeypatch.setattr(config, "SCREEN_SIZE", (1920, 1080))
+    monkeypatch.setattr(config, "WINDOW_W", 1280)
+    monkeypatch.setattr(config, "WINDOW_H", 720)
+    output = main.GameDisplay("windowed", 100)
+    pygame.display.set_mode((2000, 900), pygame.RESIZABLE)
+    output.resize()
+    assert output.target.get_size() == (1600, 900)            # scaled up
+    assert output.offset == (200, 0)
+    output.canvas.fill((200, 10, 10))
+    output.present()
+    for x in (5, 100, 199, 1801, 1900, 1995):                 # the side margins
+        for y in (5, 450, 895):
+            assert output.display.get_at((x, y))[:3] == config.BG, (x, y)
+    for x, y in ((210, 10), (1000, 450), (1790, 890)):         # the frame
+        assert output.display.get_at((x, y))[:3] == pytest.approx((200, 10, 10), abs=3), (x, y)
+
+
 def test_auto_mode_letterboxes_when_the_os_clamps_the_window(monkeypatch):
     # The fullscreen open is clamped (taskbar): the game falls back to a scaled
     # target instead of being clipped.

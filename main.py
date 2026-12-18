@@ -309,6 +309,7 @@ class GameDisplay:
     def present(self):
         import pygame
         from vector_drift import config
+        from vector_drift.surface_scale import smoothscale_into
 
         for rect in self.margins:
             self.display.fill(config.BG, rect)
@@ -316,7 +317,8 @@ class GameDisplay:
             if self.target.get_size() == self.canvas.get_size():
                 self.target.blit(self.canvas, (0, 0))
             else:
-                pygame.transform.smoothscale(self.canvas, self.target.get_size(), self.target)
+                # The target is a subsurface of the window: see surface_scale.
+                smoothscale_into(self.canvas, self.target)
         pygame.display.flip()
 
 

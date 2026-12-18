@@ -137,6 +137,21 @@ def pytest_collection_finish(session):
     gc.freeze()
 
 
+@pytest.fixture
+def generic_smoothscale():
+    """pygame's portable smoothscale: the one macOS arm64 runs with pygame 2.x.
+
+    pygame has no NEON backend, so on Apple silicon smoothscale takes the
+    GENERIC code path, which Windows and Linux (SSE) never run unless asked.
+    """
+    import pygame
+
+    before = pygame.transform.get_smoothscale_backend()
+    pygame.transform.set_smoothscale_backend("GENERIC")
+    yield
+    pygame.transform.set_smoothscale_backend(before)
+
+
 @pytest.fixture(autouse=True)
 def _collect_garbage_after_test():
     """Reclaim scenes/solvers promptly so background work cannot accumulate."""
