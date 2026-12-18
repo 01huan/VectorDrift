@@ -30,7 +30,7 @@ def _setup(am, monkeypatch, client, session_data=None):
     monkeypatch.setattr(am, "is_configured", lambda: True)
     monkeypatch.setattr("vector_drift.account.auth_manager.get_client", lambda: client)
     am.session_manager = SimpleNamespace(
-        save=lambda data: None,
+        save=lambda data, unless=None: None,
         clear=lambda: None,
         load=lambda: session_data,
     )
@@ -114,6 +114,73 @@ def test_sign_out_async(monkeypatch):
     assert am.status == "guest"
 
 
+def test_a_rejected_sign_out_still_blocks_saving_the_sdk_session(monkeypatch):
+    # Logout while another request runs: the sign-out request is refused, but
+    # the player is signed out locally, so a later SDK refresh must not save
+    # the session back (it would auto-login the account the player just left).
+    from vector_drift.account import supabase_client as sc
+
+    am = AccountManager()
+    monkeypatch.setattr(am, "is_configured", lambda: True)
+    am.is_busy = True
+    am.session_manager = SimpleNamespace(clear=lambda: None, load=lambda: None,
+                                        save=lambda data, unless=None: None)
+    errors = []
+    sc.note_signed_in()
+    try:
+        am.sign_out_async(on_error=errors.append)
+        assert errors
+        assert sc._signed_out.is_set()
+    finally:
+        sc.note_signed_in()
+
+
+def test_a_refused_sign_out_wins_over_an_in_flight_restore(monkeypatch):
+    # Account screen Logout while the startup restore is still running: the
+    # sign-out request is refused, but the player is signed out locally and
+    # the restore that finishes later must not log them back in.
+    import threading
+    from vector_drift.account import supabase_client as sc
+
+    gate = threading.Event()
+    user = _fake_user()
+
+    def get_user():
+        gate.wait(5)
+        return SimpleNamespace(user=user)
+
+    client = SimpleNamespace(auth=SimpleNamespace(
+        set_session=lambda a, b: None,
+        get_user=get_user,
+        get_session=lambda: SimpleNamespace(
+            access_token="at", refresh_token="rt", user=user),
+    ))
+    am = AccountManager()
+    _setup(am, monkeypatch, client, session_data={
+        "access_token": "at", "refresh_token": "rt",
+        "user_id": "u1", "email": "a@b.com",
+    })
+    saved, successes = [], []
+    am.session_manager.save = lambda data, unless=None: saved.append(data)
+    sc.note_signed_in()
+    try:
+        am.restore_session_async(on_success=successes.append)
+        deadline = time.time() + 2
+        while am.is_busy is False and time.time() < deadline:
+            time.sleep(0.01)
+        errors = []
+        am.sign_out_async(on_error=errors.append)
+        assert errors                    # refused: the restore is still running
+        gate.set()
+        _wait(am)
+        assert am.status == "guest"
+        assert am.current_user is None
+        assert successes == []
+        assert saved == []               # the stale restore saved nothing
+    finally:
+        sc.note_signed_in()
+
+
 def test_restore_session_no_saved(monkeypatch):
     client = SimpleNamespace(auth=SimpleNamespace())
     am = AccountManager()
@@ -142,6 +209,76 @@ def test_restore_session_success(monkeypatch):
     _wait(am)
     assert am.status == "authenticated"
     assert successes
+
+
+def test_restore_session_saves_the_tokens_the_client_holds(monkeypatch):
+    # Checking the saved token can refresh it (and rotate the refresh token):
+    # the rotated pair, not the stale one from the file, must be persisted.
+    user = _fake_user()
+    rotated = SimpleNamespace(access_token="new-at", refresh_token="new-rt", user=user)
+    client = SimpleNamespace(auth=SimpleNamespace(
+        set_session=lambda a, b: None,
+        get_user=lambda: SimpleNamespace(user=user),
+        get_session=lambda: rotated,
+    ))
+    am = AccountManager()
+    _setup(am, monkeypatch, client, session_data={
+        "access_token": "old-at", "refresh_token": "old-rt",
+        "user_id": "u1", "email": "a@b.com",
+    })
+    saved = []
+    am.session_manager.save = lambda data, unless=None: saved.append(data)
+    am.restore_session_async()
+    _wait(am)
+    assert am.status == "authenticated"
+    assert saved and saved[-1]["access_token"] == "new-at"
+    assert saved[-1]["refresh_token"] == "new-rt"
+
+
+def test_restore_session_uses_the_live_tokens_before_refreshing(monkeypatch):
+    # get_user may fail after set_session already rotated the refresh token:
+    # refreshing with the stale token from the file would get a definitive
+    # rejection and delete a perfectly valid session.
+    user = _fake_user()
+    live = SimpleNamespace(access_token="new-at", refresh_token="new-rt", user=user)
+    refreshed = []
+    client = SimpleNamespace(auth=SimpleNamespace(
+        set_session=lambda a, b: None,
+        get_user=lambda: (_ for _ in ()).throw(RuntimeError("network")),
+        get_session=lambda: live,
+        refresh_session=lambda token: refreshed.append(token),
+    ))
+    am = AccountManager()
+    _setup(am, monkeypatch, client, session_data={
+        "access_token": "old-at", "refresh_token": "old-rt",
+        "user_id": "u1", "email": "a@b.com",
+    })
+    saved = []
+    am.session_manager.save = lambda data, unless=None: saved.append(data)
+    am.restore_session_async()
+    _wait(am)
+    assert am.status == "authenticated"
+    assert refreshed == []                       # no refresh with the old token
+    assert saved[-1]["access_token"] == "new-at"
+    assert saved[-1]["refresh_token"] == "new-rt"
+
+
+def test_sign_up_async_existing_email_with_confirmation_on(monkeypatch):
+    # With email confirmation on, Supabase returns an obfuscated user with no
+    # identities instead of an error for an address that already has an account.
+    user = SimpleNamespace(id="u1", email="a@b.com", email_confirmed_at=None,
+                           identities=[])
+    client = SimpleNamespace(auth=SimpleNamespace(
+        sign_up=lambda creds: SimpleNamespace(user=user, session=None),
+    ))
+    am = AccountManager()
+    _setup(am, monkeypatch, client)
+    errors = []
+    am.sign_up_async("a@b.com", "pw", on_error=errors.append)
+    _wait(am)
+    assert errors
+    assert "already registered" in str(errors[0]).lower()
+    assert am.current_user is None
 
 
 def test_load_profile_async_not_authenticated():
