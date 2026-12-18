@@ -204,6 +204,20 @@ def test_a_saved_function_is_offered_in_the_add_menu_and_adds_as_a_row():
     assert scene.valid and scene.field is not None
 
 
+def test_the_add_menu_does_not_offer_the_function_being_edited():
+    scene = _scene()
+    mine = make_function("mine", "x", "0")
+    other = make_function("other", "y", "0")
+    scene.session.function_library = [mine, other]
+    scene._rebuild()
+    _press(scene, scene.rows[0][2]["load"].rect.center)        # edit "mine"
+    assert scene.editing_id == mine.id
+    _press(scene, _add_rect(scene).center)
+    offered = [entry for kind, entry in scene.block_menu.entries(scene._menu_functions())
+               if kind == "function"]
+    assert offered == [other]                                 # never itself
+
+
 def test_a_saved_function_joins_the_blocks_formula():
     scene = _scene()
     scene.session.function_library = [make_function("sideways", "x", "0")]

@@ -295,8 +295,9 @@ class LabBlocksMixin:
         return False
 
     def _menu_functions(self):
-        """The saved functions the add menu offers."""
-        return self._library()
+        """The saved functions the add menu offers (never the one being edited)."""
+        return [function for function in self._library()
+                if function.id != self.editing_id]
 
     def add_menu_rect(self):
         height = self.block_menu.height(self._menu_functions())
