@@ -34,7 +34,9 @@ def display_window():
             # reading the window is the only cross-platform way to place it.
             warnings.simplefilter("ignore", DeprecationWarning)
             return window_class.from_display_module()
-    except (pygame.error, AttributeError):
+    except (pygame.error, RuntimeError, AttributeError):
+        # RuntimeError: pygame._sdl2.sdl2.error, raised by a video driver
+        # without window support (the dummy driver of the official package).
         return None
 
 

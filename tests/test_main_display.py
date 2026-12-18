@@ -91,6 +91,23 @@ def test_a_window_that_cannot_be_placed_does_not_stop_the_display(monkeypatch):
     assert offset == (320, 180)
 
 
+def test_display_window_is_none_when_the_backend_refuses(monkeypatch):
+    # from_display_module() itself may raise on a driver without window
+    # support; reading the window is optional, so that is None, not a crash.
+    from pygame._sdl2 import sdl2
+
+    class _Refusing:
+        @classmethod
+        def from_display_module(cls):
+            raise sdl2.error("no window support")
+
+    monkeypatch.setattr(pygame, "Window", _Refusing, raising=False)
+    import pygame._sdl2.video as sdl2_video
+    monkeypatch.setattr(sdl2_video, "Window", _Refusing, raising=False)
+
+    assert main.display_window() is None
+
+
 def test_open_display_falls_back_to_a_window_without_a_screen(monkeypatch):
     # No desktop size (no video driver): the game still opens a window
     # instead of crashing on the fullscreen path.
