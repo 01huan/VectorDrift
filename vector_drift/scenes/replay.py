@@ -33,6 +33,13 @@ EFFECT_EVENT_KINDS = ("shockwave", "shield", "extratime", "money", "life", "unbo
 TIMED_EVENT_KINDS = EFFECT_EVENT_KINDS + ("shield_used",)
 
 
+def _flown_at(start, end, at, eps=1e-9):
+    """Did the segment from flight time ``start`` to ``end`` end the step at ``at``?"""
+    if abs(end - start) <= eps:                 # Time Freeze: the clock stood still
+        return abs(at - end) <= eps
+    return start + eps < at <= end + eps
+
+
 class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Scene):
     music = "menu"
 
@@ -500,29 +507,52 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
         self._timeline_cache = events
         return events
 
-    def _nearest_segment_time(self, frames, key):
+    def _nearest_segment_time(self, frames, key, at=None):
         """Time of the saved segment that came closest to ``key``, or None.
 
         The event happened where the ship flew nearest its pickup: measuring
         to the segment (not the frame points) matches the collision rule, so
         crossing the pickup between two saved frames still counts as near.
         A record with no segment has no time to place an event.
+
+        ``at`` is the flight time the launch recorded for the event, when it
+        did (the time at the end of the step it happened in): only the
+        segments flown up to that time are searched (a bumper uses the shield
+        up on contact, well before the ship passes nearest its centre).
+        Several segments share one time on a Time Freeze record, so the
+        nearest of those is taken; none at that time falls back to all.
         """
+        try:
+            at = float(at) if at is not None and not isinstance(at, bool) else None
+        except (TypeError, ValueError, OverflowError):
+            at = None
+        if at is not None and not math.isfinite(at):
+            at = None
         best, best_dist = None, None
-        prev = None
+        timed, timed_dist = None, None
+        prev = prev_t = None
         for i, frame in enumerate(frames):
             try:
                 xy = (float(_get(frame, "x")), float(_get(frame, "y")))
             except (TypeError, ValueError, OverflowError):
-                prev = None
+                prev = prev_t = None
                 continue
+            try:
+                frame_t = float(_get(frame, "t"))
+            except (TypeError, ValueError, OverflowError):
+                frame_t = None
             if prev is not None and not is_warp(frame):
                 dist = segment_distance(prev, xy, key)
-                if math.isfinite(dist) and (best_dist is None or dist < best_dist):
-                    best = self._frame_times[i] if i < len(self._frame_times) else 0.0
-                    best_dist = dist
-            prev = xy
-        return best
+                if math.isfinite(dist):
+                    when = self._frame_times[i] if i < len(self._frame_times) else 0.0
+                    if best_dist is None or dist < best_dist:
+                        best, best_dist = when, dist
+                    if (at is not None and prev_t is not None and frame_t is not None
+                            and _flown_at(prev_t, frame_t, at)
+                            and (timed_dist is None or dist < timed_dist)):
+                        timed, timed_dist = when, dist
+            prev, prev_t = xy, frame_t
+        return timed if timed is not None else best
 
     def _reconcile_recorded_events(self, events, frames):
         """Add the recorded events the frame replay missed, at their best time.
@@ -552,7 +582,7 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
                 continue
             if kind != "shield_used" and key not in known:
                 continue
-            when = self._nearest_segment_time(frames, key)
+            when = self._nearest_segment_time(frames, key, ev.get("t"))
             if when is None:
                 continue
             synth = dict(ev)

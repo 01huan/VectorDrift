@@ -289,6 +289,61 @@ def test_a_shield_break_ends_the_bubble(monkeypatch):
     assert seen
 
 
+def test_a_shield_break_ends_the_bubble_when_the_ship_hit(monkeypatch):
+    # The live shield breaks when the hull touches the bumper, before the
+    # ship passes nearest the bumper's centre: the recorded time wins.
+    level = _level(98786, pickups=(PickupSpec(center=(-3.0, 0.0), radius=0.6,
+                                              kind="shield"),))
+    data.register_custom_level(level)
+    frames = [
+        {"t": float(i), "x": -6.0 + 3.0 * i, "y": 0.0, "vx": 3.0, "vy": 0.0, "fx": 0.0, "fy": 0.0}
+        for i in range(5)
+    ]
+    scene = _scene(level, frames=frames,
+                   pickup_events=[{"kind": "shield", "center": [-3.0, 0.0], "t": 1.0},
+                                  {"kind": "shield_used", "center": [3.0, 0.5], "t": 2.0}])
+    scene._playback_time = scene._frame_times[4]
+    scene._sync_pickups_to_current()
+    (start, end), = scene._shield_intervals()
+    assert end == pytest.approx(scene._frame_times[2])
+
+
+def test_a_shield_break_without_a_recorded_time_uses_the_nearest_pass():
+    # Records saved before the time was kept: the old placement.
+    level = _level(98787, pickups=(PickupSpec(center=(-3.0, 0.0), radius=0.6,
+                                              kind="shield"),))
+    data.register_custom_level(level)
+    frames = [
+        {"t": float(i), "x": -6.0 + 3.0 * i, "y": 0.0, "vx": 3.0, "vy": 0.0, "fx": 0.0, "fy": 0.0}
+        for i in range(5)
+    ]
+    scene = _scene(level, frames=frames,
+                   pickup_events=[{"kind": "shield_used", "center": [3.0, 0.5]}])
+    scene._playback_time = scene._frame_times[4]
+    scene._sync_pickups_to_current()
+    (start, end), = scene._shield_intervals()
+    assert end == pytest.approx(scene._frame_times[3])
+
+
+def test_the_game_records_when_each_pickup_event_happened(monkeypatch):
+    from vector_drift.scenes import game as game_module
+    from vector_drift.scenes.game import GameScene
+
+    monkeypatch.setattr(game_module, "run_solver_async", lambda *a, **k: SimpleNamespace(
+        running=True, cancel=lambda: None, stop=lambda *a: True, error=None, result=None))
+    manager = SceneManager(_audio())
+    manager.session.level_id = 7
+    scene = GameScene(manager)
+    manager.switch(scene)
+    live_event = {"kind": "shield_used", "center": (0.0, 3.1)}
+    scene._replay_pickup_events = []               # set at launch
+    scene.flight = SimpleNamespace(pickup_events=[live_event], time=3.25)
+    scene._drain_pickup_events()
+    assert scene._replay_pickup_events[-1] == {"kind": "shield_used", "center": (0.0, 3.1),
+                                               "t": 3.25}
+    assert "t" not in live_event                 # the flight's own event is untouched
+
+
 def test_a_shield_pulse_ability_shows_the_bubble(monkeypatch):
     level = _level(98786)
     data.register_custom_level(level)

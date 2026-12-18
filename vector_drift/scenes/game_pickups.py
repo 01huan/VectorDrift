@@ -55,7 +55,14 @@ class GamePickupMixin:
         if not events:
             return
         try:
-            self._replay_pickup_events.extend(events)
+            # Each kept with the flight time it happened at: the replay ends
+            # the shield bubble there, not where the path passed nearest.
+            when = getattr(self.flight, "time", None)
+            stamped = (isinstance(when, (int, float)) and not isinstance(when, bool)
+                       and math.isfinite(when))
+            self._replay_pickup_events.extend(
+                dict(event, t=float(when)) if stamped and isinstance(event, dict) else event
+                for event in events)
         except Exception:
             pass
         for event in events:
