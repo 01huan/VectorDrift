@@ -108,6 +108,33 @@ def test_the_campaign_row_counts(log_file):
     assert row.share("lesson") == pytest.approx(1 / 3)     # C: the lesson came while C was on screen
 
 
+def _row_of(lines):
+    return play_report.summarize([json.loads(line) for line in lines]).rows["Level 1"]
+
+
+def test_entering_on_the_blocks_tab_alone_does_not_count_as_using_it():
+    # The game remembers the last tab: this visit opened on Blocks, then launched from Text.
+    E = _visit("eeee0005", 1)
+    row = _row_of([
+        _line("13T09:00:00", "level_enter", tab="blocks", level_number=1, **E),
+        _line("13T09:00:05", "launch", fx="1", fy="0", tab="text", preview=True, **E),
+        _line("13T09:00:07", "flight_end", result="OUT_OF_BOUNDS", time=2.0, final=True, **E),
+    ])
+    assert row.visits == 1
+    assert row.share("blocks") == 0
+
+
+def test_a_blocked_launch_from_the_blocks_tab_counts_as_using_it():
+    F = _visit("ffff0006", 1)
+    row = _row_of([
+        _line("13T10:00:00", "level_enter", tab="text", level_number=1, **F),
+        _line("13T10:00:05", "launch_blocked", fx="x +", fy="0", errors=["Unexpected end", None],
+              tab="blocks", **F),
+    ])
+    assert row.visits == 1
+    assert row.share("blocks") == 1
+
+
 def test_other_kinds_share_one_row(log_file):
     report, _ = _report(log_file)
     assert list(report.rows) == ["Level 1", "Random"]

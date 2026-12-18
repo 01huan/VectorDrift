@@ -22,8 +22,9 @@ daily map, the player's own levels and community levels each share a row.
   To clear   launches a clearing visit needed, the clearing one included
   Median s   median time on the level screen (visits that left normally)
   Hint / Answer / Blocks / Lesson
-             share of visits that opened the Hint, saw an answer, used the
-             Blocks tab, opened a block lesson from the paused level
+             share of visits that: opened the Hint; saw an answer; launched,
+             or tried to, from the Blocks tab; opened a block lesson from the
+             paused level
 """
 
 import argparse
@@ -115,7 +116,7 @@ def _visits(entries):
             visit = visits[code] = Visit(code)
         if visit.level is None:
             visit.level, visit.kind = entry.get("level"), entry.get("kind") or "campaign"
-        if entry.get("tab") == "blocks":
+        if event in ("launch", "launch_blocked") and entry.get("tab") == "blocks":
             visit.used.add("blocks")
         if event == "level_enter":
             visit.number = entry.get("level_number")
