@@ -215,7 +215,7 @@ On every level with the editor (the campaign, the Daily Challenge, random, custo
 - Every change writes the formulas `Fx = …` and `Fy = …` into the editor, shown read-only under the list. The sync goes one way only, blocks to formulas. Dragging a slider counts as one undo step when you let go, so Ctrl+Z on the Text tab undoes it.
 - If you edit the formulas by hand on the Text tab, the blocks no longer match them. The list and the block box turn dim and locked, a line says so, and **Use blocks again** writes the blocks' formulas back (one undo step). Typing them back exactly matches the blocks again: nothing is stored, the game just compares the two.
 - If you typed a formula and the list is empty, adding a block asks first whether to replace your formula.
-- On the Blocks tab, **Apply** on a Hint answer loads that answer's blocks, and their formulas may read differently from the Hint's text with the same force (for example `-(x - 6)` for `6 - x`). On the Text tab Apply fills in the Hint's text as before.
+- On the Blocks tab, **Apply** on a Hint answer loads that answer's blocks, and their formulas may read differently from the Hint's text with the same force (for example `-(x - 6)` for `6 - x`). On the Text tab Apply fills in the Hint's text as before. The Daily Challenge's answer works the same way: it comes with its own blocks, and its **Apply** on the Blocks tab loads them.
 
 The tab is only an aid for writing the formulas. Flights, records, achievements, XP, coins and replays treat a field built from blocks exactly like a typed one and do not mark it. While the ship flies, neither tab takes input, but you can still switch between them.
 
@@ -259,7 +259,7 @@ The rules are deliberately strict but fair:
 | `DAILY_MAX_ATTEMPTS` | `200` generation attempts before a safe fallback map is used. |
 | `DAILY_ANSWER_COST` | `10` coins to see the day's reference answer, **once per day**. |
 
-**Play picks the day.** The date is decided when you press Play, and Retry / Restart inside the level keep that same day. The daily map uses its own ship, the Daybreak. You can reveal the answer for **10 coins**; **Paying is the only cost** — coins you collect and the clear reward still count exactly as usual, and the page notes that the answer was used. Clearing the same day again pays no second clear reward; the win screen says **Clear reward already collected today**, but the run still counts for your record and your time. Each day's first clear earns a streak bonus; see [Experience and Levels](#experience-and-levels).
+**Play picks the day.** The date is decided when you press Play, and Retry / Restart inside the level keep that same day. The daily map uses its own ship, the Daybreak. You can reveal the answer for **10 coins**. The answer also lists the blocks that make the same field (one to three), and its **Apply** on the Blocks tab loads those blocks; on the Text tab it fills in the formulas. **Paying is the only cost** — coins you collect and the clear reward still count exactly as usual, and the page notes that the answer was used. Clearing the same day again pays no second clear reward; the win screen says **Clear reward already collected today**, but the run still counts for your record and your time. Each day's first clear earns a streak bonus; see [Experience and Levels](#experience-and-levels).
 
 ### The Daily Challenge page
 
@@ -557,7 +557,7 @@ VectorDrift/
 │   ├── make_sounds.py          Synthesizes the sound effects
 │   ├── check_daily.py          Checks the daily generator
 │   └── play_report.py          Summarizes the local play log
-├── tests/                      276 test modules + conftest, 6,030 collected tests
+├── tests/                      279 test modules + conftest, 6,113 collected tests
 └── vector_drift/
     ├── config.py               Layout, physics, economy and daily constants
     ├── expr_lexer/parser/grammar/evaluator/registry.py   The formula language
@@ -591,7 +591,7 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The suite contains 276 test modules plus a shared conftest; `pytest` collects 6,030 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`), which is how CI runs the suite.
+The suite contains 279 test modules plus a shared conftest; `pytest` collects 6,113 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`), which is how CI runs the suite.
 
 To extend the game: add fixed levels to `data_levels.py`; add a random difficulty in `level_presets.py`; add a pickup with one effect function, one renderer and one placement rule; add a solver template to `solver/templates.py`; add a translation in `translations.py` (and the Japanese/Korean catalogues); add art or audio to `assets/` using the slot names documented in the asset READMEs. Each of these is designed as a registry or a data table, so new content does not require rewriting the game loop.
 
