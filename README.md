@@ -482,7 +482,7 @@ Display mode, display size (75%, 90%, 100%), music, sound and key bindings are a
 | Add a block or a saved function | + Add block on the Blocks tab (the menu scrolls with the wheel) |
 | Adjust a block | Click its row; the sliders float on the preview |
 | Complete a function | Type a prefix, then Tab or Enter; Up/Down choose, Esc closes |
-| Save a function | Save button, then choose a name and optional tags |
+| Save a function | Fill in the name (and optional description and tags) beside the editor, then Save |
 | Cancel a dialog | Esc |
 
 ### Browsing community content
