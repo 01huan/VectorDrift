@@ -131,9 +131,14 @@ def test_resize_selected_covers_reject_and_start_early_return():
 
     editor.selected = ("obstacle", 0)
     editor._resize_selected(0.0)
-    assert editor.message == "Objects cannot overlap"
+    assert editor.message == ""                 # no change: nothing is in the way
 
     editor._resize_selected(0.1)
+    assert editor.obstacles[0]["radius"] == 0.6
+
+    editor.obstacles.append({"center": (1.3, 0.0), "radius": 0.6})
+    editor._resize_selected(0.1)
+    assert editor.message == "Objects cannot overlap"
     assert editor.obstacles[0]["radius"] == 0.6
 
 def test_move_selected_success_branch():

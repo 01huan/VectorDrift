@@ -137,3 +137,14 @@ def test_escape_cancels_naming_like_a_click_outside():
     editor.handle_event(_event(pygame.KEYDOWN, key=pygame.K_ESCAPE, unicode="\x1b", mod=0))
     assert not editor.naming
     assert editor.name_buffer == ""
+
+
+@pytest.mark.parametrize("radius, step", [(LevelEditorScene.MAX_RADIUS, 0.1),
+                                          (LevelEditorScene.MIN_RADIUS, -0.1)])
+def test_resizing_past_the_size_limit_does_not_claim_an_overlap(radius, step):
+    editor = LevelEditorScene(_Manager())
+    editor.obstacles.append({"center": (0.0, 0.0), "radius": radius})
+    editor.selected = ("obstacle", 0)
+    editor._resize_selected(step)
+    assert editor.obstacles[0]["radius"] == radius
+    assert editor.message != "Objects cannot overlap"

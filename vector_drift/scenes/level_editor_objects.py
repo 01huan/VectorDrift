@@ -199,7 +199,9 @@ class EditorObjectsMixin:
             return
         radius = self._object_radius(self.selected)
         new_radius = max(self.MIN_RADIUS, min(self.MAX_RADIUS, radius + amount))
-        if new_radius != radius and not self._overlaps(
+        if new_radius == radius:
+            return                          # already at the size limit: nothing in the way
+        if not self._overlaps(
             self._object_center(self.selected), new_radius, ignore=self.selected
         ):
             self._set_object_radius(self.selected, new_radius)
