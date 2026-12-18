@@ -129,7 +129,7 @@ def test_every_fill_from_elsewhere_goes_through_load_formulas(monkeypatch):
     from vector_drift.scenes import game_builder, game_ui
     sources = inspect.getsource(game_ui)
     assert "editor.set_lines(" not in sources
-    sources += inspect.getsource(game_builder.GameBuilderMixin._apply_hint_answer)
+    sources += inspect.getsource(game_builder.GameBuilderMixin._apply_answer)
     assert sources.count("_load_formulas(") >= 3
 
 

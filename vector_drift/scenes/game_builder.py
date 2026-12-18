@@ -645,12 +645,21 @@ class GameBuilderMixin:
         shows the Text tab. Paying for and confirming the answer happen
         before, the same on both tabs.
         """
-        if self.on_blocks_tab and answer.blocks:
+        self._apply_answer(answer.fx, answer.fy, answer.blocks)
+
+    def _apply_answer(self, fx, fy, blocks):
+        """Apply an answer given as formulas and blocks (see _apply_hint_answer).
+
+        On the Blocks tab with blocks: the blocks replace the list and their
+        formulas are composed (one undo step). Otherwise the formulas are
+        loaded, and the Blocks tab switches to the Text tab.
+        """
+        if self.on_blocks_tab and blocks:
             self.add_menu_open = False
-            self.block_list.load(answer.blocks)
+            self.block_list.load(blocks)
             self._blocks_changed()
             return
-        self._load_formulas(answer.fx, answer.fy)
+        self._load_formulas(fx, fy)
         if self.on_blocks_tab:
             self.set_editor_mode("text")
 
