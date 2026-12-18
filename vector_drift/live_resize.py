@@ -200,6 +200,19 @@ class Win32SizeMoveHook:
         return True
 
 
+def client_size(hwnd):
+    """(width, height) of a window's client area, or None."""
+    import ctypes
+    from ctypes import wintypes
+
+    rect = wintypes.RECT()
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    user32.GetClientRect.argtypes = (wintypes.HWND, ctypes.POINTER(wintypes.RECT))
+    if not user32.GetClientRect(hwnd, ctypes.byref(rect)):
+        return None
+    return rect.right - rect.left, rect.bottom - rect.top
+
+
 def supported():
     """Live resize hooks exist on Windows only."""
     return sys.platform == "win32"

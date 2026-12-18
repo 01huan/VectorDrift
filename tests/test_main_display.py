@@ -804,3 +804,81 @@ def test_window_events_after_a_dropped_window_handle_do_not_crash(tmp_path):
                             capture_output=True, text=True, timeout=60)
     assert result.returncode == 0, result.stderr[-2000:]
     assert "alive" in result.stdout
+
+
+def test_live_resize_link_stays_off_without_a_real_window(monkeypatch):
+    # The dummy driver has no window handle: no hook, no error.
+    monkeypatch.setattr(config, "SCREEN_SIZE", (1920, 1080))
+    monkeypatch.setattr(config, "WINDOW_W", 1280)
+    monkeypatch.setattr(config, "WINDOW_H", 720)
+    output = main.GameDisplay("windowed", 100)
+    link = main.LiveResizeLink(output)
+    link.sync()
+    assert link.hook is None
+    link.close()
+
+
+def test_live_resize_link_stays_off_for_fullscreen(monkeypatch):
+    from vector_drift import live_resize
+
+    monkeypatch.setattr(live_resize, "supported", lambda: True)
+    monkeypatch.setattr(pygame.display, "get_wm_info", lambda: {"window": 1234})
+    made = []
+    monkeypatch.setattr(live_resize, "Win32SizeMoveHook",
+                        lambda *a, **k: made.append(a) or SimpleHook())
+    link = main.LiveResizeLink(type("Display", (), {"resizable": False})())
+    link.sync()
+    assert link.hook is None and made == []
+
+
+class SimpleHook:
+    hwnd = 1234
+    installed = True
+
+    def uninstall(self):
+        self.installed = False
+        return True
+
+
+def test_live_resize_link_follows_the_window_mode(monkeypatch):
+    from vector_drift import live_resize
+
+    monkeypatch.setattr(live_resize, "supported", lambda: True)
+    monkeypatch.setattr(pygame.display, "get_wm_info", lambda: {"window": 1234})
+    monkeypatch.setattr(live_resize, "Win32SizeMoveHook", lambda *a, **k: SimpleHook())
+    display = type("Display", (), {"resizable": True})()
+    link = main.LiveResizeLink(display)
+    link.sync()
+    hook = link.hook
+    assert hook is not None
+    link.sync()
+    assert link.hook is hook                  # same window: kept
+    display.resizable = False                 # fullscreen
+    link.sync()
+    assert link.hook is None and not hook.installed
+
+
+def test_live_resize_link_survives_a_failing_hook(monkeypatch):
+    from vector_drift import live_resize
+
+    def broken(*args, **kwargs):
+        raise OSError(5, "SetWindowLongPtrW failed")
+
+    monkeypatch.setattr(live_resize, "supported", lambda: True)
+    monkeypatch.setattr(pygame.display, "get_wm_info", lambda: {"window": 1234})
+    monkeypatch.setattr(live_resize, "Win32SizeMoveHook", broken)
+    link = main.LiveResizeLink(type("Display", (), {"resizable": True})())
+    link.sync()                               # no exception
+    assert link.hook is None
+
+
+def test_live_resize_redraw_waits_for_pygames_new_surface(monkeypatch):
+    monkeypatch.setattr(config, "SCREEN_SIZE", (1920, 1080))
+    monkeypatch.setattr(config, "WINDOW_W", 1280)
+    monkeypatch.setattr(config, "WINDOW_H", 720)
+    output = main.GameDisplay("windowed", 100)
+    link = main.LiveResizeLink(output)
+    frame = link._snapshot()
+    size = pygame.display.get_surface().get_size()
+    assert not link._redraw(frame, (size[0] + 50, size[1]))   # pygame not caught up yet
+    assert link._redraw(frame, size)

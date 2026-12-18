@@ -320,6 +320,72 @@ class GameDisplay:
         pygame.display.flip()
 
 
+class LiveResizeLink:
+    """Keep the live-resize window hook (vector_drift.live_resize) in step with the display.
+
+    Windows only, and only for the resizable window: fullscreen, other
+    platforms and any failure leave the game exactly as without it.  Call
+    ``sync()`` after the display opens and after every display change, and
+    ``close()`` before pygame quits.
+    """
+
+    def __init__(self, game_display):
+        self.game_display = game_display
+        self.hook = None
+        self._retired = []          # hooks that could not be removed: kept alive
+
+    def sync(self):
+        try:
+            self._sync()
+        except Exception:           # noqa: BLE001 - live resizing is optional
+            log.debug("live resize unavailable", exc_info=True)
+            self._drop()
+
+    def _sync(self):
+        import pygame
+        from vector_drift import live_resize
+
+        if not live_resize.supported() or not getattr(self.game_display, "resizable", False):
+            self._drop()
+            return
+        hwnd = pygame.display.get_wm_info().get("window")
+        if not hwnd:
+            self._drop()
+            return
+        if self.hook is not None and self.hook.installed and self.hook.hwnd == hwnd:
+            return
+        self._drop()
+        live = live_resize.LiveResize(self._snapshot, self._redraw,
+                                      enabled=lambda: getattr(self.game_display, "resizable", False))
+        self.hook = live_resize.Win32SizeMoveHook(hwnd, live, lambda: live_resize.client_size(hwnd))
+
+    def _snapshot(self):
+        return self.game_display.canvas.copy()
+
+    def _redraw(self, frame, size):
+        import pygame
+        from vector_drift import config
+        from vector_drift.live_resize import draw_frame
+
+        display = pygame.display.get_surface()
+        # pygame swaps in the new window surface from its own resize watch;
+        # a surface of another size means it has not yet, so wait.
+        if display is None or display.get_size() != tuple(size):
+            return False
+        if not draw_frame(display, frame, config.BG):
+            return False
+        pygame.display.flip()
+        return True
+
+    def _drop(self):
+        hook, self.hook = self.hook, None
+        if hook is not None and not hook.uninstall():
+            self._retired.append(hook)
+
+    def close(self):
+        self._drop()
+
+
 def run_loop(manager, game_display, clock, fps):
     """Run frames until the game quits.
 
@@ -377,6 +443,13 @@ def run_loop(manager, game_display, clock, fps):
             break
 
 
+def _sync_live_resize(manager):
+    """Turn the live-resize hook on or off for the display just applied."""
+    link = getattr(manager, "live_resize", None)
+    if link is not None:
+        link.sync()                 # on for the resizable window only
+
+
 def apply_display(game_display, manager, mode, size):
     """Change the display from the Settings screen; never ends the game."""
     try:
@@ -387,8 +460,10 @@ def apply_display(game_display, manager, mode, size):
         # while repairing the layout, so refresh the screen too.
         log.warning("could not change the display mode", exc_info=True)
         manager.screen = game_display.canvas
+        _sync_live_resize(manager)
         return False
     manager.screen = game_display.canvas
+    _sync_live_resize(manager)
     from vector_drift.desktop import disable_ime
     disable_ime()
     return True
@@ -455,6 +530,9 @@ def main():
 
     from functools import partial
     manager.apply_display = partial(apply_display, game_display, manager)
+    # Redraw while a window edge is dragged (Windows, resizable window only).
+    manager.live_resize = LiveResizeLink(game_display)
+    manager.live_resize.sync()
 
     try:
         from vector_drift.account.integration import load_guest_profile_into_session
@@ -496,6 +574,7 @@ def main():
 
     manager.switch(MenuScene(manager))
     run_loop(manager, game_display, clock, config.FPS)
+    manager.live_resize.close()
     pygame.quit()
     return 0
 
