@@ -10,23 +10,46 @@ from vector_drift.scenes.fail import FailScene
 pytestmark = pytest.mark.usefixtures("pygame_display")
 
 
-def test_fail_scene_handle_event_paths():
-    mgr = SceneManager(SimpleNamespace(play=lambda *a, **k: None, toggle_mute=lambda: None, start_loop=lambda *a, **k: None, stop_loop=lambda *a, **k: None))
+def _manager():
+    return SceneManager(SimpleNamespace(play=lambda *a, **k: None, toggle_mute=lambda: None,
+                                        start_loop=lambda *a, **k: None,
+                                        stop_loop=lambda *a, **k: None,
+                                        set_music=lambda *a, **k: None))
+
+
+def _fresh_fail(mgr):
     scene = FailScene(mgr)
     mgr.switch(scene)
+    return scene
+
+
+def test_fail_scene_handle_event_paths():
+    from vector_drift.scenes.game import GameScene
+    from vector_drift.scenes.levels import LevelSelectScene
+    from vector_drift.scenes.menu import MenuScene
+
+    mgr = _manager()
+    mgr.session.fx_text, mgr.session.fy_text = "-x", "-y"
+    scene = _fresh_fail(mgr)
     surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
     scene.draw(surface)
-    # click retry (switches to GameScene) - may fail due to level? just call
-    try:
-        scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=scene.retry_button.rect.center))
-    except Exception:
-        pass
-    scene2 = FailScene(mgr)
-    mgr.switch(scene2)
-    scene2.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=scene2.levels_button.rect.center))
-    scene3 = FailScene(mgr)
-    mgr.switch(scene3)
-    scene3.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=scene3.menu_button.rect.center))
-    scene4 = FailScene(mgr)
-    mgr.switch(scene4)
-    scene4.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN))
+
+    # Retry: the same level again, with the formulas kept.
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1,
+                                          pos=scene.retry_button.rect.center))
+    assert isinstance(mgr.scene, GameScene)
+    assert (mgr.session.fx_text, mgr.session.fy_text) == ("-x", "-y")
+
+    scene = _fresh_fail(mgr)
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1,
+                                          pos=scene.levels_button.rect.center))
+    assert isinstance(mgr.scene, LevelSelectScene)
+
+    scene = _fresh_fail(mgr)
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1,
+                                          pos=scene.menu_button.rect.center))
+    assert isinstance(mgr.scene, MenuScene)
+
+    scene = _fresh_fail(mgr)
+    scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN))
+    assert isinstance(mgr.scene, GameScene)
