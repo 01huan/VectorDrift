@@ -25,18 +25,19 @@ def test_game_scene_flight_run():
     mgr.switch(scene)
     surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
     scene.draw(surface)
-    # try launching
-    run_btn = getattr(scene, "run_button", None)
-    if run_btn is not None:
-        scene.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=run_btn.rect.center))
-        scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=run_btn.rect.center))
-    # step simulation
+    # Run launches: zero force, so the ship coasts and the flight goes on.
+    run_btn = scene.run_button
+    assert scene.state == SETUP
+    scene.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=run_btn.rect.center))
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=run_btn.rect.center))
+    assert scene.state == FLIGHT
     for _ in range(100):
         scene.update(1/60)
         scene.draw(surface)
-        if getattr(scene, "state", None) != FLIGHT:
-            break
-    # maybe click run again to stop
-    if run_btn is not None:
-        scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=run_btn.rect.center))
+    assert scene.state == FLIGHT
+    assert scene.flight.time > 1.5
+    # The same button stops the flight and puts the ship back on setup.
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=run_btn.rect.center))
+    assert scene.state == SETUP
+    assert mgr.scene is scene
     scene.draw(surface)
