@@ -23,13 +23,16 @@ def test_shop_scene_purchase_flow():
     mgr.switch(scene)
     surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
     scene.draw(surface)
-    if scene.buy_buttons:
-        btn = scene.buy_buttons[0][1]
-        btn.enabled = True
-        scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=btn.rect.center))
-        scene.draw(surface)
-    # escape
+    from vector_drift.scenes.levels import LevelSelectScene
+    item, btn = scene.buy_buttons[0]
+    before = int(mgr.session.money)
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=btn.rect.center))
+    assert int(mgr.session.money) == before - item.price
+    assert scene.owned_count(item) == 1
+    scene.draw(surface)
+    # Esc goes back to the level list.
     scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE))
+    assert isinstance(mgr.scene, LevelSelectScene)
 
 
 def test_buying_adds_a_charge_and_the_card_shows_it(monkeypatch):
