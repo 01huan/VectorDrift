@@ -222,6 +222,15 @@ def test_bad_kinds_options_and_params_are_rejected(kwargs, message):
         Block(**kwargs)
 
 
+def test_mixed_type_unknown_keys_are_a_block_error_not_a_type_error():
+    with pytest.raises(BlockError, match="unknown keys"):
+        Block.from_dict({"kind": "push", 1: 2, "a": 3})
+    with pytest.raises(BlockError, match="unknown keys"):
+        fb.FunctionRef.from_dict({1: 2, "a": 3})
+    with pytest.raises(BlockError, match="unknown keys"):
+        fb.FunctionRef.from_dict({"function": {"name": "f", "fx": "x", "fy": "0", 1: 2, "a": 3}})
+
+
 def test_a_huge_integer_param_is_a_block_error_not_an_overflow():
     huge = 10 ** 1000                       # JSON can carry this; float() cannot
     with pytest.raises(BlockError, match="push param fx: must be a finite number"):

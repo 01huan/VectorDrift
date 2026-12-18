@@ -326,7 +326,7 @@ class Block:
         kind = data["kind"]
         unknown = set(data) - {"kind", "options", "params"}
         if unknown:
-            raise BlockError(f"{kind}: unknown keys {sorted(unknown)}")
+            raise BlockError(f"{kind}: unknown keys {sorted(unknown, key=repr)}")
         for key in ("options", "params"):
             if not isinstance(data.get(key, {}), dict):
                 raise BlockError(f"{kind}: {key!r} must be a table")
@@ -394,13 +394,13 @@ class FunctionRef:
             raise BlockError(f"a saved function entry must be a table, not {data!r}")
         unknown = set(data) - {"function"}
         if unknown:
-            raise BlockError(f"saved function entry: unknown keys {sorted(unknown)}")
+            raise BlockError(f"saved function entry: unknown keys {sorted(unknown, key=repr)}")
         function = data.get("function")
         if not isinstance(function, dict):
             raise BlockError("a saved function entry needs a 'function' table")
         unknown = set(function) - {"name", "fx", "fy", "params", "id", "entries"}
         if unknown:
-            raise BlockError(f"saved function: unknown keys {sorted(unknown)}")
+            raise BlockError(f"saved function: unknown keys {sorted(unknown, key=repr)}")
         for key in ("name", "fx", "fy"):
             if not isinstance(function.get(key), str):
                 raise BlockError(f"saved function: {key!r} must be a string")
