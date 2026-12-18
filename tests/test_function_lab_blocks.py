@@ -737,6 +737,39 @@ def test_deleting_a_function_used_by_another_asks_first():
     assert all(f.name != "base" for f in manager.session.function_library)
 
 
+def test_the_delete_warning_marks_a_user_list_it_cuts(monkeypatch):
+    from vector_drift.config import px
+    from vector_drift.field_blocks import FunctionRef
+    from vector_drift.scenes import function_lab
+    from vector_drift.ui import wrap_text
+
+    scene = _scene()
+    base = make_function("base", "x", "0")
+    users = []
+    for i in range(20):
+        name = f"a very long dependent function name {i}"
+        ref = FunctionRef(name, "x", "0", function_id=base.id)
+        users.append(make_function(name, "x", "0", blocks=[ref.to_dict()]))
+    scene.session.function_library = [base] + users
+    scene._ask_delete(base)
+    assert scene.delete_confirm is not None
+
+    seen = []
+    real = function_lab.draw_text
+
+    def spy(surface, text, *a, **k):
+        seen.append(str(text))
+        return real(surface, text, *a, **k)
+
+    monkeypatch.setattr(function_lab, "draw_text", spy)
+    scene._draw_delete_confirm(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
+    names = ", ".join(user.name for user in scene.delete_confirm["users"])
+    lines = wrap_text(f"These functions use it: {names}", 16,
+                      scene.confirm_rect().w - 2 * px(24))
+    assert len(lines) > 3                      # the card holds three lines
+    assert seen[1:4] == lines[:2] + [lines[2] + "…"]
+
+
 def test_deleting_an_unused_function_is_immediate():
     manager = _manager()
     manager.session.function_library = [make_function("alone", "x", "0")]

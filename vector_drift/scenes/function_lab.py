@@ -984,8 +984,12 @@ class FunctionLabScene(LabBlocksMixin, Scene):
                   config.WARNING, kind="bold")
         y += px(40)
         names = ", ".join(other.name for other in self.delete_confirm["users"])
-        for line in wrap_text(t("These functions use it: {names}", names=names), 16,
-                              card.w - 2 * px(CONFIRM_PAD))[:3]:
+        lines = wrap_text(t("These functions use it: {names}", names=names), 16,
+                          card.w - 2 * px(CONFIRM_PAD))
+        if len(lines) > 3:               # the card holds three lines: say there are more
+            lines = lines[:3]
+            lines[-1] += "…"
+        for line in lines:
             draw_text(surface, line, (x, y), 16, config.TEXT)
             y += px(22)
         for button in self.delete_confirm.values():
