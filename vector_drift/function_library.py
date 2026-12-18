@@ -232,9 +232,14 @@ def library(session: Any) -> list:
 
 
 def function_ids_in(entries: Any) -> set:
-    """Every saved-function id a blocks list refers to (nested entries included)."""
-    ids = set()
-    for entry in entries or ():
+    """Every saved-function id a blocks list refers to (nested entries included).
+
+    The nesting is walked with an explicit stack, so a profile that nests
+    functions thousands deep is read instead of raising RecursionError.
+    """
+    ids, stack = set(), list(entries or ())
+    while stack:
+        entry = stack.pop()
         if not isinstance(entry, dict):
             continue
         function = entry.get("function")
@@ -242,7 +247,9 @@ def function_ids_in(entries: Any) -> set:
             continue
         if isinstance(function.get("id"), str) and function["id"]:
             ids.add(function["id"])
-        ids |= function_ids_in(function.get("entries"))
+        nested = function.get("entries")
+        if isinstance(nested, list):
+            stack.extend(nested)
     return ids
 
 

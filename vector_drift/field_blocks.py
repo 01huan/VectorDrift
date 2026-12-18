@@ -45,6 +45,7 @@ BLOCK_OPTIONS = {
 
 GRID_TOLERANCE = 1e-9           # a default counts as on the step grid this close
 MAX_BLOCKS = 4                  # the most blocks one field (the Builder, a Hint answer) holds
+MAX_ENTRY_DEPTH = 8            # saved functions nested this deep, no deeper (a profile may be)
 
 
 class FieldBlockFormatError(ValueError):
@@ -359,16 +360,7 @@ class FunctionRef:
                 for name in find_params(self.fx, self.fy)}
 
     def _checked_entries(self):
-        entries = []
-        for data in self.entries or ():
-            try:
-                if isinstance(data, dict):
-                    entries.append(entry_from_dict(data))
-                elif isinstance(data, (Block, FunctionRef)):
-                    entries.append(data)
-            except BlockError:
-                continue
-        return tuple(entries)
+        return _read_entries(self.entries, 0)
 
     def __hash__(self):
         return hash((self.name, self.fx, self.fy, tuple(self.params.items()),
@@ -387,8 +379,13 @@ class FunctionRef:
         return {"function": function}
 
     @classmethod
-    def from_dict(cls, data):
-        """The FunctionRef ``to_dict`` saved; broken data raises BlockError."""
+    def from_dict(cls, data, depth=0):
+        """The FunctionRef ``to_dict`` saved; broken data raises BlockError.
+
+        ``depth`` is how many saved functions already contain this one: entries
+        nested past MAX_ENTRY_DEPTH are dropped like other broken entries, so a
+        profile can never recurse without bound.
+        """
         if not isinstance(data, dict):
             raise BlockError(f"a saved function entry must be a table, not {data!r}")
         unknown = set(data) - {"function"}
@@ -413,13 +410,34 @@ class FunctionRef:
         if not isinstance(entries, list):
             raise BlockError("saved function: 'entries' must be a list")
         return cls(function["name"], function["fx"], function["fy"], params=params,
-                   function_id=function_id, entries=entries)
+                   function_id=function_id, entries=_read_entries(entries, depth + 1))
 
 
-def entry_from_dict(data):
+def _read_entries(entries, depth):
+    """The Block / FunctionRef entries of saved data, at nesting ``depth``.
+
+    Entries past MAX_ENTRY_DEPTH are dropped like broken ones (recursion and
+    running out of memory count as broken): a JSON-valid profile must never
+    crash the lab.
+    """
+    if depth >= MAX_ENTRY_DEPTH:
+        return ()
+    kept = []
+    for data in entries or ():
+        try:
+            if isinstance(data, dict):
+                kept.append(entry_from_dict(data, depth))
+            elif isinstance(data, (Block, FunctionRef)):
+                kept.append(data)
+        except (BlockError, RecursionError, MemoryError):
+            continue
+    return tuple(kept)
+
+
+def entry_from_dict(data, depth=0):
     """One blocks-list entry from its ``to_dict`` data: a Block or a FunctionRef."""
     if isinstance(data, dict) and "function" in data:
-        return FunctionRef.from_dict(data)
+        return FunctionRef.from_dict(data, depth=depth)
     return Block.from_dict(data)
 
 

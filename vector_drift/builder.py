@@ -171,7 +171,7 @@ class BlockList:
         for entry in data or ():
             try:
                 blocks.append(entry_from_dict(entry))
-            except BlockError:
+            except (BlockError, RecursionError, MemoryError):
                 continue
         return cls(blocks)
 

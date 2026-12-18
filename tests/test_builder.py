@@ -158,6 +158,21 @@ def test_refresh_follows_the_function_and_keeps_its_values():
     assert blocks.blocks[0] == entry
 
 
+def test_deeply_nested_function_entries_are_cut_at_the_depth_cap():
+    from vector_drift.field_blocks import MAX_ENTRY_DEPTH
+
+    data = {"function": {"name": "f", "fx": "x", "fy": "0"}}
+    for _ in range(250):
+        data = {"function": {"name": "f", "fx": "x", "fy": "0", "entries": [data]}}
+    blocks = BlockList.from_dicts([data])           # before the cap: RecursionError
+    assert len(blocks.blocks) == 1
+
+    def depth(entry):
+        return 0 if not entry.entries else 1 + max(depth(e) for e in entry.entries)
+
+    assert depth(blocks.blocks[0]) <= MAX_ENTRY_DEPTH
+
+
 def test_a_function_entry_round_trips_through_the_session():
     from vector_drift.field_blocks import FunctionRef
 
