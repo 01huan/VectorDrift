@@ -275,3 +275,21 @@ def test_clicks_in_the_left_column_never_open_the_game_s_hidden_panel_buttons():
         _click(scene, button.rect.center)
         assert manager.scene is scene
         assert game.hint_popup is None and not game.ai_popup
+
+
+def test_escape_closes_the_autocomplete_before_leaving_the_lesson():
+    # As on a level: with the editor's popup open, Esc closes the popup
+    # first; only the next Esc leaves the lesson.
+    scene = _open()
+    manager = scene.manager
+    editor = scene.page.game.editor
+    _click(scene, editor.text_area(0).midright)
+    for ch in "+si":
+        scene.handle_event(pygame.event.Event(pygame.TEXTINPUT, text=ch))
+    assert editor.completion_open()
+    escape = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE, mod=0, unicode="", scancode=0)
+    scene.handle_event(escape)
+    assert manager.scene is scene
+    assert not editor.completion_open()
+    scene.handle_event(escape)
+    assert manager.scene is not scene

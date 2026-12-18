@@ -213,6 +213,10 @@ class LessonScene(Scene):
         if event.type == pygame.MOUSEMOTION:
             self.mouse = event.pos
         if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+            editor = getattr(getattr(self.page, "game", None), "editor", None)
+            if editor is not None and editor.completion_open():
+                editor.close_completions()      # as on a level: Esc closes the popup first
+                return
             self.audio.play("click")
             self.to_menu()
             return
