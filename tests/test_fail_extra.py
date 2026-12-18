@@ -53,3 +53,11 @@ def test_fail_scene_handle_event_paths():
     scene = _fresh_fail(mgr)
     scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN))
     assert isinstance(mgr.scene, GameScene)
+
+
+def test_keypad_enter_retries_like_enter():
+    from vector_drift.scenes.game import GameScene
+    mgr = _manager()
+    scene = _fresh_fail(mgr)
+    scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_KP_ENTER))
+    assert isinstance(mgr.scene, GameScene)
