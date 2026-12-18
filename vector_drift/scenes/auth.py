@@ -287,6 +287,9 @@ class LoginScene(Scene):
                 return
         elif event.type == pygame.KEYDOWN and event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
             self._try_login()
+        elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+            from .menu import MenuScene          # Esc works like Back
+            self.manager.switch(MenuScene(self.manager))
 
     def _resolve_conflict(self, prefer_local: bool):
         c = self._conflict

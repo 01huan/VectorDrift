@@ -167,3 +167,10 @@ def test_field_labels_sit_in_the_gap_below_the_input_above(monkeypatch):
             assert labels, label
             if above is not None:
                 assert labels[0].centery > getattr(scene, above).rect.bottom, label
+
+
+def test_escape_returns_to_menu_like_back():
+    from vector_drift.scenes.menu import MenuScene
+    scene, manager = _login_scene()
+    scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE, unicode="\x1b", mod=0))
+    assert isinstance(manager.scene, MenuScene)
