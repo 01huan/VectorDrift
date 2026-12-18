@@ -459,6 +459,7 @@ ZH_TW: dict[str, str] = {
     # daily_answer_popup.py
     "Paying is the only cost: coins you collect and the clear reward still count. You pay once per day; today's answer stays free after that.": "唯一要付出的就是這筆費用：你收集的金幣與通關獎勵仍然照常計算。每天只需付費一次，之後當天的答案就可免費查看。",
     "Today's reference answer. Other force fields can reach the target too.": "今日的參考答案。其他力場也同樣能抵達目標。",
+    "Made from these blocks": "由這些積木組成",
     "Show today's answer for {price} coins? (You have {balance})": "花費 {price} 枚金幣查看今日答案？（你有 {balance} 枚）",
     "You need {price} coins to see today's answer.": "你需要 {price} 枚金幣才能查看今日答案。",
     "Show today's answer?": "要顯示今日答案嗎？",

@@ -465,6 +465,7 @@ KO: dict[str, str] = {
     # daily_answer_popup.py
     "Paying is the only cost: coins you collect and the clear reward still count. You pay once per day; today's answer stays free after that.": "지불하는 것이 유일한 비용입니다. 수집한 동전과 클리어 보상은 그대로 인정됩니다. 하루에 한 번만 지불하면 그 뒤로 오늘의 정답은 무료입니다.",
     "Today's reference answer. Other force fields can reach the target too.": "오늘의 참고 정답입니다. 다른 힘의 장으로도 목표에 도달할 수 있습니다.",
+    "Made from these blocks": "다음 블록으로 만들 수 있습니다",
     "Show today's answer for {price} coins? (You have {balance})": "{price}개 동전으로 오늘의 정답을 볼까요? (보유: {balance})",
     "You need {price} coins to see today's answer.": "오늘의 정답을 보려면 동전 {price}개가 필요합니다.",
     "Show today's answer?": "오늘 정답을 볼까요?",

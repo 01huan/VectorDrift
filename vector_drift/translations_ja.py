@@ -675,6 +675,7 @@ JA: dict[str, str] = {
     # daily_answer_popup.py
     "Paying is the only cost: coins you collect and the clear reward still count. You pay once per day; today's answer stays free after that.": "かかる費用は支払うコインだけです。集めたコインとクリア報酬はそのまま加算されます。1 日 1 回だけ支払えば、以降はその日の解答が無料で見られます。",
     "Today's reference answer. Other force fields can reach the target too.": "今日の参考解答です。他の力場でも目標に到達できます。",
+    "Made from these blocks": "次のブロックで作れます",
     "Show today's answer for {price} coins? (You have {balance})": "{price} コインで今日の解答を表示しますか？（所持：{balance}）",
     "You need {price} coins to see today's answer.": "今日の解答を見るには {price} コインが必要です。",
     "Show today's answer?": "今日の解答を表示しますか？",

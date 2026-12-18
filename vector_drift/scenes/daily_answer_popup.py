@@ -4,7 +4,8 @@ Three modes, styled like the Hint dialog (hint_popup.py):
 
 * ``"confirm"`` -- "Show today's answer for N coins? (You have M)", Cancel / Show answer
 * ``"short"``   -- too few coins: says so, Close only
-* ``"answer"``  -- the reference answer with Apply, Close
+* ``"answer"``  -- the reference answer with Apply, Close, and under it the
+  blocks that make the same answer (one line each, describe())
 
 handle_event only reports what the player asked for -- "confirm", "cancel",
 "apply" or "close" -- and the GameScene decides what happens (charging,
@@ -15,6 +16,8 @@ import pygame
 
 from .. import config
 from ..config import px
+from ..field_blocks import describe
+from ..i18n import translate
 from ..ui import Button, draw_text, fit_text, get_font, wrap_text
 
 CARD_W = 620
@@ -27,12 +30,18 @@ BUTTON_W, BUTTON_H = 120, 40
 ANSWER_TEXT_SIZE = 16    # mono
 ANSWER_LINE_H = 20      # a formula too long for one line puts Fy on a second line
 ANSWER_GAP = 12         # least room between the formulas and the Apply button
+BLOCKS_GAP = 14         # between the answer row and the blocks heading
+BLOCK_LINE_H = 24       # the heading and each block's line
+BLOCK_TEXT_SIZE = 15
+BLOCK_INDENT = 12       # block lines start where the formula does
+BUTTON_GAP = 16         # least room between the last block line and the buttons
 
 COST_NOTE = ("Paying is the only cost: coins you collect and the clear reward still count. "
              "You pay once per day; today's answer stays free after that.")
 
 
 ANSWER_NOTE = "Today's reference answer. Other force fields can reach the target too."
+BLOCKS_HEADING = "Made from these blocks"
 
 
 def confirm_message(price, balance):
@@ -58,6 +67,7 @@ class DailyAnswerPopup:
         self.close_button = Button((0, 0, bw, bh), "Close", style="plain", font_size=15)
         self.apply_button = Button((0, 0, px(90), px(32)), "Apply", style="primary", font_size=14)
         self.answer_row = pygame.Rect(0, 0, 0, 0)
+        self.blocks_rects = []          # the heading's and each block line's row (answer face)
 
     # ------------------------------------------------------------------ modes
     def show_confirm(self, price, balance):
@@ -69,9 +79,21 @@ class DailyAnswerPopup:
     def show_answer(self):
         self._set_mode("answer", "")
 
+    def _note_height(self):
+        return len(wrap_text(ANSWER_NOTE, TEXT_SIZE, px(CARD_W) - 2 * px(PAD))) * px(LINE_H)
+
+    def _card_height(self, mode):
+        """CARD_H, or on the answer face with blocks as tall as its block lines need."""
+        height = px(CARD_H[mode])
+        if mode != "answer" or not self.blocks:
+            return height
+        row_bottom = px(78) + self._note_height() + px(10) + px(40)
+        lines_bottom = row_bottom + px(BLOCKS_GAP) + (len(self.blocks) + 1) * px(BLOCK_LINE_H)
+        return max(height, lines_bottom + px(BUTTON_GAP) + px(BUTTON_H) + px(PAD))
+
     def _set_mode(self, mode, message):
         self.mode, self.message = mode, message
-        self.card.size = (px(CARD_W), px(CARD_H[mode]))
+        self.card.size = (px(CARD_W), self._card_height(mode))
         self.card.center = (config.WINDOW_W // 2, config.WINDOW_H // 2)
         gap = px(12)
         row_y = self.card.bottom - px(PAD) - px(BUTTON_H)
@@ -83,10 +105,17 @@ class DailyAnswerPopup:
             self.close_button.rect.topright = (self.card.right - px(PAD), row_y)
         # The answer row under its note, Apply at its right end (like a Hint answer).
         width = self.card.width - 2 * px(PAD)
-        note_h = len(wrap_text(ANSWER_NOTE, TEXT_SIZE, width)) * px(LINE_H)
+        note_h = self._note_height()
         self.answer_row = pygame.Rect(self.card.x + px(PAD), self.card.y + px(78) + note_h + px(10),
                                       width, px(40))
         self.apply_button.rect.midright = (self.answer_row.right - px(4), self.answer_row.centery)
+        # The blocks under the answer row: a heading, then one row per block.
+        self.blocks_rects = []
+        if mode == "answer" and self.blocks:
+            y = self.answer_row.bottom + px(BLOCKS_GAP)
+            for _ in range(len(self.blocks) + 1):
+                self.blocks_rects.append(pygame.Rect(self.answer_row.x, y, width, px(BLOCK_LINE_H)))
+                y += px(BLOCK_LINE_H)
 
     def answer_text(self):
         return f"Fx = {self.fx}    Fy = {self.fy}"
@@ -101,6 +130,16 @@ class DailyAnswerPopup:
         lines = [f"Fx = {self.fx}", f"Fy = {self.fy}"]
         return [line if font.size(line)[0] <= room
                 else fit_text(line, room, ANSWER_TEXT_SIZE, kind="mono") for line in lines]
+
+    def block_lines(self):
+        """The heading and one describe() line per block, translated and cut to fit; [] without blocks."""
+        if not self.blocks:
+            return []
+        width = self.card.width - 2 * px(PAD)
+        heading = fit_text(translate(BLOCKS_HEADING), width, NOTE_SIZE, translate=False)
+        room = width - px(BLOCK_INDENT)
+        return [heading] + [fit_text(describe(block), room, BLOCK_TEXT_SIZE, translate=False)
+                            for block in self.blocks]
 
     # ------------------------------------------------------------------ input
     def buttons(self):
@@ -163,3 +202,11 @@ class DailyAnswerPopup:
             draw_text(surface, line, (row.x + px(12), line_y), ANSWER_TEXT_SIZE, config.TEXT,
                       kind="mono", anchor="midleft")
             line_y += px(ANSWER_LINE_H)
+        lines = self.block_lines()
+        for i, (text, rect) in enumerate(zip(lines, self.blocks_rects)):
+            if i == 0:
+                draw_text(surface, text, rect.midleft, NOTE_SIZE, config.TEXT_DIM,
+                          anchor="midleft", translate=False)
+            else:
+                draw_text(surface, text, (rect.x + px(BLOCK_INDENT), rect.centery),
+                          BLOCK_TEXT_SIZE, config.TEXT, anchor="midleft", translate=False)
