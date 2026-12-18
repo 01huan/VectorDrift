@@ -209,6 +209,24 @@ def test_the_wheel_finds_the_row_under_the_mouse_in_a_scaled_window(monkeypatch)
 
 
 @pytestmark_scene
+def test_the_pause_menu_ends_a_slider_drag():
+    # The button is released over the pause menu, so the panel never sees
+    # it: after Resume a plain mouse move must not keep dragging the slider.
+    scene = _scene("a*x", "0")
+    area = scene.editor.footer_body
+    left, right, y = scene.param_panel.track(area, 0)
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(left, y)))
+    escape = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE, mod=0, unicode="")
+    scene.handle_event(escape)
+    assert scene.pause_menu is not None
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, button=1, pos=(left, y)))
+    scene.handle_event(escape)
+    assert scene.pause_menu is None
+    scene.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=(right, y), rel=(1, 0), buttons=(0, 0, 0)))
+    assert scene.session.param_values["a"] == pytest.approx(PARAM_MIN)
+
+
+@pytestmark_scene
 def test_more_than_three_parameters_scroll_into_view(monkeypatch):
     scene = _scene("a + b + c + d", "0")
     assert scene.param_panel.names == ["a", "b", "c", "d"]

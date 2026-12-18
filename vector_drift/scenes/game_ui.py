@@ -91,6 +91,8 @@ class GameUIMixin:
     # ------------------------------------------------------------------ Pause menu
     def _open_pause(self):
         self._end_builder_gesture()         # a Blocks-tab drag loses its release to the menu
+        if getattr(self, "param_panel", None) is not None:
+            self.param_panel.end_drag()     # so does a parameter slider drag
         self.pause_menu = PauseMenu(in_flight=self.state == FLIGHT,
                                     music_on=getattr(self.audio, "music_on", True),
                                     sfx_on=getattr(self.audio, "sfx_on", True),

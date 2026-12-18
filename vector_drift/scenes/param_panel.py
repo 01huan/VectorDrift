@@ -42,6 +42,10 @@ class ParamPanel:
         if self._dragging not in self.names:
             self._dragging = None
 
+    def end_drag(self):
+        """Stop a slider drag whose release went elsewhere (a modal opened)."""
+        self._dragging = None
+
     def params(self):
         """name -> value for the parameters shown."""
         return {name: self.values[name] for name in self.names}
