@@ -200,7 +200,7 @@ These are real, tested answers from the campaign, included to show how much vari
 | 1 — First Drift | `5` | `0` | A constant push to the right. |
 | 2 — First Pull | `3` | `2 - y` | A pull toward the line `y = 2` swings the ship over a rock. |
 | 3 — First Blast | `3` | `-x - 2y` | A spring toward a slanted line, with a shockwave. |
-| 5 — First Swirl | `-y` | `x + 6` | A swirl around a rock. |
+| 5 — First Swirl | `-y` | `x + 6` | A swirl that curls under the rocks. |
 | 13 — Turning Point | `-x + abs(x)` | `-10(x + abs(x))` | `abs(x)` acts as a switch at `x = 0`. |
 | 15 — Boomerang | `4 - x` | `0.25((x - 10) + abs(x - 10))` | Push upward only beyond the right edge. |
 
@@ -557,7 +557,7 @@ VectorDrift/
 │   ├── make_sounds.py          Synthesizes the sound effects
 │   ├── check_daily.py          Checks the daily generator
 │   └── play_report.py          Summarizes the local play log
-├── tests/                      275 test modules + conftest, 5,999 collected tests
+├── tests/                      276 test modules + conftest, 6,030 collected tests
 └── vector_drift/
     ├── config.py               Layout, physics, economy and daily constants
     ├── expr_lexer/parser/grammar/evaluator/registry.py   The formula language
@@ -591,7 +591,7 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The suite contains 275 test modules plus a shared conftest; `pytest` collects 5,999 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`), which is how CI runs the suite.
+The suite contains 276 test modules plus a shared conftest; `pytest` collects 6,030 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`), which is how CI runs the suite.
 
 To extend the game: add fixed levels to `data_levels.py`; add a random difficulty in `level_presets.py`; add a pickup with one effect function, one renderer and one placement rule; add a solver template to `solver/templates.py`; add a translation in `translations.py` (and the Japanese/Korean catalogues); add art or audio to `assets/` using the slot names documented in the asset READMEs. Each of these is designed as a registry or a data table, so new content does not require rewriting the game loop.
 

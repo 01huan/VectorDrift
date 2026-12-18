@@ -216,7 +216,7 @@ JA: dict[str, str] = {
     "A rock blocks the middle again. This level introduces a new kind of force: one that turns the ship around a point instead of pulling it toward a line.": "また中央に岩があります。このステージでは新しい種類の力を紹介します。直線へ引き寄せるのではなく、宇宙船をある点の周りで回転させる力です。",
     "Try a swirl: F = (-y, x) always pushes sideways, turning the ship around the point (0, 0).": "渦を試してみましょう。F = (-y, x) は常に横方向へ押し、宇宙船を点 (0, 0) の周りで回転させます。",
     "The swirl only pushes sideways and never pulls inward, so inertia carries the ship outward: it spirals, getting wider. Centered at (0, 0), the ship starts 7 m away and the force is too strong, so it gets flung out.": "渦は横方向へ押すだけで内側へ引っ張らないため、慣性で宇宙船は外側へ運ばれ、渦巻きはどんどん広がります。中心を (0, 0) にすると、宇宙船は 7 m 離れた地点から始まり、力が強すぎて外へ飛び出してしまいます。",
-    "Move the swirl center: replace x with (x - h) to center it at (h, 0). Put the center just to the right of the ship, so the spiral starts small and opens up around the rock.": "渦の中心を動かします。x を (x - h) に置き換えると中心が (h, 0) になります。中心を宇宙船の少し右に置けば、渦は小さく始まり、岩の周りで広がっていきます。",
+    "Move the swirl center: replace x with (x - h) to center it at (h, 0). Put the center just to the right of the ship, so the spiral starts small, swings below the small rocks and the big one, and curls up into the planet.": "渦の中心を動かします。x を (x - h) に置き換えると中心が (h, 0) になります。中心を宇宙船の少し右に置けば、渦は小さく始まり、小さな岩と大きな岩の下を回り込んで、惑星へ向かって上向きに曲がります。",
     "A swirl centered at (-6, 0).": "中心が (-6, 0) の渦です。",
     # hints.toml — level 3
     "The planet is sealed by a ring of rocks. Grab a Shockwave first: it blasts nearby rocks and opens a gap.": "惑星は岩の輪に囲まれています。まず衝撃波を手に入れましょう。近くの岩を爆破して隙間を開けます。",

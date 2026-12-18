@@ -24,7 +24,7 @@ ZH_TW: dict[str, str] = {
     "A rock blocks the middle again. This level introduces a new kind of force: one that turns the ship around a point instead of pulling it toward a line.": "中間又有一塊岩石擋著。這一關要介紹一種新的力：它不是把飛船拉向一條線，而是讓飛船繞著一個點旋轉。",
     "Try a swirl: F = (-y, x) always pushes sideways, turning the ship around the point (0, 0).": "試試漩渦：F = (-y, x) 總是往側向推，讓飛船繞著 (0, 0) 旋轉。",
     "The swirl only pushes sideways and never pulls inward, so inertia carries the ship outward: it spirals, getting wider. Centered at (0, 0), the ship starts 7 m away and the force is too strong, so it gets flung out.": "漩渦只往側向推、不會向內拉，因此慣性會把飛船往外帶：它會呈螺旋狀向外擴大。以 (0, 0) 為中心時，飛船一開始距離中心 7 m，力又太強，所以被甩了出去。",
-    "Move the swirl center: replace x with (x - h) to center it at (h, 0). Put the center just to the right of the ship, so the spiral starts small and opens up around the rock.": "移動漩渦中心：把 x 換成 (x - h)，中心就會落在 (h, 0)。把中心放在飛船右側一點，螺旋就會從小圈開始，繞著岩石慢慢張開。",
+    "Move the swirl center: replace x with (x - h) to center it at (h, 0). Put the center just to the right of the ship, so the spiral starts small, swings below the small rocks and the big one, and curls up into the planet.": "移動漩渦中心：把 x 換成 (x - h)，中心就會落在 (h, 0)。把中心放在飛船右側一點，螺旋就會從小圈開始，從小岩石和大岩石的下方繞過去，再向上轉進行星。",
     "A swirl centered at (-6, 0).": "以 (-6, 0) 為中心的漩渦。",
     # hints.toml — level 3
     "The planet is sealed by a ring of rocks. Grab a Shockwave first: it blasts nearby rocks and opens a gap.": "星球被一圈岩石封住。先拿震波：它會炸掉附近的岩石，打開一個缺口。",

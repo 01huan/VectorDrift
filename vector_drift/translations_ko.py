@@ -20,7 +20,7 @@ KO: dict[str, str] = {
     "A rock blocks the middle again. This level introduces a new kind of force: one that turns the ship around a point instead of pulling it toward a line.": "이번에도 가운데를 바위가 막고 있습니다. 이 단계에서는 새로운 종류의 힘을 소개합니다. 우주선을 선 쪽으로 당기는 대신 한 점을 중심으로 돌게 하는 힘입니다.",
     "Try a swirl: F = (-y, x) always pushes sideways, turning the ship around the point (0, 0).": "소용돌이를 써 보세요: F = (-y, x)는 항상 옆으로 밀어 우주선이 (0, 0)을 중심으로 회전하게 합니다.",
     "The swirl only pushes sideways and never pulls inward, so inertia carries the ship outward: it spirals, getting wider. Centered at (0, 0), the ship starts 7 m away and the force is too strong, so it gets flung out.": "소용돌이는 옆으로만 밀고 안으로 당기지 않기 때문에 관성이 우주선을 바깥으로 밀어냅니다. 즉 나선이 점점 커집니다. (0, 0)을 중심으로 하면 우주선은 7 m 떨어진 곳에서 시작하는데 힘이 너무 강해 바깥으로 튕겨 나갑니다.",
-    "Move the swirl center: replace x with (x - h) to center it at (h, 0). Put the center just to the right of the ship, so the spiral starts small and opens up around the rock.": "소용돌이 중심을 옮기세요: x를 (x - h)로 바꾸면 중심이 (h, 0)에 놓입니다. 중심을 우주선 바로 오른쪽에 두면 나선이 작게 시작해 바위 주변으로 점점 벌어집니다.",
+    "Move the swirl center: replace x with (x - h) to center it at (h, 0). Put the center just to the right of the ship, so the spiral starts small, swings below the small rocks and the big one, and curls up into the planet.": "소용돌이 중심을 옮기세요: x를 (x - h)로 바꾸면 중심이 (h, 0)에 놓입니다. 중심을 우주선 바로 오른쪽에 두면 나선이 작게 시작해 작은 바위들과 큰 바위 아래를 돌아 행성 쪽으로 올라갑니다.",
     "A swirl centered at (-6, 0).": "(-6, 0)을 중심으로 하는 소용돌이입니다.",
     # hints.toml — level 3
     "The planet is sealed by a ring of rocks. Grab a Shockwave first: it blasts nearby rocks and opens a gap.": "행성이 바위 고리에 둘러싸여 있습니다. 먼저 충격파를 획득하세요. 주변 바위를 폭발시켜 틈을 엽니다.",

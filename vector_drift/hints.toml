@@ -28,7 +28,7 @@ steps = [
   "A rock blocks the middle again. This level introduces a new kind of force: one that turns the ship around a point instead of pulling it toward a line.",
   "Try a swirl: F = (-y, x) always pushes sideways, turning the ship around the point (0, 0).",
   "The swirl only pushes sideways and never pulls inward, so inertia carries the ship outward: it spirals, getting wider. Centered at (0, 0), the ship starts 7 m away and the force is too strong, so it gets flung out.",
-  "Move the swirl center: replace x with (x - h) to center it at (h, 0). Put the center just to the right of the ship, so the spiral starts small and opens up around the rock.",
+  "Move the swirl center: replace x with (x - h) to center it at (h, 0). Put the center just to the right of the ship, so the spiral starts small, swings below the small rocks and the big one, and curls up into the planet.",
 ]
 answer_note = "A swirl centered at (-6, 0)."
 answers = [

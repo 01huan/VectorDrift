@@ -120,7 +120,13 @@ LEVELS = [
     # The swirl intro (id 2): a force that turns the ship around a point
     # instead of pulling it toward a line. It comes after First Pull, First
     # Blast and First Wormhole, which all pull toward a line, so it sits
-    # after id 4 in the campaign. Reference solution: F = (-y, x + 6).
+    # after id 4 in the campaign. Reference solution: F = (-y, x + 6)
+    # (counter-clockwise, under the rocks); mirror: F = (y, -x - 6).
+    # The three mirrored pairs of small rocks block First Pull's trick of
+    # pushing right at a constant Fx while pulling toward a horizontal line
+    # (e.g. Fx = 3, Fy = 2 - y). The (-4.4, +-0.6) pair leaves a 0.2 m gap,
+    # narrower than the ship, so it is sealed on purpose. The coin sits on the
+    # clockwise path, so only one of the two swirl directions collects it.
     LevelSpec(
         id=2,
         name="First Swirl",
@@ -130,8 +136,14 @@ LEVELS = [
         ship_id="ship01",
         obstacles=(
             ObstacleSpec(center=(0.0, 0.0), radius=1.2),
+            ObstacleSpec(center=(0.1, 2.1), radius=0.6),
+            ObstacleSpec(center=(0.1, -2.1), radius=0.6),
+            ObstacleSpec(center=(-5.4, 1.6), radius=0.5),
+            ObstacleSpec(center=(-5.4, -1.6), radius=0.5),
+            ObstacleSpec(center=(-4.4, 0.6), radius=0.5),
+            ObstacleSpec(center=(-4.4, -0.6), radius=0.5),
         ),
-        pickups=(PickupSpec(center=(0.0, 3.0), radius=0.45, kind="money"),),
+        pickups=(PickupSpec(center=(3.0, 2.1), radius=0.45, kind="money"),),
     ),
     LevelSpec(
         id=5,
