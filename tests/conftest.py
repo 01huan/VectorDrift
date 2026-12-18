@@ -14,6 +14,28 @@ from vector_drift import data as _data_module
 
 _BASE_LEVELS = tuple(_data_module.LEVELS)
 _BASE_CUSTOM_LEVELS = {}
+# The registries themselves: other modules imported them by name, so a test
+# must change them in place or with monkeypatch, never rebind them.
+_LEVELS_LIST = _data_module.LEVELS
+_CUSTOM_LEVELS_DICT = _data_module.CUSTOM_LEVELS
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_teardown(item):
+    """Fail a test that left data.LEVELS / CUSTOM_LEVELS rebound.
+
+    Checked after every fixture (monkeypatch included) is torn down; the
+    originals are put back so the tests after it are not affected.
+    """
+    yield
+    rebound = [name for name, original in (("LEVELS", _LEVELS_LIST),
+                                           ("CUSTOM_LEVELS", _CUSTOM_LEVELS_DICT))
+               if getattr(_data_module, name) is not original]
+    if rebound:
+        _data_module.LEVELS = _LEVELS_LIST
+        _data_module.CUSTOM_LEVELS = _CUSTOM_LEVELS_DICT
+        pytest.fail(f"the test rebound data.{' and data.'.join(rebound)}: "
+                    "use monkeypatch.setattr", pytrace=False)
 
 
 @pytest.fixture(autouse=True)

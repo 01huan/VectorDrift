@@ -519,10 +519,10 @@ def test_save_overlap_returns_false(monkeypatch, tmp_path):
     editor.obstacles.append({"center": (0.0, 0.0), "radius": 0.5})
     assert editor._save("X") is False
 
-def test_draw_covers_branches():
+def test_draw_covers_branches(monkeypatch):
     import vector_drift.data as vd
-    vd.LEVELS = list(vd.LEVELS)
-    vd.CUSTOM_LEVELS = dict(vd.CUSTOM_LEVELS)
+    monkeypatch.setattr(vd, "LEVELS", list(vd.LEVELS))
+    monkeypatch.setattr(vd, "CUSTOM_LEVELS", dict(vd.CUSTOM_LEVELS))
 
     editor = LevelEditorScene(_Manager())
     editor.obstacles.append({"center": (0.0, 0.0), "radius": 0.5})
