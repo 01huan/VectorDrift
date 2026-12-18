@@ -7,6 +7,7 @@ from .. import (config, daily_records, tips)
 from ..data import (custom_level_to_snapshot, is_custom_map, section_level, section_shift)
 from .. import achievements, progression, xp
 from ..daily_level import is_daily_level
+from ..desktop import canvas_mouse_position
 from ..level_presets import is_dynamic_level
 from ..physics import (Flight, Outcome)
 from ..preferences import LAUNCH, PAUSE, SHORTCUT_MODIFIERS, game_binding
@@ -112,7 +113,8 @@ class GameFlightMixin:
             if self._game_key(event, LAUNCH, pygame.K_RETURN):
                 self._try_launch()
                 return
-            if self._params_shown() and self.param_panel.handle_event(event, self.editor.footer_body):
+            if self._params_shown() and self.param_panel.handle_event(
+                    event, self.editor.footer_body, canvas_mouse_position(self.manager)):
                 if event.type == pygame.MOUSEMOTION:
                     # A drag sends many moves a frame: redraw the arrows once
                     # per frame (update), not once per move.

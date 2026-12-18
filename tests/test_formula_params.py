@@ -193,6 +193,22 @@ def test_dragging_and_the_wheel_change_the_value(monkeypatch):
 
 
 @pytestmark_scene
+def test_the_wheel_finds_the_row_under_the_mouse_in_a_scaled_window(monkeypatch):
+    # A resized window shows the canvas at another scale: the wheel must use
+    # the mouse in canvas coordinates (manager.map_display_point), not the
+    # window's own pixels, or it changes the wrong row.
+    manager = _manager()
+    manager.map_display_point = lambda pos: (pos[0] // 2, pos[1] // 2)
+    scene = _scene("a*x", "b*y", manager=manager)
+    area = scene.editor.footer_body
+    row = scene.param_panel.row_rect(area, 1)
+    monkeypatch.setattr(pygame.mouse, "get_pos", lambda: (row.centerx * 2, row.centery * 2))
+    scene.handle_event(pygame.event.Event(pygame.MOUSEWHEEL, x=0, y=3))
+    assert scene.session.param_values["b"] == pytest.approx(1.3)
+    assert scene.session.param_values["a"] == 1.0
+
+
+@pytestmark_scene
 def test_more_than_three_parameters_scroll_into_view(monkeypatch):
     scene = _scene("a + b + c + d", "0")
     assert scene.param_panel.names == ["a", "b", "c", "d"]

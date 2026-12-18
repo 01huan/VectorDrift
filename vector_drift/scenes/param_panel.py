@@ -86,8 +86,13 @@ class ParamPanel:
         return k if 0 <= k < len(self.names) else None
 
     # --- input -----------------------------------------------------------------------
-    def handle_event(self, event, area):
-        """Return True when the event was the panel's (a value may have changed)."""
+    def handle_event(self, event, area, mouse_pos=None):
+        """Return True when the event was the panel's (a value may have changed).
+
+        ``mouse_pos`` is the mouse in canvas coordinates, for the wheel (its
+        event has no position); the window's own pixels are only right while
+        the window shows the canvas unscaled.
+        """
         if not self.names:
             return False
         self._clamp(area)
@@ -113,7 +118,7 @@ class ParamPanel:
                 # More rows than fit: the wheel scrolls instead of changing a value.
                 self.scroll = max(0, min(self.scroll - event.y, self.max_scroll(area)))
                 return True
-            k = self._row_at(area, pygame.mouse.get_pos())
+            k = self._row_at(area, pygame.mouse.get_pos() if mouse_pos is None else mouse_pos)
             if k is None:
                 return False
             name = self.names[k]
