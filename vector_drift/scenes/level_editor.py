@@ -233,15 +233,17 @@ class LevelEditorScene(EditorFilesMixin, EditorObjectsMixin, EditorSectionsMixin
                 return
             return
         if self.naming:
-            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                # Cancel naming if clicked outside the name box
-                if not self._naming_box().collidepoint(event.pos):
-                    self.naming = False
-                    self._naming_upload = False
-                    self._naming_save_as = False
-                    self.name_buffer = ""
-                    self.message = ""
-                    return
+            # Cancel naming with Esc (like the Save / Save As choice) or a
+            # click outside the name box.
+            if ((event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
+                 and not self._naming_box().collidepoint(event.pos))
+                    or (event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE)):
+                self.naming = False
+                self._naming_upload = False
+                self._naming_save_as = False
+                self.name_buffer = ""
+                self.message = ""
+                return
             if event.type == pygame.KEYDOWN:
                 if event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
                     name = " ".join(self.name_buffer.split())

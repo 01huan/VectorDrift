@@ -128,3 +128,12 @@ def test_placing_start_or_target_may_cover_its_own_default_spot(kind, drop):
     placed = editor.start if kind == "start" else editor.target
     assert placed == pytest.approx(editor._screen_to_world(pos))
     assert editor.message == ""
+
+
+def test_escape_cancels_naming_like_a_click_outside():
+    editor = LevelEditorScene(_Manager())
+    editor.handle_event(_event(pygame.MOUSEBUTTONDOWN, button=1, pos=editor.save_button.rect.center))
+    assert editor.naming
+    editor.handle_event(_event(pygame.KEYDOWN, key=pygame.K_ESCAPE, unicode="\x1b", mod=0))
+    assert not editor.naming
+    assert editor.name_buffer == ""
