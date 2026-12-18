@@ -143,13 +143,15 @@ class FunctionLabScene(LabBlocksMixin, Scene):
     music = "menu"
 
     def __init__(self, manager, fx_text=None, fy_text=None, back_to=None, blocks=None,
-                 from_replay=False, mode=None):
+                 from_replay=False, mode=None, name=None, description=None, tags=None,
+                 editing_id=None):
         """``fx_text`` / ``fy_text`` open the lab with those formulas already
         written (``from_replay`` says they come from a replay and tells the
         player so); ``back_to`` is a factory for the scene the back button
         returns to instead of the level select; ``blocks`` restores the Blocks
         tab's list and ``mode`` the tab that was open (the Community round
-        trip)."""
+        trip, which also hands the name, description, tags and ``editing_id``
+        back so saving updates the function instead of making a new one)."""
         super().__init__(manager)
         from .. import tips
         tips.show(manager, tips.LAB)
@@ -214,7 +216,7 @@ class FunctionLabScene(LabBlocksMixin, Scene):
         self.max_force = 0.0
         self.probe = []
         self.valid = False
-        self.editing_id = None         # the saved function being edited
+        self.editing_id = editing_id   # the saved function being edited
         self.message = ""
         self.message_color = config.TEXT
         self.message_timer = 0.0
@@ -240,6 +242,12 @@ class FunctionLabScene(LabBlocksMixin, Scene):
             self.editor.set_lines(["" if fx_text is None else str(fx_text),
                                    "" if fy_text is None else str(fy_text)],
                                   record=False)
+        if name is not None:
+            self.name_input.set_text(name)
+        if description is not None:
+            self.desc_input.set_text(description)
+        if tags is not None:
+            self.tags_input.set_text(tags)
         if from_replay:
             self._say("Formulas from the replay. Edit them and save.", config.TEXT_DIM)
         # Blocks first; text only when there is something to read there (a
@@ -747,10 +755,16 @@ class FunctionLabScene(LabBlocksMixin, Scene):
             blocks = self.block_list.to_dicts()
             mode = self.editor_mode
             back_to = self.back_to
+            name = self.name_input.text
+            description = self.desc_input.text
+            tags = self.tags_input.text
+            editing_id = self.editing_id
             open_community(self.manager, "functions",
                            back_to=lambda manager: FunctionLabScene(
                                manager, fx_text=fx_text, fy_text=fy_text,
-                               back_to=back_to, blocks=blocks, mode=mode))
+                               back_to=back_to, blocks=blocks, mode=mode,
+                               name=name, description=description, tags=tags,
+                               editing_id=editing_id))
             return
         if self.start_reset_button.handle_event(event) == "click":
             self._reset_start()

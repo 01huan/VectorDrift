@@ -548,6 +548,28 @@ def test_the_community_keeps_the_lab_handoff():
     assert lab.back_to() is target
 
 
+def test_the_community_round_trip_keeps_the_editing_context():
+    manager = _manager()
+    manager.session.function_library = [make_function("foo", "-y", "x")]
+    scene = FunctionLabScene(manager)
+    manager.switch(scene)
+    _click(scene, scene.rows[0][2]["load"].rect)       # edit "foo"
+    scene.desc_input.set_text("spins the ship")
+    scene.tags_input.set_text("orbit, spin")
+    _click(scene, scene.community_button.rect)
+
+    lab = manager.scene.back_to(manager)                # what the Community's Back does
+
+    assert lab.editing_id == manager.session.function_library[0].id
+    assert lab.name_input.text == "foo"
+    assert lab.desc_input.text == "spins the ship"
+    assert lab.tags_input.text == "orbit, spin"
+    _click(lab, lab.save_button.rect)
+    library = manager.session.function_library
+    assert [function.name for function in library] == ["foo"]   # updated, not a new one
+    assert library[0].description == "spins the ship"
+
+
 def test_back_can_return_to_the_calling_scene():
     manager = _manager()
     target = SimpleNamespace(music=None)
