@@ -1,6 +1,7 @@
 """A daily challenge's reference answer written as field blocks.
 
-Every daily answer is linear, Fx = a + b*x + c*y and Fy = d + e*x + f*y
+An answer drawn as blocks carries them itself (DailyField.blocks). Every other
+daily answer is linear, Fx = a + b*x + c*y and Fy = d + e*x + f*y
 (daily_level.DailyField.coeffs = (a, b, c, d, e, f)), and each template maps
 onto one to three blocks:
 
@@ -48,8 +49,11 @@ def _swirl(c, e):
 def blocks_for_field(field):
     """The blocks of a daily answer (a daily_level.DailyField), as a tuple of Block.
 
+    The answer's own blocks when it carries them, otherwise the mapping above.
     ValueError for a template this module does not know.
     """
+    if field.blocks:
+        return tuple(field.blocks)
     a, b, c, d, e, f = field.coeffs
     template = field.template
     if template == "swing":

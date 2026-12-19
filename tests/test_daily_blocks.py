@@ -13,7 +13,7 @@ from vector_drift.daily_blocks import blocks_for_field
 from vector_drift.daily_level import (CONSTANT_TERMS, NONZERO_COEFFS, TEMPLATES, DailyField,
                                       format_linear)
 from vector_drift.expr_parser import parse_expression
-from vector_drift.field_blocks import MAX_BLOCKS, compose
+from vector_drift.field_blocks import MAX_BLOCKS, Block, compose
 from vector_drift.physics import ForceField
 
 NEGATIVE = tuple(v for v in NONZERO_COEFFS if v < 0)
@@ -137,6 +137,15 @@ def test_push_only_when_a_constant_term_is_there():
     with_fy = blocks_for_field(_field("parabola", (0, 0, 0, 0.5, -3, 0)))
     assert [b.kind for b in with_fy] == ["push", "ramp"]
     assert dict(with_fy[0].params) == {"fx": 0.0, "fy": 0.5}
+
+
+def test_an_answer_that_carries_its_blocks_keeps_them():
+    own = (Block("push", params={"fx": 1, "fy": -0.5}),
+           Block("pull", options={"axis": "y"}, params={"c": 2, "m": 0.5, "k": 1.5}))
+    fx, fy = compose(own)
+    field = DailyField(template="of_its_own", coeffs=(), fx=fx, fy=fy, blocks=own)
+    assert blocks_for_field(field) == own
+    assert blocks_for_field(DailyField("of_its_own", (), fx, fy, blocks=list(own))) == own
 
 
 def test_an_unknown_template_raises():

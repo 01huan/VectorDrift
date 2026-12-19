@@ -149,12 +149,17 @@ def format_linear(const, x_coeff, y_coeff):
 
 @dataclass(frozen=True)
 class DailyField:
-    """A reference answer: ``coeffs`` = (a, b, c, d, e, f) and its typed form."""
+    """A reference answer: ``coeffs`` = (a, b, c, d, e, f) and its typed form.
+
+    An answer made of field blocks carries them in ``blocks`` (and has no
+    coeffs); without them daily_blocks works them out from the coeffs.
+    """
 
     template: str
     coeffs: tuple
     fx: str
     fy: str
+    blocks: tuple = ()
 
     @functools.lru_cache(maxsize=64)
     def force_field(self):
