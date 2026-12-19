@@ -1,7 +1,7 @@
 """The Builder's blocks list: the logic behind the editor's Blocks tab.
 
 The player builds a field from up to MAX_BLOCKS field blocks (or functions
-saved in the Function Lab, each used as one entry); the Builder writes
+saved in the Block Workshop, each used as one entry); the Builder writes
 compose(blocks) into the Fx / Fy editor. The formulas stay the only truth
 (launch, preview, PROBLEMS, replays and records read the editor only), and
 the sync goes one way, blocks to formulas: a formula edited by hand is never
@@ -409,7 +409,7 @@ class BlockList:
                            entries=getattr(function, "blocks", ()) or ())
 
     def add_function(self, function, limit=None):
-        """A saved Function Lab function (``name`` / ``fx`` / ``fy`` / ``id``) as one
+        """A saved Block Workshop function (``name`` / ``fx`` / ``fy`` / ``id``) as one
         entry, last, and selected; False when full (or, with ``limit``, when
         the formulas would be longer than it)."""
         entry = self.function_entry(function)

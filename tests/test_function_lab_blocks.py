@@ -1,4 +1,4 @@
-"""The Function Lab's Text / Blocks tabs: the blocks panel, the floating editor, the formulas."""
+"""The Block Workshop's Text / Blocks tabs: the blocks panel, the floating editor, the formulas."""
 
 from types import SimpleNamespace
 

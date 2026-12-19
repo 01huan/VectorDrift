@@ -48,7 +48,7 @@ def segment_distance(p0, p1, point):
 def formula_texts(rec):
     """(Fx, Fy) of a replay record as text; a missing value reads empty.
 
-    One helper for the panel's formula card, the "Open in Lab" button and the
+    One helper for the panel's formula card, the "Open in Workshop" button and the
     handoff itself, so a numeric formula (0) is never mistaken for a missing
     one and every reader shows exactly the same text.
     """

@@ -13,7 +13,7 @@ records never know it exists.
 
 The Blocks tab, under the title bar:
 
-  blocks list   one row per entry (a block, a saved Function Lab function or
+  blocks list   one row per entry (a block, a saved Block Workshop function or
                 an operator group), its describe_entry() line (a group shows
                 its two slots), a remove cross, and from the second row a
                 combine operator chip (a click cycles + - * /: how the entry
@@ -24,7 +24,7 @@ The Blocks tab, under the title bar:
                 drags back out, and an empty slot opens the add menu.
   + Add block   opens the menu shared with the lab (block_menu): the five
                 blocks (name and summary from field_blocks.toml), then the
-                functions saved in the Function Lab - the lab is where a
+                functions saved in the Block Workshop - the lab is where a
                 function becomes a block.  The one picked is added last and
                 selected.  Dim at MAX_BLOCKS (4).
   formulas      Fx = ..., Fy = ..., read only, at the bottom: what the
@@ -478,7 +478,7 @@ class GameBuilderMixin:
         return False
 
     def _menu_functions(self):
-        """The saved Function Lab functions the add menu offers (the lab makes blocks)."""
+        """The saved Block Workshop functions the add menu offers (the lab makes blocks)."""
         return library(self.session)
 
     def add_menu_rect(self):
@@ -652,7 +652,7 @@ class GameBuilderMixin:
         return self._add_entry(Block(kind), target)
 
     def add_function(self, function, target=None):
-        """Add a saved Function Lab function as one entry, last (or in ``target``),
+        """Add a saved Block Workshop function as one entry, last (or in ``target``),
         selected; False when the list is full or the editor could not hold the formulas."""
         self.add_menu_open = False
         entry = self.block_list.function_entry(function)

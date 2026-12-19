@@ -169,7 +169,7 @@ class LevelSelectScene(Scene):
                                  style="primary", font_size=17)
         self.editor_button = Button((config.WINDOW_W - px(360), px(20), px(160), px(40)), "Level Editor",
                                    style="plain", font_size=17)
-        self.lab_button = Button((config.WINDOW_W - px(540), px(20), px(160), px(40)), "Function Lab",
+        self.lab_button = Button((config.WINDOW_W - px(540), px(20), px(160), px(40)), "Workshop",
                                  style="plain", font_size=17)
         self.tutorial_button = Button((config.WINDOW_W - px(720), px(20), px(160), px(40)), TUTORIAL_LABEL,
                                      style="plain", font_size=17)

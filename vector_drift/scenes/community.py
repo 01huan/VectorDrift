@@ -21,7 +21,7 @@ def open_community(manager, category: str = "levels", back_to=None):
 
     ``back_to`` is a scene class called with ``(manager)`` when the Back
     button is clicked (defaults to the category's home: the level editor for
-    levels, the Function Lab for functions).
+    levels, the Block Workshop for functions).
     """
     category = category if category in COMMUNITY_SCENES else "levels"
     if category == "functions":

@@ -1,4 +1,4 @@
-"""The Function Lab's Text / Blocks tabs: the block Builder in the lab.
+"""The Block Workshop's Text / Blocks tabs: the block Builder in the lab.
 
 The lab's editor header holds two tabs, as the game editor's does: Text,
 the Fx / Fy editor as always, and Blocks, a list of field blocks.  The
@@ -117,7 +117,7 @@ def _draw_cross(surface, center, color, half=4):
 
 
 class LabBlocksMixin:
-    """The Function Lab's Text / Blocks tabs and its blocks panel."""
+    """The Block Workshop's Text / Blocks tabs and its blocks panel."""
 
     # --- setting up -------------------------------------------------------------------------
     def _init_blocks(self, blocks=None):
@@ -646,7 +646,7 @@ class LabBlocksMixin:
         return self._add_entry(Block(kind), target)
 
     def add_function(self, function, target=None):
-        """Add a saved Function Lab function as one entry, last (or in ``target``),
+        """Add a saved Block Workshop function as one entry, last (or in ``target``),
         selected; False when the list is full or the editor could not hold the formulas."""
         self.add_menu_open = False
         entry = self.block_list.function_entry(function)

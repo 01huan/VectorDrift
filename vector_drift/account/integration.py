@@ -59,7 +59,7 @@ def _consumable_ability_ids() -> set:
     except Exception:
         return set()
 CUSTOM_LEVELS_KEY = "custom_levels"
-# The Function Lab's library (named Fx/Fy pairs) rides along in the profile's
+# The Block Workshop's library (named Fx/Fy pairs) rides along in the profile's
 # stats, so the cloud schema needs no new column.
 FUNCTION_LIBRARY_KEY = "function_library"
 # The id of the function the player imported for use in the normal levels.
@@ -610,7 +610,7 @@ def reset_session_to_guest(session: Any) -> None:
     session.custom_levels = []
     session.custom_level_ids = set()
     session.next_custom_level_id = 1000
-    # The Function Lab's library is deleted with the rest of the local data.
+    # The Block Workshop's library is deleted with the rest of the local data.
     session.function_library = []
     session.imported_function_id = None
     # register_custom_level() never writes to LEVELS (built-ins are

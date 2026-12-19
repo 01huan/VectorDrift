@@ -1,6 +1,6 @@
 """The world coordinates under the mouse, shown as a small badge.
 
-Every screen with a coordinate plot - the game, the Function Lab preview, the
+Every screen with a coordinate plot - the game, the Block Workshop preview, the
 level editor, the replay viewer - maps screen pixels to world metres with a
 ``coords.Viewport``.  These helpers turn the mouse position into that point
 and draw it in the plot's top-left corner, so a scene only passes its viewport

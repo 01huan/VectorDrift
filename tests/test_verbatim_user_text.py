@@ -274,7 +274,7 @@ def test_player_text_survives_language_switch(chinese, language):
 
 
 @pytest.mark.parametrize("message", [
-    'Imported “obstacle” into your Function Lab.',
+    'Imported “obstacle” into your Block Workshop.',
     'Imported “obstacle” into your custom levels.',
     'Saved “obstacle”.',
     'Deleted “obstacle”.',

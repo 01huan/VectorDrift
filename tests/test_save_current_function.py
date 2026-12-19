@@ -1,4 +1,4 @@
-"""Saving the function currently in use into the Function Lab.
+"""Saving the function currently in use into the Block Workshop.
 
 The win screen lets the player name the formulas they used and store them in
 the library.  These tests cover the shared data-level helper and that entry

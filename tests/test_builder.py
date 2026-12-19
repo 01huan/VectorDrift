@@ -373,7 +373,7 @@ def test_saving_and_restoring_through_the_session():
     assert BlockList.from_dicts(None).blocks == ()
 
 
-# --- saved Function Lab functions as entries ----------------------------------------
+# --- saved Block Workshop functions as entries ----------------------------------------
 
 def _saved(name="vortex", fx="-y", fy="x", fid=""):
     from types import SimpleNamespace

@@ -1,7 +1,7 @@
-"""The + Add block menu, shared by the game's Blocks tab and the Function Lab.
+"""The + Add block menu, shared by the game's Blocks tab and the Block Workshop.
 
 One column of rows: the five field blocks first, then the functions saved in
-the Function Lab - the lab is where a function becomes a block, so a saved
+the Block Workshop - the lab is where a function becomes a block, so a saved
 function is one more piece to build a field from.  Picking a block adds it
 with its defaults; picking a function adds it as one entry carrying that
 function's Fx / Fy (builder.BlockList.add_function).

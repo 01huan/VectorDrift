@@ -1,6 +1,6 @@
 """Shared preview machinery for a force function.
 
-Both the Function Lab and the community Function detail view draw the same
+Both the Block Workshop and the community Function detail view draw the same
 thing: the vector field the two formulas produce, and the path a probe
 particle would take through it.  The heavy lifting (parsing, the arrow
 layer, the semi-implicit Euler integration) lives here so the two screens
@@ -52,7 +52,7 @@ def build_field_layer(viewport: Viewport, field, spacing: float = 1.0) -> Option
     """The arrow layer for ``field`` (and the largest |F| shown).
 
     Returns ``None`` when the field cannot be drawn (a pole in the grid),
-    mirroring the Function Lab's behaviour.
+    mirroring the Block Workshop's behaviour.
     """
     if field is None:
         return None

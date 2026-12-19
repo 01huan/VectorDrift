@@ -26,7 +26,7 @@ class WinScene(Scene):
         self.background = background
         self.play_again_button, self.levels_button, self.menu_button = result_buttons("Play again", back_label(self.session))
         # A fourth, secondary action: save the formulas of this clear straight
-        # into the Function Lab.  The original three keep their labels/order.
+        # into the Block Workshop.  The original three keep their labels/order.
         self.save_function_button = Button((0, 0, px(116), px(46)), "Save function",
                                            style="plain", font_size=13)
         self._place_buttons()
@@ -176,7 +176,7 @@ class WinScene(Scene):
         card = self.save_popup_card
         pygame.draw.rect(surface, config.PANEL_BG, card, border_radius=px(6))
         pygame.draw.rect(surface, config.ACCENT, card, width=max(1, px(1)), border_radius=px(6))
-        draw_text(surface, "SAVE TO FUNCTION LAB", (card.centerx, card.y + px(22)), 24,
+        draw_text(surface, "SAVE TO WORKSHOP", (card.centerx, card.y + px(22)), 24,
                   config.TEXT, kind="bold", anchor="center")
         draw_text(surface, "Give the formulas you just used a name:",
                   (card.x + px(20), card.y + px(56)), 14, config.TEXT_DIM, anchor="midleft")

@@ -497,7 +497,7 @@ ZH_TW: dict[str, str] = {
     "The dots are the next 1.5 s of flight. Turn them off in Settings > Display.": "點狀路徑是飛船接下來 1.5 秒的飛行軌跡。可在 設定 > 顯示 中關閉。",
     "Abilities are used in flight: press the key on the slot.": "能力要在飛行中使用：按下槽位上的按鍵。",
     "Coins buy ability charges here.": "金幣可以在這裡購買能力充能。",
-    "Function Lab: type any Fx/Fy and fly it - no level, no lives.": "函數實驗室：輸入任意 Fx/Fy 就能試飛——沒有關卡，也沒有生命。",
+    "Block Workshop: type any Fx/Fy and fly it - no level, no lives.": "積木工作坊：輸入任意 Fx/Fy 就能試飛——沒有關卡，也沒有生命。",
     "Level Editor: build a map, save it, then play it.": "關卡編輯器：建立地圖、儲存，然後玩自己設計的關卡。",
     "LAN Match: race another player on the same network.": "區網對戰：在同一區網內和另一位玩家競速。",
     "Replays: your recent launches are kept here - pick one.": "重播紀錄：你最近的發射都保存在這裡，選一筆就能重看。",
@@ -534,7 +534,7 @@ ZH_TW: dict[str, str] = {
     # the function library (function_lab.py lists it)
     "SAVED FUNCTIONS": "已儲存的函數",
     "No saved functions yet.": "尚未儲存任何函數。",
-    "Open the Function Lab from the level select to write one.": "從關卡選擇畫面開啟函數實驗室來建立一個。",
+    "Open the Block Workshop from the level select to write one.": "從關卡選擇畫面開啟積木工作坊來建立一個。",
 
     # function_lab.py
     "Function": "函數",
@@ -563,7 +563,7 @@ ZH_TW: dict[str, str] = {
     "The library holds at most {n} functions.": "函數庫最多可保存 {n} 個函數。",
     "Saved “{saved.name}”.": "已儲存「{saved.name}」。",
     "Saved “{name}”.": "已儲存「{name}」。",
-    "Saved “{name}” to the Function Lab.": "已將「{name}」儲存至函數實驗室。",
+    "Saved “{name}” to the Block Workshop.": "已將「{name}」儲存至積木工作坊。",
     "Saved locally; the community copy could not be updated: {error}": "已儲存在本機，但無法更新社群版本：{error}",
     "Please log in to upload.": "請登入後再上傳。",
     "Fix the formulas before uploading.": "請先修正公式再上傳。",
@@ -590,7 +590,7 @@ ZH_TW: dict[str, str] = {
     "in use": "使用中",
     "PROBE START": "探測起點",
     "FORMULAS": "公式",
-    "FUNCTION LAB": "函數實驗室",
+    "BLOCK WORKSHOP": "積木工作坊",
     "Write a force function, watch it act, name it and save it.": "寫一個力函數，觀察它的作用，為它命名並儲存。",
     "Update": "更新",
     "Probe: a 1 kg particle released at ({x}, {y}) m.": "探測：質量 1 kg 的質點從 ({x}, {y}) m 釋放。",
@@ -651,7 +651,7 @@ ZH_TW: dict[str, str] = {
     "Outcome": "結果",
     # Playback rate is a UI setting, not the ship's physical speed (速率 above).
     "Playback speed": "播放速度",
-    "Open in Lab": "在實驗室開啟",
+    "Open in Workshop": "在積木工作坊開啟",
     "Space: play/pause   Left/Right: step   Play resumes from current position": "空白鍵：播放／暫停   左右鍵：逐格   播放會從目前位置繼續",
 
     # win.py / fail.py
@@ -729,7 +729,7 @@ ZH_TW: dict[str, str] = {
     "no tags": "沒有標籤",
     "♥ Favorited": "♥ 已收藏",
     "♥ Favorite": "♥ 收藏",
-    "Import to Function Lab": "匯入函數實驗室",
+    "Import to Workshop": "匯入積木工作坊",
     "Save changes": "儲存變更",
     "The function needs a name.": "函數必須有名稱。",
     "Formula error: {message}": "公式錯誤：{message}",
@@ -738,7 +738,7 @@ ZH_TW: dict[str, str] = {
     "function name": "函數名稱",
     "Cannot import: {message}": "無法匯入：{message}",
     "Cannot import: the formulas are not valid.": "無法匯入：公式無效。",
-    "Imported “{name}” into your Function Lab.": "已將「{name}」匯入函數實驗室。",
+    "Imported “{name}” into your Block Workshop.": "已將「{name}」匯入積木工作坊。",
     "uploaded by {who}": "由 {who} 上傳",
     " · yours": " · 你的",
     "vector field · probe trajectory (Fx, Fy)": "力場 · 探測軌跡（Fx、Fy）",
@@ -748,7 +748,7 @@ ZH_TW: dict[str, str] = {
     "no ratings yet": "尚無評分",
     " · you: {n}": " · 你的評分：{n}",
     "Only the uploader can edit or delete this function.": "只有上傳者可以編輯或刪除這個函數。",
-    "Import to your Function Lab": "匯入你的函數實驗室",
+    "Import to your Block Workshop": "匯入你的積木工作坊",
     "A new function is created in your library;": "會在你的函數庫中建立一個新函數；",
     "the community copy stays where it is.": "社群上的版本則維持原樣。",
 
@@ -819,11 +819,11 @@ ZH_TW: dict[str, str] = {
     "Tab / Enter": "Tab / Enter 套用",
 
     # scenes — buttons and labels that had no catalog entry
-    "Lab": "實驗室",
+    "Workshop": "積木工作坊",
     "Reveal": "顯示答案",
     "Save function": "儲存函數",
     "Next level": "下一關",
-    "SAVE TO FUNCTION LAB": "儲存至函數實驗室",
+    "SAVE TO WORKSHOP": "儲存至積木工作坊",
     "Give the formulas you just used a name:": "為剛才使用的公式取個名字：",
     "YOUR FUNCTIONS": "你的函數",
     "Save the current formulas as:": "將目前的公式儲存為：",

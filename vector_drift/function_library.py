@@ -1,7 +1,7 @@
-"""The Function Lab's library: the force functions the player saved.
+"""The Block Workshop's library: the force functions the player saved.
 
 A saved function is a named pair of expressions (``Fx`` and ``Fy``) the player
-wrote in the Function Lab.  The library belongs to the player profile (the
+wrote in the Block Workshop.  The library belongs to the player profile (the
 local file and the cloud profile), so the functions survive a restart just
 like the custom levels do.
 
@@ -310,7 +310,7 @@ def save_current_function(session: Any, name: Any, fx: Any, fy: Any, *,
 
     This is the data-side operation shared by the game screen and the win
     screen, so both save the formulas the player just used the same way the
-    Function Lab does.  The rules are the lab's rules: the formulas must parse,
+    Block Workshop does.  The rules are the lab's rules: the formulas must parse,
     one name per player, and at most ``MAX_FUNCTIONS`` entries.  Only the data
     changes here; the calling scene persists the profile afterwards, so this
     module stays free of account I/O.
@@ -341,7 +341,7 @@ def save_current_function(session: Any, name: Any, fx: Any, fy: Any, *,
     saved = make_function(clean, fx, fy, description=description, tags=tags,
                           blocks=blocks)
     session.function_library = functions + [saved]
-    return SaveFunctionResult(True, f"Saved “{saved.name}” to the Function Lab.", saved)
+    return SaveFunctionResult(True, f"Saved “{saved.name}” to the Block Workshop.", saved)
 
 
 __all__ = [

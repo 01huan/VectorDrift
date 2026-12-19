@@ -71,7 +71,7 @@ def test_placeholder_is_not_part_of_the_formula():
 
 
 def test_ordinary_editor_has_no_placeholder(monkeypatch):
-    """Levels, custom / community levels and Function Lab: no grey hint text."""
+    """Levels, custom / community levels and Block Workshop: no grey hint text."""
     ed = CodeEditor((0, 0), 280)
     assert ed.placeholders == ()
     assert ed.placeholder(0) is None and ed.placeholder(1) is None

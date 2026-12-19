@@ -8,7 +8,7 @@ bracketed. The block lessons in the Tutorial and the block Builder use the
 same blocks. field_blocks.toml holds the content (names, summaries, parameter
 ranges, labels); the formulas are logic and live here, guarded by tests.
 
-A FunctionRef is a saved Function Lab function used the same way: the lab is
+A FunctionRef is a saved Block Workshop function used the same way: the lab is
 where a function becomes a block, and its Fx / Fy join the field as one more
 group. compose() takes blocks and FunctionRefs together.
 
@@ -354,7 +354,7 @@ class Block:
 
 @dataclass(frozen=True)
 class FunctionRef:
-    """A saved Function Lab function used like a block: its Fx / Fy join the field.
+    """A saved Block Workshop function used like a block: its Fx / Fy join the field.
 
     The formulas are a snapshot taken when the function was added: editing
     the saved function later does not change a field that already uses it.

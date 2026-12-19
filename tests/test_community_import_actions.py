@@ -1,7 +1,7 @@
 """The explicit import actions of the community page.
 
 Levels get an import button that saves a private copy into the player's
-custom levels; functions import into the Function Lab library (see
+custom levels; functions import into the Block Workshop library (see
 ``test_community_functions_scene.py`` for those).
 """
 

@@ -1,4 +1,4 @@
-"""The Function Lab: writing, naming and saving a force function."""
+"""The Block Workshop: writing, naming and saving a force function."""
 
 import pygame
 import pytest
@@ -137,7 +137,7 @@ def test_level_select_has_a_function_lab_button():
     manager = _manager()
     scene = LevelSelectScene(manager)
     manager.switch(scene)
-    assert scene.lab_button.label == "Function Lab"
+    assert scene.lab_button.label == "Workshop"
     _click(scene, scene.lab_button.rect)
     assert isinstance(manager.scene, FunctionLabScene)
 

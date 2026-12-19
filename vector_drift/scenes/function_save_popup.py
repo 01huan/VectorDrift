@@ -1,4 +1,4 @@
-"""Name the force function currently in use and save it to the Function Lab.
+"""Name the force function currently in use and save it to the Block Workshop.
 
 A small reusable panel used by the Mission Complete screen.  It shows the
 Fx/Fy that were just used, asks for a name and writes the pair into the
@@ -82,7 +82,7 @@ class FunctionNamer:
         """Write the named formulas into the library; True on success.
 
         The caller supplies the account so the profile is saved the same way
-        the Function Lab saves it.  User-caused failures (bad name, full
+        the Block Workshop saves it.  User-caused failures (bad name, full
         library, unparsable formulas) never raise: they come back as a message.
         """
         result = save_current_function(session, self.name_input.text, self.fx, self.fy,

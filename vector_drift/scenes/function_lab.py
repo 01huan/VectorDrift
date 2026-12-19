@@ -1,4 +1,4 @@
-"""Function Lab: write a force function, watch it act, name it and save it.
+"""Block Workshop: write a force function, watch it act, name it and save it.
 
 The lab is a place of its own, opened from the level select.  The player
 writes the two components of a force field (``Fx`` and ``Fy``) - typed on the
@@ -138,7 +138,7 @@ def _format_coordinate(value):
 
 
 class FunctionLabScene(LabBlocksMixin, Scene):
-    """The Function Lab screen."""
+    """The Block Workshop screen."""
 
     music = "menu"
 
@@ -900,7 +900,7 @@ class FunctionLabScene(LabBlocksMixin, Scene):
 
     def draw(self, surface):
         surface.blit(self.background, (0, 0))
-        draw_text(surface, "FUNCTION LAB", (px(LEFT_X), px(24)), 26, config.TEXT, kind="bold")
+        draw_text(surface, "BLOCK WORKSHOP", (px(LEFT_X), px(24)), 26, config.TEXT, kind="bold")
         draw_text(surface, "Write a force function, watch it act, name it and save it.",
                   (px(LEFT_X), px(54)), 14, config.TEXT_DIM)
         self._draw_lab_editor(surface)

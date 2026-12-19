@@ -196,7 +196,7 @@ _CATALOGS: dict[str, Mapping[str, str]] = {
         "Language": "語言", "Language Settings": "語言設定",
         "Choose the language used by Vector Drift.": "選擇 Vector Drift 使用的語言。",
         "Back": "返回", "Main Menu": "主選單", "Levels": "關卡", "Shop": "商店",
-        "Daily": "每日挑戰", "Level Editor": "關卡編輯器", "Function Lab": "函數實驗室",
+        "Daily": "每日挑戰", "Level Editor": "關卡編輯器", "Block Workshop": "積木工作坊",
         "Tutorial": "教學", "Cancel": "取消", "Save": "儲存", "Play": "開始遊玩",
         "Pause": "暫停", "Resume": "繼續", "Retry": "再試一次",
         "Prev": "上一頁", "Exit": "離開", "Buy": "購買",

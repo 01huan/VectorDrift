@@ -4,7 +4,7 @@ Browse the force functions other players published: search by name or
 uploader, filter by tags, sort by newest / most used / most successful /
 favorites / highest rated, and inspect a function (vector field, ``Fx`` /
 ``Fy`` formulas and a probe trajectory) before importing it into your own
-Function Lab.
+Block Workshop.
 
 Reading is public; publishing, updating, deleting, favoriting and rating
 require an account (row level security enforces ownership on the server as
@@ -335,7 +335,7 @@ class CommunityFunctionsScene(CommunityBrowserScene):
         fav = row_id in self._my_favorites
         self._overlay_buttons = {
             "import": Button(pygame.Rect(panel.x + px(24), by, px(250), px(38)),
-                             "Import to Function Lab", style="primary", font_size=15),
+                             "Import to Workshop", style="primary", font_size=15),
             "favorite": Button(pygame.Rect(panel.x + px(282), by, px(210), px(38)),
                                "♥ Favorited" if fav else "♥ Favorite", style="plain", font_size=15),
             "edit": Button(pygame.Rect(panel.x + px(500), by, px(130), px(38)),
@@ -561,7 +561,7 @@ class CommunityFunctionsScene(CommunityBrowserScene):
             save_progress(self.manager.account, self.session)
         except Exception:  # noqa: BLE001 - persistence must not block the import
             pass
-        self.status = f"Imported “{function.name}” into your Function Lab."
+        self.status = f"Imported “{function.name}” into your Block Workshop."
         self._close_import()
         self._close_detail()
 
@@ -720,7 +720,7 @@ class CommunityFunctionsScene(CommunityBrowserScene):
         self._shade(surface)
         pygame.draw.rect(surface, config.PANEL_BG, panel, border_radius=px(8))
         pygame.draw.rect(surface, config.PANEL_EDGE, panel, width=max(1, px(1)), border_radius=px(8))
-        draw_text(surface, "Import to your Function Lab", (panel.centerx, panel.y + px(24)),
+        draw_text(surface, "Import to your Block Workshop", (panel.centerx, panel.y + px(24)),
                   17, config.TEXT, kind="bold", anchor="center")
         draw_text(surface, "A new function is created in your library;",
                   (panel.centerx, panel.y + px(48)), 12, config.TEXT_DIM, anchor="center")

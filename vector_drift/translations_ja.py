@@ -23,7 +23,7 @@ JA: dict[str, str] = {
     "Shop": "ショップ",
     "Daily": "デイリー",
     "Level Editor": "レベルエディター",
-    "Function Lab": "関数ラボ",
+    "Block Workshop": "ブロック工房",
     "Tutorial": "チュートリアル",
     "Cancel": "取消",
     "Save": "保存",
@@ -112,7 +112,7 @@ JA: dict[str, str] = {
     "The dots are the next 1.5 s of flight. Turn them off in Settings > Display.": "点線の点は宇宙船が次の 1.5 秒に飛ぶ軌跡です。設定 > 表示 でオフにできます。",
     "Abilities are used in flight: press the key on the slot.": "アビリティは飛行中に使います。スロットのキーを押してください。",
     "Coins buy ability charges here.": "ここではコインでアビリティの回数を購入できます。",
-    "Function Lab: type any Fx/Fy and fly it - no level, no lives.": "関数ラボ：好きな Fx/Fy を入力して飛ばせます。ステージもライフもありません。",
+    "Block Workshop: type any Fx/Fy and fly it - no level, no lives.": "ブロック工房：好きな Fx/Fy を入力して飛ばせます。ステージもライフもありません。",
     "Level Editor: build a map, save it, then play it.": "レベルエディター：マップを作って保存し、自分で遊べます。",
     "LAN Match: race another player on the same network.": "LANマッチ：同じネットワークの相手と競います。",
     "Replays: your recent launches are kept here - pick one.": "リプレイ：最近の発射がここに保存されます。選ぶと再生できます。",
@@ -724,7 +724,7 @@ JA: dict[str, str] = {
     # the function library (function_lab.py lists it)
     "SAVED FUNCTIONS": "保存済みの関数",
     "No saved functions yet.": "保存済みの関数はまだありません。",
-    "Open the Function Lab from the level select to write one.": "ステージ選択画面の関数ラボを開いて作成してください。",
+    "Open the Block Workshop from the level select to write one.": "ステージ選択画面のブロック工房を開いて作成してください。",
 
     # function_lab.py
     "Function": "関数",
@@ -753,7 +753,7 @@ JA: dict[str, str] = {
     "The library holds at most {n} functions.": "ライブラリには最大 {n} 個の関数しか保存できません。",
     "Saved “{saved.name}”.": "「{saved.name}」を保存しました。",
     "Saved “{name}”.": "「{name}」を保存しました。",
-    "Saved “{name}” to the Function Lab.": "「{name}」を関数ラボに保存しました。",
+    "Saved “{name}” to the Block Workshop.": "「{name}」をブロック工房に保存しました。",
     "Saved locally; the community copy could not be updated: {error}": "ローカルに保存しましたが、コミュニティ版を更新できませんでした：{error}",
     "Please log in to upload.": "アップロードするにはログインしてください。",
     "Fix the formulas before uploading.": "アップロードする前に式を修正してください。",
@@ -780,7 +780,7 @@ JA: dict[str, str] = {
     "in use": "使用中",
     "PROBE START": "プローブ起点",
     "FORMULAS": "数式",
-    "FUNCTION LAB": "関数ラボ",
+    "BLOCK WORKSHOP": "ブロック工房",
     "Write a force function, watch it act, name it and save it.": "力の関数を書き、動きを観察し、名前を付けて保存しましょう。",
     "Update": "更新",
     "Probe: a 1 kg particle released at ({x}, {y}) m.": "プローブ：質量 1 kg の質点を ({x}, {y}) m の位置から放ちます。",
@@ -841,7 +841,7 @@ JA: dict[str, str] = {
     "Outcome": "結果",
     # Playback rate is a UI setting, not the ship's physical speed (速さ above).
     "Playback speed": "再生速度",
-    "Open in Lab": "ラボで開く",
+    "Open in Workshop": "ブロック工房で開く",
     "Space: play/pause   Left/Right: step   Play resumes from current position": "Space：再生／一時停止   左右キー：コマ送り   再生は現在位置から再開されます",
 
     # win.py / fail.py
@@ -918,7 +918,7 @@ JA: dict[str, str] = {
     "no tags": "タグなし",
     "♥ Favorited": "♥ お気に入り済み",
     "♥ Favorite": "♥ お気に入り",
-    "Import to Function Lab": "関数ラボへインポート",
+    "Import to Workshop": "ブロック工房へインポート",
     "Save changes": "変更を保存",
     "The function needs a name.": "関数には名前が必要です。",
     "Formula error: {message}": "式のエラー：{message}",
@@ -927,7 +927,7 @@ JA: dict[str, str] = {
     "function name": "関数名",
     "Cannot import: {message}": "インポートできません：{message}",
     "Cannot import: the formulas are not valid.": "インポートできません。式が無効です。",
-    "Imported “{name}” into your Function Lab.": "「{name}」を関数ラボへインポートしました。",
+    "Imported “{name}” into your Block Workshop.": "「{name}」をブロック工房へインポートしました。",
     "uploaded by {who}": "投稿者：{who}",
     " · yours": " · あなたの作品",
     "vector field · probe trajectory (Fx, Fy)": "力場 · プローブ軌跡（Fx, Fy）",
@@ -937,7 +937,7 @@ JA: dict[str, str] = {
     "no ratings yet": "まだ評価がありません",
     " · you: {n}": " · あなた：{n}",
     "Only the uploader can edit or delete this function.": "編集・削除できるのは投稿者だけです。",
-    "Import to your Function Lab": "自分の関数ラボへインポート",
+    "Import to your Block Workshop": "自分のブロック工房へインポート",
     "A new function is created in your library;": "ライブラリに新しい関数が作成されます。",
     "the community copy stays where it is.": "コミュニティ上の版はそのまま残ります。",
 
@@ -1008,11 +1008,11 @@ JA: dict[str, str] = {
     "Tab / Enter": "Tab / Enter で決定",
 
     # scenes — buttons and labels that had no catalog entry
-    "Lab": "ラボ",
+    "Workshop": "ブロック工房",
     "Reveal": "解答を表示",
     "Save function": "関数を保存",
     "Next level": "次のステージ",
-    "SAVE TO FUNCTION LAB": "関数ラボに保存",
+    "SAVE TO WORKSHOP": "ブロック工房に保存",
     "Give the formulas you just used a name:": "たった今使った式に名前を付けてください：",
     "YOUR FUNCTIONS": "自分の関数",
     "Save the current formulas as:": "現在の式を次の名前で保存：",

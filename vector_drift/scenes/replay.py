@@ -109,7 +109,7 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
             (px(166), px(528), px(136), px(44)), "Pause", style="plain", font_size=15)
         # Sits on the "Force formula" line: hand the launch's Fx/Fy to the Lab.
         self.lab_button = Button(
-            (px(184), px(330), px(118), px(26)), "Open in Lab", style="plain", font_size=12)
+            (px(140), px(330), px(162), px(26)), "Open in Workshop", style="plain", font_size=11)
 
         # Bottom timeline card (scrubber) for manually seeking the playback
         # position.  It lives under the plot, not under the control panel.
@@ -171,7 +171,7 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
         self.lab_button.enabled = has_records and bool(fx_text or fy_text)
 
     def _open_in_lab(self):
-        """Hand this launch's Fx/Fy to the Function Lab, with a way back here."""
+        """Hand this launch's Fx/Fy to the Block Workshop, with a way back here."""
         if not self.records:
             return
         fx_text, fy_text = formula_texts(self.records[self.index])

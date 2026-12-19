@@ -59,7 +59,7 @@ Plain English: "wherever the ship is, push it back toward the centre." That is a
 - [Ships, Abilities and the Shop](#ships-abilities-and-the-shop)
 - [Achievements](#achievements)
 - [Custom Level Editor](#custom-level-editor)
-- [Function Lab](#function-lab)
+- [Block Workshop](#block-workshop)
 - [Community](#community)
 - [LAN Match (Versus)](#lan-match-versus)
 - [Replays](#replays)
@@ -204,7 +204,7 @@ These are real, tested answers from the campaign, included to show how much vari
 | 13 — Turning Point | `-x + abs(x)` | `-10(x + abs(x))` | `abs(x)` acts as a switch at `x = 0`. |
 | 15 — Boomerang | `4 - x` | `0.25((x - 10) + abs(x - 10))` | Push upward only beyond the right edge. |
 
-The editor shows syntax colours, underlines the first error, and limits typed input to 1,000 characters. A preview can run a flight without spending a life, and the "Save" action in the Function Lab stores a named `Fx`/`Fy` pair for reuse in any level.
+The editor shows syntax colours, underlines the first error, and limits typed input to 1,000 characters. A preview can run a flight without spending a life, and the "Save" action in the Block Workshop stores a named `Fx`/`Fy` pair for reuse in any level.
 
 ## The Blocks Tab
 
@@ -213,7 +213,7 @@ On every level with the editor (the campaign, the Daily Challenge, random, custo
 - **+ Add block** adds a block to a list of at most 4. Select a block in the list and its sliders and options appear in a box on the map, beside the field they change; the block's guide lines are drawn on the map, the selected one brighter than the rest.
 - From the second block on, a chip at the start of the row shows how it joins the one before it: `+`, `-`, `*` or `/`; click it to cycle. `Fx` and `Fy` are combined on their own, so a block that writes nothing into a component leaves that component as it was. The first block has no chip: there is nothing before it.
 - Drag a row up or down to reorder it, or drop it onto another row to combine the two into an **operator group**: the brackets of the field. A group has two slots; drop a row (or a slot's entry) into a slot to nest it, drag a slot's entry back to the list, or click an empty slot to add a block there. Click the operator between a group's slots to cycle it. Groups nest, so `(a + b) * c` and `a + (b * c)` are both a few drags away; the list holds at most 4 top-level entries.
-- The same menu also lists the functions you saved in the Function Lab (the lab is where a function becomes a block). Picking one adds it as a row carrying its `Fx`/`Fy`; it joins the field like any block, counts toward the 4, and is removed with its cross. The menu scrolls with the mouse wheel when it is long.
+- The same menu also lists the functions you saved in the Block Workshop (the workshop is where a function becomes a block). Picking one adds it as a row carrying its `Fx`/`Fy`; it joins the field like any block, counts toward the 4, and is removed with its cross. The menu scrolls with the mouse wheel when it is long.
 - Every change writes the formulas `Fx = …` and `Fy = …` into the editor, shown read-only under the list. The sync goes one way only, blocks to formulas. Dragging a slider counts as one undo step when you let go, so Ctrl+Z on the Text tab undoes it.
 - If you edit the formulas by hand on the Text tab, the blocks no longer match them. The list and the block box turn dim and locked, a line says so, and **Use blocks again** writes the blocks' formulas back (one undo step). Typing them back exactly matches the blocks again: nothing is stored, the game just compares the two.
 - If you typed a formula and the list is empty, adding a block asks first whether to replace your formula.
@@ -323,13 +323,13 @@ There are 26 achievements with 68 unlock keys, spanning progression, skill, mech
 
 The editor lets you build a level by pointing and clicking: place the launch pad and target, drop rocks, black/white hole pairs and pickups, select and drag any object, resize it with the wheel, delete it, and add checkpoints to split your map into up to three sections. A validation pass runs before saving, so a level with an unreachable target or overlapping objects is rejected with an explanation rather than failing in play. **Save** overwrites your level; **Save As** creates a uniquely named copy with a fresh id; **Play** launches your level immediately; **Upload** publishes it to the community. **Export .json** writes the level to a plain file for offline backup or sharing, and **Import .json** loads one back through the same validator used for community levels, as a new unsaved level. Uploaded levels stay in sync with their public row.
 
-## Function Lab
+## Block Workshop
 
-The Function Lab is a full-screen editor for `Fx`/`Fy` pairs. Write a formula, watch a live preview fly it on an empty field, give it a name and description, tag it, and save it to your profile (up to 60 functions).
+The Block Workshop is a full-screen editor for `Fx`/`Fy` pairs. Write a formula, watch a live preview fly it on an empty field, give it a name and description, tag it, and save it to your profile (up to 60 functions).
 
-The lab's editor has the same **Text** / **Blocks** tabs as the game (Blocks opens first): build the field from the five blocks, adjust them with sliders, and the formulas appear read-only at the bottom left. The add menu also lists the functions you already saved, so a function you made earlier is a block you can build the next one from. A saved function is a snapshot: editing it later does not change a field that already uses it.
+The workshop's editor has the same **Text** / **Blocks** tabs as the game (Blocks opens first): build the field from the five blocks, adjust them with sliders, and the formulas appear read-only at the bottom left. The add menu also lists the functions you already saved, so a function you made earlier is a block you can build the next one from. A saved function is a snapshot: editing it later does not change a field that already uses it.
 
-Saved functions appear in the Blocks tab's **+ Add block** menu, in the game and in the lab, so you can combine a field you wrote earlier into any level. Functions downloaded from the community keep their origin. Player-written names, descriptions and formulas are always displayed verbatim — translations never rewrite your code.
+Saved functions appear in the Blocks tab's **+ Add block** menu, in the game and in the workshop, so you can combine a field you wrote earlier into any level. Functions downloaded from the community keep their origin. Player-written names, descriptions and formulas are always displayed verbatim — translations never rewrite your code.
 
 ## Community
 
@@ -357,7 +357,7 @@ The host is the referee: it owns the clock, records clears, lives and departures
 
 ## Replays
 
-Every launch is kept as a replay (up to ten per profile). A replay stores the ship's frames — position, velocity, force and time, capped at 3,600 frames (a flight of about 30 seconds keeps every frame; longer flights are evenly sampled, always keeping the launch and the arrival and preferring the teleports) — plus the pickup and ability events, the consumed objects, the level snapshot and, for daily maps, the exact day and generator version needed to rebuild the map. The replay player has a scrub bar, play/pause, speed control, frame stepping with the arrow keys, and a camera that follows the ship. A side panel shows the record's level, ship and outcome, live telemetry (time, position, velocity, force), the saved Fx and Fy formulas and the playback speed, while the scrub bar marks the recorded ability uses and the pickups reached so far. **Open in Lab** hands those formulas straight to the Function Lab, where they can be edited, previewed and saved, and Back returns to the replay. Section changes, wormhole jumps, shockwave explosions and ability flashes all look the same as they did live.
+Every launch is kept as a replay (up to ten per profile). A replay stores the ship's frames — position, velocity, force and time, capped at 3,600 frames (a flight of about 30 seconds keeps every frame; longer flights are evenly sampled, always keeping the launch and the arrival and preferring the teleports) — plus the pickup and ability events, the consumed objects, the level snapshot and, for daily maps, the exact day and generator version needed to rebuild the map. The replay player has a scrub bar, play/pause, speed control, frame stepping with the arrow keys, and a camera that follows the ship. A side panel shows the record's level, ship and outcome, live telemetry (time, position, velocity, force), the saved Fx and Fy formulas and the playback speed, while the scrub bar marks the recorded ability uses and the pickups reached so far. **Open in Workshop** hands those formulas straight to the Block Workshop, where they can be edited, previewed and saved, and Back returns to the replay. Section changes, wormhole jumps, shockwave explosions and ability flashes all look the same as they did live.
 
 ## Story, Music and Art
 
@@ -475,7 +475,7 @@ Display mode, display size (75%, 90%, 100%), music, sound and key bindings are a
 | Launch / stop your flight | Enter, or the play / stop button in your editor |
 | Menu (standing, resume, leave) | Esc |
 
-### In the Function Lab
+### In the Block Workshop
 
 | Action | Control |
 |---|---|
@@ -497,7 +497,7 @@ Display mode, display size (75%, 90%, 100%), music, sound and key bindings are a
 | Search and sort | Type in the search box; click a sort option or column |
 | Favourite / rate | Click the heart or stars on a card |
 | Import a level or function | Click Import / Use on the detail panel |
-| Publish your own | Upload from the editor or the Function Lab |
+| Publish your own | Upload from the editor or the Block Workshop |
 
 ### Replays and editor
 
