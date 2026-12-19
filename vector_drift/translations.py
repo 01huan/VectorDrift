@@ -998,6 +998,9 @@ ZH_TW: dict[str, str] = {
     "Switch: one side only": "開關（Switch）：只在一側",
     "Switch is a Ramp that only works on one side of a line. It uses abs: (x - c) + |x - c| is 0 when x < c, and 2(x - c) when x > c. A fixed Push carries the ship to the right; once it passes x = c, the switch turns on.": "開關是只在一條線某一側起作用的斜坡。它用到 abs：當 x < c 時，(x - c) + |x - c| 是 0；當 x > c 時，它是 2(x - c)。固定的推力把飛船往右帶；一越過 x = c，開關就打開。",
     "Make the ship turn down into the planet after it passes the line.": "讓飛船越過那條線之後往下轉進星球。",
+    "Operators: multiply two blocks": "運算子（Operators）：把兩個積木相乘",
+    "Blocks do not have to be added. The chip in front of a block (from the second block on) says how it joins the ones before it, one component at a time: +, -, * or /. Here a Pull swings the ship up and down around y = 0. Multiplying it by a Ramp makes the pull stronger the farther right the ship goes (Fy = -y * 0.5(x + 6)). In the Blocks tab you can also drag one row onto another to put them in brackets, and a field holds at most 4 blocks. A Hint or the daily answer fills the Blocks tab for you.": "積木不一定要用加的。從第二個積木開始，它前面的小按鈕決定它怎麼和前面的積木合在一起，一次處理一個分量：+、-、* 或 /。這裡的拉力（Pull）讓飛船繞著 y = 0 上下擺動；再乘上一個斜坡（Ramp），飛船越往右，拉力就越強（Fy = -y * 0.5(x + 6)）。在積木（Blocks）分頁裡，你還可以把一列拖到另一列上，把它們放進括號；一個力場最多放 4 個積木。Hint 或每日挑戰的答案也會替你把積木填進積木分頁。",
+    "Pick the operator that makes the ship reach the planet.": "選出能讓飛船到達星球的運算子。",
     # field_blocks.toml — block names, summaries and the block editor's labels
     "Push": "推力",
     "The same force everywhere.": "處處都是同樣的力。",

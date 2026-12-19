@@ -1187,6 +1187,9 @@ JA: dict[str, str] = {
     "Switch: one side only": "スイッチ（Switch）：片側だけ",
     "Switch is a Ramp that only works on one side of a line. It uses abs: (x - c) + |x - c| is 0 when x < c, and 2(x - c) when x > c. A fixed Push carries the ship to the right; once it passes x = c, the switch turns on.": "スイッチは、直線の片側だけで働く傾斜です。abs を使います。(x - c) + |x - c| は x < c のとき 0、x > c のとき 2(x - c) です。固定されたプッシュが宇宙船を右へ運び、x = c を越えるとスイッチが入ります。",
     "Make the ship turn down into the planet after it passes the line.": "宇宙船が直線を越えたら、下へ曲がって惑星に入るようにしよう。",
+    "Operators: multiply two blocks": "演算子（Operators）：2 つのブロックを掛ける",
+    "Blocks do not have to be added. The chip in front of a block (from the second block on) says how it joins the ones before it, one component at a time: +, -, * or /. Here a Pull swings the ship up and down around y = 0. Multiplying it by a Ramp makes the pull stronger the farther right the ship goes (Fy = -y * 0.5(x + 6)). In the Blocks tab you can also drag one row onto another to put them in brackets, and a field holds at most 4 blocks. A Hint or the daily answer fills the Blocks tab for you.": "ブロックは足すだけとは限りません。2 つ目のブロックからは、前にある小さなボタンが、それより前のブロックとのつなぎ方を成分ごとに決めます。+、-、*、/ の 4 つです。ここではプルが宇宙船を y = 0 のまわりで上下に振れさせます。それに傾斜を掛けると、宇宙船が右へ進むほど引く力が強くなります（Fy = -y * 0.5(x + 6)）。「ブロック」タブでは、行を別の行の上へドラッグして括弧に入れることもできます。1 つの力場に置けるブロックは 4 個までです。ヒントやデイリーチャレンジの答えは、「ブロック」タブにブロックを入れてくれます。",
+    "Pick the operator that makes the ship reach the planet.": "宇宙船が惑星に届く演算子を選ぼう。",
     # field_blocks.toml — block names, summaries and the block editor's labels
     "Push": "プッシュ",
     "The same force everywhere.": "どこでも同じ力。",

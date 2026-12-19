@@ -1156,6 +1156,9 @@ KO: dict[str, str] = {
     "Switch: one side only": "스위치(Switch): 한쪽에서만",
     "Switch is a Ramp that only works on one side of a line. It uses abs: (x - c) + |x - c| is 0 when x < c, and 2(x - c) when x > c. A fixed Push carries the ship to the right; once it passes x = c, the switch turns on.": "스위치는 직선의 한쪽에서만 작동하는 경사입니다. abs를 사용합니다: (x - c) + |x - c|는 x < c일 때 0이고, x > c일 때 2(x - c)입니다. 고정된 밀기가 우주선을 오른쪽으로 옮기고, x = c를 지나면 스위치가 켜집니다.",
     "Make the ship turn down into the planet after it passes the line.": "우주선이 직선을 지난 뒤 아래로 꺾여 행성에 들어가게 하세요.",
+    "Operators: multiply two blocks": "연산자(Operators): 두 블록 곱하기",
+    "Blocks do not have to be added. The chip in front of a block (from the second block on) says how it joins the ones before it, one component at a time: +, -, * or /. Here a Pull swings the ship up and down around y = 0. Multiplying it by a Ramp makes the pull stronger the farther right the ship goes (Fy = -y * 0.5(x + 6)). In the Blocks tab you can also drag one row onto another to put them in brackets, and a field holds at most 4 blocks. A Hint or the daily answer fills the Blocks tab for you.": "블록을 꼭 더해야 하는 것은 아닙니다. 두 번째 블록부터는 앞에 있는 작은 버튼이 그 앞의 블록들과 어떻게 합칠지를 성분마다 정합니다: +, -, *, /. 여기서는 당기기가 우주선을 y = 0을 중심으로 위아래로 흔듭니다. 여기에 경사를 곱하면 우주선이 오른쪽으로 갈수록 당기는 힘이 강해집니다(Fy = -y * 0.5(x + 6)). '블록' 탭에서는 한 줄을 다른 줄 위로 끌어다 놓아 괄호로 묶을 수도 있고, 힘의 장 하나에는 블록을 4개까지 놓을 수 있습니다. 힌트나 일일 도전의 답은 '블록' 탭에 블록을 채워 줍니다.",
+    "Pick the operator that makes the ship reach the planet.": "우주선이 행성에 닿게 하는 연산자를 고르세요.",
     # field_blocks.toml — block names, summaries and the block editor's labels
     "Push": "밀기",
     "The same force everywhere.": "어디서나 같은 힘.",
