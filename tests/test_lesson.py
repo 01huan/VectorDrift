@@ -279,8 +279,8 @@ def test_on_close_closes_the_lesson_without_switching_screens(how):
     manager = _manager()
     session = manager.session
     session.level_id, session.ship_id, session.random_seed = 4, "ship04", 77
-    session.fx_text, session.fy_text = "2", "y"
-    session.editor_history = (4, ("2", "y"), [])
+    session.fx_text, session.fy_text = "7", "y"     # an Fx no page of the lesson writes
+    session.editor_history = (4, ("7", "y"), [])
     before = {key: getattr(session, key) for key in BORROWED}
     host = TutorialMenuScene(manager)
     manager.switch(host)
@@ -288,14 +288,14 @@ def test_on_close_closes_the_lesson_without_switching_screens(how):
     last = len(tutorial().blocks_lesson.pages) - 1
     scene = open_blocks_lesson(manager, last if how == "done" else 1,
                                on_close=lambda: closed.append(manager.session.fx_text))
-    assert session.fx_text != "2"                   # the lesson did borrow it
+    assert session.fx_text != "7"                   # the lesson did borrow it
     if how == "back":
         _press(scene, "Back")
     elif how == "esc":
         _key(scene, pygame.K_ESCAPE)
     else:
         _press(scene, "Done")
-    assert closed == ["2"]                          # once, with the session already given back
+    assert closed == ["7"]                          # once, with the session already given back
     assert manager.scene is host
     assert {key: getattr(session, key) for key in BORROWED} == before
 
