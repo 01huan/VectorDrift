@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
-from .field_blocks import MAX_BLOCKS, Block, BlockError
+from .field_blocks import MAX_BLOCKS, BlockError, entry_from_dict
 
 HINTS_PATH = Path(__file__).resolve().parent / "hints.toml"
 HINT_KEYS = {"steps", "answer_note", "answers"}
@@ -40,7 +40,7 @@ class HintAnswer:
     fx: str
     fy: str
     label: str | None = None
-    blocks: tuple | None = None     # tuple[field_blocks.Block, ...] that build it, or None
+    blocks: tuple | None = None     # tuple[Block / FunctionRef / Group, ...] that build it, or None
 
 
 @dataclass(frozen=True)
@@ -90,13 +90,13 @@ def _parse_answer(where, n, entry):
 
 
 def _parse_blocks(where, entries):
-    """An answer's `blocks`: 1 to MAX_BLOCKS tables of kind, options and params."""
+    """An answer's `blocks`: 1 to MAX_BLOCKS entries (a block, a saved function or a group)."""
     if not isinstance(entries, list) or not 1 <= len(entries) <= MAX_BLOCKS:
         raise HintFormatError(f"{where} 'blocks' must be a list of 1-{MAX_BLOCKS} blocks")
     blocks = []
     for k, entry in enumerate(entries, start=1):
         try:
-            blocks.append(Block.from_dict(entry))
+            blocks.append(entry_from_dict(entry))
         except BlockError as exc:
             raise HintFormatError(f"{where} block {k}: {exc}") from None
     return tuple(blocks)

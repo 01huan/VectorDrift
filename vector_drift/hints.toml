@@ -5,8 +5,9 @@
 # K = 1 .. its number of sections; it cannot also have the plain keys above.
 # tests/test_hints.py checks that every answer actually reaches the target
 # (for a section: that section's target, flown from that section's start).
-# Each answer also lists the field `blocks` that build it (1-4, each with its
-# kind, options and params, as in field_blocks.toml): Apply on the editor's
+# Each answer also lists the field `blocks` that build it (1-4 entries: a block
+# with its kind, options, params and optional op, a saved function, or an
+# operator group, as in field_blocks.toml): Apply on the editor's
 # Blocks tab loads them. `blocks` is optional to the game, but
 # tests/test_field_blocks_hints.py requires it and checks that the blocks give
 # the same force as the answer and fly home.

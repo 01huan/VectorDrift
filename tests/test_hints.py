@@ -10,7 +10,7 @@ import pytest
 from vector_drift.data import (LEVELS, SHIPS, default_ship_id, get_level, section_count,
                                section_level)
 from vector_drift.expr_parser import parse_expression
-from vector_drift.field_blocks import Block
+from vector_drift.field_blocks import Block, Group
 from vector_drift.hints import (HintFormatError, SectionedHint, get_hint, hint_sections,
                                 load_hints, parse_hints)
 from vector_drift.level_presets import RANDOM_LEVEL_ID, is_dynamic_level
@@ -152,6 +152,7 @@ def _blocks_answer(blocks):
     ([{"kind": "pull", "options": {"axis": "z"}}], r"level 2: answer 2 block 1: pull option axis"),
     ([{"kind": "push", "params": {"k": 1}}], r"level 2: answer 2 block 1: push has no param 'k'"),
     ([{"kind": "push", "size": 1}], r"level 2: answer 2 block 1: push: unknown keys"),
+    ([{"kind": "push", "op": "^"}], r"level 2: answer 2 block 1: unknown operator"),
 ])
 def test_bad_answer_blocks_name_the_level_answer_and_block(blocks, message):
     with pytest.raises(HintFormatError, match=message):
@@ -162,6 +163,23 @@ def test_bad_answer_blocks_in_a_section_name_the_section():
     bad = _level(answers=[{"fx": "5", "fy": "0", "blocks": [{"kind": "spin"}]}])
     with pytest.raises(HintFormatError, match=rf"level {MULTI_ID} section 2: answer 1 block 1"):
         parse_hints({"level": {str(MULTI_ID): {"section": {"1": _level(), "2": bad}}}})
+
+
+def test_answer_blocks_keep_their_operator():
+    entry = {"kind": "push", "params": {"fx": 2, "fy": 0}, "op": "*"}
+    hints = parse_hints({"level": {"3": _level(answers=[
+        {"fx": "5", "fy": "0", "blocks": [PUSH, entry]}])}})
+    first, second = hints[3].answers[0].blocks
+    assert (first.op, second.op) == ("+", "*")
+
+
+def test_answer_blocks_may_be_a_group():
+    group = {"group": {"combine": "*", "left": PUSH, "right": PUSH}}
+    hints = parse_hints({"level": {"3": _level(answers=[
+        {"fx": "25", "fy": "0", "blocks": [group]}])}})
+    entry = hints[3].answers[0].blocks[0]
+    assert isinstance(entry, Group) and entry.combine == "*"
+    assert entry.left == Block("push", params={"fx": 5, "fy": 0})
 
 
 def test_answer_blocks_are_read_from_the_file(tmp_path):
