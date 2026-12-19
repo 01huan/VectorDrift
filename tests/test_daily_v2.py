@@ -1,9 +1,12 @@
 """Version 2 of the daily generator: the template is drawn first, then its answer."""
 
 import random
+from datetime import date, timedelta
 
-from vector_drift import daily_level
-from vector_drift.daily_level import TEMPLATES_V2, pick_route
+import pytest
+
+from vector_drift import config, daily_level
+from vector_drift.daily_level import TEMPLATES_V2, build_candidate, generate_daily, pick_route
 
 ORDER = ("swing", "side_swing", "two_axis")
 
@@ -54,3 +57,41 @@ def test_a_version_2_route_is_the_first_one_the_rules_accept():
 def test_version_1_stays_the_default_route():
     for seed in range(10):
         assert pick_route(random.Random(seed)) == pick_route(random.Random(seed), version=1)
+
+
+# --- The daily map --------------------------------------------------------------------
+
+DAY = date(2027, 1, 1)
+
+
+@pytest.fixture
+def version_2(monkeypatch):
+    """Every day of these tests is a version 2 day."""
+    monkeypatch.setattr(config, "DAILY_V2_FROM", "2026-01-01")
+
+
+def test_the_same_day_gives_the_same_version_2_map(version_2):
+    assert generate_daily(DAY) == generate_daily(DAY)
+
+
+def test_a_day_is_built_by_its_own_version(monkeypatch):
+    versions = []
+
+    def build(rng, version):
+        versions.append(version)
+
+    monkeypatch.setattr(daily_level, "build_candidate", build)
+    monkeypatch.setattr(config, "DAILY_MAX_ATTEMPTS", 1)
+    monkeypatch.setattr(config, "DAILY_V2_FROM", DAY.isoformat())
+    generate_daily(DAY - timedelta(days=1))
+    generate_daily(DAY)
+    assert versions == [1, 2]
+
+
+def test_a_candidate_takes_its_route_from_the_version_asked_for():
+    for seed in range(5):
+        for version in (1, 2):
+            candidate = build_candidate(random.Random(seed), version)
+            if candidate is not None:
+                assert candidate.route == pick_route(random.Random(seed), version=version)
+    assert build_candidate(random.Random(3)) == build_candidate(random.Random(3), version=1)

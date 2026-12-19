@@ -432,9 +432,12 @@ class Candidate:
         return _level(self.route.start, self.route.target, self.rocks, self.coins)
 
 
-def build_candidate(rng):
-    """Route, rocks and checks from one rng; None when this attempt fails."""
-    route = pick_route(rng)
+def build_candidate(rng, version=1):
+    """Route, rocks and checks from one rng; None when this attempt fails.
+
+    ``version`` only changes how the route is drawn (pick_route).
+    """
+    route = pick_route(rng, version=version)
     if route is None:
         return None
     rocks = place_rocks(rng, route)
@@ -518,10 +521,10 @@ def generate_daily(day):
     map, reaches the target. After DAILY_MAX_ATTEMPTS failed attempts, or if
     generation breaks, the hand-checked fallback map is used.
     """
-    seed = daily_seed(day)
+    seed, version = daily_seed(day), daily_generator_version(day)
     try:
         for n in range(config.DAILY_MAX_ATTEMPTS):
-            candidate = build_candidate(random.Random(seed * 1000 + n))
+            candidate = build_candidate(random.Random(seed * 1000 + n), version)
             if candidate is None:
                 continue
             level = candidate.level()

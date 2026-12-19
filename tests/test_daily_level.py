@@ -351,7 +351,7 @@ def test_next_day_gives_another_map():
 def test_attempt_n_uses_its_own_seed(monkeypatch):
     firsts = []
 
-    def failing(rng):
+    def failing(rng, version):
         firsts.append(rng.random())
         return None
 
@@ -364,7 +364,7 @@ def test_attempt_n_uses_its_own_seed(monkeypatch):
 
 
 def test_no_map_in_any_attempt_gives_the_fallback(monkeypatch, caplog):
-    monkeypatch.setattr(daily_level, "build_candidate", lambda rng: None)
+    monkeypatch.setattr(daily_level, "build_candidate", lambda rng, version: None)
 
     with caplog.at_level("WARNING", logger="vector_drift.daily_level"):
         daily = generate_daily(DAY)
@@ -375,7 +375,7 @@ def test_no_map_in_any_attempt_gives_the_fallback(monkeypatch, caplog):
 
 
 def test_a_crashing_generator_gives_the_fallback(monkeypatch, caplog):
-    def broken(rng):
+    def broken(rng, version):
         raise RuntimeError("boom")
 
     monkeypatch.setattr(daily_level, "build_candidate", broken)
