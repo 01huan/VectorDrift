@@ -1056,4 +1056,12 @@ ZH_TW: dict[str, str] = {
     "The formulas would be too long for the editor.": "公式會超過編輯器的長度上限。",
     "Replace your formula?": "要取代你的算式嗎？",
     "Replace": "取代",
+    "Combine": "組合",
+    "Combine with + - * /": "用 + - * / 組合",
+    "Back": "返回",
+    "Maximum depth reached.": "已達最大深度。",
+    "That block does not fit there.": "這個積木放不進那個位置。",
+    "Operator group": "運算群組",
+    "Two slots combined with + - * / (click its operator to change it).":
+        "兩個插槽以 + - * / 組合（點擊運算子可切換）。",
 }

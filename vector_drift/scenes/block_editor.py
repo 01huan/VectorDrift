@@ -32,13 +32,16 @@ from ..config import px
 from ..field_blocks import (
     BLOCK_OPTIONS,
     BLOCK_PARAMS,
+    OPERATORS,
     Block,
+    Group,
+    OptionSpec,
     block_spec,
     describe_entry,
     fmt_number,
     snap,
 )
-from ..i18n import verbatim
+from ..i18n import t, verbatim
 from ..ui import Button, draw_text, fit_text
 
 ROW_H = 34                      # logical px per row
@@ -51,6 +54,8 @@ LABEL_SIZE = 15
 VALUE_SIZE = 15
 TOGGLE_SIZE = 14
 TOGGLE_H = 26
+# The "op" row some editors show: how the block joins the one before it.
+OP_SPEC = OptionSpec("op", "Combine", tuple((op, op) for op in OPERATORS), "+")
 
 
 class Slider:
@@ -192,7 +197,9 @@ class BlockEditor:
         self.rows = []
         for k, name in enumerate(editable):
             rect = pygame.Rect(self.area.x, self.area.y + k * px(ROW_H), self.area.w, px(ROW_H))
-            if name in params:
+            if name == "op":
+                self.rows.append(_OptionRow(OP_SPEC, block.op, rect))
+            elif name in params:
                 self.rows.append(_ParamRow(Slider(params[name], block.params[name], rect)))
             elif name in options:
                 self.rows.append(_OptionRow(options[name], block.options[name], rect))
@@ -226,6 +233,8 @@ class BlockEditor:
         for row in self.rows:
             if row.kind == "param":
                 row.slider.value = snap(block.params[row.name], row.slider.spec)
+            elif row.name == "op":
+                row.set_value(block.op)
             else:
                 row.set_value(block.options[row.name])
         self.focused = self._dragging = None
@@ -237,12 +246,15 @@ class BlockEditor:
         """Build the new Block from the rows and report it."""
         params = dict(self.block.params)
         options = dict(self.block.options)
+        op = self.block.op
         for row in self.rows:
             if row.kind == "param":
                 params[row.name] = row.slider.value
+            elif row.name == "op":
+                op = row.value
             else:
                 options[row.name] = row.value
-        self.block = Block(self.block.kind, options=options, params=params)
+        self.block = Block(self.block.kind, options=options, params=params, op=op)
         if self.on_change is not None:
             self.on_change(self.block)
 
@@ -303,6 +315,8 @@ class BlockEditor:
 
 
 LINK_H = 26                     # a row that opens something, or the back row
+LINK_REMOVE_W = 20              # the remove cross at a link row's right end
+LINK_OP_W = 18                  # the join operator chip at a function entry's left end
 # A function's box (its variables and layers) never grows past this: more rows
 # scroll instead, so the box always fits the window and every row is reachable.
 MAX_ROWS_H = config.WINDOW_H - px(60)
@@ -327,20 +341,24 @@ class FunctionEditor:
     ``enabled = False`` locks it.
     """
 
-    MAX_DEPTH = 12
+    MAX_DEPTH = 24
 
-    def __init__(self, ref, area, on_change=None):
+    def __init__(self, ref, area, on_change=None, on_add=None):
         self.root = ref
         self.block = ref            # what the owners call the entry being edited
-        self.stack = [(ref, None)]  # (entry, its index in the one above) per layer
+        self.stack = [(ref, None)]  # (entry, its key in the one above) per layer
         self.area = pygame.Rect(area)
         self.box = None
         self.on_change = on_change
+        self.on_add = on_add        # called with keys below the root for an empty slot
         self.enabled = True
         self.focused = None
         self._dragging = None
         self._sliders = []          # the shown layer's rows
+        self._op_row = None         # a Group layer's combine operator toggles
+        self._option_rows = []      # a Block layer's option toggles
         self._links = []            # (entry, rect): a row that goes into it
+        self._link_keys = []        # each link's key in the layer: an index or a slot name
         self._back = None           # the back row, when below the root
         self._scroll = 0            # px the rows are scrolled up
         self.notice = ""            # why the last click opened nothing (the depth cap)
@@ -360,23 +378,40 @@ class FunctionEditor:
         return f"{text} · {self.notice}" if self.notice else text
 
     @staticmethod
-    def _layer_height(entry):
-        return (len(entry.params) * px(ROW_H)
-                + len(getattr(entry, "entries", ())) * px(LINK_H))
+    def _children(entry):
+        """[(key, child), ...]: a function's entries by index, a group's slots by name.
+
+        A group's empty slots are listed too (child None): they are where a new
+        block goes.
+        """
+        if isinstance(entry, Group):
+            return [("left", entry.left), ("right", entry.right)]
+        return list(enumerate(getattr(entry, "entries", ())))
+
+    @classmethod
+    def _layer_height(cls, entry):
+        op = px(ROW_H) if isinstance(entry, Group) else 0
+        options = (len(block_spec(entry.kind).options) * px(ROW_H)
+                   if isinstance(entry, Block) else 0)
+        return (op + options + len(getattr(entry, "params", ())) * px(ROW_H)
+                + len(cls._children(entry)) * px(LINK_H))
 
     @classmethod
     def rows_height(cls, ref):
         """The rows height of the first layer: the root's variables and entries."""
         return min(cls._layer_height(ref), MAX_ROWS_H)
 
-    def _content_height(self):
-        rows = len(self._sliders) * px(ROW_H) + len(self._links) * px(LINK_H)
-        return rows + (px(LINK_H) if self._back is not None else 0)
+    def _scroll_height(self):
+        """The rows that scroll: the shown layer's operator/option rows, sliders and links."""
+        rows = (len(self._sliders) + len(self._option_rows)
+                + (1 if self._op_row is not None else 0)) * px(ROW_H)
+        return rows + len(self._links) * px(LINK_H)
 
     @property
     def height(self):
-        """How tall the rows are shown (px): the layer shown, up to MAX_ROWS_H."""
-        return min(self._content_height(), MAX_ROWS_H)
+        """How tall the box is (px): Back's row, then the layer shown, up to MAX_ROWS_H."""
+        reserve = px(LINK_H) if len(self.stack) > 1 else 0
+        return reserve + min(self._scroll_height(), MAX_ROWS_H - reserve)
 
     def sliders(self):
         return list(self._sliders)
@@ -387,10 +422,17 @@ class FunctionEditor:
         from ..formula_params import PARAM_DEFAULT, PARAM_MAX, PARAM_MIN, PARAM_STEP
 
         layer = self.current
-        values = layer.params
+        values = getattr(layer, "params", {})
+        self._option_rows = []
         if isinstance(layer, Block):
             spec = block_spec(layer.kind)
             specs = [(p.name, p.label, p.min, p.max, p.step, p.default) for p in spec.params]
+            for option in spec.options:
+                self._option_rows.append(
+                    _OptionRow(option, layer.options[option.name],
+                               pygame.Rect(self.area.x, 0, self.area.w, px(ROW_H))))
+        elif isinstance(layer, Group):
+            specs = []                  # its two slots are rows, not sliders
         else:
             specs = [(name, name, PARAM_MIN, PARAM_MAX, PARAM_STEP, PARAM_DEFAULT)
                      for name in values]
@@ -399,29 +441,48 @@ class FunctionEditor:
             spec = ParamSpec(name, label, low, high, step, default)
             self._sliders.append(Slider(spec, values.get(name, default),
                                         pygame.Rect(0, 0, 0, px(ROW_H))))
+        self._op_row = (None if not isinstance(layer, Group) else
+                        _OptionRow(OP_SPEC, layer.combine,
+                                   pygame.Rect(self.area.x, 0, self.area.w, px(ROW_H))))
 
     def _layout(self):
-        """Every row of the layer shown in the area, from the top, scrolled."""
-        x, y, w = self.area.x, 0, self.area.w
+        """Every row of the layer shown in the area; Back stays pinned at the top."""
+        x, w = self.area.x, self.area.w
+        self._back = None
+        reserve = 0
+        if len(self.stack) > 1:
+            self._back = pygame.Rect(x, self.area.y, w, px(LINK_H))
+            reserve = px(LINK_H)        # Back never scrolls away, however deep the layer
+        y = 0
+        op = None
+        if self._op_row is not None:
+            op = pygame.Rect(x, y, w, px(ROW_H))
+            y += px(ROW_H)
+        option_rects = []
+        for option_row in self._option_rows:
+            option_rects.append(pygame.Rect(x, y, w, px(ROW_H)))
+            y += px(ROW_H)
         rows = []
         for row in self._sliders:
             rows.append((row, pygame.Rect(x, y, w, px(ROW_H))))
             y += px(ROW_H)
-        back = None
-        links = []
-        if len(self.stack) > 1:
-            back = pygame.Rect(x, y, w, px(LINK_H))
-            y += px(LINK_H)
-        for entry in getattr(self.current, "entries", ()):
+        links, keys = [], []
+        for key, entry in self._children(self.current):
             links.append((entry, pygame.Rect(x, y, w, px(LINK_H))))
+            keys.append(key)
             y += px(LINK_H)
         # More rows than the box holds: the scroll keeps every one reachable.
-        self._scroll = max(0, min(self._scroll, y - min(y, MAX_ROWS_H)))
-        shift = self.area.y - self._scroll
+        viewport = max(0, MAX_ROWS_H - reserve)
+        self._scroll = max(0, min(self._scroll, y - min(y, viewport)))
+        shift = self.area.y + reserve - self._scroll
         for row, rect in rows:
             row.rect = rect.move(0, shift)
-        self._back = None if back is None else back.move(0, shift)
+        if op is not None:
+            self._op_row.place(op.move(0, shift))
+        for option_row, rect in zip(self._option_rows, option_rects):
+            option_row.place(rect.move(0, shift))
         self._links = [(entry, rect.move(0, shift)) for entry, rect in links]
+        self._link_keys = keys
 
     def place(self, box, area):
         """The box (and the rows area in it) changed size: re-flow the rows."""
@@ -439,12 +500,19 @@ class FunctionEditor:
         self._layout()
 
     def _go(self, index):
-        """Open entry ``index`` of the shown layer (or say why it cannot)."""
+        """Open link ``index`` of the shown layer (or say why it cannot)."""
         if len(self.stack) >= self.MAX_DEPTH:
-            self.notice = "Maximum depth reached."
+            self.notice = t("Maximum depth reached.")
             return
-        self.stack.append((self.current.entries[index], index))
+        self.stack.append((self._links[index][0], self._link_keys[index]))
         self._entered()
+
+    def _add(self, index):
+        """Ask the owner to add to the empty slot at link ``index``."""
+        if self.on_add is None:
+            return
+        keys = tuple(key for _entry, key in self.stack[1:]) + (self._link_keys[index],)
+        self.on_add(keys)
 
     def _up(self):
         """Climb out of the shown layer."""
@@ -460,29 +528,71 @@ class FunctionEditor:
 
     # --- changes ------------------------------------------------------------------------
     def _changed(self):
-        """The sliders changed their layer: it and every layer above are written again."""
-        from ..field_blocks import compose
-
+        """The rows changed their layer: it and every layer above are written again."""
         layer = self.current
         values = {row.name: row.value for row in self._sliders}
         if isinstance(layer, Block):
-            entry = Block(layer.kind, options=dict(layer.options), params=values)
+            options = {row.name: row.value for row in self._option_rows}
+            entry = Block(layer.kind, options=options, params=values, op=layer.op)
+        elif isinstance(layer, Group):
+            entry = replace(layer, combine=self._op_row.value)
         else:
             entry = replace(layer, params=values)
+        self._write(entry)
+
+    def _write(self, entry):
+        """``entry`` becomes the shown layer, and every layer above is written again."""
+        from ..field_blocks import compose
+
         depth = len(self.stack) - 1
         self.stack[depth] = (entry, self.stack[depth][1])
         for k in range(depth - 1, -1, -1):
-            parent, parent_index = self.stack[k]
-            entries = list(parent.entries)
-            entries[self.stack[k + 1][1]] = entry
-            fx, fy = compose(entries)
-            # It no longer mirrors the saved function: a later refresh must
-            # keep this adjustment instead of reading the library again.
-            entry = replace(parent, entries=entries, fx=fx, fy=fy, function_id="")
-            self.stack[k] = (entry, parent_index)
+            parent, parent_key = self.stack[k]
+            child_key = self.stack[k + 1][1]
+            if isinstance(parent, Group):
+                entry = replace(parent, **{child_key: entry})
+            else:
+                entries = list(parent.entries)
+                entries[child_key] = entry
+                fx, fy = compose(entries)
+                # It no longer mirrors the saved function: a later refresh must
+                # keep this adjustment instead of reading the library again.
+                entry = replace(parent, entries=entries, fx=fx, fy=fy, function_id="")
+            self.stack[k] = (entry, parent_key)
         self.root = self.block = self.stack[0][0]
         if self.on_change is not None:
             self.on_change(self.block)
+
+    def _cycle_link_operator(self, index):
+        """Link ``index``'s join operator one step on, in the saved function above it."""
+        from ..field_blocks import compose
+
+        layer = self.current
+        entry = self._links[index][0]
+        op = OPERATORS[(OPERATORS.index(entry.op) + 1) % len(OPERATORS)]
+        entries = list(layer.entries)
+        entries[index] = replace(entry, op=op)
+        fx, fy = compose(entries)
+        self._write(replace(layer, entries=entries, fx=fx, fy=fy, function_id=""))
+        self._build_sliders()
+        self._layout()
+
+    def _remove_link(self, index):
+        """Take link ``index`` out of the shown layer: a slot emptied, an entry removed."""
+        from ..field_blocks import compose
+
+        key = self._link_keys[index]
+        layer = self.current
+        if isinstance(layer, Group):
+            entry = replace(layer, **{key: None})
+        else:
+            entries = list(layer.entries)
+            del entries[key]
+            fx, fy = compose(entries)
+            entry = replace(layer, entries=entries, fx=fx, fy=fy, function_id="")
+        self._write(entry)
+        self._build_sliders()
+        self._layout()
 
     # --- input --------------------------------------------------------------------------
     def handle_event(self, event):
@@ -490,22 +600,51 @@ class FunctionEditor:
         if not self.enabled:
             return False
         if event.type == pygame.MOUSEWHEEL:
-            if self._content_height() <= self.height:
+            # A wheel event carries no position: use the mouse's.
+            pos = getattr(event, "pos", None) or pygame.mouse.get_pos()
+            if not self.area.collidepoint(pos):
+                return False            # the wheel belongs to what is under it
+            viewport = self.height - (px(LINK_H) if len(self.stack) > 1 else 0)
+            if self._scroll_height() <= viewport:
                 return False
             self._scroll = max(0, min(self._scroll - event.y * px(SCROLL_STEP),
-                                      self._content_height() - self.height))
+                                      self._scroll_height() - viewport))
             self._layout()
             return True
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             if not self.area.collidepoint(event.pos):
                 return False
-            for k, (_entry, rect) in enumerate(self._links):
-                if rect.collidepoint(event.pos):
-                    self._go(k)
-                    return True
             if self._back is not None and self._back.collidepoint(event.pos):
-                self._up()
+                self._up()                  # Back sits above the scrolling rows
                 return True
+            if self._op_row is not None:
+                for value, button in zip(self._op_row.values, self._op_row.buttons):
+                    if button.rect.collidepoint(event.pos):
+                        self.focused = None
+                        if self._op_row.set_value(value):
+                            self._changed()
+                        return True
+            for row in self._option_rows:
+                for value, button in zip(row.values, row.buttons):
+                    if button.rect.collidepoint(event.pos):
+                        self.focused = None
+                        if row.set_value(value):
+                            self._changed()
+                        return True
+            for k, (entry, rect) in enumerate(self._links):
+                op_rect = self._link_op_rect(k)
+                if op_rect is not None and op_rect.collidepoint(event.pos):
+                    self._cycle_link_operator(k)
+                    return True
+                if entry is not None and self.link_remove_rect(k).collidepoint(event.pos):
+                    self._remove_link(k)
+                    return True
+                if rect.collidepoint(event.pos):
+                    if entry is None:
+                        self._add(k)
+                    else:
+                        self._go(k)
+                    return True
             for row in self._sliders:
                 if row.on_track(event.pos):
                     self.focused = self._dragging = row
@@ -515,10 +654,17 @@ class FunctionEditor:
                     return True
             self.focused = None
             return False
-        if event.type == pygame.MOUSEMOTION and self._dragging is not None:
-            if self._dragging.set_value(self._dragging.value_at(event.pos[0])):
-                self._changed()
-            return True
+        if event.type == pygame.MOUSEMOTION:
+            if self._op_row is not None:
+                for button in self._op_row.buttons:
+                    button.handle_event(event)
+            for row in self._option_rows:
+                for button in row.buttons:
+                    button.handle_event(event)
+            if self._dragging is not None:
+                if self._dragging.set_value(self._dragging.value_at(event.pos[0])):
+                    self._changed()
+                return True
         if event.type == pygame.MOUSEBUTTONUP and event.button == 1 and self._dragging is not None:
             self._dragging.dragging = False
             self._dragging = None
@@ -531,26 +677,66 @@ class FunctionEditor:
         return False
 
     # --- drawing ------------------------------------------------------------------------
+    def _entry_label(self, index, entry):
+        """A link row's text: the entry's description (its operator has its own chip)."""
+        return t("+ Add block") if entry is None else describe_entry(entry)
+
+    def _link_op_rect(self, index):
+        """The join operator chip of link ``index`` (None on the first, or inside a group)."""
+        if index == 0 or isinstance(self.current, Group):
+            return None         # nothing before it, or the group's combine joins them
+        rect = self._links[index][1]
+        return pygame.Rect(rect.x, rect.y, px(LINK_OP_W), rect.h)
+
+    def link_remove_rect(self, index):
+        """The remove cross of link row ``index``."""
+        rect = self._links[index][1]
+        return pygame.Rect(rect.right - px(LINK_REMOVE_W), rect.y, px(LINK_REMOVE_W), rect.h)
+
     def draw(self, surface):
         previous = surface.get_clip()
-        surface.set_clip(self.area.clip(previous))   # the scrolled rows stay in the box
+        reserve = px(LINK_H) if self._back is not None else 0
+        content = pygame.Rect(self.area.x, self.area.y + reserve, self.area.w,
+                              max(0, self.area.h - reserve))
+        surface.set_clip(content.clip(previous))     # the scrolled rows stay below Back
         try:
+            if self._op_row is not None:
+                self._op_row.draw(surface, enabled=self.enabled)
+            for row in self._option_rows:
+                row.draw(surface, enabled=self.enabled)
             for row in self._sliders:
                 row.draw(surface, focused=row is self.focused, enabled=self.enabled)
-            if self._back is not None:
-                self._draw_link(surface, self._back, "‹ Back", config.TEXT_DIM)
-            for entry, rect in self._links:
-                self._draw_link(surface, rect, describe_entry(entry), config.TEXT)
+            for k, (entry, rect) in enumerate(self._links):
+                op_rect = self._link_op_rect(k)
+                self._draw_link(surface, rect, self._entry_label(k, entry),
+                                config.TEXT if entry is not None else config.TEXT_FAINT,
+                                removable=entry is not None,
+                                inset=px(LINK_OP_W) if op_rect is not None else 0)
+                if op_rect is not None:
+                    chip = op_rect.inflate(-px(2), -px(8))
+                    pygame.draw.rect(surface, config.BUTTON_PLAIN, chip, border_radius=px(3))
+                    draw_text(surface, entry.op, chip.center, 12, config.ACCENT, kind="bold",
+                              anchor="center", translate=False)
         finally:
             surface.set_clip(previous)
+        if self._back is not None:                  # pinned on top, never scrolled
+            self._draw_link(surface, self._back, "‹ " + t("Back"), config.TEXT_DIM)
 
-    def _draw_link(self, surface, rect, text, color):
+    def _draw_link(self, surface, rect, text, color, removable=False, inset=0):
         """A row that goes somewhere: its line, a bottom rule and the text."""
         pygame.draw.line(surface, config.EDITOR_BORDER, (rect.x, rect.bottom - 1),
                          (rect.right - 1, rect.bottom - 1), max(1, px(1)))
-        line = fit_text(verbatim(text), rect.w - px(28), 13)
-        draw_text(surface, verbatim(line), (rect.x + px(6), rect.centery), 13, color,
+        width = rect.w - px(28) - inset - (px(LINK_REMOVE_W) if removable else 0)
+        line = fit_text(verbatim(text), width, 13)
+        draw_text(surface, verbatim(line), (rect.x + px(6) + inset, rect.centery), 13, color,
                   anchor="midleft")
+        if removable:
+            x, y, half = rect.right - px(LINK_REMOVE_W // 2), rect.centery, px(4)
+            width = max(1, px(2))
+            pygame.draw.line(surface, config.TEXT_DIM, (x - half, y - half),
+                             (x + half, y + half), width)
+            pygame.draw.line(surface, config.TEXT_DIM, (x - half, y + half),
+                             (x + half, y - half), width)
 
 
 __all__ = ["BlockEditor", "FunctionEditor", "Slider", "ROW_H"]

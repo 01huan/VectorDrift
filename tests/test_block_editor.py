@@ -86,6 +86,24 @@ def test_an_option_row_has_one_toggle_per_value_with_the_toml_labels():
     assert row.label == "Direction"
 
 
+def test_an_op_row_changes_the_operator():
+    changes = []
+    editor = _editor(Block("swirl", op="-"), editable=("op", "a"), on_change=changes.append)
+    row = editor.rows[0]
+    assert row.name == "op" and row.label == "Combine" and row.value == "-"
+    editor.handle_event(_down(row.buttons[row.values.index("*")].rect.center))
+    assert editor.block.op == "*" and changes[-1].op == "*"
+    editor.set_block(Block("swirl", op="/"))
+    assert editor.block.op == "/" and row.value == "/"
+
+
+def test_a_parameter_change_keeps_the_operator():
+    editor = _editor(Block("swirl", op="*"))
+    a = editor.sliders()[0]
+    editor.handle_event(_down(_at_share(a, 0.5)))
+    assert editor.block.op == "*"
+
+
 def test_it_draws_without_error_and_dims_while_locked():
     editor = _editor()
     surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
@@ -164,6 +182,146 @@ def test_clicking_elsewhere_drops_the_focus():
 
 
 # --- the function editor's layers -----------------------------------------------------------------
+def test_a_later_entry_gets_an_operator_chip():
+    from vector_drift.field_blocks import FunctionRef
+    from vector_drift.scenes.block_editor import FunctionEditor
+
+    ref = FunctionRef("f", "2", "0", entries=(Block("push"), Block("swirl", op="*")))
+    editor = FunctionEditor(ref, AREA)
+    assert editor._link_op_rect(0) is None               # nothing before the first
+    assert editor._link_op_rect(1) is not None
+    editor.handle_event(_down(editor._link_op_rect(1).center))
+    assert editor.root.entries[1].op == "/"              # * -> /
+
+
+def test_the_wheel_uses_the_mouse_position_when_the_event_has_none(monkeypatch):
+    from vector_drift.field_blocks import FunctionRef
+    from vector_drift.scenes.block_editor import FunctionEditor
+
+    many = tuple(Block("push") for _ in range(30))
+    editor = FunctionEditor(FunctionRef("f", "2", "0", entries=many), AREA)
+    monkeypatch.setattr(pygame.mouse, "get_pos", lambda: (0, 0))
+    before = editor._scroll
+    editor.handle_event(pygame.event.Event(pygame.MOUSEWHEEL, x=0, y=-3))
+    assert editor._scroll == before
+
+
+def test_a_block_layer_edits_its_options_too():
+    from vector_drift.field_blocks import FunctionRef
+    from vector_drift.scenes.block_editor import FunctionEditor
+
+    editor = FunctionEditor(FunctionRef("f", "x", "-y", entries=(Block("swirl"),)), AREA)
+    editor.handle_event(_down(editor._links[0][1].center))
+    assert [row.name for row in editor._option_rows] == ["direction"]
+    row = editor._option_rows[0]
+    editor.handle_event(_down(row.buttons[row.values.index("cw")].rect.center))
+    assert editor.root.entries[0].options["direction"] == "cw"
+
+
+def test_a_nested_edit_keeps_the_operators():
+    from vector_drift.field_blocks import FunctionRef, compose
+    from vector_drift.scenes.block_editor import FunctionEditor
+
+    push = Block("push", params={"fx": 2, "fy": 0})
+    swirl = Block("swirl", op="*")
+    fx, fy = compose([push, swirl])
+    changes = []
+    editor = FunctionEditor(FunctionRef("f", fx, fy, entries=(push, swirl)), AREA,
+                            on_change=changes.append)
+    editor.handle_event(_down(editor._links[1][1].center))     # into Swirl
+    editor.handle_event(_down(_at_share(editor.sliders()[0], 0.75)))
+    assert changes and changes[-1].entries[1].op == "*"
+
+
+def test_a_group_layer_opens_its_two_slots():
+    from vector_drift.field_blocks import FunctionRef, Group
+    from vector_drift.scenes.block_editor import FunctionEditor
+
+    group = Group(combine="*", left=Block("push"), right=Block("swirl"))
+    editor = FunctionEditor(FunctionRef("f", "2", "0", entries=(group,)), AREA)
+    assert editor._links[0][0] == group
+    editor.handle_event(_down(editor._links[0][1].center))       # into the group
+    assert editor.current == group and editor.sliders() == []
+    assert [entry for entry, _rect in editor._links] == [Block("push"), Block("swirl")]
+    editor.handle_event(_down(editor._links[0][1].center))       # into Push
+    editor.handle_event(_down(_at_share(editor.sliders()[0], 0.5)))
+    updated = editor.root.entries[0]
+    assert updated.combine == "*" and updated.left.params["fx"] == 0.0
+
+
+def test_a_group_layer_changes_its_operator_in_place():
+    from vector_drift.field_blocks import FunctionRef, Group
+    from vector_drift.scenes.block_editor import FunctionEditor
+
+    group = Group(combine="+", left=Block("push"), right=Block("swirl"))
+    editor = FunctionEditor(FunctionRef("f", "2", "0", entries=(group,)), AREA)
+    editor.handle_event(_down(editor._links[0][1].center))       # into the group
+    row = editor._op_row
+    assert row is not None and row.value == "+"
+    editor.handle_event(_down(row.buttons[row.values.index("*")].rect.center))
+    assert editor.root.entries[0].combine == "*"
+    editor.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
+
+
+def test_an_empty_slot_in_a_group_layer_asks_for_a_block():
+    from vector_drift.field_blocks import FunctionRef, Group
+    from vector_drift.scenes.block_editor import FunctionEditor
+
+    asked = []
+    group = Group(combine="*", left=Block("push"))
+    editor = FunctionEditor(FunctionRef("f", "2", "0", entries=(group,)), AREA,
+                            on_add=asked.append)
+    editor.handle_event(_down(editor._links[0][1].center))       # into the group
+    assert editor._links[1][0] is None                            # the empty right slot
+    editor.handle_event(_down(editor._links[1][1].center))
+    assert asked == [(0, "right")]
+
+
+def test_a_groups_children_show_no_operator_of_their_own():
+    from vector_drift.field_blocks import Group, describe_entry
+    from vector_drift.scenes.block_editor import FunctionEditor
+
+    group = Group(combine="+", left=Block("push"), right=Block("swirl", op="*"))
+    editor = FunctionEditor(group, AREA)
+    assert editor._entry_label(1, group.right) == describe_entry(group.right)
+    assert editor._link_op_rect(1) is None               # inside a group, combine joins them
+
+
+def test_back_stays_visible_at_a_deep_level():
+    from vector_drift.field_blocks import FunctionRef
+    from vector_drift.scenes.block_editor import FunctionEditor
+
+    many = tuple(Block("push") for _ in range(30))
+    root = FunctionRef("f", "2", "0", entries=(FunctionRef("deep", "2", "0", entries=many),))
+    editor = FunctionEditor(root, AREA)
+    editor.handle_event(_down(editor._links[0][1].center))       # into 'deep'
+    assert editor._back is not None and editor._back.top == AREA.top
+    editor.handle_event(pygame.event.Event(pygame.MOUSEWHEEL, x=0, y=-3, pos=AREA.center))
+    assert editor._back.top == AREA.top                          # it never scrolls away
+    scrolled = editor._scroll
+    editor.handle_event(pygame.event.Event(pygame.MOUSEWHEEL, x=0, y=-3, pos=(0, 0)))
+    assert editor._scroll == scrolled                            # the wheel is not over it
+    assert editor.handle_event(_down(editor._back.center))
+    assert len(editor.stack) == 1
+
+
+def test_a_link_can_be_removed_in_place():
+    from vector_drift.field_blocks import FunctionRef, Group
+    from vector_drift.scenes.block_editor import FunctionEditor
+
+    group = Group(combine="*", left=Block("push"), right=Block("swirl"))
+    editor = FunctionEditor(FunctionRef("f", "2", "0", entries=(group,)), AREA)
+    editor.handle_event(_down(editor._links[0][1].center))       # into the group
+    editor.handle_event(_down(editor.link_remove_rect(0).center))
+    assert editor.current.left is None
+    assert editor.root.entries[0].left is None
+
+    entries = (Block("push"), Block("swirl"))
+    editor = FunctionEditor(FunctionRef("f", "2", "0", entries=entries), AREA)
+    editor.handle_event(_down(editor.link_remove_rect(0).center))
+    assert editor.root.entries == (Block("swirl"),)
+
+
 def test_at_the_depth_cap_a_link_says_it_cannot_go_deeper():
     from vector_drift.field_blocks import FunctionRef
     from vector_drift.scenes.block_editor import FunctionEditor

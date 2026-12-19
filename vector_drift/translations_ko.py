@@ -1214,4 +1214,11 @@ KO: dict[str, str] = {
     "The formulas would be too long for the editor.": "수식이 편집기 길이 제한을 넘습니다.",
     "Replace your formula?": "수식을 바꿀까요?",
     "Replace": "바꾸기",
+    "Combine": "조합",
+    "Combine with + - * /": "+ - * / 로 조합",
+    "Maximum depth reached.": "최대 깊이에 도달했습니다.",
+    "That block does not fit there.": "그 블록은 거기에 들어가지 않습니다.",
+    "Operator group": "연산 그룹",
+    "Two slots combined with + - * / (click its operator to change it).":
+        "두 슬롯을 + - * / 로 조합합니다 (연산자를 클릭해 바꾸세요).",
 }

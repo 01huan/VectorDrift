@@ -1245,4 +1245,11 @@ JA: dict[str, str] = {
     "The formulas would be too long for the editor.": "数式がエディターの長さの上限を超えます。",
     "Replace your formula?": "式を置き換えますか？",
     "Replace": "置き換える",
+    "Combine": "組み合わせ",
+    "Combine with + - * /": "+ - * / で組み合わせる",
+    "Maximum depth reached.": "最大深度に達しました。",
+    "That block does not fit there.": "そのブロックはそこに入りません。",
+    "Operator group": "演算グループ",
+    "Two slots combined with + - * / (click its operator to change it).":
+        "2つのスロットを + - * / で組み合わせます（演算子をクリックで切り替え）。",
 }
