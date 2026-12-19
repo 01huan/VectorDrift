@@ -6,8 +6,12 @@ from datetime import date, timedelta
 import pytest
 
 from vector_drift import config, daily_level
-from vector_drift.daily_level import (FIELD_REDRAWS, TEMPLATES_V2, build_candidate,
+from vector_drift.daily_level import (DAILY_SHIP, FIELD_REDRAWS, TEMPLATES_V2,
+                                      build_candidate, constant_force_reaches,
                                       generate_daily, pick_route)
+from vector_drift.expr_parser import parse_expression
+from vector_drift.field_blocks import MAX_BLOCKS, compose
+from vector_drift.physics import Flight, ForceField, Outcome
 
 ORDER = ("swing", "side_swing", "two_axis", "parabola", "rotation", "slanted_swing",
          "slanted_side_swing", "switch_turn", "two_pulls")
@@ -95,3 +99,33 @@ def test_a_candidate_takes_its_route_from_the_version_asked_for():
             if candidate is not None:
                 assert candidate.route == pick_route(random.Random(seed), version=version)
     assert build_candidate(random.Random(3)) == build_candidate(random.Random(3), version=1)
+
+
+# --- 120 days in a row ------------------------------------------------------------------
+
+DAYS = [DAY + timedelta(days=n) for n in range(120)]
+GRID = [(x, y) for x in (-12.0, -8.0, -2.5, 0.0, 3.0, 11.5) for y in (-7.0, -1.5, 0.0, 4.0)]
+
+
+def _field(fx, fy):
+    return ForceField.from_exprs(parse_expression(fx), parse_expression(fy))
+
+
+@pytest.mark.parametrize("days", [DAYS[i:i + 10] for i in range(0, len(DAYS), 10)],
+                         ids=lambda days: f"{days[0]}..{days[-1]}")
+def test_every_version_2_day_is_solved_by_its_answer(days, version_2):
+    for day in days:
+        daily = generate_daily(day)
+        assert not daily.is_fallback, day
+        assert len(daily.fx) <= 60 and len(daily.fy) <= 60, day
+
+        flight = Flight(_field(daily.fx, daily.fy), DAILY_SHIP, daily.level)
+        while flight.running:
+            flight.step()
+        assert flight.outcome is Outcome.REACHED and flight.bounces == 0, (day, flight.outcome)
+        assert not constant_force_reaches(daily.level), day
+
+        assert 1 <= len(daily.blocks) <= MAX_BLOCKS, day
+        answer, blocks = _field(daily.fx, daily.fy), _field(*compose(daily.blocks))
+        for x, y in GRID:
+            assert blocks.at(x, y) == pytest.approx(answer.at(x, y), abs=1e-9, rel=0), (day, x, y)
