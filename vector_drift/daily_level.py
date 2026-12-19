@@ -257,9 +257,8 @@ def _target_step_range():
     return round(TARGET_TIME_SPAN[0] * limit), round(TARGET_TIME_SPAN[1] * limit)
 
 
-def _draw_route(rng):
-    """One field, start and t*; None when the rules refuse them."""
-    field = pick_field(rng)
+def _draw_route_with(rng, field):
+    """Draw a start and t* for ``field``; None when the rules refuse them."""
     start = (START_X, float(rng.choice(START_YS)))
     step = rng.randint(*_target_step_range())
     # Flying past t* changes nothing below, so the flight stops there.
@@ -276,6 +275,11 @@ def _draw_route(rng):
     if not _enters_target_once(path, target):
         return None
     return ReferenceRoute(field=field, start=start, target=target, target_step=step, path=path)
+
+
+def _draw_route(rng):
+    """One field, start and t*; None when the rules refuse them."""
+    return _draw_route_with(rng, pick_field(rng))
 
 
 def pick_route(rng, redraws=FIELD_REDRAWS):
