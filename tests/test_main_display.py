@@ -822,8 +822,10 @@ def test_window_events_after_a_dropped_window_handle_do_not_crash(tmp_path):
 
     script = tmp_path / "dropped_window.py"
     script.write_text(_DROPPED_WINDOW_SCRIPT, encoding="utf-8")
+    # stdin is not inherited: under pytest capture its handle is invalid on Windows.
     result = subprocess.run([sys.executable, str(script), str(Path(main.__file__).parent)],
-                            capture_output=True, text=True, timeout=60)
+                            capture_output=True, text=True, timeout=60,
+                            stdin=subprocess.DEVNULL)
     assert result.returncode == 0, result.stderr[-2000:]
     assert "alive" in result.stdout
 
