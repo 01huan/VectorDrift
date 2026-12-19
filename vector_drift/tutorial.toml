@@ -305,9 +305,10 @@ Task: reach 10 m/s without leaving the map. A stronger spring is faster: try Fx 
 # Each page: a fixed id (the record of cleared pages is kept by id, so pages can be
 # reordered or added later without a record moving to another page), the map, the blocks
 # always there ("fixed", read only), the block the player adjusts ("block", as it starts),
-# the names of its params and options the player may change ("editable") and a reference
-# solution ("solution": those names' values). Every page has been flown: the page's own
-# values miss, the solution reaches the planet (tests/test_blocks_lesson_data.py checks both).
+# the names of its params and options the player may change ("editable", plus "op" for
+# the operator joining it to the fixed blocks) and a reference solution ("solution":
+# those names' values). Every page has been flown: the page's own values miss, the
+# solution reaches the planet (tests/test_blocks_lesson_data.py checks both).
 [blocks_lesson]
 title = "Field Blocks"
 

@@ -438,7 +438,7 @@ def _editable(where, entry, block):
         raise TutorialFormatError(f"{where}: needs at least one name")
     params, options = _block_names(block)
     for name in names:
-        if name not in params and name not in options:
+        if name != "op" and name not in params and name not in options:
             raise TutorialFormatError(f"{where}: {name!r} is not a parameter or option of {block.kind}")
         if names.count(name) > 1:
             raise TutorialFormatError(f"{where}: {name!r} is listed twice")
@@ -447,7 +447,7 @@ def _editable(where, entry, block):
 
 def _solution(where, entry, block):
     """``block`` with the reference solution's values: each in range and on the step grid."""
-    from .field_blocks import GRID_TOLERANCE, Block, block_spec, fmt_number
+    from .field_blocks import GRID_TOLERANCE, OPERATORS, Block, block_spec, fmt_number
     values = entry.get("solution")
     where = f"{where} solution"
     if not isinstance(values, dict):
@@ -455,9 +455,13 @@ def _solution(where, entry, block):
     spec = block_spec(block.kind)
     params = {p.name: p for p in spec.params}
     options = {o.name: o for o in spec.options}
-    new_params, new_options = dict(block.params), dict(block.options)
+    new_params, new_options, new_op = dict(block.params), dict(block.options), block.op
     for name, value in values.items():
-        if name in options:
+        if name == "op":
+            if value not in OPERATORS:
+                raise TutorialFormatError(f"{where}: op must be one of {list(OPERATORS)}")
+            new_op = value
+        elif name in options:
             allowed = [v for v, _label in options[name].values]
             if value not in allowed:
                 raise TutorialFormatError(f"{where}: {name} must be one of {allowed}")
@@ -476,7 +480,7 @@ def _solution(where, entry, block):
             new_params[name] = float(value)
         else:
             raise TutorialFormatError(f"{where}: {name!r} is not a parameter or option of {block.kind}")
-    return Block(block.kind, options=new_options, params=new_params)
+    return Block(block.kind, options=new_options, params=new_params, op=new_op)
 
 
 def _parse_block_page(n, entry):
@@ -493,10 +497,17 @@ def _parse_block_page(n, entry):
     block = _block(f"{where} block", entry["block"])
     fixed = tuple(_block(f"{where} fixed {k}", b)
                   for k, b in enumerate(_list(where, entry, "fixed"), start=1))
+    editable = _editable(where, entry, block)
+    solution = _solution(where, entry, block)
+    # The first block's operator is unused, so with nothing fixed there is
+    # nothing for the player (or the solution) to combine the block with.
+    if "op" in editable and not fixed:
+        raise TutorialFormatError(f"{where} editable: 'op' needs a fixed block before it")
+    if solution.op != block.op and not fixed:
+        raise TutorialFormatError(f"{where} solution: 'op' needs a fixed block before it")
     return BlockPage(kind=kind, id=_text(where, entry, "id").strip(), title=_text(where, entry, "title"), text=_text(where, entry, "text"),
                      goal=_text(where, entry, "goal"), map=_parse_map(f"{where} map", entry["map"]),
-                     fixed=fixed, block=block, editable=_editable(where, entry, block),
-                     solution=_solution(where, entry, block))
+                     fixed=fixed, block=block, editable=editable, solution=solution)
 
 
 def _parse_blocks_lesson(data):

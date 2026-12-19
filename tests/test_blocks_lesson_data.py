@@ -67,6 +67,23 @@ def test_the_solution_keeps_what_it_does_not_name():
     assert page.solution == Block("swirl", params={"a": -4, "b": 0})
 
 
+def test_a_block_may_combine_with_an_operator():
+    page = _page(block={"kind": "swirl", "op": "*"}, editable=["op", "a"])
+    assert page.block.op == "*"
+    assert page.editable == ("op", "a")
+
+
+def test_the_solution_keeps_the_operator():
+    page = _page(block={"kind": "swirl", "op": "*"}, solution={"a": -4})
+    assert page.solution.op == "*"
+
+
+def test_the_solution_may_change_an_editable_operator():
+    page = _page(block={"kind": "swirl", "op": "*"}, editable=["op", "a"],
+                 solution={"op": "/", "a": -4})
+    assert page.solution.op == "/"
+
+
 def test_a_tutorial_without_the_blocks_lesson_still_loads():
     assert parse_tutorial(_vector_lesson_data()).blocks_lesson is None
 
@@ -95,6 +112,9 @@ def test_a_tutorial_without_the_blocks_lesson_still_loads():
     ({"solution": {"a": 0.25}}, "page 1 solution", "a = 0.25 is not on the step grid (step 0.1)"),
     ({"solution": {"a": "left"}}, "page 1 solution", "a must be a number"),
     ({"solution": {"direction": "up"}}, "page 1 solution", "direction must be one of ['ccw', 'cw']"),
+    ({"solution": {"op": "^"}}, "page 1 solution", "op must be one of ['+', '-', '*', '/']"),
+    ({"fixed": [], "editable": ["op", "a"]}, "page 1 editable", "'op' needs a fixed block"),
+    ({"fixed": [], "solution": {"op": "*"}}, "page 1 solution", "'op' needs a fixed block"),
     ({"solution": []}, "page 1 solution", "must be a table"),
 ])
 def test_a_malformed_page_says_which_page_and_field(changes, where, message):
@@ -204,4 +224,6 @@ def test_the_solution_only_changes_what_the_page_lets_the_player_change(page):
                if page.solution.params[name] != page.block.params[name]}
     changed |= {name for name in BLOCK_OPTIONS[page.block.kind]
                 if page.solution.options[name] != page.block.options[name]}
+    if page.solution.op != page.block.op:
+        changed.add("op")
     assert changed and changed <= set(page.editable)
