@@ -247,14 +247,14 @@ For generated maps the selector tracks **Maps cleared N** instead of a best time
 
 ## Daily Challenge
 
-One map per day, **the same for every player**: the seed is the date plus a generator version, so everyone on the planet faces the identical field, rocks and clock. The map is built **answer first** — the generator picks a simple force field, flies it on an empty map, chooses a point of its path as the target, and only then places rocks *outside* that path. Every daily map is therefore solvable by construction.
+One map per day, **the same for every player**: the seed is the date plus that day's generator version, so everyone on the planet faces the identical field, rocks and clock. The map is built **answer first** — the generator picks a simple force field, flies it on an empty map, chooses a point of its path as the target, and only then places rocks *outside* that path. Every daily map is therefore solvable by construction.
 
 The rules are deliberately strict but fair:
 
 | Constant | Meaning |
 |---|---|
 | `DAILY_LEVEL_ID` | `900`, a reserved id that never collides with other level kinds. |
-| `DAILY_V2_FROM` | The first day whose map is built by generator version 2; every earlier day keeps version 1. |
+| `DAILY_V2_FROM` | `2026-12-20`: maps of this day and later are built by generator version 2, every earlier day by version 1. Both versions stay in the game, so the map of any day can always be rebuilt. |
 | `DAILY_UTC_OFFSET_HOURS` | `8`: "today" is decided in **Taiwan time (UTC+8)**, with no daylight-saving shifts. |
 | `DAILY_TIME_LIMIT` | `10.0` seconds of simulated flight per launch. |
 | `DAILY_LIVES` | `5` launches. |
