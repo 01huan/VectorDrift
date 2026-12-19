@@ -185,6 +185,26 @@ def pick_field(rng):
     return _linear_field(name, TEMPLATES[name](rng))
 
 
+# --- Version 2 templates ------------------------------------------------------------
+# Version 2 draws the template first and then redraws answers inside it until
+# one gives a fair route (pick_route), so every template comes up about as
+# often; version 1 draws the template again each time, and those whose answers
+# mostly leave the map hardly ever appear.
+
+def _linear_template(name, pick_coeffs):
+    """A version 2 template whose answer is linear, with ``pick_coeffs(rng)``'s coefficients."""
+    return lambda rng: _linear_field(name, pick_coeffs(rng))
+
+
+# name -> picker of a whole DailyField. rng.choice reads the order, so it is
+# part of the maps: add new templates at the end only, never reorder.
+TEMPLATES_V2 = {
+    "swing": _linear_template("swing", _swing),
+    "side_swing": _linear_template("side_swing", _side_swing),
+    "two_axis": _linear_template("two_axis", _two_axis),
+}
+
+
 # --- Reference path and target ---------------------------------------------------
 START_X = -8.0
 START_YS = (-4, -2, 0, 2, 4)
@@ -292,10 +312,22 @@ def _draw_route(rng):
     return _draw_route_with(rng, pick_field(rng))
 
 
-def pick_route(rng, redraws=FIELD_REDRAWS):
-    """Draw fields until one gives a fair route; None after ``redraws`` tries."""
+def pick_route(rng, redraws=FIELD_REDRAWS, version=1):
+    """Draw fields until one gives a fair route; None after ``redraws`` tries.
+
+    Version 1 draws a template for every try; version 2 draws one template
+    and redraws only its answer.
+    """
+    if version == 1:
+        draw_route = _draw_route
+    else:
+        draw_field = TEMPLATES_V2[rng.choice(tuple(TEMPLATES_V2))]
+
+        def draw_route(rng):
+            return _draw_route_with(rng, draw_field(rng))
+
     for _ in range(redraws):
-        route = _draw_route(rng)
+        route = draw_route(rng)
         if route is not None:
             return route
     return None
