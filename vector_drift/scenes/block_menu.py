@@ -30,6 +30,8 @@ ROWS_MAX_H = 296                    # ... and the shown rows never grow taller
 PAD = 4
 TITLE = "+ Add block"
 FUNCTIONS_HEADER = "YOUR FUNCTIONS"
+GROUP_NAME = "Operator group"
+GROUP_SUMMARY = "Two slots combined with + - * / (click its operator to change it)."
 # Shared with the two blocks panels (the game's Blocks tab and the lab).
 DETACHED_TEXT = "The formula was edited by hand, so the blocks no longer match."
 TYPED_TEXT = "Adding a block replaces the formula you typed."
@@ -52,12 +54,15 @@ class BlockMenu:
     # --- the rows -------------------------------------------------------------------------
     @staticmethod
     def entries(functions):
-        """("block", kind), ("header", label) or ("function", SavedFunction) per row."""
+        """("block", kind), ("header", label), ("function", SavedFunction) or
+        ("group", "+") per row; the operator group is last, so the blocks and
+        the saved functions keep their places."""
         rows = [("block", kind) for kind in BLOCK_IDS]
         functions = list(functions or ())
         if functions:
             rows.append(("header", FUNCTIONS_HEADER))
             rows += [("function", function) for function in functions]
+        rows.append(("group", "+"))
         return rows
 
     @staticmethod
@@ -123,7 +128,7 @@ class BlockMenu:
         _start, rows = self.visible(functions)
         for k, (kind, value) in enumerate(rows):
             if self.item_rect(box, k, functions).collidepoint(pos):
-                return (kind, value) if kind in ("block", "function") else None
+                return (kind, value) if kind in ("block", "function", "group") else None
         return None
 
     def wheel(self, functions, dy):
@@ -148,11 +153,12 @@ def draw(surface, box, menu, functions, mouse=(-1, -1)):
         if kind == "header":
             draw_text(surface, value, (item.x + px(8), item.centery), HEADER_SIZE,
                       config.TEXT_DIM, kind="bold", anchor="midleft")
-        elif kind == "block":
-            spec = block_spec(value)
-            draw_text(surface, spec.name, (item.x + px(8), item.y + px(12)), NAME_SIZE,
+        elif kind in ("block", "group"):
+            name = block_spec(value).name if kind == "block" else GROUP_NAME
+            summary = block_spec(value).summary if kind == "block" else GROUP_SUMMARY
+            draw_text(surface, name, (item.x + px(8), item.y + px(12)), NAME_SIZE,
                       config.ACCENT, kind="bold", anchor="midleft")
-            summary = fit_text(spec.summary, item.w - px(16), SUMMARY_SIZE)
+            summary = fit_text(summary, item.w - px(16), SUMMARY_SIZE)
             draw_text(surface, summary, (item.x + px(8), item.y + px(29)), SUMMARY_SIZE,
                       config.TEXT_DIM, anchor="midleft")
         else:

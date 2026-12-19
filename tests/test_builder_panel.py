@@ -6,7 +6,8 @@ import pygame
 import pytest
 
 from vector_drift import config
-from vector_drift.field_blocks import BLOCK_IDS, BLOCK_OPTIONS, BLOCK_PARAMS, MAX_BLOCKS, Block, compose, describe
+from vector_drift.field_blocks import (BLOCK_IDS, BLOCK_OPTIONS, BLOCK_PARAMS, MAX_BLOCKS,
+                                       Block, Group, compose, describe)
 from vector_drift.scenes import game as game_module
 from vector_drift.scenes.base import SceneManager
 from vector_drift.scenes.game import FLIGHT, SETUP, GameScene
@@ -55,6 +56,17 @@ def _key(scene, key):
 def _motion(scene, pos, held):
     scene.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=pos, rel=(0, 0),
                                           buttons=(1 if held else 0, 0, 0)))
+
+
+def _drag(scene, start, end):
+    """Press at ``start``, move (held) to ``end`` and let go there."""
+    scene.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=start, rel=(0, 0),
+                                          buttons=(0, 0, 0)))
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=start, button=1))
+    scene.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=end,
+                                          rel=(end[0] - start[0], end[1] - start[1]),
+                                          buttons=(1, 0, 0)))
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, pos=end, button=1))
 
 
 def _add_rect(scene):
@@ -109,6 +121,160 @@ def test_a_click_selects_a_row_and_the_lit_row_again_unselects_it():
     assert scene.block_list.selected == 1
     _press(scene, scene.block_row_rect(1).center)
     assert scene.block_list.selected is None
+
+
+def test_the_operator_chip_cycles_and_rewrites_the_formulas():
+    scene = _scene([PUSH, SWIRL])
+    assert scene.block_op_rect(0) is None
+    _press(scene, scene.block_op_rect(1).center)
+    assert scene.block_list.blocks[1].op == "-"
+    assert scene.block_list.selected is None                  # the chip is not the row
+    assert scene.editor.lines == list(compose(scene.block_list.blocks))
+    assert scene.session.blocks[1]["op"] == "-"
+    _press(scene, scene.block_op_rect(1).center)
+    assert scene.block_list.blocks[1].op == "*"
+    assert scene.editor.lines == list(compose(scene.block_list.blocks))
+
+
+def test_dragging_one_row_onto_another_combines_them():
+    scene = _scene([PUSH, SWIRL])
+    _drag(scene, scene.block_row_rect(1).center, scene.block_row_rect(0).center)
+    assert scene.block_list.blocks == (Group(combine="+", left=PUSH, right=SWIRL),)
+    assert scene.block_list.selected_path == (0,)
+    assert scene.editor.lines == list(compose(scene.block_list.blocks))
+    assert scene.session.blocks == [Group(combine="+", left=PUSH, right=SWIRL).to_dict()]
+
+
+def test_combining_keeps_the_dragged_rows_operator():
+    scene = _scene([PUSH, SWIRL])
+    assert scene.block_list.set_operator(1, "*")
+    scene._blocks_changed()
+    _drag(scene, scene.block_row_rect(1).center, scene.block_row_rect(0).center)
+    (group,) = scene.block_list.blocks
+    assert isinstance(group, Group) and group.combine == "*"
+    assert group.left == PUSH and group.right.kind == "swirl"
+
+
+def test_dropping_above_the_list_keeps_the_first_row_first():
+    scene = _scene([PUSH, SWIRL, Block("ramp")])
+    row = scene.block_row_rect(0)
+    _drag(scene, row.center, (row.centerx, scene.builder_rect.y + 2))
+    assert scene.block_list.blocks[0] == PUSH
+
+
+def test_a_group_opens_in_the_function_editor():
+    scene = _scene([Group(combine="*", left=PUSH, right=SWIRL)])
+    _press(scene, scene.block_handle_rect(0).center)
+    editor = scene._sync_block_editor()
+    assert editor is not None
+    assert [entry for entry, _rect in editor._links] == [PUSH, SWIRL]
+
+
+def test_an_interrupted_drag_does_not_replay_its_drop():
+    scene = _scene([PUSH, SWIRL])
+    start = scene.block_row_rect(0).center
+    scene.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=start, rel=(0, 0),
+                                          buttons=(0, 0, 0)))
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=start, button=1))
+    scene.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=(start[0], start[1] + 8),
+                                          rel=(0, 8), buttons=(1, 0, 0)))
+    assert scene.block_drag is not None
+    scene._end_builder_gesture()                     # the pause menu opened
+    _press(scene, scene.block_row_rect(1).center)
+    assert scene.block_list.selected == 1
+
+
+def test_a_drag_does_not_survive_a_tab_switch():
+    scene = _scene([PUSH, SWIRL])
+    start = scene.block_row_rect(0).center
+    scene.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=start, rel=(0, 0),
+                                          buttons=(0, 0, 0)))
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=start, button=1))
+    scene.handle_event(pygame.event.Event(pygame.MOUSEMOTION,
+                                          pos=scene.block_row_rect(1).center,
+                                          rel=(0, 10), buttons=(1, 0, 0)))
+    assert scene.block_drag is not None
+    scene.set_editor_mode("text")
+    scene.set_editor_mode("blocks")
+    assert scene.block_drag is None
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP,
+                                          pos=scene.block_row_rect(1).center, button=1))
+    assert len(scene.block_list.blocks) == 2
+
+
+def test_dragging_a_row_below_the_last_reorders_it():
+    scene = _scene([PUSH, SWIRL])
+    last = scene.block_row_rect(1)
+    _drag(scene, scene.block_row_rect(0).center, (last.centerx, last.bottom + 5))
+    assert scene.block_list.blocks == (SWIRL, PUSH)
+    assert scene.editor.lines == list(compose([SWIRL, PUSH]))
+
+
+def test_the_add_menu_makes_an_operator_group():
+    scene = _scene([PUSH])
+    _press(scene, _add_rect(scene).center)
+    _press(scene, scene.add_menu_item_rect(5).center)        # the group row, after the five blocks
+    assert isinstance(scene.block_list.blocks[1], Group)
+    _press(scene, scene.block_slot_rect(1, "left").center)
+    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("swirl")).center)
+    assert scene.block_list.at((1, "left")) == Block("swirl")
+
+
+def test_an_empty_slot_takes_a_block_from_the_add_menu():
+    scene = _scene([Group(combine="*")])
+    _press(scene, scene.block_slot_rect(0, "left").center)
+    assert scene.add_menu_open and scene.add_target == (0, "left")
+    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("push")).center)
+    assert not scene.add_menu_open
+    assert scene.block_list.at((0, "left")) == Block("push")
+    assert scene.editor.lines == list(compose(scene.block_list.blocks))
+
+
+def test_a_slots_cross_removes_its_entry():
+    scene = _scene([Group(combine="*", left=PUSH, right=SWIRL)])
+    _press(scene, scene.block_slot_remove_rect(0, "left").center)
+    assert scene.block_list.at((0, "left")) is None
+    assert scene.block_list.at((0, "right")) == SWIRL
+    assert scene.editor.lines == list(compose(scene.block_list.blocks))
+
+
+def test_adding_into_a_nested_group_from_the_floating_editor():
+    inner = Group(combine="+", left=PUSH)
+    scene = _scene([Group(combine="*", left=inner)])
+    _press(scene, scene.block_slot_rect(0, "left").center)       # select the nested group
+    editor = scene._sync_block_editor()
+    _press(scene, editor._links[1][1].center)                    # its empty right slot
+    assert scene.add_menu_open and scene.add_target == (0, "left", "right")
+    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("swirl")).center)
+    assert scene.block_list.at((0, "left", "right")) == Block("swirl")
+
+
+def test_adding_into_a_group_inside_a_saved_function():
+    from vector_drift.field_blocks import FunctionRef
+
+    scene = _scene([FunctionRef("base", "2", "0", entries=(Group(left=PUSH),))])
+    _press(scene, scene.block_row_rect(0).center)                # select the function
+    editor = scene._sync_block_editor()
+    _press(scene, editor._links[0][1].center)                    # into its group
+    _press(scene, editor._links[1][1].center)                    # its empty right slot
+    assert scene.add_target == (0, 0, "right")
+    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("swirl")).center)
+    assert scene.block_list.at((0, 0, "right")) == Block("swirl")
+
+
+def test_the_groups_inner_operator_cycles():
+    scene = _scene([Group(combine="+", left=PUSH, right=SWIRL)])
+    _press(scene, scene._group_slots(0)["op"].center)
+    assert scene.block_list.blocks[0].combine == "-"
+    assert scene.editor.lines == list(compose(scene.block_list.blocks))
+
+
+def test_dragging_a_slot_entry_out_puts_it_back_in_the_list():
+    scene = _scene([Group(combine="*", left=PUSH, right=SWIRL)])
+    row = scene.block_row_rect(0)
+    _drag(scene, scene.block_slot_rect(0, "left").center, (row.centerx, row.bottom + 5))
+    assert scene.block_list.blocks == (Group(combine="*", right=SWIRL), PUSH)
+    assert scene.editor.lines == list(compose(scene.block_list.blocks))
 
 
 def test_the_cross_removes_a_block():
