@@ -132,8 +132,35 @@ def test_a_daily_replay_rebuilds_the_day_s_map():
     scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
 
 
+def _record(day, version):
+    return {"level_id": config.DAILY_LEVEL_ID, "daily_day": day, "daily_version": version}
+
+
+def test_a_replay_is_rebuilt_only_with_its_day_s_own_generator(monkeypatch):
+    monkeypatch.setattr(config, "DAILY_V2_FROM", "2026-06-15")
+    before, after = date(2026, 6, 14), date(2026, 6, 15)
+
+    assert replay_daily_day(_record("2026-06-14", 1)) == before
+    assert replay_daily_day(_record("2026-06-14", 2)) is None
+    assert replay_daily_day(_record("2026-06-15", 2)) == after
+    assert replay_daily_day(_record("2026-06-15", 1)) is None
+
+
+@pytest.mark.parametrize("version", [None, True, 1.0, "1", [1], 0, 3])
+def test_a_replay_without_a_real_version_is_never_rebuilt(version):
+    assert replay_daily_day(_record("2026-11-19", 1)) == DAY
+    assert replay_daily_day(_record("2026-11-19", version)) is None
+
+
+def test_a_replay_without_a_version_or_a_day_is_never_rebuilt():
+    for key in ("daily_version", "daily_day"):
+        record = _record("2026-11-19", 1)
+        del record[key]
+        assert replay_daily_day(record) is None
+
+
 @pytest.mark.parametrize("change", [
-    {"daily_version": config.DAILY_GENERATOR_VERSION + 1},
+    {"daily_version": 2},
     {"daily_version": None},
     {"daily_day": "2026-02-30"},
     {"daily_day": None},
@@ -152,7 +179,7 @@ def test_a_daily_replay_that_cannot_be_rebuilt_is_not_listed(change):
 
 def test_damaged_entries_in_the_replay_list_are_dropped():
     manager, replays = _played_replays()
-    broken_daily = dict(replays[0], daily_version=config.DAILY_GENERATOR_VERSION + 1)
+    broken_daily = dict(replays[0], daily_version=2)
     fixed_level = ReplayRecord(level_id=1, created_at=1.0).to_dict()
     manager.session.replays = ["junk", None, 42, broken_daily, fixed_level]
 

@@ -525,16 +525,17 @@ def replay_daily_day(record):
     """The day a daily replay record was flown on, when its map can be rebuilt.
 
     The map is rebuilt from the day, so the record must also carry the
-    DAILY_GENERATOR_VERSION it was flown with: another version would build
-    another map. None for any other record, a missing or broken day, or
-    another version.
+    generator version that builds that day's map (daily_generator_version):
+    a flight on another version's map cannot be shown on this one. None for
+    any other record, a missing or broken day or version, or another version.
     """
     if not isinstance(record, dict) or not is_daily_level(record.get("level_id")):
         return None
     version = record.get("daily_version")
-    if isinstance(version, bool) or version != config.DAILY_GENERATOR_VERSION:
+    if isinstance(version, bool) or not isinstance(version, int):
         return None
     try:
-        return date.fromisoformat(record.get("daily_day"))
+        day = date.fromisoformat(record.get("daily_day"))
     except (TypeError, ValueError):
         return None
+    return day if version == daily_generator_version(day) else None
