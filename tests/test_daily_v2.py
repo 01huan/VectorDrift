@@ -6,7 +6,8 @@ from datetime import date, timedelta
 import pytest
 
 from vector_drift import config, daily_level
-from vector_drift.daily_level import TEMPLATES_V2, build_candidate, generate_daily, pick_route
+from vector_drift.daily_level import (FIELD_REDRAWS, TEMPLATES_V2, build_candidate,
+                                      generate_daily, pick_route)
 
 ORDER = ("swing", "side_swing", "two_axis", "parabola", "rotation")
 
@@ -48,10 +49,8 @@ def test_a_version_2_route_is_the_first_one_the_rules_accept():
         route = pick_route(random.Random(seed), version=2)
         rng = random.Random(seed)
         draw = TEMPLATES_V2[rng.choice(tuple(TEMPLATES_V2))]
-        expected = None
-        while expected is None:
-            expected = daily_level._draw_route_with(rng, draw(rng))
-        assert route == expected, seed
+        tries = (daily_level._draw_route_with(rng, draw(rng)) for _ in range(FIELD_REDRAWS))
+        assert route == next((found for found in tries if found is not None), None), seed
 
 
 def test_version_1_stays_the_default_route():
