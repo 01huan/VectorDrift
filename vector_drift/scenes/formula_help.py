@@ -5,9 +5,10 @@ the pause menu itself. Esc or Close puts it away. The function list comes
 from expr_registry.DOCS, so a new function appears here by itself.
 
 The Blocks section lists the five field blocks, each with its formula
-template (field_blocks.BLOCK_TEMPLATES). A row is a button: clicking it
-asks the level to open that block's page of the Field Blocks lesson over
-the paused level (handle_event returns ("lesson", block id)).
+template (field_blocks.BLOCK_TEMPLATES), and notes that they combine with
++ - * /. A row is a button: clicking it asks the level to open that block's
+page of the Field Blocks lesson over the paused level (handle_event returns
+("lesson", block id)).
 """
 
 from collections import namedtuple
@@ -148,7 +149,9 @@ class FormulaHelp:
             draw_text(surface, formula, (x + label_w, y), 15, config.TEXT, kind="mono")
             y += px(24)
         y += px(14)
-        draw_text(surface, "Blocks", (x, y), 18, config.ACCENT, kind="bold")
+        title = draw_text(surface, "Blocks", (x, y), 18, config.ACCENT, kind="bold")
+        draw_text(surface, "Combine with + - * /", (title.right + px(10), y + px(4)), 13,
+                  config.TEXT_DIM)
         rows = self.block_rows()
         hovered = self.hovered
         for row in rows:

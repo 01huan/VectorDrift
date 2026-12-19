@@ -38,7 +38,7 @@ class Session(ReplaysPropertiesMixin):
     ship_id: str | None = None                      # the ship the current level flies (set by GameScene)
     fx_text: str = ""
     fy_text: str = ""
-    # The Builder's blocks (field_blocks.Block or FunctionRef, to_dict() each),
+    # The Builder's blocks (field_blocks.Block, FunctionRef or Group, to_dict() each),
     # kept with the formulas and emptied or set wherever they are. The
     # formulas stay the only truth: launch, preview, records and replays
     # never read the blocks.

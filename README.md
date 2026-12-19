@@ -211,6 +211,8 @@ The editor shows syntax colours, underlines the first error, and limits typed in
 On every level with the editor (the campaign, the Daily Challenge, random, custom and community levels; not the tutorial or the lessons), the editor has two tabs: **Text** (the two formula boxes) and **Blocks**. Text is the default, and the game remembers the tab you used last. The Blocks tab builds a field from the same blocks as the Field Blocks lesson (Push, Pull, Swirl, Ramp, Switch), for players who would rather not start from algebra:
 
 - **+ Add block** adds a block to a list of at most 4. Select a block in the list and its sliders and options appear in a box on the map, beside the field they change; the block's guide lines are drawn on the map, the selected one brighter than the rest.
+- From the second block on, a chip at the start of the row shows how it joins the one before it: `+`, `-`, `*` or `/`; click it to cycle. `Fx` and `Fy` are combined on their own, so a block that writes nothing into a component leaves that component as it was. The first block has no chip: there is nothing before it.
+- Drag a row up or down to reorder it, or drop it onto another row to combine the two into an **operator group**: the brackets of the field. A group has two slots; drop a row (or a slot's entry) into a slot to nest it, drag a slot's entry back to the list, or click an empty slot to add a block there. Click the operator between a group's slots to cycle it. Groups nest, so `(a + b) * c` and `a + (b * c)` are both a few drags away; the list holds at most 4 top-level entries.
 - The same menu also lists the functions you saved in the Function Lab (the lab is where a function becomes a block). Picking one adds it as a row carrying its `Fx`/`Fy`; it joins the field like any block, counts toward the 4, and is removed with its cross. The menu scrolls with the mouse wheel when it is long.
 - Every change writes the formulas `Fx = …` and `Fy = …` into the editor, shown read-only under the list. The sync goes one way only, blocks to formulas. Dragging a slider counts as one undo step when you let go, so Ctrl+Z on the Text tab undoes it.
 - If you edit the formulas by hand on the Text tab, the blocks no longer match them. The list and the block box turn dim and locked, a line says so, and **Use blocks again** writes the blocks' formulas back (one undo step). Typing them back exactly matches the blocks again: nothing is stored, the game just compares the two.
@@ -480,6 +482,8 @@ Display mode, display size (75%, 90%, 100%), music, sound and key bindings are a
 | Edit / preview | Click in the editor; the preview flies the current field |
 | Switch tabs | Click Text or Blocks on the editor's header |
 | Add a block or a saved function | + Add block on the Blocks tab (the menu scrolls with the wheel) |
+| Change how blocks combine | Click the + - * / chip at the start of a row (from the second block on), or a group's operator |
+| Reorder / nest blocks | Drag a row; drop it between rows to move it, on a row to combine, on a slot to nest |
 | Adjust a block | Click its row; the sliders float on the preview |
 | Complete a function | Type a prefix, then Tab or Enter; Up/Down choose, Esc closes |
 | Save a function | Fill in the name (and optional description and tags) beside the editor, then Save |
