@@ -161,19 +161,21 @@ PAGES = LESSON.pages
 IDS = [f"page-{n}" for n in range(1, len(PAGES) + 1)]
 
 
-def test_the_shipped_lesson_has_seven_block_pages_one_per_block():
+def test_the_shipped_lesson_has_eight_block_pages():
     assert LESSON.title == "Field Blocks"
-    assert len(PAGES) == 7 and {p.kind for p in PAGES} == {"block"}
-    assert [p.id for p in PAGES] == ["push", "pull", "adding", "swirl", "stretch", "ramp", "switch"]
-    assert [p.block.kind for p in PAGES] == ["push", "pull", "pull", "swirl", "swirl", "ramp", "switch"]
+    assert len(PAGES) == 8 and {p.kind for p in PAGES} == {"block"}
+    assert [p.id for p in PAGES] == ["push", "pull", "adding", "swirl", "stretch", "ramp", "switch",
+                                   "operator"]
+    assert [p.block.kind for p in PAGES] == ["push", "pull", "pull", "swirl", "swirl", "ramp", "switch",
+                                           "ramp"]
     assert [p.title for p in PAGES] == [
         "Push: the same force everywhere", "Pull: toward a line", "Adding blocks",
         "Swirl: around a center", "Stretching a swirl", "Ramp: grows with position",
-        "Switch: one side only"]
+        "Switch: one side only", "Operators: multiply two blocks"]
 
 
 def test_the_shipped_pages_are_as_specified():
-    push, pull, adding, swirl, stretch, ramp, switch = PAGES
+    push, pull, adding, swirl, stretch, ramp, switch, operator = PAGES
     assert push.editable == ("fx", "fy") and push.fixed == ()
     # The first page points to the Builder on the game screen.
     # Only the levels and the daily challenge have it, not custom or community levels.
@@ -194,6 +196,13 @@ def test_the_shipped_pages_are_as_specified():
     assert ramp.block == Block("ramp", options={"target": "fx", "var": "y"})
     assert switch.block == Block("switch", options={"target": "fy", "var": "x", "side": "above"})
     assert switch.fixed == (Block("push", params={"fx": 3, "fy": 0}),)
+    assert operator.fixed == (
+        Block("push", params={"fx": 2, "fy": 0}),
+        Block("pull", options={"axis": "y"}, params={"c": 0, "m": 0, "k": 1}))
+    assert operator.block == Block("ramp", options={"target": "fy", "var": "x"},
+                                   params={"c": -6, "k": 0.5})
+    assert operator.editable == ("op",)
+    assert operator.solution.op == "*"
     for page in PAGES:
         assert page.map.target_radius == 1.0 and page.map.time_limit == 10.0
 

@@ -395,7 +395,7 @@ The lesson is a three-page guide:
 2. **Different rules, different fields** — watch the same ship fly through constant, pulling and swirling fields.
 3. **Try it yourself** — edit the formulas on a small map and see the result immediately.
 
-**Field Blocks** builds force fields from blocks instead of typed formulas, for players who would rather not start from algebra. It has 7 pages, one block each, every page with a planet to reach:
+**Field Blocks** builds force fields from blocks instead of typed formulas, for players who would rather not start from algebra. It has 8 pages, one block to set on each, every page with a planet to reach:
 
 1. **Push: the same force everywhere**
 2. **Pull: toward a line**
@@ -404,6 +404,7 @@ The lesson is a three-page guide:
 5. **Stretching a swirl**
 6. **Ramp: grows with position**
 7. **Switch: one side only**
+8. **Operators: multiply two blocks**
 
 On each page you move sliders (and pick options such as the swirl's direction) for one block, while the field arrows, the block's guide lines on the map and the formula Fx = …, Fy = … all change with it. Some pages add a fixed block, shown as a read-only line. **Launch** flies with endless lives; afterwards the ship goes back to the start with your values kept, and **Reset** restores the page's own values. The trajectory preview follows your setting in **Settings → Display**. **Next** works at any time, so no page has to be cleared first. Reaching the planet clears the page: its title gets a check mark, the menu button shows your progress (for example **Field Blocks (3/7)**), and the record is saved with your progress. Like the other lesson, it earns no coins, XP or achievements and records no replays. The first **Start** does not include it.
 

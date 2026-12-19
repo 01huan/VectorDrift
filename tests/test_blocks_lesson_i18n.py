@@ -57,8 +57,8 @@ def test_the_menu_label_is_translated(language):
     session = Session()
     session.blocks_lesson_cleared = {"push", "pull"}
     label = blocks_lesson_label(session)
-    assert label == i18n.t("Field Blocks ({done}/{total})", done=2, total=7) and "2/7" in label
-    assert label != "Field Blocks (2/7)"
+    assert label == i18n.t("Field Blocks ({done}/{total})", done=2, total=8) and "2/8" in label
+    assert label != "Field Blocks (2/8)"
     session.blocks_lesson_cleared = {page.id for page in tutorial().blocks_lesson.pages}
     assert blocks_lesson_label(session) == i18n.translate("Field Blocks") + " ✓"
 

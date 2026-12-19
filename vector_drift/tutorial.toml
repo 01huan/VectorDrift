@@ -415,3 +415,18 @@ fixed = [{ kind = "push", params = { fx = 3.0, fy = 0.0 } }]
 block = { kind = "switch", options = { target = "fy", var = "x", side = "above" }, params = { c = 0.0, k = 1.0 } }
 editable = ["c", "k"]
 solution = { c = 0.0, k = -5.0 }
+
+[[blocks_lesson.page]]
+kind = "block"
+id = "operator"
+title = "Operators: multiply two blocks"
+text = "Blocks do not have to be added. The chip in front of a block (from the second block on) says how it joins the ones before it, one component at a time: +, -, * or /. Here a Pull swings the ship up and down around y = 0. Multiplying it by a Ramp makes the pull stronger the farther right the ship goes (Fy = -y * 0.5(x + 6)). In the Blocks tab you can also drag one row onto another to put them in brackets, and a field holds at most 4 blocks. A Hint or the daily answer fills the Blocks tab for you."
+goal = "Pick the operator that makes the ship reach the planet."
+map = { start = [-6.0, 3.0], target = [5.0, -1.6] }
+fixed = [
+  { kind = "push", params = { fx = 2.0, fy = 0.0 } },
+  { kind = "pull", options = { axis = "y" }, params = { c = 0.0, m = 0.0, k = 1.0 } },
+]
+block = { kind = "ramp", options = { target = "fy", var = "x" }, params = { c = -6.0, k = 0.5 } }
+editable = ["op"]
+solution = { op = "*" }

@@ -95,7 +95,7 @@ def _use_solution(scene):
 def test_a_block_page_is_made_for_kind_block():
     _, scene = _open()
     assert isinstance(scene.page, BlockPageView)
-    assert scene.counter_text == "1 / 7" and scene.lesson.title == "Field Blocks"
+    assert scene.counter_text == "1 / 8" and scene.lesson.title == "Field Blocks"
 
 
 def test_the_editor_shows_only_the_page_editable_names():
@@ -302,9 +302,9 @@ def test_the_slider_does_nothing_in_flight():
 
 def test_next_needs_no_clear_and_done_goes_to_the_tutorial_menu():
     manager, scene = _open(PUSH)
-    for _ in range(6):
+    for _ in range(7):
         _press(scene, "Next")
-    assert scene.index == 6 and [b.label for b in scene.buttons()][-1] == "Done"
+    assert scene.index == 7 and [b.label for b in scene.buttons()][-1] == "Done"
     _press(scene, "Done")
     assert isinstance(manager.scene, TutorialMenuScene)
 
