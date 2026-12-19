@@ -254,7 +254,7 @@ The rules are deliberately strict but fair:
 | Constant | Meaning |
 |---|---|
 | `DAILY_LEVEL_ID` | `900`, a reserved id that never collides with other level kinds. |
-| `DAILY_GENERATOR_VERSION` | `1`; bumped whenever the generation rules change so old maps stay reproducible. |
+| `DAILY_V2_FROM` | The first day whose map is built by generator version 2; every earlier day keeps version 1. |
 | `DAILY_UTC_OFFSET_HOURS` | `8`: "today" is decided in **Taiwan time (UTC+8)**, with no daylight-saving shifts. |
 | `DAILY_TIME_LIMIT` | `10.0` seconds of simulated flight per launch. |
 | `DAILY_LIVES` | `5` launches. |

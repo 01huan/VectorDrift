@@ -9,8 +9,8 @@ from datetime import date, timedelta
 
 import pytest
 
-from vector_drift import config
-from vector_drift.daily_level import daily_map, fallback_map, generate_daily
+from vector_drift.daily_level import (daily_generator_version, daily_map, fallback_map,
+                                      generate_daily)
 from vector_drift.expr_parser import parse_expression
 from vector_drift.field_blocks import Block, compose
 from vector_drift.physics import ForceField
@@ -64,7 +64,7 @@ def test_pinned_days_build_the_same_map(day):
     daily = generate_daily(day)
     level = daily.level
     assert not daily.is_fallback
-    assert config.DAILY_GENERATOR_VERSION == 1
+    assert daily_generator_version(day) == 1
     assert (daily.fx, daily.fy, daily.template) == (expected["fx"], expected["fy"],
                                                     expected["template"])
     assert _close(level.start, expected["start"])

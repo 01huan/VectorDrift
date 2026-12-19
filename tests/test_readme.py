@@ -51,7 +51,7 @@ def test_readme_documents_the_daily_challenge():
     text = README.read_text(encoding="utf-8").replace("\r\n", "\n")
     assert "\n## Daily Challenge" in text
     daily = text.split("## Daily Challenge", 1)[1].split("\n## ", 1)[0]
-    for name in ("DAILY_LEVEL_ID", "DAILY_GENERATOR_VERSION", "DAILY_UTC_OFFSET_HOURS",
+    for name in ("DAILY_LEVEL_ID", "DAILY_V2_FROM", "DAILY_UTC_OFFSET_HOURS",
                  "DAILY_TIME_LIMIT", "DAILY_LIVES", "DAILY_MAX_ATTEMPTS"):
         assert name in daily
     assert "same for every player" in daily

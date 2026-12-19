@@ -8,7 +8,7 @@ import pygame
 import pytest
 
 from vector_drift import config, daily_level, image_assets, sprites
-from vector_drift.daily_level import DAILY_SHIP, daily_map, generate_daily
+from vector_drift.daily_level import DAILY_SHIP, daily_generator_version, daily_map, generate_daily
 from vector_drift.data import LEVELS, SHIPS, default_ship_id, level_ship_id
 from vector_drift.level_presets import RANDOM_LEVEL_ID
 from vector_drift.replay import ReplayRecord, normalize_records
@@ -120,7 +120,7 @@ def test_default_ship_id_never_picks_daybreak(level_id):
 def _daily_replay(ship_id):
     return ReplayRecord(level_id=config.DAILY_LEVEL_ID, ship_id=ship_id, created_at=1.0,
                         fx_text="0", fy_text="0", daily_day=DAY.isoformat(),
-                        daily_version=config.DAILY_GENERATOR_VERSION).to_dict()
+                        daily_version=daily_generator_version(DAY)).to_dict()
 
 
 @pytest.mark.parametrize("ship_id, shown", [("ship01", "ship01"), ("daybreak", "Daybreak")])
