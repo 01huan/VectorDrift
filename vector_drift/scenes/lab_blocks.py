@@ -17,11 +17,11 @@ The Blocks tab, in the editor's body:
                 dropped on another row combines the two into a group, and
                 dropped on a slot nests it there; a slot's entry drags back
                 out, and an empty slot opens the add menu.
-  + Add block   opens the menu shared with the game (block_menu): the five
-                blocks (name and summary from field_blocks.toml), then the
-                functions saved here - the lab is where a function becomes a
-                block.  The one picked is added last and selected.  Dim at
-                MAX_BLOCKS.
+  + Add block   opens the menu shared with the game (block_menu): the operator
+                group, the five blocks (name and summary from
+                field_blocks.toml), then the functions saved here - the lab is
+                where a function becomes a block.  The one picked is added last
+                and selected.  Dim at MAX_BLOCKS.
   formulas      Fx = ..., Fy = ..., read only, where the hint sits: what the
                 editor holds at every change
 
@@ -692,7 +692,7 @@ class LabBlocksMixin:
         if target is None:
             self.block_list.select(None)
         self.add_target = target
-        self.block_menu.scroll = 0       # the five blocks first, every time
+        self.block_menu.scroll = 0       # the menu starts at the top, every time
         self.add_menu_open = True
 
     # --- input -------------------------------------------------------------------------------

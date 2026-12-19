@@ -48,6 +48,20 @@ def _press(scene, pos):
     scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, pos=pos, button=1))
 
 
+def _menu_scroll_to(scene, index):
+    """Scroll the add menu so row ``index`` from the top is shown."""
+    from vector_drift.scenes.block_menu import MENU_ROWS
+
+    scene.block_menu.scroll = max(0, index - (MENU_ROWS - 1))
+
+
+def _menu_press(scene, index):
+    """Press add menu row ``index`` from the top, scrolling it into view first."""
+    _menu_scroll_to(scene, index)
+    start, _rows = scene.block_menu.visible(scene._menu_functions())
+    _press(scene, scene.add_menu_item_rect(index - start).center)
+
+
 def _key(scene, key):
     scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=key, mod=0, unicode="",
                                           scancode=0))
@@ -92,7 +106,7 @@ def test_the_add_menu_offers_the_five_blocks_and_adds_one_selected():
     menu = scene.add_menu_rect()
     assert menu.x >= config.PANEL_W and menu.right <= config.WINDOW_W and menu.bottom <= config.WINDOW_H
     _draw(scene)
-    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("swirl")).center)
+    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("swirl") + 1).center)
     assert not scene.add_menu_open
     assert scene.block_list.blocks == (PUSH, Block("swirl"))
     assert scene.block_list.selected == 1
@@ -213,10 +227,10 @@ def test_dragging_a_row_below_the_last_reorders_it():
 def test_the_add_menu_makes_an_operator_group():
     scene = _scene([PUSH])
     _press(scene, _add_rect(scene).center)
-    _press(scene, scene.add_menu_item_rect(5).center)        # the group row, after the five blocks
+    _press(scene, scene.add_menu_item_rect(0).center)        # the group row, first in the menu
     assert isinstance(scene.block_list.blocks[1], Group)
     _press(scene, scene.block_slot_rect(1, "left").center)
-    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("swirl")).center)
+    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("swirl") + 1).center)
     assert scene.block_list.at((1, "left")) == Block("swirl")
 
 
@@ -224,7 +238,7 @@ def test_an_empty_slot_takes_a_block_from_the_add_menu():
     scene = _scene([Group(combine="*")])
     _press(scene, scene.block_slot_rect(0, "left").center)
     assert scene.add_menu_open and scene.add_target == (0, "left")
-    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("push")).center)
+    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("push") + 1).center)
     assert not scene.add_menu_open
     assert scene.block_list.at((0, "left")) == Block("push")
     assert scene.editor.lines == list(compose(scene.block_list.blocks))
@@ -245,7 +259,7 @@ def test_adding_into_a_nested_group_from_the_floating_editor():
     editor = scene._sync_block_editor()
     _press(scene, editor._links[1][1].center)                    # its empty right slot
     assert scene.add_menu_open and scene.add_target == (0, "left", "right")
-    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("swirl")).center)
+    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("swirl") + 1).center)
     assert scene.block_list.at((0, "left", "right")) == Block("swirl")
 
 
@@ -258,14 +272,14 @@ def test_adding_into_a_group_inside_a_saved_function():
     _press(scene, editor._links[0][1].center)                    # into its group
     _press(scene, editor._links[1][1].center)                    # its empty right slot
     assert scene.add_target == (0, 0, "right")
-    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("swirl")).center)
+    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("swirl") + 1).center)
     assert scene.block_list.at((0, 0, "right")) == Block("swirl")
 
 
 def test_a_nested_blocks_editor_has_a_back_button():
     scene = _scene([Group(combine="*")])
     _press(scene, scene.block_slot_rect(0, "left").center)
-    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("push")).center)
+    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("push") + 1).center)
     assert scene.block_list.selected_path == (0, "left")
     scene._sync_block_editor()
     back = scene.editor_back_rect()
@@ -414,8 +428,8 @@ def test_the_add_menu_offers_the_labs_functions_as_blocks():
     scene = _scene()
     scene.session.function_library = [make_function("vortex", "-y", "x")]
     _press(scene, _add_rect(scene).center)
-    # rows: the five blocks, the YOUR FUNCTIONS header, then the function
-    _press(scene, scene.add_menu_item_rect(6).center)
+    # rows: the operator group, the five blocks, the YOUR FUNCTIONS header, then the function
+    _menu_press(scene, 7)
     entry = scene.block_list.blocks[0]
     assert entry.name == "vortex" and entry.fx == "-y" and entry.fy == "x"
     assert scene.session.blocks == [entry.to_dict()]
@@ -439,6 +453,7 @@ def test_the_add_menu_shows_a_functions_description(monkeypatch):
         return real(surface, text, *a, **k)
 
     monkeypatch.setattr(block_menu, "draw_text", spy)
+    _menu_scroll_to(scene, 7)                    # the function row sits below the first window
     _draw(scene)
     assert any("spins the ship around" in text for text in seen)
 
@@ -449,7 +464,7 @@ def test_a_function_with_a_variable_gets_its_own_slider():
     scene = _scene()
     scene.session.function_library = [make_function("scaled", "a*x", "0")]
     _press(scene, _add_rect(scene).center)
-    _press(scene, scene.add_menu_item_rect(6).center)
+    _menu_press(scene, 7)
     # The block owns the variable: its box has the slider, the formula the value.
     editor = scene._sync_block_editor()
     assert [row.name for row in editor.sliders()] == ["a"]
@@ -465,7 +480,7 @@ def test_a_function_made_of_blocks_shows_them_in_the_game_too():
     scene.session.function_library = [
         make_function("base", "2", "0", blocks=[push.to_dict()])]
     _press(scene, _add_rect(scene).center)
-    _press(scene, scene.add_menu_item_rect(6).center)
+    _menu_press(scene, 7)
     editor = scene._sync_block_editor()
     assert [entry for entry, _rect in editor._links] == [push]
     _draw(scene)
@@ -479,7 +494,7 @@ def test_dragging_a_functions_slider_writes_the_value():
     scene = _scene()
     scene.session.function_library = [make_function("scaled", "a*x", "0")]
     _press(scene, _add_rect(scene).center)
-    _press(scene, scene.add_menu_item_rect(6).center)
+    _menu_press(scene, 7)
     slider = scene._sync_block_editor().sliders()[0]
     left, right, y = slider.track()
     _press(scene, (right, y))

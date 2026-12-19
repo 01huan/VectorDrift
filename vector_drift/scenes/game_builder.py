@@ -22,11 +22,11 @@ The Blocks tab, under the title bar:
                 reorders it, dropped on another row combines the two into a
                 group, and dropped on a slot nests it there; a slot's entry
                 drags back out, and an empty slot opens the add menu.
-  + Add block   opens the menu shared with the lab (block_menu): the five
-                blocks (name and summary from field_blocks.toml), then the
-                functions saved in the Block Workshop - the lab is where a
-                function becomes a block.  The one picked is added last and
-                selected.  Dim at MAX_BLOCKS (4).
+  + Add block   opens the menu shared with the lab (block_menu): the operator
+                group, the five blocks (name and summary from
+                field_blocks.toml), then the functions saved in the Block
+                Workshop - the lab is where a function becomes a block.  The one
+                picked is added last and selected.  Dim at MAX_BLOCKS (4).
   formulas      Fx = ..., Fy = ..., read only, at the bottom: what the
                 blocks write into the editor at every change ("0" and "0"
                 with no blocks), as one undo step; a slider drag is one
@@ -891,7 +891,7 @@ class GameBuilderMixin:
         if target is None:
             self.block_list.select(None)
         self.add_target = target
-        self.block_menu.scroll = 0       # the five blocks first, every time
+        self.block_menu.scroll = 0       # the menu starts at the top, every time
         self.add_menu_open = True
 
     def _editor_takes_input(self):

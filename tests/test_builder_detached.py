@@ -179,7 +179,7 @@ def test_replace_opens_the_menu_and_the_picked_block_replaces_the_formula():
     _press(scene, _add_rect(scene).center)
     _press(scene, scene.builder_confirm["replace"].rect.center)
     assert scene.add_menu_open and scene.editor.lines == ["5", "0"]
-    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("swirl")).center)
+    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("swirl") + 1).center)
     assert scene.editor.lines == list(compose([Block("swirl")]))
     assert scene.builder_state == SYNCED
 

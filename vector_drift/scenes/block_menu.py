@@ -1,10 +1,10 @@
 """The + Add block menu, shared by the game's Blocks tab and the Block Workshop.
 
-One column of rows: the five field blocks first, then the functions saved in
-the Block Workshop - the lab is where a function becomes a block, so a saved
-function is one more piece to build a field from.  Picking a block adds it
-with its defaults; picking a function adds it as one entry carrying that
-function's Fx / Fy (builder.BlockList.add_function).
+One column of rows: the operator group first, then the five field blocks, then
+the functions saved in the Block Workshop - the lab is where a function
+becomes a block, so a saved function is one more piece to build a field from.
+Picking a block adds it with its defaults; picking a function adds it as one
+entry carrying that function's Fx / Fy (builder.BlockList.add_function).
 
 A function row shows its formulas, and its description too when it has one
 (the row is taller then).  The list scrolls with the mouse wheel when it is
@@ -54,15 +54,16 @@ class BlockMenu:
     # --- the rows -------------------------------------------------------------------------
     @staticmethod
     def entries(functions):
-        """("block", kind), ("header", label), ("function", SavedFunction) or
-        ("group", "+") per row; the operator group is last, so the blocks and
-        the saved functions keep their places."""
-        rows = [("block", kind) for kind in BLOCK_IDS]
+        """("group", "+"), ("block", kind), ("header", label) or
+        ("function", SavedFunction) per row; the operator group is first, so it
+        sits at the top of the menu, one row away, however many saved functions
+        follow."""
+        rows = [("group", "+")]
+        rows += [("block", kind) for kind in BLOCK_IDS]
         functions = list(functions or ())
         if functions:
             rows.append(("header", FUNCTIONS_HEADER))
             rows += [("function", function) for function in functions]
-        rows.append(("group", "+"))
         return rows
 
     @staticmethod

@@ -56,6 +56,20 @@ def _press(scene, pos):
     scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, pos=pos, button=1))
 
 
+def _menu_scroll_to(scene, index):
+    """Scroll the add menu so row ``index`` from the top is shown."""
+    from vector_drift.scenes.block_menu import MENU_ROWS
+
+    scene.block_menu.scroll = max(0, index - (MENU_ROWS - 1))
+
+
+def _menu_press(scene, index):
+    """Press add menu row ``index`` from the top, scrolling it into view first."""
+    _menu_scroll_to(scene, index)
+    start, _rows = scene.block_menu.visible(scene._menu_functions())
+    _press(scene, scene.add_menu_item_rect(index - start).center)
+
+
 def _drag(scene, start, end):
     """Press at ``start``, move (held) to ``end`` and let go there."""
     scene.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=start, rel=(0, 0),
@@ -151,7 +165,7 @@ def test_the_add_menu_offers_the_five_blocks_and_adds_one_selected():
     menu = scene.add_menu_rect()
     assert scene.plot_rect.contains(menu)
     _draw(scene)
-    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("swirl")).center)
+    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("swirl") + 1).center)
     assert not scene.add_menu_open
     assert scene.block_list.blocks == (PUSH, Block("swirl"))
     assert scene.block_list.selected == 1
@@ -216,7 +230,7 @@ def test_an_empty_slot_takes_a_block_from_the_add_menu():
     scene = _scene([Group(combine="*")])
     _press(scene, scene.block_slot_rect(0, "left").center)
     assert scene.add_menu_open and scene.add_target == (0, "left")
-    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("push")).center)
+    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("push") + 1).center)
     assert not scene.add_menu_open
     assert scene.block_list.at((0, "left")) == Block("push")
     assert scene.editor.lines == list(compose(scene.block_list.blocks))
@@ -236,14 +250,14 @@ def test_adding_into_a_nested_group_from_the_floating_editor():
     editor = scene._sync_block_editor()
     _press(scene, editor._links[1][1].center)                    # its empty right slot
     assert scene.add_menu_open and scene.add_target == (0, "left", "right")
-    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("swirl")).center)
+    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("swirl") + 1).center)
     assert scene.block_list.at((0, "left", "right")) == Block("swirl")
 
 
 def test_a_nested_blocks_editor_has_a_back_button():
     scene = _scene([Group(combine="*")])
     _press(scene, scene.block_slot_rect(0, "left").center)
-    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("push")).center)
+    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("push") + 1).center)
     assert scene.block_list.selected_path == (0, "left")
     scene._sync_block_editor()
     back = scene.editor_back_rect()
@@ -313,8 +327,8 @@ def test_a_saved_function_is_offered_in_the_add_menu_and_adds_as_a_row():
     scene = _scene()
     scene.session.function_library = [make_function("vortex", "-y", "x")]
     _press(scene, _add_rect(scene).center)
-    # rows: the five blocks, the YOUR FUNCTIONS header, then the function
-    _press(scene, scene.add_menu_item_rect(6).center)
+    # rows: the operator group, the five blocks, the YOUR FUNCTIONS header, then the function
+    _menu_press(scene, 7)
     assert len(scene.block_list.blocks) == 1
     assert scene.editor.lines == ["-y", "x"]
     assert scene.blocks_state == SYNCED
@@ -339,9 +353,9 @@ def test_a_saved_function_joins_the_blocks_formula():
     scene = _scene()
     scene.session.function_library = [make_function("sideways", "x", "0")]
     _press(scene, _add_rect(scene).center)
-    _press(scene, scene.add_menu_item_rect(6).center)          # the function
+    _menu_press(scene, 7)          # the function
     _press(scene, _add_rect(scene).center)
-    _press(scene, scene.add_menu_item_rect(0).center)          # then Push
+    _press(scene, scene.add_menu_item_rect(1).center)          # then Push
     assert scene.editor.lines == list(compose(scene.block_list.blocks))
     assert scene.editor.lines[0].startswith("x + ")
     assert scene.blocks_state == SYNCED
@@ -351,7 +365,7 @@ def test_a_function_with_variables_gets_sliders_in_the_lab():
     scene = _scene()
     scene.session.function_library = [make_function("scaled", "a*x + b", "0")]
     _press(scene, _add_rect(scene).center)
-    _press(scene, scene.add_menu_item_rect(6).center)
+    _menu_press(scene, 7)
     editor = scene._sync_block_editor()
     assert [row.name for row in editor.sliders()] == ["a", "b"]
     slider = editor.sliders()[0]
@@ -366,7 +380,7 @@ def test_a_function_row_has_no_editor_box_and_removes_cleanly():
     scene = _scene()
     scene.session.function_library = [make_function("vortex", "-y", "x")]
     _press(scene, _add_rect(scene).center)
-    _press(scene, scene.add_menu_item_rect(6).center)
+    _menu_press(scene, 7)
     assert scene.block_list.selected == 0             # the added function is selected
     assert scene.block_editor_rect() is None           # nothing to slide
     _draw(scene)
@@ -380,10 +394,10 @@ def test_a_function_too_long_for_the_editor_is_refused_with_a_message():
     scene.session.function_library = [make_function("huge", "x" * 900, "0"),
                                       make_function("huge2", "y" * 900, "0")]
     _press(scene, _add_rect(scene).center)
-    _press(scene, scene.add_menu_item_rect(6).center)          # huge: fits alone
+    _menu_press(scene, 7)          # huge: fits alone
     assert len(scene.block_list.blocks) == 1
     _press(scene, _add_rect(scene).center)
-    _press(scene, scene.add_menu_item_rect(6).center)          # huge again: too long
+    _menu_press(scene, 7)          # huge again: too long
     assert len(scene.block_list.blocks) == 1
     assert "too long" in scene.message.lower()
 
@@ -392,12 +406,12 @@ def test_a_block_that_would_overflow_the_editor_is_refused():
     scene = _scene()
     scene.session.function_library = [make_function("huge", "x" * 996, "0")]
     _press(scene, _add_rect(scene).center)
-    _press(scene, scene.add_menu_item_rect(6).center)          # the function
+    _menu_press(scene, 7)          # the function
     _press(scene, _add_rect(scene).center)
-    _press(scene, scene.add_menu_item_rect(0).center)          # Push: exactly at the cap
+    _press(scene, scene.add_menu_item_rect(1).center)          # Push: exactly at the cap
     assert len(scene.block_list.blocks) == 2
     _press(scene, _add_rect(scene).center)
-    _press(scene, scene.add_menu_item_rect(0).center)          # one more: refused
+    _press(scene, scene.add_menu_item_rect(1).center)          # one more: refused
     assert len(scene.block_list.blocks) == 2
     assert "too long" in scene.message.lower()
     assert scene.blocks_state == SYNCED
@@ -407,9 +421,9 @@ def test_a_slider_that_would_overflow_the_editor_snaps_back():
     scene = _scene()
     scene.session.function_library = [make_function("huge", "x" * 996, "0")]
     _press(scene, _add_rect(scene).center)
-    _press(scene, scene.add_menu_item_rect(6).center)
+    _menu_press(scene, 7)
     _press(scene, _add_rect(scene).center)
-    _press(scene, scene.add_menu_item_rect(0).center)          # Push at fx 3: the cap
+    _press(scene, scene.add_menu_item_rect(1).center)          # Push at fx 3: the cap
     slider = scene._sync_block_editor().sliders()[0]           # the added block is selected
     left, right, y = slider.track()
     scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=(left, y), button=1))
@@ -424,7 +438,7 @@ def test_many_variables_keep_the_box_inside_the_window():
     scene = _scene()
     scene.session.function_library = [make_function("many", " + ".join(letters), "0")]
     _press(scene, _add_rect(scene).center)
-    _press(scene, scene.add_menu_item_rect(6).center)
+    _menu_press(scene, 7)
     editor = scene._sync_block_editor()
     assert len(editor.sliders()) == len(letters)
     assert editor.height <= MAX_ROWS_H
@@ -478,6 +492,7 @@ def test_the_add_menu_shows_a_functions_description(monkeypatch):
         make_function("plain", "x", "y"),
     ]
     _press(scene, _add_rect(scene).center)
+    _menu_scroll_to(scene, 7)                    # the function row sits below the first window
     texts = _texts(scene, monkeypatch)
     assert any("spins the ship around" in t for t in texts)
     assert any("Fx -y" in t and "Fy x" in t for t in texts)     # the formulas stay
@@ -619,7 +634,7 @@ def test_a_typed_formula_warns_and_the_next_block_replaces_it(monkeypatch):
     assert any("replaces the formula you typed" in t for t in texts)
     _press(scene, _add_rect(scene).center)
     assert scene.add_menu_open
-    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("swirl")).center)
+    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("swirl") + 1).center)
     assert scene.editor.lines == list(compose([Block("swirl")]))
     assert scene.blocks_state == SYNCED
 
@@ -672,7 +687,7 @@ def test_a_detached_blocks_editor_is_dim_and_takes_nothing():
 def test_saving_from_the_blocks_tab_stores_the_composed_formulas():
     scene = _scene()
     _press(scene, _add_rect(scene).center)
-    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("push")).center)
+    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("push") + 1).center)
     scene.name_input.set_text("pusher")
     _press(scene, scene.save_button.rect.center)
     library = scene.session.function_library
@@ -753,7 +768,7 @@ def test_a_function_layer_can_be_opened_until_the_last_one():
     scene = FunctionLabScene(manager)
     manager.switch(scene)
     _press(scene, _add_rect(scene).center)
-    _press(scene, scene.add_menu_item_rect(6).center)          # base as a block
+    _menu_press(scene, 7)          # base as a block
     editor = scene._sync_block_editor()
     assert editor.title.startswith("Function")                   # base
     height = editor.height                                      # base: one link row
@@ -776,7 +791,7 @@ def test_a_nested_block_can_be_adjusted_and_the_root_follows():
     scene = FunctionLabScene(manager)
     manager.switch(scene)
     _press(scene, _add_rect(scene).center)
-    _press(scene, scene.add_menu_item_rect(6).center)          # base as a block
+    _menu_press(scene, 7)          # base as a block
     editor = scene._sync_block_editor()
     _press(scene, editor._links[0][1].center)                  # into Push
     slider = editor.sliders()[0]                               # its fx
@@ -796,9 +811,9 @@ def test_removing_another_block_keeps_the_drill_down():
     scene = FunctionLabScene(manager)
     manager.switch(scene)
     _press(scene, _add_rect(scene).center)
-    _press(scene, scene.add_menu_item_rect(0).center)          # Push
+    _press(scene, scene.add_menu_item_rect(1).center)          # Push
     _press(scene, _add_rect(scene).center)
-    _press(scene, scene.add_menu_item_rect(6).center)          # base, selected
+    _menu_press(scene, 7)          # base, selected
     editor = scene._sync_block_editor()
     _press(scene, editor._links[0][1].center)                  # into its entry
     assert len(editor.stack) == 2
@@ -816,7 +831,7 @@ def test_a_nested_adjustment_survives_the_community_round_trip():
     scene = FunctionLabScene(manager)
     manager.switch(scene)
     _press(scene, _add_rect(scene).center)
-    _press(scene, scene.add_menu_item_rect(6).center)
+    _menu_press(scene, 7)
     editor = scene._sync_block_editor()
     _press(scene, editor._links[0][1].center)                  # into Push
     slider = editor.sliders()[0]
@@ -838,7 +853,7 @@ def test_loading_an_adjusted_function_keeps_the_adjustment():
     scene = FunctionLabScene(manager)
     manager.switch(scene)
     _press(scene, _add_rect(scene).center)
-    _press(scene, scene.add_menu_item_rect(6).center)          # base as a block
+    _menu_press(scene, 7)          # base as a block
     editor = scene._sync_block_editor()
     _press(scene, editor._links[0][1].center)                  # into Push
     slider = editor.sliders()[0]
@@ -861,7 +876,7 @@ def test_a_function_block_follows_the_function_it_came_from():
     scene = FunctionLabScene(manager)
     manager.switch(scene)
     _press(scene, _add_rect(scene).center)
-    _press(scene, scene.add_menu_item_rect(6).center)          # base as a block
+    _menu_press(scene, 7)          # base as a block
     assert scene.block_list.blocks[0].function_id == base.id
     scene.name_input.set_text("combo")
     _press(scene, scene.save_button.rect.center)
@@ -882,7 +897,7 @@ def test_deleting_a_function_used_by_another_asks_first():
     scene = FunctionLabScene(manager)
     manager.switch(scene)
     _press(scene, _add_rect(scene).center)                    # combo uses base
-    _press(scene, scene.add_menu_item_rect(6).center)
+    _menu_press(scene, 7)
     scene.name_input.set_text("combo")
     _press(scene, scene.save_button.rect.center)
     scene._rebuild()
@@ -982,7 +997,7 @@ def test_the_blocks_survive_the_community_round_trip():
     scene = FunctionLabScene(manager, back_to=lambda: target)
     manager.switch(scene)
     _press(scene, _add_rect(scene).center)
-    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("swirl")).center)
+    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("swirl") + 1).center)
     scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1,
                                          pos=scene.community_button.rect.center))
     browser = manager.scene
