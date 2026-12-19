@@ -209,6 +209,18 @@ def _gentle_parabola(rng):
     return a, 0, 0, d, e, 0
 
 
+GENTLE_SPINS = (-0.3, -0.2, -0.1, 0.1, 0.2, 0.3)
+
+
+def _gentle_rotation(rng):
+    """Fx = a + c*y, Fy = d + e*x (c and e of opposite signs): a slow turn."""
+    c = rng.choice(GENTLE_SPINS)
+    e = rng.choice(tuple(v for v in GENTLE_SPINS if v * c < 0))
+    a = rng.choice((0.5, 1, 1.5))
+    d = rng.choice(GENTLE_PUSHES)
+    return a, 0, c, d, e, 0
+
+
 # name -> picker of a whole DailyField. rng.choice reads the order, so it is
 # part of the maps: add new templates at the end only, never reorder.
 TEMPLATES_V2 = {
@@ -216,6 +228,7 @@ TEMPLATES_V2 = {
     "side_swing": _linear_template("side_swing", _side_swing),
     "two_axis": _linear_template("two_axis", _two_axis),
     "parabola": _linear_template("parabola", _gentle_parabola),
+    "rotation": _linear_template("rotation", _gentle_rotation),
 }
 
 

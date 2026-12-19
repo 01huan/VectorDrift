@@ -84,3 +84,20 @@ def test_every_parabola_answer():
         for text in ((field.fx, field.fy), compose(blocks)):
             _assert_same_force(_force(*text), lambda x, y: (a, d + e * x), text)
     assert count == 80
+
+
+def test_every_rotation_answer():
+    sizes = (-0.3, -0.2, -0.1, 0.1, 0.2, 0.3)
+    count = 0
+    for offered, (c, e, a, d), field in every_answer("rotation"):
+        count += 1
+        assert offered == [sizes, sizes[3:] if c < 0 else sizes[:3],
+                           (0.5, 1, 1.5), (-1, -0.5, 0, 0.5, 1)]
+        assert field.coeffs == (a, 0, c, d, e, 0)
+        blocks = blocks_for_field(field)
+        _assert_blocks(blocks, _push(a, d) + [
+            ("swirl", {"direction": "ccw" if e > 0 else "cw"},
+             {"a": 0, "b": 0, "sx": abs(c), "sy": abs(e)})])
+        for text in ((field.fx, field.fy), compose(blocks)):
+            _assert_same_force(_force(*text), lambda x, y: (a + c * y, d + e * x), text)
+    assert count == 270
