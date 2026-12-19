@@ -1,8 +1,11 @@
 """Field blocks: build a force field from a few pieces instead of typing it.
 
-Five blocks (Push, Pull, Swirl, Ramp, Switch) each add their own terms to Fx
-and Fy. The block lessons in the Tutorial and the block Builder use the same
-blocks. field_blocks.toml holds the content (names, summaries, parameter
+Five blocks (Push, Pull, Swirl, Ramp, Switch) each write their own terms to Fx
+and Fy; a list of them is joined with + by default, or with the operator each
+one carries (-, *, /). A Group combines two entries with one operator and two
+slots, each holding a block, a function or another Group: it is how a field is
+bracketed. The block lessons in the Tutorial and the block Builder use the
+same blocks. field_blocks.toml holds the content (names, summaries, parameter
 ranges, labels); the formulas are logic and live here, guarded by tests.
 
 A FunctionRef is a saved Function Lab function used the same way: the lab is
@@ -25,6 +28,10 @@ BLOCKS_PATH = Path(__file__).resolve().parent / "field_blocks.toml"
 
 BLOCK_IDS = ("push", "pull", "swirl", "ramp", "switch")
 
+# How one block joins the block before it in a field: added (the default),
+# subtracted, multiplied or divided, component by component.
+OPERATORS = ("+", "-", "*", "/")
+
 # The numeric parameters each block's formula uses, in display order.
 BLOCK_PARAMS = {
     "push": ("fx", "fy"),
@@ -46,6 +53,7 @@ BLOCK_OPTIONS = {
 GRID_TOLERANCE = 1e-9           # a default counts as on the step grid this close
 MAX_BLOCKS = 4                  # the most blocks one field (the Builder, a Hint answer) holds
 MAX_ENTRY_DEPTH = 8            # saved functions nested this deep, no deeper (a profile may be)
+MAX_GROUP_DEPTH = 6            # operator groups nested this deep, no deeper
 
 
 class FieldBlockFormatError(ValueError):
@@ -254,15 +262,21 @@ class Block:
     Block always holds values a slider could show. An unknown kind, option,
     option value or parameter raises BlockError. ``options`` and ``params``
     are read-only mappings in the order of BLOCK_OPTIONS and BLOCK_PARAMS.
+
+    ``op`` is how this block joins the one before it in a blocks list (compose):
+    one of OPERATORS, "+" by default. The first block's op is unused.
     """
 
     kind: str
     options: object = None          # {option name: value}
     params: object = None           # {param name: float}
+    op: str = "+"
 
     def __post_init__(self):
         if self.kind not in BLOCK_IDS:
             raise BlockError(f"unknown block kind {self.kind!r} (the blocks are {list(BLOCK_IDS)})")
+        if self.op not in OPERATORS:
+            raise BlockError(f"unknown operator {self.op!r} (the operators are {list(OPERATORS)})")
         spec = block_spec(self.kind)
         object.__setattr__(self, "options", MappingProxyType(self._checked_options(spec)))
         object.__setattr__(self, "params", MappingProxyType(self._checked_params(spec)))
@@ -304,12 +318,16 @@ class Block:
         return params
 
     def __hash__(self):
-        return hash((self.kind, tuple(self.options.items()), tuple(self.params.items())))
+        return hash((self.kind, tuple(self.options.items()), tuple(self.params.items()), self.op))
 
     # --- saving and restoring (the Builder keeps a half-built field) --------------------
     def to_dict(self):
-        """Plain JSON data: {"kind": ..., "options": {...}, "params": {...}}."""
-        return {"kind": self.kind, "options": dict(self.options), "params": dict(self.params)}
+        """Plain JSON data: {"kind": ..., "options": {...}, "params": {...}}, and
+        "op" when it is not the default "+"."""
+        data = {"kind": self.kind, "options": dict(self.options), "params": dict(self.params)}
+        if self.op != "+":
+            data["op"] = self.op
+        return data
 
     @classmethod
     def from_dict(cls, data):
@@ -317,20 +335,21 @@ class Block:
 
         Missing options and params take their defaults, numbers are clamped
         and snapped as usual; an unknown kind, option or option value, or data
-        of the wrong shape, raises BlockError.
+        of the wrong shape, raises BlockError. A missing "op" is "+".
         """
         if not isinstance(data, dict):
             raise BlockError(f"a saved block must be a table, not {data!r}")
         if "kind" not in data:
             raise BlockError("a saved block needs a 'kind'")
         kind = data["kind"]
-        unknown = set(data) - {"kind", "options", "params"}
+        unknown = set(data) - {"kind", "options", "params", "op"}
         if unknown:
             raise BlockError(f"{kind}: unknown keys {sorted(unknown, key=repr)}")
         for key in ("options", "params"):
             if not isinstance(data.get(key, {}), dict):
                 raise BlockError(f"{kind}: {key!r} must be a table")
-        return cls(kind, options=data.get("options"), params=data.get("params"))
+        return cls(kind, options=data.get("options"), params=data.get("params"),
+                   op=data.get("op", "+"))
 
 
 @dataclass(frozen=True)
@@ -343,6 +362,9 @@ class FunctionRef:
     game's single-letter parameters): the blocks panel gives each one a
     slider and compose() writes the values into the formula. The saved
     function itself is never changed by them.
+
+    ``op`` is how this entry joins the one before it in a blocks list, as for
+    Block; the first entry's op is unused.
     """
 
     name: str
@@ -351,8 +373,11 @@ class FunctionRef:
     params: object = None          # {variable: value}
     function_id: str = ""          # the saved function it came from (BlockList.refresh)
     entries: tuple = ()            # what that function is made of (Block / FunctionRef each)
+    op: str = "+"
 
     def __post_init__(self):
+        if self.op not in OPERATORS:
+            raise BlockError(f"unknown operator {self.op!r} (the operators are {list(OPERATORS)})")
         object.__setattr__(self, "params", MappingProxyType(self._checked_params()))
         object.__setattr__(self, "entries", self._checked_entries())
 
@@ -368,11 +393,11 @@ class FunctionRef:
 
     def __hash__(self):
         return hash((self.name, self.fx, self.fy, tuple(self.params.items()),
-                     self.function_id, self.entries))
+                     self.function_id, self.entries, self.op))
 
     def to_dict(self):
         """Plain JSON data: {"function": {"name": ..., "fx": ..., "fy": ...,
-        "params": ..., "id": ...}}."""
+        "params": ..., "id": ...}}, with "op" when it is not the default "+"."""
         function = {"name": self.name, "fx": self.fx, "fy": self.fy}
         if self.params:
             function["params"] = dict(self.params)
@@ -380,6 +405,8 @@ class FunctionRef:
             function["id"] = self.function_id
         if self.entries:
             function["entries"] = [entry.to_dict() for entry in self.entries]
+        if self.op != "+":
+            function["op"] = self.op
         return {"function": function}
 
     @classmethod
@@ -402,7 +429,7 @@ class FunctionRef:
         function = data.get("function")
         if not isinstance(function, dict):
             raise BlockError("a saved function entry needs a 'function' table")
-        unknown = set(function) - {"name", "fx", "fy", "params", "id", "entries"}
+        unknown = set(function) - {"name", "fx", "fy", "params", "id", "entries", "op"}
         if unknown:
             raise BlockError(f"saved function: unknown keys {sorted(unknown, key=repr)}")
         for key in ("name", "fx", "fy"):
@@ -430,11 +457,114 @@ class FunctionRef:
         if not isinstance(entries, list):
             raise BlockError("saved function: 'entries' must be a list")
         return cls(function["name"], function["fx"], function["fy"], params=params,
-                   function_id=function_id, entries=_read_entries(entries, depth + 1))
+                   function_id=function_id, entries=_read_entries(entries, depth + 1),
+                   op=function.get("op", "+"))
+
+
+@dataclass(frozen=True)
+class Group:
+    """Two entries combined by one operator: the brackets of a blocks formula.
+
+    ``left`` and ``right`` are a Block, a FunctionRef or another Group (None:
+    an empty slot), combined with ``combine``: +, -, * or /. ``op`` is how the
+    group joins the entry before it in the list that holds it, as for every
+    entry; the first entry's op is unused. Groups nest at most
+    MAX_GROUP_DEPTH deep.
+    """
+
+    combine: str = "+"
+    left: object = None
+    right: object = None
+    op: str = "+"
+
+    def __post_init__(self):
+        for op in (self.combine, self.op):
+            if op not in OPERATORS:
+                raise BlockError(f"unknown operator {op!r} (the operators are {list(OPERATORS)})")
+        for side in (self.left, self.right):
+            if side is not None and not isinstance(side, (Block, FunctionRef, Group)):
+                raise BlockError(f"a group holds blocks, functions or groups, not {side!r}")
+        if _entry_depth(self) > MAX_GROUP_DEPTH:
+            raise BlockError(f"groups nest at most {MAX_GROUP_DEPTH} deep")
+
+    def __hash__(self):
+        return hash((self.combine, self.left, self.right, self.op))
+
+    def to_dict(self):
+        """Plain JSON data: {"group": {"combine": ..., "left": ..., "right": ...}},
+        with "op" when it is not the default "+"."""
+        data = {"combine": self.combine,
+                "left": None if self.left is None else self.left.to_dict(),
+                "right": None if self.right is None else self.right.to_dict()}
+        if self.op != "+":
+            data["op"] = self.op
+        return {"group": data}
+
+    @classmethod
+    def from_dict(cls, data, depth=0, group_depth=0):
+        """The Group ``to_dict`` saved.
+
+        A slot that is broken or nested past MAX_GROUP_DEPTH is left empty
+        (like a broken entry elsewhere), never a crash.
+        """
+        if not isinstance(data, dict):
+            raise BlockError(f"a saved group must be a table, not {data!r}")
+        unknown = set(data) - {"group"}
+        if unknown:
+            raise BlockError(f"a saved group has unknown keys {sorted(unknown, key=repr)}")
+        group = data.get("group")
+        if not isinstance(group, dict):
+            raise BlockError("a saved group needs a 'group' table")
+        unknown = set(group) - {"combine", "left", "right", "op"}
+        if unknown:
+            raise BlockError(f"saved group: unknown keys {sorted(unknown, key=repr)}")
+        combine = group.get("combine", "+")
+        if combine not in OPERATORS:
+            raise BlockError(f"saved group: unknown operator {combine!r} "
+                             f"(the operators are {list(OPERATORS)})")
+        op = group.get("op", "+")
+        if op not in OPERATORS:
+            raise BlockError(f"saved group: unknown operator {op!r} "
+                             f"(the operators are {list(OPERATORS)})")
+        return cls(combine=combine,
+                   left=_read_slot(group.get("left"), depth, group_depth + 1),
+                   right=_read_slot(group.get("right"), depth, group_depth + 1),
+                   op=op)
+
+
+def _read_slot(data, depth, group_depth):
+    """One group slot from saved data: an entry, or None when empty, broken or too deep.
+
+    ``group_depth`` counts the group layers above the slot, on its own: a group
+    inside a saved function gets the same MAX_GROUP_DEPTH as one at the top.
+    """
+    if data is None or group_depth > MAX_GROUP_DEPTH:
+        return None
+    try:
+        entry = entry_from_dict(data, depth, group_depth)
+    except (BlockError, RecursionError, MemoryError):
+        return None
+    return None if group_depth + _entry_depth(entry) > MAX_GROUP_DEPTH else entry
+
+
+def _entry_depth(entry):
+    """How many group layers ``entry`` holds, itself included (a block or function is 0).
+
+    A group counts even when its slots are empty, so a chain of empty groups cannot
+    slip past the cap. A saved function is not entered: what it holds has its own cap.
+    """
+    depth, stack = 0, [(entry, 0)]
+    while stack:
+        item, layers = stack.pop()
+        if isinstance(item, Group):
+            layers += 1
+            depth = max(depth, layers)
+            stack.extend((side, layers) for side in (item.left, item.right) if side is not None)
+    return depth
 
 
 def _read_entries(entries, depth):
-    """The Block / FunctionRef entries of saved data, at nesting ``depth``.
+    """The Block / FunctionRef / Group entries of saved data, at nesting ``depth``.
 
     Entries past MAX_ENTRY_DEPTH are dropped like broken ones (recursion and
     running out of memory count as broken): a JSON-valid profile must never
@@ -447,18 +577,33 @@ def _read_entries(entries, depth):
         try:
             if isinstance(data, dict):
                 kept.append(entry_from_dict(data, depth))
-            elif isinstance(data, (Block, FunctionRef)):
+            elif isinstance(data, (Block, FunctionRef, Group)):
                 kept.append(data)
         except (BlockError, RecursionError, MemoryError):
             continue
     return tuple(kept)
 
 
-def entry_from_dict(data, depth=0):
-    """One blocks-list entry from its ``to_dict`` data: a Block or a FunctionRef."""
+def entry_from_dict(data, depth=0, group_depth=0):
+    """One blocks-list entry from its ``to_dict`` data: a Block, FunctionRef or Group.
+
+    ``depth`` counts saved functions nested around it, ``group_depth`` operator
+    groups; each has its own cap.
+    """
+    if isinstance(data, dict) and "group" in data:
+        return Group.from_dict(data, depth=depth, group_depth=group_depth)
     if isinstance(data, dict) and "function" in data:
         return FunctionRef.from_dict(data, depth=depth)
     return Block.from_dict(data)
+
+
+def with_operator(entry, op):
+    """``entry`` (a Block, FunctionRef or Group) with its combine operator set to ``op``."""
+    from dataclasses import replace
+
+    if op not in OPERATORS:
+        raise BlockError(f"unknown operator {op!r} (the operators are {list(OPERATORS)})")
+    return replace(entry, op=op)
 
 
 # --- writing numbers and terms -------------------------------------------------------------------
@@ -603,11 +748,14 @@ def _join(groups):
 
 
 def _entry_exprs(entry):
-    """{"fx": group, "fy": group}: what ``entry`` adds to each component (empty: nothing).
+    """{"fx": group, "fy": group}: what ``entry`` writes to each component (empty: nothing).
 
     A FunctionRef's variables are written as this use's values
-    (formula_params.substitute), so the field flies what the sliders say.
+    (formula_params.substitute), so the field flies what the sliders say. A
+    Group combines its two slots with its own operator, as one bracketed text.
     """
+    if isinstance(entry, Group):
+        return _group_exprs(entry)
     if isinstance(entry, FunctionRef):
         from .formula_params import substitute
 
@@ -621,17 +769,122 @@ def _entry_exprs(entry):
     return _block_exprs(entry)
 
 
+_OPERATOR_PRECEDENCE = {"+": 1, "-": 1, "*": 2, "/": 2}
+
+
+def _operator(entry):
+    """How ``entry`` joins the ones before it: its op, "+" when it has none."""
+    return getattr(entry, "op", "+")
+
+
 def compose(blocks):
     """(Fx text, Fy text) of ``blocks`` together, in their order; "0" for a component with no term.
 
-    ``blocks`` are field_blocks.Block or FunctionRef entries. Every entry
+    ``blocks`` are field_blocks.Block, FunctionRef or Group entries. Every entry
     keeps its own group (nothing is expanded or collected), so the formula
-    shows how each one is written. The texts of the blocks always parse
-    (expr_parser.parse_expression) without problems; a saved function's text
-    is the one it was saved with.
+    shows how each one is written. Each entry's ``op`` says how it joins the
+    one before it, component by component: + (the default), -, * or /. The
+    op of the first entry that writes into a component is unused (there is
+    nothing before it there), and an entry that writes nothing into a
+    component leaves it as it was.
+    The texts of the blocks always parse (expr_parser.parse_expression)
+    without problems; a saved function's text is the one it was saved with.
     """
-    parts = [_entry_exprs(entry) for entry in blocks]
-    return tuple(_join([p[c] for p in parts if p[c]]) for c in ("fx", "fy"))
+    parts = [(_operator(entry), _entry_exprs(entry)) for entry in blocks]
+    return tuple(_compose_component([(op, exprs[c]) for op, exprs in parts if exprs[c]])
+                 for c in ("fx", "fy"))
+
+
+def _compose_component(groups):
+    """One component's formula from [(operator, group), ...]; the first operator is unused."""
+    if not groups:
+        return "0"
+    if all(op == "+" for op, _group in groups[1:]):
+        return _join([group for _op, group in groups])       # the old sum, written as before
+    node = ("leaf", groups[0][1])
+    for op, group in groups[1:]:
+        node = ("op", op, node, ("leaf", group))
+    return _write_node(node)
+
+
+def _group_exprs(group):
+    """{"fx": text, "fy": text} of one Group: its two slots combined with its operator.
+
+    Each component is combined on its own; an empty slot leaves the other one
+    as it is, as in compose(). The result is text, so the group reads as one
+    bracketed piece in the list that holds it.
+    """
+    sides = [_entry_exprs(side) if side is not None else {} for side in (group.left, group.right)]
+    out = {}
+    for c in ("fx", "fy"):
+        parts = []
+        for k, side in enumerate(sides):
+            text = side.get(c, "")
+            if text:
+                parts.append(("+" if k == 0 else group.combine, text))
+        out[c] = _compose_component(parts) if parts else ""
+    return out
+
+
+def _group_priority(group):
+    """How tightly a group binds: 3 for an atom, 2 for a product, 1 for a sum.
+
+    One monomial is not always an atom: 2y and 5.2(x + 10) are products, so as
+    a denominator they need brackets (a / (2y), not a / 2y, which is (a / 2)y).
+    """
+    if isinstance(group, str):
+        return 1        # a saved function's formula: its shape is not known here
+    if len(group) != 1:
+        return 1        # several terms: a sum
+    coef, body = group[0]
+    if not body or coef in (1, -1):
+        return 3        # 5, x, -y, abs(x), (x + 1): a sign or nothing in front
+    return 2            # 2y, 5.2(x + 10)
+
+
+def _group_text(group):
+    return group if isinstance(group, str) else _render(group)
+
+
+def _bracket(text, priority, minimum):
+    return f"({text})" if priority < minimum else text
+
+
+def _write_node(node):
+    """The formula of one combine chain, bracketed wherever the operators need it.
+
+    The tree is a left spine (each operator's right side is one leaf), so it is
+    walked with a loop, never recursion: a profile may hold thousands of entries.
+    """
+    spine = []
+    while node[0] == "op":
+        spine.append((node[1], node[3]))
+        node = node[2]
+    group = node[1]
+    text, level = _group_text(group), _group_priority(group)
+    for op, right in reversed(spine):
+        right_group = right[1]
+        right_text = _group_text(right_group)
+        right_level = _group_priority(right_group)
+        left_text = _bracket(text, level, _OPERATOR_PRECEDENCE[op])
+        if op == "+":
+            right_text = _bracket(right_text, right_level, 1)
+            if right_text.startswith("-"):
+                # a + -b reads a - b; a + (-b + c) reads a - b + c (the same value)
+                text = f"{left_text} - {right_text[1:]}"
+            else:
+                text = f"{left_text} + {right_text}"
+        elif op == "-":
+            right_text = _bracket(right_text, right_level, 2)
+            if right_text.startswith("-"):
+                text = f"{left_text} + {right_text[1:]}"
+            else:
+                text = f"{left_text} - {right_text}"
+        else:
+            right_text = _bracket(right_text, right_level, 3 if op == "/" else 2)
+            text = f"{left_text} {op} {right_text}"
+        level = _OPERATOR_PRECEDENCE[op]
+    return text
 
 
 # --- one-line descriptions -------------------------------------------------------------------------
@@ -698,8 +951,26 @@ def describe(block):
     return text + target + _strength(block)
 
 
+def _entry_name(entry):
+    """A short name for an entry in a group's line: a block's name, a function's, a group's."""
+    if entry is None:
+        return "…"
+    if isinstance(entry, Block):
+        return t(block_spec(entry.kind).name)
+    if isinstance(entry, FunctionRef):
+        return entry.name
+    return describe_entry(entry)
+
+
 def describe_entry(entry):
-    """describe() for a block; a saved function's name and formulas for a FunctionRef."""
+    """describe() for a block; a saved function's name and formulas for a FunctionRef;
+    a short "(left combine right)" for a Group."""
+    if isinstance(entry, Group):
+        if entry.left is None:
+            return _entry_name(entry.right)
+        if entry.right is None:
+            return _entry_name(entry.left)
+        return f"({_entry_name(entry.left)} {entry.combine} {_entry_name(entry.right)})"
     if isinstance(entry, FunctionRef):
         return t(FUNCTION_TEXT, name=entry.name, fx=entry.fx, fy=entry.fy)
     return describe(entry)
@@ -723,9 +994,9 @@ BLOCK_TEMPLATES = {
 
 __all__ = [
     "BLOCKS_PATH", "BLOCK_IDS", "BLOCK_PARAMS", "BLOCK_OPTIONS", "MAX_BLOCKS",
-    "FieldBlockFormatError", "ParamSpec", "OptionSpec", "BlockSpec",
-    "parse_blocks", "load_blocks", "blocks", "block_spec",
-    "BlockError", "Block", "FunctionRef", "entry_from_dict", "snap", "fmt_number",
-    "describe", "describe_entry", "DESCRIBE_TEMPLATES", "block_terms", "compose",
+    "MAX_GROUP_DEPTH", "OPERATORS", "FieldBlockFormatError", "ParamSpec", "OptionSpec",
+    "BlockSpec", "parse_blocks", "load_blocks", "blocks", "block_spec",
+    "BlockError", "Block", "FunctionRef", "Group", "entry_from_dict", "with_operator", "snap",
+    "fmt_number", "describe", "describe_entry", "DESCRIBE_TEMPLATES", "block_terms", "compose",
     "BLOCK_TEMPLATES",
 ]

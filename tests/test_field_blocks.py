@@ -14,8 +14,8 @@ import pytest
 
 from vector_drift import field_blocks as fb
 from vector_drift.expr_parser import diagnose_expression, parse_expression
-from vector_drift.field_blocks import (Block, BlockError, FieldBlockFormatError, describe,
-                                       load_blocks, parse_blocks)
+from vector_drift.field_blocks import (Block, BlockError, FieldBlockFormatError, FunctionRef,
+                                       describe, load_blocks, parse_blocks)
 from vector_drift.physics_core import ForceField
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -275,6 +275,120 @@ def test_blocks_with_the_same_values_are_equal():
     assert len({Block("swirl"), Block("swirl", params={"sx": 1})}) == 1      # usable in sets
 
 
+# --- combining operators ----------------------------------------------------------------------
+
+def test_the_operator_defaults_to_add_and_is_validated():
+    assert Block("push").op == "+"
+    assert Block("push", op="*").op == "*"
+    assert FunctionRef("f", "x", "y").op == "+"
+    assert FunctionRef("f", "x", "y", op="/").op == "/"
+    for bad in ("^", "%", "", None, 3):
+        with pytest.raises(BlockError, match="unknown operator"):
+            Block("push", op=bad)
+        with pytest.raises(BlockError, match="unknown operator"):
+            FunctionRef("f", "x", "y", op=bad)
+
+
+def test_the_operator_is_part_of_equality_and_hashing():
+    assert Block("push", op="*") != Block("push")
+    assert Block("push", op="*") == Block("push", op="*")
+    assert FunctionRef("f", "x", "y", op="*") != FunctionRef("f", "x", "y")
+    assert len({Block("push"), Block("push", op="*")}) == 2
+
+
+def test_an_operator_survives_a_round_trip_but_a_default_is_not_written():
+    block = Block("push", params={"fx": 2}, op="*")
+    assert block.to_dict()["op"] == "*"
+    assert Block.from_dict(block.to_dict()) == block
+    assert "op" not in Block("push").to_dict()
+    assert Block.from_dict({"kind": "push"}).op == "+"
+    ref = FunctionRef("f", "x", "y", op="/")
+    assert ref.to_dict()["function"]["op"] == "/"
+    assert FunctionRef.from_dict(ref.to_dict()) == ref
+    assert "op" not in FunctionRef("f", "x", "y").to_dict()["function"]
+
+
+# --- 2b. operator groups (the brackets of a field) -----------------------------------------------
+
+def test_a_group_combines_its_two_slots():
+    group = fb.Group(combine="*", left=Block("push", params={"fx": 2}),
+                     right=Block("push", params={"fx": 3}))
+    assert fb.compose([group]) == ("2 * 3", "0")
+    assert fb.compose([group, Block("push", params={"fx": 1})]) == ("2 * 3 + 1", "0")
+
+
+def test_a_group_is_bracketed_inside_another():
+    inner = fb.Group(combine="+", left=Block("push", params={"fx": 1}),
+                     right=Block("push", params={"fx": 2}))
+    outer = fb.Group(combine="*", left=inner, right=Block("push", params={"fx": 3}))
+    assert fb.compose([outer]) == ("(1 + 2) * 3", "0")
+
+
+def test_a_group_with_an_empty_slot_is_the_other_side():
+    assert fb.compose([fb.Group(combine="*", left=Block("push", params={"fx": 2}))]) == ("2", "0")
+    assert fb.compose([fb.Group(combine="/", right=Block("push", params={"fx": 2}))]) == ("2", "0")
+    assert fb.compose([fb.Group()]) == ("0", "0")
+
+
+def test_a_group_round_trips_and_bad_slots_are_left_empty():
+    group = fb.Group(combine="/", left=Block("push"),
+                     right=fb.Group(combine="*", left=Block("swirl")))
+    assert fb.entry_from_dict(group.to_dict()) == group
+    assert fb.Group.from_dict({"group": {"left": {"kind": "nope"}, "right": 3}}) == fb.Group()
+    ref = fb.FunctionRef("f", "x", "0", entries=[group.to_dict()])
+    assert fb.FunctionRef.from_dict(ref.to_dict()).entries == (group,)
+
+
+def test_the_depth_cap_counts_empty_groups_too():
+    entry = fb.Group()
+    for _ in range(fb.MAX_GROUP_DEPTH - 1):
+        entry = fb.Group(left=entry)
+    assert fb.entry_from_dict(entry.to_dict()) == entry
+    with pytest.raises(BlockError, match="nest"):
+        fb.Group(left=entry)
+
+
+def test_a_group_at_the_depth_cap_round_trips():
+    entry = Block("push")
+    for _ in range(fb.MAX_GROUP_DEPTH):
+        entry = fb.Group(left=entry)
+    assert fb.entry_from_dict(entry.to_dict()) == entry
+    nested = fb.FunctionRef("f", "3", "0", entries=[entry.to_dict()])
+    assert fb.FunctionRef.from_dict(nested.to_dict()).entries == (entry,)
+
+
+def test_a_function_at_the_group_depth_cap_keeps_its_own_groups():
+    function = fb.FunctionRef("f", "3", "0", entries=[fb.Group(left=Block("push"))])
+    entry = function
+    for _ in range(fb.MAX_GROUP_DEPTH - 1):
+        entry = fb.Group(left=entry)
+    outer = fb.Group(left=entry)         # the function sits at the cap
+    assert fb.entry_from_dict(outer.to_dict()) == outer
+
+
+def test_a_group_validates_its_operator_sides_and_depth():
+    with pytest.raises(BlockError, match="unknown operator"):
+        fb.Group(combine="^")
+    with pytest.raises(BlockError, match="unknown operator"):
+        fb.Group(op="%")
+    with pytest.raises(BlockError, match="holds blocks"):
+        fb.Group(left="push")
+    entry = Block("push")
+    for _ in range(fb.MAX_GROUP_DEPTH):
+        entry = fb.Group(left=entry)
+    with pytest.raises(BlockError, match="nest"):
+        fb.Group(left=entry)
+
+
+def test_describe_entry_names_a_groups_parts():
+    group = fb.Group(combine="*", left=Block("push"), right=Block("swirl"))
+    assert fb.describe_entry(group) == "(Push * Swirl)"
+    # An empty slot leaves the other side as it is, as compose does.
+    assert fb.describe_entry(fb.Group(combine="-", right=Block("push"))) == "Push"
+    assert fb.describe_entry(fb.Group(combine="/", left=Block("swirl"))) == "Swirl"
+    assert fb.describe_entry(fb.Group()) == "…"
+
+
 # --- 3. saving and restoring blocks ---------------------------------------------------------------
 
 def test_to_dict_is_plain_json_data():
@@ -530,6 +644,50 @@ def test_rule_6_joins_terms_in_block_order():
     assert fb.compose([push(1, 0), push(-2, 0)]) == ("1 - 2", "0")        # never merged
 
 
+def _with(block, op):
+    return fb.with_operator(block, op)
+
+
+def test_other_operators_combine_blocks_in_order():
+    assert fb.compose([push(2, 0), _with(push(3, 0), "*")]) == ("2 * 3", "0")
+    assert fb.compose([push(1, 0), push(2, 0), _with(push(3, 0), "*")]) == ("(1 + 2) * 3", "0")
+    assert fb.compose([push(1, 0), _with(push(2, 0), "*"), push(3, 0)]) == ("1 * 2 + 3", "0")
+    assert fb.compose([push(6, 0), _with(push(2, 0), "/")]) == ("6 / 2", "0")
+    assert fb.compose([push(6, 0), _with(push(2, 0), "/"),
+                       _with(push(3, 0), "/")]) == ("6 / 2 / 3", "0")
+    assert fb.compose([push(1, 0), _with(push(2, 0), "-"),
+                       _with(push(3, 0), "-")]) == ("1 - 2 - 3", "0")
+
+
+def test_a_very_long_operator_chain_does_not_recurse():
+    blocks = [push(1, 0)] + [_with(push(1, 0), "*") for _ in range(2000)]
+    fx, fy = fb.compose(blocks)
+    assert fx.count("*") == 2000 and fy == "0"
+
+
+def test_a_product_denominator_is_bracketed():
+    assert fb.compose([push(4, 0), _with(swirl(b=0, sx=2), "/")]) == ("4 / (-2y)", "x")
+    assert fb.compose([push(4, 0), _with(push(2, 0), "/")]) == ("4 / 2", "0")
+
+
+def test_the_first_blocks_operator_is_unused():
+    assert fb.compose([_with(push(2, 0), "*")]) == ("2", "0")
+    assert fb.compose([_with(push(2, 0), "/"), push(4, 0)]) == ("2 + 4", "0")
+
+
+def test_an_entry_with_no_term_leaves_its_component_alone():
+    # Pull writes only Fy: multiplying by it keeps the Push's Fx as it was.
+    assert fb.compose([push(2, 3), _with(pull("y", 0, 0, 2), "*")]) == ("2", "3 * -2y")
+
+
+def test_a_saved_function_is_bracketed_when_an_operator_needs_it():
+    ref = FunctionRef("f", "x - 2", "0")
+    assert fb.compose([push(3, 0), _with(ref, "*")]) == ("3 * (x - 2)", "0")
+    assert fb.compose([ref, _with(push(3, 0), "*")]) == ("(x - 2) * 3", "0")
+    assert fb.compose([push(1, 0), _with(FunctionRef("f", "x + 2", "0"), "/")]) == \
+        ("1 / (x + 2)", "0")
+
+
 def _spec_force(block, x, y):
     """The force table of the spec, written out directly."""
     p, o = block.params, block.options
@@ -581,6 +739,47 @@ def test_any_composed_formula_parses_and_is_the_sum_of_its_blocks(seed):
         x, y = rng.uniform(-10, 10), rng.uniform(-7.5, 7.5)
         want = [sum(f) for f in zip(*(_spec_force(b, x, y) for b in blocks))]
         assert field.at(x, y) == pytest.approx(want, abs=1e-9), (blocks, fx_text, fy_text)
+
+
+def _chain(groups):
+    """Left to right: [(op, value), ...], the first op unused, None when empty."""
+    total = None
+    for op, value in groups:
+        if total is None:
+            total = value
+        elif op == "+":
+            total += value
+        elif op == "-":
+            total -= value
+        elif op == "*":
+            total *= value
+        else:
+            total /= value
+    return 0.0 if total is None else total
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_any_operator_chain_parses_and_combines_each_component(seed):
+    rng = random.Random(seed)
+    blocks = [fb.with_operator(_random_block(rng), rng.choice(fb.OPERATORS))
+              for _ in range(rng.randint(1, 4))]
+    fx_text, fy_text = fb.compose(blocks)
+    for text in (fx_text, fy_text):
+        assert diagnose_expression(text)[1] is None, (text, blocks)
+    field = _force(fx_text, fy_text)
+    for _ in range(20):
+        x, y = rng.uniform(-10, 10), rng.uniform(-7.5, 7.5)
+        want, skip = [], False
+        for c, k in (("fx", 0), ("fy", 1)):
+            groups = [(b.op, _spec_force(b, x, y)[k]) for b in blocks if fb._entry_exprs(b)[c]]
+            if any(op == "/" and abs(value) < 1e-9 for op, value in groups[1:]):
+                skip = True
+                break
+            want.append(_chain(groups))
+        if skip:
+            continue
+        assert field.at(x, y) == pytest.approx(want, rel=1e-9, abs=1e-9), \
+            (blocks, fx_text, fy_text)
 
 
 # --- 7. the formula templates the formula help lists -----------------------------------------------
