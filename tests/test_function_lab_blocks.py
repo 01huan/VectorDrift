@@ -240,6 +240,18 @@ def test_adding_into_a_nested_group_from_the_floating_editor():
     assert scene.block_list.at((0, "left", "right")) == Block("swirl")
 
 
+def test_a_nested_blocks_editor_has_a_back_button():
+    scene = _scene([Group(combine="*")])
+    _press(scene, scene.block_slot_rect(0, "left").center)
+    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index("push")).center)
+    assert scene.block_list.selected_path == (0, "left")
+    scene._sync_block_editor()
+    back = scene.editor_back_rect()
+    assert back is not None
+    _press(scene, back.center)
+    assert scene.block_list.selected_path == (0,)
+
+
 def test_the_groups_inner_operator_cycles():
     scene = _scene([Group(combine="+", left=PUSH, right=SWIRL)])
     _press(scene, scene._group_slots(0)["op"].center)

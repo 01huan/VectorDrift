@@ -72,7 +72,7 @@ from ..config import px
 from ..field_blocks import (BLOCK_OPTIONS, BLOCK_PARAMS, Block, FunctionRef, Group,
                             describe_entry)
 from ..function_library import library
-from ..i18n import verbatim
+from ..i18n import t, verbatim
 from ..preferences import EDITOR_MODES
 from ..ui import Button, draw_text, fit_text, get_font, wrap_text
 from . import block_menu
@@ -117,6 +117,7 @@ FLOAT_PAD = 12
 FLOAT_TITLE_H = 30
 FLOAT_TITLE_SIZE = 14
 CLOSE_W = 22                        # the close cross in a floating box's corner
+BACK_W = 58                         # the Back button in a nested editor's title bar
 EDGE = 8                            # floating boxes keep this far from the map's edges
 AVOID_SHIP_M = 1.0                  # a box keeps off this far around the launch point (m)
 AVOID_TARGET_M = 0.5                # ... and this far beyond the target's radius (m)
@@ -498,6 +499,25 @@ class GameBuilderMixin:
             return None
         return editor.box
 
+    def editor_back_rect(self):
+        """The Back button in a nested editor's title bar (None at the top level)."""
+        path = self.block_list.selected_path
+        editor = self.block_editor
+        if self.add_menu_open or path is None or len(path) <= 1 or editor is None \
+                or editor.box is None:
+            return None
+        box = editor.box
+        return pygame.Rect(box.x + px(4), box.y + px(4), px(BACK_W), px(FLOAT_TITLE_H - 8))
+
+    def editor_back(self):
+        """Go up one level from a slot selection; False at the top level."""
+        path = self.block_list.selected_path
+        if path is None or len(path) <= 1:
+            return False
+        parent = path[:-1]
+        self.select_block(parent[0], parent[1:])
+        return True
+
     # --- the selected block's editor ---------------------------------------------------------
     def _rows_height(self, entry):
         """The rows height of the selected entry's editor (0: no editor)."""
@@ -757,9 +777,15 @@ class GameBuilderMixin:
     def _blocks_tab_event(self, event):
         if self._drag_event(event):
             return True
+        down = event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
+        if down:
+            back = self.editor_back_rect()
+            if back is not None and back.collidepoint(event.pos):
+                self.audio.play("click")
+                self.editor_back()
+                return True
         if self._box_drag_event(event):
             return True
-        down = event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
         if self.add_menu_open:
             functions = self._menu_functions()
             if event.type == pygame.MOUSEWHEEL:
@@ -1089,7 +1115,8 @@ class GameBuilderMixin:
                 editor.enabled = self.blocks_editable
                 box = editor.box
                 title = getattr(editor, "title", None) or describe_entry(editor.block)
-                self._draw_float_box(surface, box, verbatim(title))
+                self._draw_float_box(surface, box, verbatim(title),
+                                     back=len(self.block_list.selected_path or ()) > 1)
                 editor.draw(surface)
 
     def _draw_builder_confirm(self, surface):
@@ -1111,13 +1138,18 @@ class GameBuilderMixin:
         for button in self.builder_confirm.values():
             button.draw(surface)
 
-    def _draw_float_box(self, surface, box, title):
+    def _draw_float_box(self, surface, box, title, back=False):
         pygame.draw.rect(surface, config.EDITOR_BG, box, border_radius=px(6))
         pygame.draw.rect(surface, config.ACCENT, box, max(1, px(1)), border_radius=px(6))
         close = self._close_rect(box)
-        title = fit_text(title, close.x - box.x - px(FLOAT_PAD + 4), FLOAT_TITLE_SIZE)
+        x = box.x + px(FLOAT_PAD)
+        if back:
+            draw_text(surface, "‹ " + t("Back"), (x, box.y + px(FLOAT_TITLE_H) // 2), 12,
+                      config.ACCENT, kind="bold", anchor="midleft")
+            x += px(BACK_W)
+        title = fit_text(title, close.x - x - px(4), FLOAT_TITLE_SIZE)
         draw_text(surface, verbatim(title),
-                  (box.x + px(FLOAT_PAD), box.y + px(FLOAT_TITLE_H) // 2), FLOAT_TITLE_SIZE,
+                  (x, box.y + px(FLOAT_TITLE_H) // 2), FLOAT_TITLE_SIZE,
                   config.TEXT, kind="bold", anchor="midleft")
         _draw_cross(surface, close.center, config.TEXT_DIM)
 
