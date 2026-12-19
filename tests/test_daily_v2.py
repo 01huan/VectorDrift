@@ -8,7 +8,7 @@ import pytest
 from vector_drift import config, daily_level
 from vector_drift.daily_level import TEMPLATES_V2, build_candidate, generate_daily, pick_route
 
-ORDER = ("swing", "side_swing", "two_axis")
+ORDER = ("swing", "side_swing", "two_axis", "parabola")
 
 
 def test_the_template_order_is_fixed():

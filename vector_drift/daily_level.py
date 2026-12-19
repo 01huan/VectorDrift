@@ -196,12 +196,26 @@ def _linear_template(name, pick_coeffs):
     return lambda rng: _linear_field(name, pick_coeffs(rng))
 
 
+# With version 1's coefficients a parabola or a rotation flies off the map
+# long before t*, so version 2 draws its own, gentler ones.
+GENTLE_PUSHES = (-1, -0.5, 0, 0.5, 1)
+
+
+def _gentle_parabola(rng):
+    """Fx = a, Fy = d + e*x: a wide curve."""
+    a = rng.choice((0.5, 1, 1.5, 2))
+    d = rng.choice(GENTLE_PUSHES)
+    e = rng.choice((-0.2, -0.1, 0.1, 0.2))
+    return a, 0, 0, d, e, 0
+
+
 # name -> picker of a whole DailyField. rng.choice reads the order, so it is
 # part of the maps: add new templates at the end only, never reorder.
 TEMPLATES_V2 = {
     "swing": _linear_template("swing", _swing),
     "side_swing": _linear_template("side_swing", _side_swing),
     "two_axis": _linear_template("two_axis", _two_axis),
+    "parabola": _linear_template("parabola", _gentle_parabola),
 }
 
 
