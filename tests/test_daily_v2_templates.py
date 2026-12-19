@@ -139,3 +139,24 @@ def test_every_slanted_side_swing_answer():
         _assert_block_answer("slanted_side_swing", field, _push(fx, fy) + [_pull("x", c, m, k)],
                              lambda x, y: (fx + k * (c + m * y - x), fy))
     assert count == 1120
+
+
+def test_every_switch_turn_answer():
+    count, seen = 0, set()
+    for offered, picks, field in every_answer("switch_turn"):
+        (target, var), fx, fy, side, c, k = picks
+        count += 1
+        seen.add(picks)
+        assert offered == [(("fy", "y"), ("fy", "y"), ("fy", "x"), ("fx", "y")),
+                           (0.5, 1), (-1, -0.5, 0.5, 1), ("above", "below"),
+                           (-3, -2, -1, 0, 1, 2), (-1, -0.5, -0.25, 0.25, 0.5, 1)]
+
+        def force(x, y):
+            past = (x if var == "x" else y) - c
+            added = k * ((past if side == "above" else -past) + abs(past))
+            return (fx + added, fy) if target == "fx" else (fx, fy + added)
+
+        _assert_block_answer("switch_turn", field, _push(fx, fy) + [
+            ("switch", {"target": target, "var": var, "side": side}, {"c": c, "k": k})], force)
+    # ("fy", "y") is offered twice on purpose: it is drawn twice as often.
+    assert (count, len(seen)) == (4 * 2 * 4 * 2 * 6 * 6, 3 * 2 * 4 * 2 * 6 * 6)

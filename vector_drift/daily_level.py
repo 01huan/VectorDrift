@@ -258,6 +258,22 @@ def _slanted_side_swing(rng):
                         _draw_pull(rng, "x", LINE_SLOPES, (1, 1.5, 2, 3)))
 
 
+# (component, variable) of the Switch; up and down along y counts twice.
+SWITCH_PLACES = (("fy", "y"), ("fy", "y"), ("fy", "x"), ("fx", "y"))
+
+
+def _switch_turn(rng):
+    """Push, then a Switch that turns the ship on one side of a line only."""
+    target, var = rng.choice(SWITCH_PLACES)
+    push = _push(rng.choice((0.5, 1)), rng.choice((-1, -0.5, 0.5, 1)))
+    side = rng.choice(("above", "below"))
+    c = rng.choice((-3, -2, -1, 0, 1, 2))
+    k = rng.choice((-1, -0.5, -0.25, 0.25, 0.5, 1))
+    return _block_field("switch_turn", push,
+                        Block("switch", options={"target": target, "var": var, "side": side},
+                              params={"c": c, "k": k}))
+
+
 # name -> picker of a whole DailyField. rng.choice reads the order, so it is
 # part of the maps: add new templates at the end only, never reorder.
 TEMPLATES_V2 = {
@@ -268,6 +284,7 @@ TEMPLATES_V2 = {
     "rotation": _linear_template("rotation", _gentle_rotation),
     "slanted_swing": _slanted_swing,
     "slanted_side_swing": _slanted_side_swing,
+    "switch_turn": _switch_turn,
 }
 
 
