@@ -157,6 +157,8 @@ def test_readme_documents_the_field_blocks_lesson():
     assert f"{len(lesson.pages)} pages" in blocks and "one block" in blocks
     for n, page in enumerate(lesson.pages, start=1):
         assert f"{n}. **{page.title}**" in blocks
+    assert f"**Field Blocks (3/{len(lesson.pages)})**" in blocks
+    assert "The last page has no sliders" in blocks and "only `*` reaches the planet" in blocks
     assert "**Next** works at any time" in blocks
     assert "check mark" in blocks and "saved" in blocks
     assert "trajectory preview" in blocks and "follows your setting" in blocks
