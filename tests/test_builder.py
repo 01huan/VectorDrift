@@ -6,7 +6,8 @@ import sys
 import pytest
 
 from vector_drift.builder import DETACHED, EMPTY, SYNCED, TYPED, BlockList, sync_state
-from vector_drift.field_blocks import MAX_BLOCKS, Block, compose
+from vector_drift.field_blocks import (MAX_BLOCKS, Block, BlockError, Group, compose,
+                                       with_operator)
 
 PUSH = Block("push", params={"fx": 5, "fy": 0})
 SWIRL = Block("swirl", params={"a": -6})
@@ -94,6 +95,264 @@ def test_the_formulas_are_compose():
     assert blocks.formulas() == compose([PUSH, SWIRL])
 
 
+def test_each_block_after_the_first_has_an_operator():
+    blocks = BlockList([PUSH, SWIRL])
+    assert blocks.operator(0) == "+" and blocks.operator(1) == "+"
+    assert [blocks.cycle_operator(1) for _ in range(4)]
+    assert blocks.operator(1) == "+"          # + -> - -> * -> / -> +
+    assert not blocks.cycle_operator(0)       # nothing before the first
+    assert blocks.blocks[0] == PUSH
+
+
+def test_an_operator_changes_the_formulas_and_is_saved():
+    blocks = BlockList([PUSH, SWIRL])
+    assert blocks.set_operator(1, "*")
+    assert blocks.formulas() == compose([PUSH, with_operator(SWIRL, "*")])
+    saved = blocks.to_dicts()
+    assert saved[1]["op"] == "*"
+    assert BlockList.from_dicts(saved).blocks == (PUSH, with_operator(SWIRL, "*"))
+    with pytest.raises(BlockError, match="unknown operator"):
+        blocks.set_operator(1, "^")
+    assert blocks.blocks[1] == with_operator(SWIRL, "*")     # nothing changed
+
+
+def test_a_group_is_one_entry_with_two_slots():
+    blocks = BlockList([PUSH])
+    assert blocks.add_group("*")
+    group = blocks.blocks[1]
+    assert isinstance(group, Group) and group.combine == "*"
+    assert blocks.selected_path == (1,)
+    assert blocks.at((1, "left")) is None
+    assert blocks.set_at((1, "left"), SWIRL)
+    assert blocks.at((1, "left")) == SWIRL
+    assert blocks.formulas() == compose([PUSH, Group(combine="*", left=SWIRL)])
+
+
+def test_a_slot_can_be_selected_and_replaced():
+    blocks = BlockList([Group(combine="*", left=PUSH, right=SWIRL)])
+    blocks.select(0, ("right",))
+    assert blocks.selected_path == (0, "right") and blocks.selected_block == SWIRL
+    assert blocks.set_at(blocks.selected_path, PUSH)
+    assert blocks.at((0, "right")) == PUSH
+    with pytest.raises(IndexError):
+        blocks.select(1)
+    with pytest.raises(KeyError):
+        blocks.select(0, ("left", "left"))
+
+
+def test_moving_entries_into_slots_and_back():
+    blocks = BlockList([PUSH, SWIRL])
+    assert blocks.add_group("*")
+    assert blocks.move_to_slot((1,), (2, "left"))
+    assert blocks.blocks == (PUSH, Group(combine="*", left=SWIRL))
+    assert blocks.selected_path == (1, "left")
+    assert blocks.move_to_index((1, "left"), 0)
+    assert blocks.blocks == (SWIRL, PUSH, Group(combine="*"))
+    assert blocks.selected_path == (0,)
+
+
+def test_a_path_goes_through_a_functions_entries():
+    from vector_drift.field_blocks import FunctionRef
+
+    ref = FunctionRef("f", "2", "0", entries=(Block("push"), Group(left=Block("swirl"))))
+    blocks = BlockList([ref])
+    assert blocks.at((0, 1, "left")) == Block("swirl")
+    assert blocks.set_at((0, 0), Block("ramp", params={"k": 2}))
+    assert blocks.blocks[0].entries[0] == Block("ramp", params={"k": 2})
+    assert blocks.blocks[0].fx == compose(blocks.blocks[0].entries)[0]
+    taken = blocks.take((0, 1))
+    assert isinstance(taken, Group)
+    assert blocks.blocks[0].entries == (Block("ramp", params={"k": 2}),)
+
+
+def test_moving_into_a_later_function_entry_swaps_correctly():
+    from vector_drift.field_blocks import FunctionRef
+
+    a, b, c = (Block("push", params={"fx": n}) for n in (1, 2, 3))
+    blocks = BlockList([FunctionRef("f", "6", "0", entries=(a, b, c))])
+    assert blocks.move_to_slot((0, 1), (0, 2))
+    ref, out = blocks.blocks
+    assert ref.entries == (a, b) and out == c
+
+    group = Group(left=Block("swirl"))
+    blocks = BlockList([FunctionRef("f", "0", "0", entries=(a, group))])
+    assert blocks.move_to_slot((0, 0), (0, 1, "left"))
+    ref, out = blocks.blocks
+    assert ref.entries[0].left == a and out == Block("swirl")
+
+
+def test_same_entries_handles_very_deep_data():
+    from vector_drift.builder import same_entries
+
+    data = {"kind": "push"}
+    for _ in range(2000):
+        data = {"group": {"left": data}}
+    restored = BlockList.from_dicts([data]).blocks
+    assert same_entries([data], restored) is False      # truncated at the depth cap
+
+
+def test_taking_a_row_keeps_the_selection_on_its_block():
+    blocks = BlockList([Block("push"), Block("pull")])
+    blocks.select(1)
+    blocks.take((0,))
+    assert blocks.selected_path == (0,)
+    assert blocks.selected_block == Block("pull")
+
+
+def test_taking_an_earlier_sibling_moves_the_selected_entry_down():
+    from vector_drift.field_blocks import FunctionRef
+
+    ref = FunctionRef("f", "x", "0",
+                      entries=(Block("push"), Block("pull"), Block("swirl")))
+    blocks = BlockList([ref])
+    blocks.select(0, (2,))
+    blocks.take((0, 1))
+    assert blocks.selected_path == (0, 1)
+    assert blocks.selected_block == Block("swirl")
+
+
+def test_replace_drops_a_selection_it_replaced():
+    blocks = BlockList([Group(left=Block("push"))])
+    blocks.select(0, ("left",))
+    assert blocks.replace(0, Block("swirl"))
+    assert blocks.selected_path is None
+
+
+def test_refresh_drops_a_selection_it_removed():
+    from types import SimpleNamespace
+
+    from vector_drift.field_blocks import FunctionRef
+
+    blocks = BlockList([FunctionRef("f", "x", "0", function_id="f1",
+                                    entries=(Block("push"), Block("pull")))])
+    blocks.select(0, (1,))
+    function = SimpleNamespace(id="f1", name="f", fx="x", fy="0", blocks=())
+    assert blocks.refresh([function])
+    assert blocks.selected_path is None
+
+
+def test_replacing_one_slot_keeps_a_selection_in_the_other():
+    blocks = BlockList([Group(left=Block("push"), right=Block("swirl"))])
+    blocks.select(0, ("right",))
+    assert blocks.set_at((0, "left"), Block("pull"))
+    assert blocks.selected_path == (0, "right")
+
+
+def test_replacing_an_ancestor_slot_drops_a_selection_inside_it():
+    blocks = BlockList([Group(left=Group(left=Block("push")))])
+    blocks.select(0, ("left", "left"))
+    assert blocks.set_at((0, "left"), Block("push"))
+    assert blocks.selected_path is None
+
+
+def test_an_out_of_range_index_is_a_key_error():
+    blocks = BlockList([Block("push")])
+    with pytest.raises(KeyError):
+        blocks.at((5,))
+
+
+def test_a_negative_step_is_not_a_path():
+    from vector_drift.field_blocks import FunctionRef
+
+    blocks = BlockList([FunctionRef("f", "x", "0", entries=(Block("push"),))])
+    with pytest.raises(KeyError):
+        blocks.at((0, -1))
+
+
+def test_combining_two_rows_makes_one_group_and_cycles_its_operator():
+    blocks = BlockList([PUSH, SWIRL])
+    assert blocks.combine_into((1,), 0, combine="*")
+    assert blocks.blocks == (Group(combine="*", left=PUSH, right=SWIRL),)
+    for op in ("/", "+", "-", "*"):
+        assert blocks.cycle_combine(0)
+        assert blocks.blocks[0].combine == op
+    assert not BlockList([PUSH]).cycle_combine(0)
+
+
+def test_a_group_too_deep_is_refused_and_nothing_changes():
+    from vector_drift.field_blocks import MAX_GROUP_DEPTH
+
+    entry = Block("push")
+    for _ in range(MAX_GROUP_DEPTH):
+        entry = Group(left=entry)
+    blocks = BlockList([entry, Block("ramp")])
+    before = blocks.blocks
+    assert not blocks.combine_into((1,), 0)
+    assert blocks.blocks == before
+
+
+def test_combining_keeps_the_target_rows_operator():
+    a, b, c = (Block("push", params={"fx": n}) for n in (1, 2, 3))
+    blocks = BlockList([a, with_operator(b, "*"), c])
+    assert blocks.combine_into((2,), 1)
+    assert blocks.blocks[1].op == "*"
+    assert blocks.formulas() == compose([a, Group(combine="+", left=with_operator(b, "*"),
+                                                  right=c, op="*")])
+
+
+def test_a_slot_refuses_a_group_too_deep():
+    from vector_drift.field_blocks import MAX_GROUP_DEPTH
+
+    entry = Block("push")
+    for _ in range(MAX_GROUP_DEPTH - 1):
+        entry = Group(left=entry)
+    blocks = BlockList([Group(left=entry)])
+    deep_slot = (0, *("left",) * MAX_GROUP_DEPTH)
+    assert not blocks.set_at(deep_slot, Group(left=Block("push")))
+    assert blocks.blocks == (Group(left=entry),)
+
+
+def test_combining_an_invalid_target_changes_nothing():
+    blocks = BlockList([PUSH, SWIRL])
+    assert not blocks.combine_into((0,), 99)
+    assert blocks.blocks == (PUSH, SWIRL)
+
+
+def test_a_slot_inside_the_entry_is_refused():
+    inner = Group(left=Block("push", params={"fx": 0}),
+                  right=Block("push", params={"fx": 1}))
+    outer = Group(left=inner, right=Block("push", params={"fx": 2}))
+    blocks = BlockList([outer])
+    assert not blocks.move_to_slot((0, "left", "left"), (0, "left"))
+    assert blocks.blocks == (outer,)
+
+
+def test_a_full_list_still_takes_a_row_into_an_occupied_slot():
+    a, b, c, d = (Block("push", params={"fx": n}) for n in range(4))
+    blocks = BlockList([a, b, c, Group(left=d)])
+    assert blocks.move_to_slot((0,), (3, "left"))
+    assert blocks.at((2, "left")) == a
+    assert blocks.blocks[-1] == d
+
+
+def test_dropping_into_a_full_slot_pushes_what_was_there_out():
+    ramp = Block("ramp")
+    blocks = BlockList([PUSH, SWIRL, Group(combine="*", left=ramp)])
+    assert blocks.move_to_slot((1,), (2, "left"))
+    assert blocks.at((1, "left")) == SWIRL
+    assert blocks.blocks[-1] == ramp
+
+
+def test_a_group_cannot_be_dropped_into_itself():
+    outer = Group(combine="*", left=Group(combine="+", left=PUSH))
+    blocks = BlockList([outer])
+    assert not blocks.move_to_slot((0,), (0, "left", "left"))
+    assert blocks.blocks == (outer,)
+
+
+def test_groups_round_trip_through_the_session():
+    group = Group(combine="/", left=PUSH, right=Group(combine="*", left=SWIRL))
+    blocks = BlockList([group, Block("ramp")])
+    assert BlockList.from_dicts(blocks.to_dicts()).blocks == blocks.blocks
+
+
+def test_an_operator_that_would_not_fit_the_editor_is_refused():
+    blocks = BlockList([PUSH, SWIRL])
+    before = blocks.blocks
+    assert not blocks.set_operator(1, "*", limit=1)
+    assert blocks.blocks == before
+
+
 def test_load_replaces_everything_and_selects_nothing():
     blocks = BlockList([PUSH])
     blocks.select(0)
@@ -156,6 +415,23 @@ def test_refresh_follows_the_function_and_keeps_its_values():
     # A function gone from the library keeps what it had.
     assert not blocks.refresh([])
     assert blocks.blocks[0] == entry
+
+
+def test_refresh_keeps_the_operator():
+    from vector_drift.field_blocks import FunctionRef
+
+    blocks = BlockList([FunctionRef("base", "2", "0", function_id="f1", op="*")])
+    assert blocks.refresh([_saved("base", "3", "0", fid="f1")])
+    assert blocks.blocks[0].fx == "3" and blocks.blocks[0].op == "*"
+
+
+def test_refresh_reaches_functions_inside_a_group():
+    from vector_drift.field_blocks import FunctionRef
+
+    blocks = BlockList([Group(combine="*", left=FunctionRef("base", "2", "0",
+                                                           function_id="f1"))])
+    assert blocks.refresh([_saved("base", "3", "0", fid="f1")])
+    assert blocks.at((0, "left")).fx == "3"
 
 
 def test_an_overlong_saved_formula_is_dropped_and_never_added():
