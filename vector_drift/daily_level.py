@@ -251,6 +251,13 @@ def _slanted_swing(rng):
                         _draw_pull(rng, "y", LINE_SLOPES, (0.5, 1, 1.5, 2)))
 
 
+def _slanted_side_swing(rng):
+    """Push, then Pull left and right toward the slanted line x = m*y + c."""
+    push = _push(rng.choice(GENTLE_PUSHES), rng.choice((-0.5, 0.5)))
+    return _block_field("slanted_side_swing", push,
+                        _draw_pull(rng, "x", LINE_SLOPES, (1, 1.5, 2, 3)))
+
+
 # name -> picker of a whole DailyField. rng.choice reads the order, so it is
 # part of the maps: add new templates at the end only, never reorder.
 TEMPLATES_V2 = {
@@ -260,6 +267,7 @@ TEMPLATES_V2 = {
     "parabola": _linear_template("parabola", _gentle_parabola),
     "rotation": _linear_template("rotation", _gentle_rotation),
     "slanted_swing": _slanted_swing,
+    "slanted_side_swing": _slanted_side_swing,
 }
 
 

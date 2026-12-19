@@ -128,3 +128,14 @@ def test_every_slanted_swing_answer():
         _assert_block_answer("slanted_swing", field, _push(fx, fy) + [_pull("y", c, m, k)],
                              lambda x, y: (fx, fy + k * (c + m * x - y)))
     assert count == 1120
+
+
+def test_every_slanted_side_swing_answer():
+    count = 0
+    for offered, (fx, fy, c, m, k), field in every_answer("slanted_side_swing"):
+        count += 1
+        assert offered == [(-1, -0.5, 0, 0.5, 1), (-0.5, 0.5), (-3, -2, -1, 0, 1, 2, 3),
+                           (-1, -0.5, 0.5, 1), (1, 1.5, 2, 3)]
+        _assert_block_answer("slanted_side_swing", field, _push(fx, fy) + [_pull("x", c, m, k)],
+                             lambda x, y: (fx + k * (c + m * y - x), fy))
+    assert count == 1120

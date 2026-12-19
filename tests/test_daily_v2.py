@@ -9,7 +9,8 @@ from vector_drift import config, daily_level
 from vector_drift.daily_level import (FIELD_REDRAWS, TEMPLATES_V2, build_candidate,
                                       generate_daily, pick_route)
 
-ORDER = ("swing", "side_swing", "two_axis", "parabola", "rotation", "slanted_swing")
+ORDER = ("swing", "side_swing", "two_axis", "parabola", "rotation", "slanted_swing",
+         "slanted_side_swing")
 
 
 def test_the_template_order_is_fixed():
