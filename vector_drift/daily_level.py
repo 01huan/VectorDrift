@@ -5,10 +5,10 @@ empty map, take a point of its path as the target and only then place the
 rocks outside that path. So every daily map is solvable by construction and
 the chosen force field is its reference answer.
 
-Generation is decided by the day's seed alone (same day + same
-DAILY_GENERATOR_VERSION -> the same map on every computer): it only uses a
-``random.Random(seed)`` and the game's own Flight with config.DT. No global
-``random``, clock or ``hash()``.
+Generation is decided by the day alone: it fixes the generator version
+(daily_generator_version) and the seed, so a day has the same map on every
+computer. It only uses a ``random.Random(seed)`` and the game's own Flight
+with config.DT. No global ``random``, clock or ``hash()``.
 
 Pure logic: no Session, pygame or drawing.
 """
@@ -65,8 +65,8 @@ def daily_generator_version(day):
 
 
 def daily_seed(day):
-    """Seed of ``day``'s map: YYYYMMDD * 100 + DAILY_GENERATOR_VERSION."""
-    return (day.year * 10000 + day.month * 100 + day.day) * 100 + config.DAILY_GENERATOR_VERSION
+    """Seed of ``day``'s map: YYYYMMDD * 100 + the day's generator version."""
+    return (day.year * 10000 + day.month * 100 + day.day) * 100 + daily_generator_version(day)
 
 
 # --- Force field templates ---------------------------------------------------

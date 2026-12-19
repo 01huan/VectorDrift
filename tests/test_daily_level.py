@@ -54,10 +54,12 @@ def test_today_without_an_argument_is_a_date():
     assert isinstance(daily_today(), date)
 
 
-def test_seed_is_the_date_and_generator_version():
-    assert config.DAILY_GENERATOR_VERSION == 1
+def test_seed_is_the_date_and_its_generator_version(monkeypatch):
+    monkeypatch.setattr(config, "DAILY_V2_FROM", "2026-12-20")
     assert daily_seed(date(2026, 11, 19)) == 2026111901
-    assert daily_seed(date(2027, 1, 2)) == 2027010201
+    assert daily_seed(date(2026, 12, 19)) == 2026121901
+    assert daily_seed(date(2026, 12, 20)) == 2026122002
+    assert daily_seed(date(2027, 1, 2)) == 2027010202
 
 
 # --- Force field templates ---------------------------------------------------
