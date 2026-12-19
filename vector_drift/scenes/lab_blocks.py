@@ -8,9 +8,15 @@ PROBLEMS, saving, importing, the community) never knows they exist.
 
 The Blocks tab, in the editor's body:
 
-  blocks list   one row per entry (a block or a saved function), its
-                describe_entry() line and a remove cross; a click selects the
-                row (lit), a click on the lit row unselects it
+  blocks list   one row per entry (a block, a saved function or an operator
+                group), its describe_entry() line (a group shows its two
+                slots), a remove cross, and from the second row a combine
+                operator chip (a click cycles + - * /: how the entry joins the
+                one before it); a click selects the row (lit), a click on the
+                lit row unselects it. A row dragged up or down reorders it,
+                dropped on another row combines the two into a group, and
+                dropped on a slot nests it there; a slot's entry drags back
+                out, and an empty slot opens the add menu.
   + Add block   opens the menu shared with the game (block_menu): the five
                 blocks (name and summary from field_blocks.toml), then the
                 functions saved here - the lab is where a function becomes a
@@ -41,18 +47,19 @@ import pygame
 
 from .. import config
 from ..box_place import place_box
-from ..builder import DETACHED, TYPED, BlockList
+from ..builder import DETACHED, TYPED, BlockList, same_entries
 from ..config import px
 from ..field_blocks import (
     BLOCK_OPTIONS,
     BLOCK_PARAMS,
     Block,
     FunctionRef,
+    Group,
     describe_entry,
 )
 from ..i18n import verbatim
 from ..preferences import EDITOR_MODES
-from ..ui import Button, draw_text, fit_text
+from ..ui import Button, draw_text, fit_text, get_font
 from . import block_menu
 from .block_editor import BlockEditor, FunctionEditor
 from .block_menu import DETACHED_TEXT, REUSE_LABEL, TYPED_TEXT, BlockMenu
@@ -70,6 +77,13 @@ INSET = 4
 ROW_H = 22
 ROW_SIZE = 13
 REMOVE_W = 22
+OP_W, OP_H = 18, 16                  # the combine operator chip (from the second row)
+OP_SIZE = 12
+SLOT_SIZE = 11                      # a group's slot text
+SLOT_REMOVE_W = 14                  # the remove cross at a filled slot's right end
+GROUP_OP_W = 20                     # the operator between a group's two slots
+HANDLE_W = 11                       # a group's drag grip, before its operator chip
+DRAG_START = 4                      # logical px before a press becomes a drag
 ADD_H = 24
 ADD_SIZE = 13
 
@@ -90,6 +104,7 @@ FORMULA_H = 18
 FORMULA_PAD = 6
 
 TOO_LONG_TEXT = "The formulas would be too long for the editor."
+REFUSED_TEXT = "That block does not fit there."
 
 def _draw_cross(surface, center, color, half=4):
     """An x drawn with two lines (the ✕ glyph is missing from the bundled fonts)."""
@@ -126,8 +141,11 @@ class LabBlocksMixin:
                                    font_size=ADD_SIZE)
         self.block_menu = BlockMenu()   # the add menu's rows (blocks and saved functions)
         self.add_menu_open = False
+        self.add_target = None          # the slot the add menu fills, or None for the list's end
+        self.block_drag = None          # the entry being dragged (a dict), or None
+        self.block_drop = None          # where it would go: ("slot"/"onto"/"index", ...)
         self.block_editor = None        # the selected entry's editor (BlockEditor / FunctionEditor)
-        self._block_editor_key = None   # (index, entry, box) of that editor
+        self._block_editor_key = None   # (selected path, entry, box) of that editor
         self._drag_before = None        # the editor's lines when a slider drag began
         self._float_topleft = None      # where the open box went when it opened
         self._dragged_topleft = None    # where a box was last dragged to
@@ -160,6 +178,7 @@ class LabBlocksMixin:
         if mode == self.editor_mode:
             return
         self.editor_mode = mode
+        self.block_drag = self.block_drop = None     # a drag does not survive the tab
         self._light_editor_tabs()
         self.editor.close_completions()
         self.editor.focused = mode == "text"
@@ -172,6 +191,8 @@ class LabBlocksMixin:
         """New formulas (New, Load): the blocks start over."""
         self.block_list = BlockList()
         self.add_menu_open = False
+        self.add_target = None
+        self.block_drag = self.block_drop = None
         self.block_editor = self._block_editor_key = None
         self._drag_before = None
         self._close_boxes()
@@ -187,8 +208,8 @@ class LabBlocksMixin:
         if not blocks:
             return
         restored = BlockList.from_dicts(blocks)
-        if len(restored.blocks) != len(blocks):
-            return                     # a broken entry: the saved text is what we have
+        if len(restored.blocks) != len(blocks) or not same_entries(blocks, restored.blocks):
+            return                     # a broken entry or slot: the saved text is what we have
         self.block_list = restored
         self.block_list.refresh(self._library())
         self.set_editor_mode("blocks")
@@ -212,6 +233,163 @@ class LabBlocksMixin:
     def block_remove_rect(self, index):
         row = self.block_row_rect(index)
         return pygame.Rect(row.right - px(REMOVE_W), row.y, px(REMOVE_W), row.h)
+
+    def block_handle_rect(self, index):
+        """A Group row's drag grip (None for other rows)."""
+        blocks = self.block_list.blocks
+        if not 0 <= index < len(blocks) or not isinstance(blocks[index], Group):
+            return None
+        row = self.block_row_rect(index)
+        return pygame.Rect(row.x + px(2), row.y + px(2), px(HANDLE_W), row.h - px(4))
+
+    def block_op_rect(self, index):
+        """The combine operator chip of row ``index`` (None on the first row)."""
+        if index == 0:
+            return None
+        row = self.block_row_rect(index)
+        shift = px(HANDLE_W + 2) if isinstance(self.block_list.blocks[index], Group) else 0
+        return pygame.Rect(row.x + px(2) + shift, row.centery - px(OP_H) // 2,
+                           px(OP_W), px(OP_H))
+
+    def cycle_block_operator(self, index):
+        """Row ``index``'s operator one step on, the formulas written again; False if refused."""
+        if not self.block_list.cycle_operator(index, limit=config.MAX_EXPR_LEN):
+            if index > 0:
+                self._refuse_too_long()
+            return False
+        self._blocks_changed()
+        return True
+
+    # --- groups and dragging -----------------------------------------------------------------
+    def _group_slots(self, index):
+        """{"left": rect, "op": rect, "right": rect} for a Group row, else None."""
+        blocks = self.block_list.blocks
+        if not 0 <= index < len(blocks) or not isinstance(blocks[index], Group):
+            return None
+        row = self.block_row_rect(index)
+        chip = self.block_op_rect(index)
+        handle = self.block_handle_rect(index)
+        start = chip.right if chip is not None else (handle.right if handle is not None
+                                                     else row.x + px(2))
+        left = start + px(3)
+        right = row.right - px(REMOVE_W + 3)
+        width = max(px(14), (right - left - px(GROUP_OP_W)) // 2)
+        top, height = row.y + px(2), row.h - px(4)
+        left_rect = pygame.Rect(left, top, width, height)
+        op_rect = pygame.Rect(left_rect.right, top, px(GROUP_OP_W), height)
+        return {"left": left_rect, "op": op_rect,
+                "right": pygame.Rect(op_rect.right, top, width, height)}
+
+    def block_slot_rect(self, index, side):
+        """The slot ``side`` ("left"/"right") of Group row ``index`` (None otherwise)."""
+        slots = self._group_slots(index)
+        return None if slots is None or side not in ("left", "right") else slots[side]
+
+    def block_slot_remove_rect(self, index, side):
+        """The remove cross of a filled slot (None when empty or not a slot)."""
+        slot = self.block_slot_rect(index, side)
+        if slot is None or self.block_list.at((index, side)) is None:
+            return None
+        return pygame.Rect(slot.right - px(SLOT_REMOVE_W), slot.y, px(SLOT_REMOVE_W), slot.h)
+
+    def _slot_at(self, pos):
+        """The path (index, "left"/"right") of the slot at ``pos``, or None."""
+        for k in range(len(self.block_list.blocks)):
+            for side in ("left", "right"):
+                rect = self.block_slot_rect(k, side)
+                if rect is not None and rect.collidepoint(pos):
+                    return (k, side)
+        return None
+
+    def _group_op_at(self, pos):
+        """The index of the Group whose inner operator is at ``pos``, or None."""
+        for k in range(len(self.block_list.blocks)):
+            slots = self._group_slots(k)
+            if slots is not None and slots["op"].collidepoint(pos):
+                return k
+        return None
+
+    def cycle_group_combine(self, index):
+        """Group ``index``'s inner operator one step on, the formulas written again."""
+        if not self.block_list.cycle_combine(index, limit=config.MAX_EXPR_LEN):
+            self._refuse_too_long()
+            return False
+        self._blocks_changed()
+        return True
+
+    def _start_block_drag(self, source, pos):
+        """A press on an entry: a click selects it, moving past DRAG_START drags it."""
+        entry = self.block_list.at(source)
+        if entry is None:
+            return False
+        self.block_drag = {"source": source, "entry": entry, "start": pos, "pos": pos,
+                           "active": False}
+        self.block_drop = None
+        return True
+
+    def _drop_at(self, pos):
+        """Where a dragged entry would go at ``pos``.
+
+        ("slot", path) over a slot, ("onto", k) over the middle of another row
+        (combine the two), ("index", n) in a gap, or None for itself.
+        """
+        source = self.block_drag["source"]
+        slot = self._slot_at(pos)
+        if slot is not None:
+            if slot == source or (slot[:len(source)] == source and len(slot) > len(source)):
+                return None
+            return ("slot", slot)
+        n = len(self.block_list.blocks)
+        for k in range(n):
+            row = self.block_row_rect(k)
+            if not row.collidepoint(pos):
+                if pos[1] < row.centery:
+                    return ("index", k)         # above this row: insert here
+                continue
+            if k != source[0] and row.y + px(6) <= pos[1] <= row.bottom - px(6):
+                return ("onto", k)
+            return ("index", k if pos[1] < row.centery else k + 1)
+        return ("index", n)
+
+    def _drag_event(self, event):
+        """The entry drag owns the mouse; True while it does."""
+        drag = self.block_drag
+        if drag is None:
+            return False
+        if event.type == pygame.MOUSEMOTION:
+            if not getattr(event, "buttons", (1, 0, 0))[0]:
+                self.block_drag = self.block_drop = None
+                return False
+            drag["pos"] = event.pos
+            if not drag["active"]:
+                dx, dy = event.pos[0] - drag["start"][0], event.pos[1] - drag["start"][1]
+                if dx * dx + dy * dy < px(DRAG_START) ** 2:
+                    return True
+                drag["active"] = True
+            self.block_drop = self._drop_at(event.pos)
+            return True
+        if event.type == pygame.MOUSEBUTTONUP and event.button == 1:
+            source, drop, active = drag["source"], self.block_drop, drag["active"]
+            self.block_drag = self.block_drop = None
+            if not active:
+                return False            # a click: the rest of the tab handles it
+            if drop is not None:
+                if drop[0] == "slot":
+                    moved = self.block_list.move_to_slot(source, drop[1],
+                                                         limit=config.MAX_EXPR_LEN)
+                elif drop[0] == "onto":
+                    moved = self.block_list.combine_into(source, drop[1],
+                                                         combine=drag["entry"].op,
+                                                         limit=config.MAX_EXPR_LEN)
+                else:
+                    moved = self.block_list.move_to_index(source, drop[1],
+                                                          limit=config.MAX_EXPR_LEN)
+                if moved:
+                    self._blocks_changed()
+                else:
+                    self.audio.play("error")
+            return True
+        return True
 
     def _place_add_button(self):
         area = self.blocks_panel_rect
@@ -262,6 +440,7 @@ class LabBlocksMixin:
         self._float_topleft = None
         self._box_drag = None
         self._drag_before = None      # an abandoned slider drag is not part of the next one
+        self.block_drag = self.block_drop = None    # nor an abandoned block drag
 
     def _open_box_rect(self):
         if not self.on_blocks_tab:
@@ -321,8 +500,8 @@ class LabBlocksMixin:
         """The rows height of the selected entry's editor (0: no editor)."""
         if isinstance(entry, Block):
             return (len(BLOCK_OPTIONS[entry.kind]) + len(BLOCK_PARAMS[entry.kind])) * px(34)
-        if isinstance(entry, FunctionRef):
-            # Its variables, then the entries it is made of (a box to open layer by layer).
+        if isinstance(entry, (FunctionRef, Group)):
+            # Its variables (or slots), then the entries it is made of (a box to open layer by layer).
             return FunctionEditor.rows_height(entry)
         return 0
 
@@ -332,8 +511,8 @@ class LabBlocksMixin:
         A block gets its sliders and toggles, a saved function its variables and
         what it is made of; anything else has none.
         """
-        index = self.block_list.selected
-        entry = None if index is None else self.block_list.blocks[index]
+        slot = self.block_list.selected_slot
+        entry = self.block_list.selected_block
         rows_h = self._rows_height(entry)
         if not rows_h:
             self.block_editor = self._block_editor_key = None
@@ -342,7 +521,7 @@ class LabBlocksMixin:
             return None
         editor = self.block_editor
         if (editor is not None and self._block_editor_key is not None
-                and self._block_editor_key[1] == entry):
+                and self._block_editor_key[0] == entry and self._block_editor_key[1] == slot):
             # The same entry (its index may have moved when another row was
             # removed): the box may have been dragged, clamped or resized by
             # an opened layer, so its rows are re-flowed, never rebuilt (a
@@ -354,7 +533,7 @@ class LabBlocksMixin:
                                box.w - 2 * px(FLOAT_PAD), inner)
             editor.place(box, area)
             editor.enabled = self.blocks_editable
-            self._block_editor_key = (index, entry, tuple(box.topleft))
+            self._block_editor_key = (entry, slot, tuple(box.topleft))
             return editor
         height = px(FLOAT_TITLE_H) + rows_h + px(FLOAT_PAD)
         box = self._float_rect(height)
@@ -364,29 +543,32 @@ class LabBlocksMixin:
             names = list(BLOCK_OPTIONS[entry.kind]) + list(BLOCK_PARAMS[entry.kind])
             editor = BlockEditor(entry, names, area, on_change=self._block_edited)
         else:
-            editor = FunctionEditor(entry, area, on_change=self._block_edited)
+            editor = FunctionEditor(entry, area, on_change=self._block_edited,
+                                    on_add=self._add_to_slot)
         editor.box = box
         editor.enabled = self.blocks_editable
-        self.block_editor, self._block_editor_key = editor, (index, entry, tuple(box.topleft))
+        self.block_editor, self._block_editor_key = editor, (entry, slot, tuple(box.topleft))
         return editor
 
     def _block_edited(self, block):
-        """A slider or toggle of the floating editor changed the selected block."""
-        index = self.block_list.selected
-        if index is None:
+        """A slider or toggle of the floating editor changed the selected entry."""
+        path = self.block_list.selected_path
+        if path is None:
             return
-        if not self.block_list.replace(index, block, limit=config.MAX_EXPR_LEN):
-            # It would not fit the editor: the box goes back to the block the list
+        if not self.block_list.set_at(path, block, limit=config.MAX_EXPR_LEN):
+            # It would not fit the editor: the box goes back to the entry the list
             # holds, and nothing is written.
             if self.block_editor is not None:
-                self.block_editor.set_block(self.block_list.blocks[index])
-                self._block_editor_key = (index, self.block_editor.block,
+                self.block_editor.set_block(self.block_list.selected_block)
+                self._block_editor_key = (self.block_editor.block,
+                                          self.block_list.selected_slot,
                                           tuple(self.block_editor.box.topleft))
             self._say(TOO_LONG_TEXT, config.WARNING)
             self.audio.play("error")
             return
         if self.block_editor is not None:           # same editor: keep the drag going
-            self._block_editor_key = (index, block, tuple(self.block_editor.box.topleft))
+            self._block_editor_key = (block, self.block_list.selected_slot,
+                                      tuple(self.block_editor.box.topleft))
         dragging = self.block_editor is not None and self.block_editor._dragging is not None
         if dragging and self._drag_before is None:
             self._drag_before = list(self.editor.lines)
@@ -418,29 +600,45 @@ class LabBlocksMixin:
         self._say(TOO_LONG_TEXT, config.WARNING)
         self.audio.play("error")
 
-    def add_block(self, kind):
-        """Add a ``kind`` block with its defaults, last, selected; False when the list
-        is full or the editor could not hold the formulas."""
-        self.add_menu_open = False
-        if not self.block_list.add(kind, limit=config.MAX_EXPR_LEN):
-            if self.block_list.can_add:
+    def _add_entry(self, entry, target=None):
+        """``entry`` into slot ``target`` or last in the list, selected; False if refused."""
+        if target is not None:
+            ok = self.block_list.set_at(target, entry, limit=config.MAX_EXPR_LEN)
+            if ok:
+                self.block_list.select(target[0], target[1:])
+        else:
+            ok = self.block_list.append(entry, limit=config.MAX_EXPR_LEN)
+        if not ok:
+            if target is not None:
+                self._say(REFUSED_TEXT, config.WARNING)
+                self.audio.play("error")
+            elif self.block_list.can_add:
                 self._refuse_too_long()
             return False
-        self._close_boxes()                         # the new block's editor is placed anew
+        self._close_boxes()                         # the new entry's editor is placed anew
         self._blocks_changed()
         return True
 
-    def add_function(self, function):
-        """Add a saved Function Lab function as one entry, last, selected; False when
-        the list is full or the editor could not hold the formulas."""
+    def add_block(self, kind, target=None):
+        """Add a ``kind`` block with its defaults, last (or in ``target``), selected;
+        False when the list is full or the editor could not hold the formulas."""
         self.add_menu_open = False
-        if not self.block_list.add_function(function, limit=config.MAX_EXPR_LEN):
-            if self.block_list.can_add:
-                self._refuse_too_long()
+        return self._add_entry(Block(kind), target)
+
+    def add_function(self, function, target=None):
+        """Add a saved Function Lab function as one entry, last (or in ``target``),
+        selected; False when the list is full or the editor could not hold the formulas."""
+        self.add_menu_open = False
+        entry = self.block_list.function_entry(function)
+        if entry is None:
+            self._refuse_too_long()
             return False
-        self._close_boxes()
-        self._blocks_changed()
-        return True
+        return self._add_entry(entry, target)
+
+    def add_group(self, combine, target=None):
+        """Add an empty operator group, last (or in ``target``), selected."""
+        self.add_menu_open = False
+        return self._add_entry(Group(combine=combine), target)
 
     def remove_block(self, index):
         if index == self.block_list.selected:
@@ -448,22 +646,32 @@ class LabBlocksMixin:
         self.block_list.remove(index)
         self._blocks_changed()
 
-    def select_block(self, index):
-        """Select row ``index``; the lit row again (or None) unselects."""
-        if index is not None and index == self.block_list.selected:
-            index = None
-        if index != self.block_list.selected or self.add_menu_open:
+    def select_block(self, index, slot=()):
+        """Select row ``index`` (or a slot in it); the same entry again unselects."""
+        path = None if index is None else (index, *slot)
+        if path is not None and path == self.block_list.selected_path:
+            index, slot = None, ()
+        if (index, slot) != (self.block_list.selected, self.block_list.selected_slot) \
+                or self.add_menu_open:
             self._close_boxes()
-        self.block_list.select(index)
+        self.block_list.select(index, slot)
         self.add_menu_open = False
 
     def use_blocks_again(self):
         """Write the blocks' formulas over the hand-edited ones (one undo step)."""
         self.editor.set_lines(list(self.block_list.formulas()))
 
-    def _open_add_menu(self):
+    def _add_to_slot(self, keys):
+        """The floating editor asked for an add below the selected entry."""
+        root = self.block_list.selected_path
+        if root is not None:
+            self._open_add_menu((*root, *keys))
+
+    def _open_add_menu(self, target=None):
         self._close_boxes()
-        self.block_list.select(None)
+        if target is None:
+            self.block_list.select(None)
+        self.add_target = target
         self.block_menu.scroll = 0       # the five blocks first, every time
         self.add_menu_open = True
 
@@ -483,7 +691,10 @@ class LabBlocksMixin:
         if not self.on_blocks_tab:
             self.add_menu_open = False
             self._box_drag = None
+            self.block_drag = self.block_drop = None
             return False
+        if self._drag_event(event):
+            return True
         if self._box_drag_event(event):
             return True
         down = event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
@@ -495,13 +706,16 @@ class LabBlocksMixin:
             if down:
                 picked = self.block_menu.hit(self.add_menu_rect(), event.pos, functions)
                 self.add_menu_open = False
+                target, self.add_target = self.add_target, None
                 if picked is not None:
                     kind, value = picked
                     self.audio.play("click")
                     if kind == "block":
-                        self.add_block(value)
+                        self.add_block(value, target)
+                    elif kind == "function":
+                        self.add_function(value, target)
                     else:
-                        self.add_function(value)
+                        self.add_group(value, target)
                 # A click anywhere else only closes the menu.
                 return True
             return event.type == pygame.MOUSEBUTTONUP and \
@@ -535,7 +749,39 @@ class LabBlocksMixin:
             self.audio.play("error")
             return True
         if down:
+            group_index = self._group_op_at(event.pos)
+            if self.blocks_editable and group_index is not None:
+                self.audio.play("click")
+                self.cycle_group_combine(group_index)
+                return True
+            slot = self._slot_at(event.pos)
+            if slot is not None:
+                if self.blocks_editable:
+                    remove = self.block_slot_remove_rect(*slot)
+                    if remove is not None and remove.collidepoint(event.pos):
+                        self.audio.play("click")
+                        self.block_list.take(slot)
+                        self._blocks_changed()
+                        return True
+                    self.audio.play("click")
+                    if self.block_list.at(slot) is None:
+                        self._open_add_menu(slot)
+                    else:
+                        self.select_block(slot[0], slot[1:])
+                        self._start_block_drag(slot, event.pos)
+                return True
             for k in range(len(self.block_list.blocks)):
+                handle = self.block_handle_rect(k)
+                if self.blocks_editable and handle is not None and handle.collidepoint(event.pos):
+                    self.audio.play("click")
+                    self.select_block(k)
+                    self._start_block_drag((k,), event.pos)
+                    return True
+                chip = self.block_op_rect(k)
+                if self.blocks_editable and chip is not None and chip.collidepoint(event.pos):
+                    self.audio.play("click")
+                    self.cycle_block_operator(k)
+                    return True
                 if self.block_remove_rect(k).collidepoint(event.pos):
                     if self.blocks_editable:
                         self.audio.play("click")
@@ -545,6 +791,7 @@ class LabBlocksMixin:
                     if self.blocks_editable:
                         self.audio.play("click")
                         self.select_block(k)
+                        self._start_block_drag((k,), event.pos)
                     return True
         return False
 
@@ -568,21 +815,107 @@ class LabBlocksMixin:
         selected = self.block_list.selected
         for k, block in enumerate(self.block_list.blocks):
             row = self.block_row_rect(k)
-            if k == selected and editable:
+            if k == selected and editable and not self.block_list.selected_slot:
                 pygame.draw.rect(surface, config.EDITOR_LINE_HL, row, border_radius=px(4))
                 pygame.draw.rect(surface, config.ACCENT, row, max(1, px(1)), border_radius=px(4))
             color = config.TEXT if editable else config.TEXT_FAINT
-            text = fit_text(verbatim(describe_entry(block)), row.w - px(REMOVE_W + 10),
-                            ROW_SIZE)
-            draw_text(surface, verbatim(text), (row.x + px(8), row.centery), ROW_SIZE, color,
-                      anchor="midleft")
+            x, width = row.x + px(6), row.w - px(REMOVE_W + 10)
+            handle = self.block_handle_rect(k)
+            if handle is not None:
+                self._draw_handle(surface, handle, editable)
+            chip = self.block_op_rect(k)
+            if chip is not None:
+                pygame.draw.rect(surface, config.BUTTON_PLAIN, chip, border_radius=px(4))
+                draw_text(surface, block.op, chip.center, OP_SIZE,
+                          config.ACCENT if editable else config.TEXT_FAINT, kind="bold",
+                          anchor="center", translate=False)
+                x, width = chip.right + px(5), width - chip.w - px(5)
+            if isinstance(block, Group):
+                self._draw_group_row(surface, k, editable)
+            else:
+                text = fit_text(verbatim(describe_entry(block)), width, ROW_SIZE)
+                draw_text(surface, verbatim(text), (x, row.centery), ROW_SIZE, color,
+                          anchor="midleft")
             _draw_cross(surface, self.block_remove_rect(k).center,
                         config.TEXT_DIM if editable else config.TEXT_FAINT)
+        self._draw_block_drag(surface)
         self._place_add_button()
         if self.blocks_state == DETACHED:
             self.reuse_button.draw(surface)
         else:
             self.add_button.draw(surface)
+
+    def _draw_handle(self, surface, rect, active):
+        """A Group's drag grip: two columns of three dots."""
+        color = config.TEXT_DIM if active else config.TEXT_FAINT
+        radius = max(1, px(1))
+        for dx in (rect.centerx - px(2), rect.centerx + px(2)):
+            for dy in (-px(4), 0, px(4)):
+                pygame.draw.circle(surface, color, (dx, rect.centery + dy), radius)
+
+    def _draw_group_row(self, surface, index, active):
+        """A Group row: its two slots (empty or filled) and the operator between them."""
+        slots = self._group_slots(index)
+        group = self.block_list.blocks[index]
+        selected = self.block_list.selected_path if active else None
+        for side in ("left", "right"):
+            rect = slots[side]
+            entry = getattr(group, side)
+            lit = selected == (index, side)
+            pygame.draw.rect(surface, config.EDITOR_LINE_HL if entry is not None
+                             else config.BUTTON_PLAIN, rect, border_radius=px(4))
+            pygame.draw.rect(surface, config.ACCENT if lit else config.EDITOR_BORDER, rect,
+                             max(1, px(1)), border_radius=px(4))
+            if entry is None:
+                draw_text(surface, "+", rect.center, SLOT_SIZE, config.TEXT_FAINT,
+                          kind="bold", anchor="center", translate=False)
+            else:
+                text = fit_text(verbatim(describe_entry(entry)),
+                                rect.w - px(8) - px(SLOT_REMOVE_W), SLOT_SIZE)
+                draw_text(surface, verbatim(text), (rect.x + px(4), rect.centery), SLOT_SIZE,
+                          config.TEXT if active else config.TEXT_FAINT, anchor="midleft")
+                _draw_cross(surface, self.block_slot_remove_rect(index, side).center,
+                            config.TEXT_DIM if active else config.TEXT_FAINT, half=3)
+        draw_text(surface, group.combine, slots["op"].center, OP_SIZE,
+                  config.ACCENT if active else config.TEXT_FAINT, kind="bold",
+                  anchor="center", translate=False)
+
+    def _draw_block_drag(self, surface):
+        """The dragged entry under the mouse and where it would go."""
+        drag = self.block_drag
+        if drag is None or not drag["active"]:
+            return
+        drop = self.block_drop
+        if drop is not None:
+            if drop[0] == "slot":
+                rect = self.block_slot_rect(*drop[1])
+                if rect is not None:
+                    pygame.draw.rect(surface, config.ACCENT, rect, max(1, px(2)),
+                                     border_radius=px(4))
+            elif drop[0] == "onto":
+                pygame.draw.rect(surface, config.ACCENT, self.block_row_rect(drop[1]),
+                                 max(1, px(2)), border_radius=px(4))
+            else:
+                n = len(self.block_list.blocks)
+                if drop[1] < n:
+                    y = self.block_row_rect(drop[1]).top
+                elif n:
+                    y = self.block_row_rect(n - 1).bottom
+                else:
+                    y = self.blocks_panel_rect.y + px(INSET)
+                left = self.blocks_panel_rect.x + px(INSET)
+                pygame.draw.line(surface, config.ACCENT, (left, y),
+                                 (self.blocks_panel_rect.right - px(INSET), y),
+                                 max(2, px(2)))
+        text = fit_text(verbatim(describe_entry(drag["entry"])), px(180), ROW_SIZE)
+        width = get_font(ROW_SIZE).size(text)[0] + px(18)
+        rect = pygame.Rect(0, 0, width, px(ROW_H))
+        rect.x = min(max(drag["pos"][0] + px(10), 0), config.WINDOW_W - width)
+        rect.y = min(max(drag["pos"][1] - px(ROW_H) // 2, 0), config.WINDOW_H - px(ROW_H))
+        pygame.draw.rect(surface, config.EDITOR_BG, rect, border_radius=px(4))
+        pygame.draw.rect(surface, config.ACCENT, rect, max(1, px(1)), border_radius=px(4))
+        draw_text(surface, verbatim(text), (rect.x + px(8), rect.centery), ROW_SIZE,
+                  config.TEXT, anchor="midleft")
 
     def _draw_blocks_formulas(self, surface, rect):
         """Fx = ..., Fy = ... in ``rect``, read only: what the editor holds."""
