@@ -274,6 +274,15 @@ def _switch_turn(rng):
                               params={"c": c, "k": k}))
 
 
+def _two_pulls(rng):
+    """Push, then a Pull up and down and a Pull left and right, each toward its own line."""
+    push = _push(rng.choice((0.5, 1)), rng.choice((-0.5, 0, 0.5)))
+    slopes = (-1, -0.5, 0, 0.5, 1)
+    return _block_field("two_pulls", push,
+                        _draw_pull(rng, "y", slopes, (0.5, 1, 1.5, 2)),
+                        _draw_pull(rng, "x", slopes, (0.5, 1, 1.5)))
+
+
 # name -> picker of a whole DailyField. rng.choice reads the order, so it is
 # part of the maps: add new templates at the end only, never reorder.
 TEMPLATES_V2 = {
@@ -285,6 +294,7 @@ TEMPLATES_V2 = {
     "slanted_swing": _slanted_swing,
     "slanted_side_swing": _slanted_side_swing,
     "switch_turn": _switch_turn,
+    "two_pulls": _two_pulls,
 }
 
 

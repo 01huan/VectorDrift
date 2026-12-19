@@ -160,3 +160,21 @@ def test_every_switch_turn_answer():
             ("switch", {"target": target, "var": var, "side": side}, {"c": c, "k": k})], force)
     # ("fy", "y") is offered twice on purpose: it is drawn twice as often.
     assert (count, len(seen)) == (4 * 2 * 4 * 2 * 6 * 6, 3 * 2 * 4 * 2 * 6 * 6)
+
+
+def test_every_two_pulls_answer():
+    """Blocks and formula of all 88200 answers; the force of every 176th (about 500)."""
+    places, slopes = (-3, -2, -1, 0, 1, 2, 3), (-1, -0.5, 0, 0.5, 1)
+    count = 0
+    for offered, (fx, fy, cy, my, ky, cx, mx, kx), field in every_answer("two_pulls"):
+        count += 1
+        assert offered == [(0.5, 1), (-0.5, 0, 0.5), places, slopes, (0.5, 1, 1.5, 2),
+                           places, slopes, (0.5, 1, 1.5)]
+
+        def force(x, y):
+            return fx + kx * (cx + mx * y - x), fy + ky * (cy + my * x - y)
+
+        _assert_block_answer("two_pulls", field,
+                             _push(fx, fy) + [_pull("y", cy, my, ky), _pull("x", cx, mx, kx)],
+                             force if count % 176 == 0 else None)
+    assert count == 88200
