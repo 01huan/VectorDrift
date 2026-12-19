@@ -10,7 +10,8 @@ import copy
 import pytest
 
 from vector_drift.data_models import SHIPS
-from vector_drift.field_blocks import BLOCK_OPTIONS, BLOCK_PARAMS, Block, compose
+from vector_drift.field_blocks import (BLOCK_OPTIONS, BLOCK_PARAMS, OPERATORS, Block, compose,
+                                       with_operator)
 from vector_drift.physics import Flight, Outcome
 from vector_drift.tutorial import TutorialFormatError, force_field, parse_tutorial, tutorial
 
@@ -224,6 +225,13 @@ def test_the_page_values_miss(page):
 @pytest.mark.parametrize("page", PAGES, ids=IDS)
 def test_the_reference_solution_reaches_the_planet(page):
     assert _fly(page, page.solution) is Outcome.REACHED
+
+
+@pytest.mark.parametrize("op", OPERATORS)
+def test_only_multiplying_reaches_the_planet_on_the_operators_page(op):
+    (page,) = [p for p in PAGES if p.id == "operator"]
+    reached = _fly(page, with_operator(page.block, op)) is Outcome.REACHED
+    assert reached is (op == "*")
 
 
 @pytest.mark.parametrize("page", PAGES, ids=IDS)
