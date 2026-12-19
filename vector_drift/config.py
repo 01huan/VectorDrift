@@ -247,6 +247,7 @@ PLANNED_LEVELS = 24
 # One generated map per day, the same for every player (see daily_level.py).
 DAILY_LEVEL_ID = 900                # not a fixed id (1..), the random level (999) or editor ids (1000+)
 DAILY_GENERATOR_VERSION = 1         # bump whenever the generation rules change
+DAILY_V2_FROM = "2999-01-01"        # first day (ISO date) built by generator version 2
 DAILY_UTC_OFFSET_HOURS = 8          # "today" is decided in Taiwan time (no DST)
 DAILY_TIME_LIMIT = 10.0             # s of simulated flight per launch
 DAILY_LIVES = 5

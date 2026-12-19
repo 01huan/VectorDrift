@@ -55,6 +55,15 @@ def is_daily_level(level_id):
     return level_id == config.DAILY_LEVEL_ID
 
 
+def daily_generator_version(day):
+    """The generator version that builds ``day``'s map: 2 from config.DAILY_V2_FROM on, else 1.
+
+    The day alone decides, so the maps of the days before the switch, their
+    records and their replays stay what they were.
+    """
+    return 1 if day < date.fromisoformat(config.DAILY_V2_FROM) else 2
+
+
 def daily_seed(day):
     """Seed of ``day``'s map: YYYYMMDD * 100 + DAILY_GENERATOR_VERSION."""
     return (day.year * 10000 + day.month * 100 + day.day) * 100 + config.DAILY_GENERATOR_VERSION
