@@ -242,6 +242,11 @@ def function_ids_in(entries: Any) -> set:
         entry = stack.pop()
         if not isinstance(entry, dict):
             continue
+        group = entry.get("group")
+        if isinstance(group, dict):      # an operator group holds two slots
+            stack.extend(side for side in (group.get("left"), group.get("right"))
+                         if isinstance(side, dict))
+            continue
         function = entry.get("function")
         if not isinstance(function, dict):
             continue
