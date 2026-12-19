@@ -66,6 +66,16 @@ def test_readme_documents_the_daily_challenge():
     assert "Daily Challenge" in coins
 
 
+def test_readme_lists_the_version_2_daily_templates():
+    from vector_drift.daily_level import TEMPLATES_V2
+    daily = _section(README.read_text(encoding="utf-8"), "Daily Challenge")
+    rows = [line.split("`")[1] for line in daily.splitlines()
+            if line.startswith("| `") and "DAILY_" not in line]
+    assert rows == list(TEMPLATES_V2)
+    assert daily.count("| Blocks: ") == 4
+    assert "nine answer templates" in daily and "The last four are built directly" in daily
+
+
 def _section(text, heading):
     text = text.replace("\r\n", "\n")
     assert f"\n## {heading}" in text

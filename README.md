@@ -261,6 +261,22 @@ The rules are deliberately strict but fair:
 | `DAILY_MAX_ATTEMPTS` | `200` generation attempts before a safe fallback map is used. |
 | `DAILY_ANSWER_COST` | `10` coins to see the day's reference answer, **once per day**. |
 
+A version 2 map starts by drawing one of nine answer templates, each about equally likely, and then looks for a fair route inside that template:
+
+| Template | Reference answer |
+|---|---|
+| `swing` | A steady push and a pull up and down toward a level line. |
+| `side_swing` | A steady push and a pull left and right. |
+| `two_axis` | One term in `x` on `Fx` and one in `y` on `Fy`. |
+| `parabola` | A steady push whose up-and-down part grows with `x`. |
+| `rotation` | A slow swirl with a steady push. |
+| `slanted_swing` | Blocks: a Push and a Pull up and down toward a slanted line. |
+| `slanted_side_swing` | Blocks: a Push and a Pull left and right toward a slanted line. |
+| `switch_turn` | Blocks: a Push and a Switch that acts on one side of a line only. |
+| `two_pulls` | Blocks: a Push and two Pulls, one for each axis. |
+
+The last four are built directly from field blocks. Version 1 drew its answers from the first five only, with stronger coefficients, so parabolas and rotations hardly ever appeared.
+
 **Play picks the day.** The date is decided when you press Play, and Retry / Restart inside the level keep that same day. The daily map uses its own ship, the Daybreak. You can reveal the answer for **10 coins**. The answer also lists the blocks that make the same field (one to three), and its **Apply** on the Blocks tab loads those blocks; on the Text tab it fills in the formulas. **Paying is the only cost** — coins you collect and the clear reward still count exactly as usual, and the page notes that the answer was used. Clearing the same day again pays no second clear reward; the win screen says **Clear reward already collected today**, but the run still counts for your record and your time. Each day's first clear earns a streak bonus; see [Experience and Levels](#experience-and-levels).
 
 ### The Daily Challenge page
