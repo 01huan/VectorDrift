@@ -172,12 +172,17 @@ class DailyField:
         return ForceField.from_exprs(parse_expression(self.fx), parse_expression(self.fy))
 
 
+def _linear_field(template, coeffs):
+    """The linear answer with ``coeffs`` = (a, b, c, d, e, f), written as a player types it."""
+    a, b, c, d, e, f = coeffs
+    return DailyField(template=template, coeffs=(a, b, c, d, e, f),
+                      fx=format_linear(a, b, c), fy=format_linear(d, e, f))
+
+
 def pick_field(rng):
     """Draw a template (uniform), then its coefficients."""
     name = rng.choice(tuple(TEMPLATES))
-    a, b, c, d, e, f = TEMPLATES[name](rng)
-    return DailyField(template=name, coeffs=(a, b, c, d, e, f),
-                      fx=format_linear(a, b, c), fy=format_linear(d, e, f))
+    return _linear_field(name, TEMPLATES[name](rng))
 
 
 # --- Reference path and target ---------------------------------------------------
