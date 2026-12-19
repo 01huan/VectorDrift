@@ -24,6 +24,7 @@ from . import config
 from .daily_blocks import blocks_for_field
 from .data import SHIPS, LevelSpec, ObstacleSpec, PickupSpec
 from .expr_parser import parse_expression
+from .field_blocks import Block, compose
 from .physics import Flight, ForceField, Outcome
 from .physics_core import segment_hits_circle
 from .pickups import discs_overlap
@@ -221,6 +222,35 @@ def _gentle_rotation(rng):
     return a, 0, c, d, e, 0
 
 
+# The other version 2 answers are drawn as field blocks and typed the way the
+# blocks write them. Every value lies on the blocks' slider grids.
+LINE_POSITIONS = (-3, -2, -1, 0, 1, 2, 3)
+LINE_SLOPES = (-1, -0.5, 0.5, 1)
+
+
+def _block_field(template, *blocks):
+    """The answer ``blocks`` make together, in their order."""
+    fx, fy = compose(blocks)
+    return DailyField(template=template, coeffs=(), fx=fx, fy=fy, blocks=blocks)
+
+
+def _push(fx, fy):
+    return Block("push", params={"fx": fx, "fy": fy})
+
+
+def _draw_pull(rng, axis, slopes, strengths):
+    """A Pull along ``axis`` toward a line: its position, slope and strength, in that order."""
+    c, m, k = rng.choice(LINE_POSITIONS), rng.choice(slopes), rng.choice(strengths)
+    return Block("pull", options={"axis": axis}, params={"c": c, "m": m, "k": k})
+
+
+def _slanted_swing(rng):
+    """Push, then Pull up and down toward the slanted line y = m*x + c."""
+    push = _push(rng.choice((0.5, 1)), rng.choice(GENTLE_PUSHES))
+    return _block_field("slanted_swing", push,
+                        _draw_pull(rng, "y", LINE_SLOPES, (0.5, 1, 1.5, 2)))
+
+
 # name -> picker of a whole DailyField. rng.choice reads the order, so it is
 # part of the maps: add new templates at the end only, never reorder.
 TEMPLATES_V2 = {
@@ -229,6 +259,7 @@ TEMPLATES_V2 = {
     "two_axis": _linear_template("two_axis", _two_axis),
     "parabola": _linear_template("parabola", _gentle_parabola),
     "rotation": _linear_template("rotation", _gentle_rotation),
+    "slanted_swing": _slanted_swing,
 }
 
 

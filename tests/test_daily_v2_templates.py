@@ -70,6 +70,20 @@ def _push(fx, fy):
     return [("push", {}, {"fx": fx, "fy": fy})] if fx or fy else []
 
 
+def _pull(axis, c, m, k):
+    return ("pull", {"axis": axis}, {"c": c, "m": m, "k": k})
+
+
+def _assert_block_answer(template, field, expected, force):
+    """An answer made of blocks: ``expected`` blocks, their formula and ``force(x, y)``."""
+    assert (field.template, field.coeffs) == (template, ())
+    assert blocks_for_field(field) == field.blocks
+    _assert_blocks(field.blocks, expected)
+    assert compose(field.blocks) == (field.fx, field.fy)
+    if force is not None:
+        _assert_same_force(_force(field.fx, field.fy), force, (field.fx, field.fy))
+
+
 # --- Linear answers with gentle coefficients --------------------------------------------
 
 def test_every_parabola_answer():
@@ -101,3 +115,16 @@ def test_every_rotation_answer():
         for text in ((field.fx, field.fy), compose(blocks)):
             _assert_same_force(_force(*text), lambda x, y: (a + c * y, d + e * x), text)
     assert count == 270
+
+
+# --- Answers made of blocks --------------------------------------------------------------
+
+def test_every_slanted_swing_answer():
+    count = 0
+    for offered, (fx, fy, c, m, k), field in every_answer("slanted_swing"):
+        count += 1
+        assert offered == [(0.5, 1), (-1, -0.5, 0, 0.5, 1), (-3, -2, -1, 0, 1, 2, 3),
+                           (-1, -0.5, 0.5, 1), (0.5, 1, 1.5, 2)]
+        _assert_block_answer("slanted_swing", field, _push(fx, fy) + [_pull("y", c, m, k)],
+                             lambda x, y: (fx, fy + k * (c + m * x - y)))
+    assert count == 1120
