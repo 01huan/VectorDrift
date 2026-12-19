@@ -7,7 +7,7 @@ import pygame
 import pytest
 
 from vector_drift import achievements, config, daily_level
-from vector_drift.daily_level import daily_map, replay_daily_day
+from vector_drift.daily_level import daily_generator_version, daily_map, replay_daily_day
 from vector_drift.replay import ReplayRecord, normalize_records
 from vector_drift.scenes.base import SceneManager
 from vector_drift.scenes.game import GameScene
@@ -100,9 +100,20 @@ def test_a_daily_launch_keeps_its_day_and_generator_version():
     (rec,) = replays
     assert rec["level_id"] == config.DAILY_LEVEL_ID
     assert rec["daily_day"] == "2026-11-19"
-    assert rec["daily_version"] == config.DAILY_GENERATOR_VERSION
+    assert rec["daily_version"] == daily_generator_version(DAY) == 1
     assert ReplayRecord.from_dict(rec).to_dict() == rec
     assert replay_daily_day(rec) == DAY
+
+
+def test_a_launch_on_a_version_2_day_keeps_version_2(monkeypatch):
+    manager = _manager()
+    scene = _daily(manager)                    # its map is built (and cached) as version 1
+    monkeypatch.setattr(config, "DAILY_V2_FROM", DAY.isoformat())
+
+    _win(scene)
+
+    (rec,) = manager.session.replays
+    assert (rec["daily_day"], rec["daily_version"]) == ("2026-11-19", 2)
 
 
 def test_other_replays_carry_no_daily_fields():

@@ -6,7 +6,7 @@ import pygame
 from .. import (config, daily_records, tips)
 from ..data import (custom_level_to_snapshot, is_custom_map, section_level, section_shift)
 from .. import achievements, progression, xp
-from ..daily_level import is_daily_level
+from ..daily_level import daily_generator_version, is_daily_level
 from ..desktop import canvas_mouse_position
 from ..level_presets import is_dynamic_level
 from ..physics import (Flight, Outcome)
@@ -444,9 +444,9 @@ class GameFlightMixin:
                 "section_index": self.section_index,
             }
             if is_daily_level(self.level.id):
-                # The replay rebuilds the map from its day, with this generator.
+                # The replay rebuilds the map from its day, with that day's generator.
                 rec["daily_day"] = self.session.daily_day.isoformat()
-                rec["daily_version"] = config.DAILY_GENERATOR_VERSION
+                rec["daily_version"] = daily_generator_version(self.session.daily_day)
             self.session.replays = normalize_records(list(self.session.replays or []) + [rec], 10)
         except Exception:
             pass
