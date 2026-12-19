@@ -19,12 +19,18 @@ def test_a_short_report_counts_every_day(version, templates, capsys):
     text = capsys.readouterr().out
     assert f"3 (2027-01-01 .. 2027-01-03), generator version {version}" in text
     assert "Fallback maps:   0" in text
-    for label in ("Attempts:", "Longest formula:", "Most blocks:"):
+    for label in ("Attempts:", "Seconds per day:", "Longest formula:", "Most blocks:"):
         assert label in text
     rows = [line.split() for line in text.splitlines() if line.startswith("  ")]
     assert [row[0] for row in rows] == list(templates)
     assert sum(int(row[1]) for row in rows) == 3
     assert config.DAILY_V2_FROM == before
+
+
+def test_the_percentile_is_one_of_the_values():
+    values = list(range(100, 0, -1))
+    assert daily_report.percentile(values, 0.95) == 95
+    assert daily_report.percentile([3.0], 0.95) == 3.0
 
 
 def test_the_version_asked_for_only_lasts_for_the_report(monkeypatch):
