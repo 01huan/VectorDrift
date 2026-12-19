@@ -16,7 +16,7 @@ import pygame
 
 from .. import config
 from ..config import px
-from ..field_blocks import describe
+from ..field_blocks import describe_entry
 from ..i18n import translate
 from ..ui import Button, draw_text, fit_text, get_font, wrap_text
 
@@ -138,8 +138,8 @@ class DailyAnswerPopup:
         width = self.card.width - 2 * px(PAD)
         heading = fit_text(translate(BLOCKS_HEADING), width, NOTE_SIZE, translate=False)
         room = width - px(BLOCK_INDENT)
-        return [heading] + [fit_text(describe(block), room, BLOCK_TEXT_SIZE, translate=False)
-                            for block in self.blocks]
+        return [heading] + [fit_text(describe_entry(block), room, BLOCK_TEXT_SIZE,
+                                     translate=False) for block in self.blocks]
 
     # ------------------------------------------------------------------ input
     def buttons(self):

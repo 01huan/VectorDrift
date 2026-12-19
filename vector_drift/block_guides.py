@@ -121,6 +121,8 @@ def block_guides(block):
     Items come in drawing order (a shade before the line on it). Lines and
     shades are cut to the map; one that misses the map is left out.
     """
+    if getattr(block, "kind", None) is None:
+        return ()               # a saved function or an operator group has no guides of its own
     p, o = block.params, block.options
     kind = block.kind
     out = []

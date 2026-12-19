@@ -28,7 +28,7 @@ import pygame
 
 from .. import config
 from ..config import MAX_PX_CULL, px
-from ..field_blocks import compose, describe
+from ..field_blocks import compose, describe_entry
 from ..i18n import translate, verbatim
 from ..physics import Outcome
 from ..ui import Button, draw_text, fit_text, wrap_text
@@ -207,7 +207,9 @@ class BlockPageView(LessonPageView):
         self.game.set_blocks(self.blocks)
 
     def fixed_lines(self):
-        return [f"{describe(block)} {translate('(fixed)')}" for block in self.spec.fixed]
+        """The fixed blocks as read-only lines, each after the first with its operator."""
+        return [f"{block.op + ' ' if k else ''}{describe_entry(block)} {translate('(fixed)')}"
+                for k, block in enumerate(self.spec.fixed)]
 
     # --- clearing --------------------------------------------------------------------------
     def _reached(self):

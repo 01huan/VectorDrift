@@ -4,7 +4,7 @@ import pygame
 import pytest
 
 from vector_drift import config, i18n, ui_fonts
-from vector_drift.field_blocks import Block, describe
+from vector_drift.field_blocks import Block, describe_entry
 from vector_drift.scenes import daily_answer_popup as module
 from vector_drift.scenes.daily_answer_popup import BLOCKS_HEADING, CARD_H, DailyAnswerPopup
 
@@ -109,12 +109,12 @@ def test_blocks_grow_the_card_and_move_the_buttons_down():
 def test_the_lines_are_the_heading_and_each_block_s_description():
     popup = _answer(LONG_BLOCKS)
     assert popup.block_lines()[0] == i18n.translate(BLOCKS_HEADING)
-    assert popup.block_lines()[1:] == [describe(block) for block in LONG_BLOCKS]
+    assert popup.block_lines()[1:] == [describe_entry(block) for block in LONG_BLOCKS]
 
 
 def test_a_long_description_is_cut_to_fit(monkeypatch):
     long_text = "Pull toward y = " + " + ".join(["0.25x"] * 40)
-    monkeypatch.setattr(module, "describe", lambda block: long_text)
+    monkeypatch.setattr(module, "describe_entry", lambda block: long_text)
     popup = _answer(LONG_BLOCKS[:1])
     drawn = _drawn(popup, monkeypatch)
     (text, rect), = [(t, r) for t, r in drawn if t.startswith("Pull toward")]
