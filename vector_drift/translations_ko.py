@@ -146,6 +146,28 @@ KO: dict[str, str] = {
     "The planet is straight to your right, on the same line as the ship (y = 0).": "행성은 우주선과 같은 선(y = 0) 위, 바로 오른쪽에 있습니다.",
     "Push only to the right: type 5 in Fx and keep Fy = 0.": "오른쪽으로만 밀어 보세요. Fx에 5를 입력하고 Fy는 0으로 두세요.",
     "Any positive Fx reaches the planet, as long as it is not too small. On a real level the last page shows the full answer (free on levels 1 and 2).": "너무 작지만 않으면 양수 Fx면 행성에 도착합니다. 실제 레벨에서는 마지막 페이지에 전체 정답이 나옵니다(레벨 1·2는 무료).",
+    # hints.toml — level 16
+    "The clock gives you only 3 seconds here, too little to get around both walls. Extratime adds 3 seconds, so this time you have to fly through it. It sits in the only gap of the first wall.": "여기서는 시간이 3초뿐이라 두 벽을 돌아가기에 부족합니다. 시간 연장은 3초를 더해 주므로, 이번에는 반드시 그곳을 지나가며 획득해야 합니다. 첫 번째 벽의 하나뿐인 틈에 있습니다.",
+    "The way is a zigzag: over the rock in front of you, down through the gap, up over the second wall and down to the planet. Use the pull from {level:15}: Fy = -k*y swings the ship around the line y = 0. It starts 3 m below the line, so it swings to 3 m above it and back down to y = -3, the height of the gap and of the planet.": "경로는 지그재그입니다. 앞에 있는 바위를 넘고, 틈을 지나 내려가고, 두 번째 벽을 넘은 뒤 행성으로 내려갑니다. {level:15}의 당기는 힘을 쓰세요. Fy = -k*y는 우주선을 y = 0 선 위아래로 흔듭니다. 선보다 3 m 아래에서 출발하므로 3 m 위까지 갔다가 y = -3으로 돌아옵니다. 틈과 행성의 높이입니다.",
+    "Fx decides how fast the ship crosses the map, and k how fast it swings. The two have to match: after one full swing the ship must be at the gap, 4 m to the right.": "Fx는 우주선이 지도를 가로지르는 빠르기를, k는 흔들리는 빠르기를 정합니다. 둘이 맞아야 합니다. 한 번 왕복했을 때 우주선이 오른쪽으로 4 m 떨어진 틈에 있어야 합니다.",
+    "With Fx = 1.5 the ship gets there in 2.3 seconds, and k = 7.5 makes one full swing in that time. The second swing then ends at the planet by itself: a steady push carries the ship 4 times as far in twice the time.": "Fx = 1.5이면 우주선은 2.3초 만에 틈에 도착하고, k = 7.5이면 그동안 정확히 한 번 왕복합니다. 두 번째 왕복은 저절로 행성에서 끝납니다. 일정한 추력은 두 배의 시간에 우주선을 4배 멀리 보내기 때문입니다.",
+    "Push right while swinging around the line y = 0:": "오른쪽으로 밀면서 y = 0 선 위아래로 흔들립니다:",
+    # hints.toml — level 17
+    "The wall at x = 0 runs from edge to edge, so the wormhole is the only way across. Its black hole sits at (-2.4, 0), behind a column of rocks, and the planet sits behind a second one. The path has to bend on both sides.": "x = 0의 벽은 한쪽 가장자리에서 반대쪽 가장자리까지 이어지므로, 건너가는 길은 웜홀뿐입니다. 블랙홀은 바위 기둥 뒤의 (-2.4, 0)에 있고, 행성도 두 번째 바위 기둥 뒤에 있습니다. 경로는 양쪽에서 모두 휘어야 합니다.",
+    "Start with the pull from {level:15}: Fy = -3y swings the ship around the line y = 0. It starts 3 m below the line, so it swings up to 3 m above it, high enough to clear the rocks, and then comes back down to the height of the black hole.": "먼저 {level:15}의 당기는 힘을 쓰세요. Fy = -3y는 우주선을 y = 0 선 위아래로 흔듭니다. 선보다 3 m 아래에서 출발하므로 바위를 넘을 만큼 높은 3 m 위까지 갔다가 블랙홀의 높이로 내려옵니다.",
+    "To move right at the same time, add a weak pull toward x = 0. With Fx = -0.2x the ship is at x = -2.4 just when it comes back down to y = 0, and it drops into the black hole.": "동시에 오른쪽으로 움직이도록 x = 0 쪽으로 약하게 당기는 힘을 더하세요. Fx = -0.2x이면 우주선이 y = 0으로 돌아올 때 마침 x = -2.4에 있어서 블랙홀에 빠집니다.",
+    "The same field keeps working after the teleport. The ship leaves the white hole (3, 4) moving down, dives far below y = 0 and gets pulled back up: a U-turn around the end of the rocks, up to the planet.": "순간이동한 뒤에도 같은 힘장이 계속 작용합니다. 우주선은 아래로 움직이며 화이트홀 (3, 4)을 나와 y = 0보다 훨씬 아래까지 내려갔다가 다시 위로 당겨집니다. 바위 기둥 끝을 도는 유턴을 한 뒤 행성으로 올라갑니다.",
+    "A strong pull toward y = 0 and a weak pull toward x = 0:": "y = 0 쪽으로 강하게, x = 0 쪽으로 약하게 당깁니다:",
+    # hints.toml — level 18, section 1
+    "The wall across the map has no gap. Take the Shield first: for 3 seconds it lets you pass through one rock. Most of the wall is two rocks thick, so go through its left end, right above the Shield.": "지도를 가로지르는 벽에는 틈이 없습니다. 먼저 보호막을 획득하세요. 3초 동안 바위 한 개를 통과할 수 있습니다. 벽의 대부분은 바위 두 개 두께이므로, 보호막 바로 위에 있는 왼쪽 끝을 통과하세요.",
+    "Pull toward the line x = 0 to swing from side to side: Fx = -4x carries the ship from x = -6 to x = 6 and back again. A small push up makes it climb a little on every sweep, like a road up a mountain.": "x = 0 선 쪽으로 당기면 좌우로 흔들립니다. Fx = -4x는 우주선을 x = -6에서 x = 6까지 보냈다가 다시 데려옵니다. 위로 조금 밀어 주면 한 번 지나갈 때마다 조금씩 올라가서 산길처럼 됩니다.",
+    "Fy = 1.2 fits the rocks: the first sweep passes under the lower row, the second comes back above it through the Shield and goes up through the wall, and the third ends at the checkpoint.": "Fy = 1.2이면 바위에 꼭 맞습니다. 첫 번째는 아래쪽 바위 줄 밑을 지나고, 두 번째는 그 위로 돌아와 보호막을 지나 벽을 뚫고 올라가며, 세 번째는 체크포인트에서 끝납니다.",
+    "Swing around x = 0 while pushing up:": "x = 0 좌우로 흔들리면서 위로 밉니다:",
+    # hints.toml — level 18, section 2
+    "The planet sits in a closed box of rocks, and the Shield floats above it. Fly up on the right side, turn around at the top, and come down on the left: through the Shield, then through the lid of the box.": "행성은 닫힌 바위 상자 안에 있고, 보호막은 그 위에 떠 있습니다. 오른쪽으로 올라가 꼭대기에서 방향을 돌린 뒤 왼쪽으로 내려오세요. 보호막을 지나고 나서 상자의 뚜껑을 통과합니다.",
+    "A swirl turns the ship, but alone it flings the ship out of the map. A pull toward the same center holds it back. Put both around (0, 0): the pull is F = (-2x, -2y), the swirl F = (-0.5y, 0.5x).": "소용돌이는 우주선을 돌려 주지만, 그것만으로는 우주선이 지도 밖으로 튕겨 나갑니다. 같은 중심으로 당기는 힘이 우주선을 붙잡아 줍니다. 둘 다 (0, 0)을 중심으로 두세요. 당기는 힘은 F = (-2x, -2y), 소용돌이는 F = (-0.5y, 0.5x)입니다.",
+    "The pull alone would carry the ship straight up through the center and back down. The weak swirl bends that line: a little to the right on the way up, and much farther to the left on the way down.": "당기는 힘만 있으면 우주선은 중심을 지나 곧장 올라갔다가 그대로 내려옵니다. 약한 소용돌이가 그 직선을 휘게 합니다. 올라갈 때는 오른쪽으로 조금, 내려올 때는 왼쪽으로 훨씬 더 휩니다.",
+    "A pull toward (0, 0) with a weak swirl around it:": "(0, 0)으로 당기는 힘과 그 둘레의 약한 소용돌이:",
 
     # tutorial.toml — the vector field lesson
     "Story": "스토리", "Basics": "기초",
@@ -256,9 +278,12 @@ KO: dict[str, str] = {
     "First Extratime": "첫 시간 연장",
     "First Unbound": "첫 경계 해제",
     "First Shield": "첫 보호막",
+    "Borrowed Time": "빌린 시간",
+    "U-Turn": "유턴",
     "New Horizon": "새로운 지평선",
     "Ascent": "상승",
     "Shortcut": "지름길",
+    "Winding Road": "구불구불한 길",
     "Off the Map": "지도 밖",
     "Turning Point": "전환점",
     "Change of Course": "항로 변경",

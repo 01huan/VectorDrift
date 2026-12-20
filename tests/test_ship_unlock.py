@@ -46,7 +46,7 @@ def test_level_n_flies_ship_n():
 
 
 def test_levels_whose_ship_is_not_made_yet_fly_ship01():
-    for n in (16, 24):                           # ship16+ are not in SHIPS (yet)
+    for n in (24, 30):                           # ship16+ are not in SHIPS (yet)
         assert f"ship{n:02d}" not in SHIPS
         assert level_ship_id(n) == "ship01"
     for odd in (None, 0, -3, "x", 2.5, True):
@@ -57,7 +57,7 @@ def test_a_new_ship_in_ships_is_flown_by_its_level(monkeypatch):
     ships = dict(SHIPS)
     ships["ship16"] = ShipSpec(id="ship16", name="ship16", mass=1.0, hull_radius=0.2)
     monkeypatch.setattr(data_models, "SHIPS", ships)
-    assert level_ship_id(16) == "ship16"
+    assert level_ship_id(_id_of(16)) == "ship16"
 
 
 def test_custom_and_community_levels_fly_ship01(monkeypatch):

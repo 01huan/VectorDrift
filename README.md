@@ -20,7 +20,7 @@ This is not a demo of a programming exercise. It is a complete, playable game bu
 | **Built with** | Python 3.11–3.14, pygame (pygame-ce on 3.14), NumPy; optional Supabase cloud backend |
 | **Platforms** | Windows, macOS, Linux — one-click launchers included |
 | **Languages** | English, 繁體中文, 日本語, 한국어 |
-| **Scale** | 15 campaign levels + endless generated maps + a new daily map every day |
+| **Scale** | 18 campaign levels + endless generated maps + a new daily map every day |
 
 ### Start playing right now
 
@@ -201,8 +201,11 @@ These are real, tested answers from the campaign, included to show how much vari
 | 2 — First Pull | `3` | `2 - y` | A pull toward the line `y = 2` swings the ship over a rock. |
 | 3 — First Blast | `3` | `-x - 2y` | A spring toward a slanted line, with a shockwave. |
 | 5 — First Swirl | `-y` | `x + 6` | A swirl that curls under the rocks. |
-| 13 — Turning Point | `-x + abs(x)` | `-10(x + abs(x))` | `abs(x)` acts as a switch at `x = 0`. |
-| 15 — Boomerang | `4 - x` | `0.25((x - 10) + abs(x - 10))` | Push upward only beyond the right edge. |
+| 9 — Borrowed Time | `1.5` | `-7.5y` | A fast swing around `y = 0` that has to pass through the Extratime. |
+| 10 — U-Turn | `-0.2x` | `-3y` | Two pulls that keep working after the wormhole. |
+| 14 — Winding Road, section 2 | `-0.5y - 2x` | `0.5x - 2y` | A weak swirl held back by a pull toward the same point. |
+| 16 — Turning Point | `-x + abs(x)` | `-10(x + abs(x))` | `abs(x)` acts as a switch at `x = 0`. |
+| 18 — Boomerang | `4 - x` | `0.25((x - 10) + abs(x - 10))` | Push upward only beyond the right edge. |
 
 The editor shows syntax colours, underlines the first error, and limits typed input to 1,000 characters. A preview can run a flight without spending a life, and the "Save" action in the Block Workshop stores a named `Fx`/`Fy` pair for reuse in any level.
 
@@ -223,7 +226,7 @@ The tab is only an aid for writing the formulas. Flights, records, achievements,
 
 ## Hints and the AI Solver
 
-Learning is part of the design. On fixed campaign levels, **Hint** opens a step-by-step walkthrough: one idea per page, then a final page that explains the answer and offers one or more complete formulas. The walkthrough teaches *why* a field works, not just what to copy. Applying a revealed answer resets the current section to its start or checkpoint while keeping your lives, best time, coins and clear reward — **Reveal** (10 coins) is the only cost. The answer pages for levels 1 and 2, level 5 (First Swirl, the first swirl) and level 9 are free, so a complete beginner is never stuck behind a price tag.
+Learning is part of the design. On fixed campaign levels, **Hint** opens a step-by-step walkthrough: one idea per page, then a final page that explains the answer and offers one or more complete formulas. The walkthrough teaches *why* a field works, not just what to copy. Applying a revealed answer resets the current section to its start or checkpoint while keeping your lives, best time, coins and clear reward — **Reveal** (10 coins) is the only cost. The answer pages for levels 1 and 2, level 5 (First Swirl, the first swirl) and level 11 (New Horizon, the first checkpoint) are free, so a complete beginner is never stuck behind a price tag.
 
 Random and custom levels have no hand-written hint. Instead they get **Reveal (10 coins)**, an *offline AI Solver* that searches for a working field using **particle-swarm optimization**. It tries a family of parameterized force-field templates (seven of them, from simple attraction to a 37-parameter combined field), moves 150 candidate particles through the search space, simulates each candidate with the **same physics engine the game uses**, and keeps improving the best candidate until the target is reached or a budget of up to 100,000 simulations is spent. It uses all available CPU cores, is deterministic for a given seed, and never contacts a server — the "AI" runs entirely on your machine. The answer it finds is guaranteed to work because success is decided by the real flight simulation, not by a guess.
 
@@ -233,13 +236,13 @@ The same solver has a second job behind the scenes: the procedural level validat
 
 | Kind | Id | How it appears |
 |---|---|---|
-| Campaign | `1`–`15` | Hand-designed levels, from "First Drift" to the three-screen finale; seven of them span multiple screens, for 25 playable screens in total. |
+| Campaign | `1`–`18` | Hand-designed levels, from "First Drift" to the three-screen finale; eight of them span multiple screens, for 29 playable screens in total. |
 | Random Drift | `999` | A fresh map generated on demand from difficulty presets. |
 | Daily Challenge | `900` | One generated map per day, identical for every player. |
 | Custom | `1000` and above | Levels you build in the editor and save to your profile. |
 | Community | negative ids | Levels downloaded from other players; kept in a separate registry so they can never overwrite your own work. |
 
-Campaign levels introduce one idea at a time — a pull toward a line (First Pull), shockwaves, wormholes, a swirl around a point (First Swirl), extratime, Unbound, shields, then multi-screen courses. The level selector shows "Coming soon" cards up to level 24, and a level's **id** is its permanent identity in saves while its **number** is just its position on the selector: the campaign is played in the order of `LEVELS` in `data_levels.py`, so First Pull (id 15) is level 2 and First Swirl (id 2) is level 5, after the three levels that pull toward a line. The Random Drift card comes right after the last campaign level, as level 16.
+Campaign levels introduce one idea at a time — a pull toward a line (First Pull), shockwaves, wormholes, a swirl around a point (First Swirl), extratime, Unbound, shields, a flight that needs the Extratime (Borrowed Time), a wormhole with a turn on either side (U-Turn), then multi-screen courses. The level selector shows "Coming soon" cards up to level 24, and a level's **id** is its permanent identity in saves while its **number** is just its position on the selector: the campaign is played in the order of `LEVELS` in `data_levels.py`, so First Pull (id 15) is level 2 and First Swirl (id 2) is level 5, after the three levels that pull toward a line. The Random Drift card comes right after the last campaign level, as level 19.
 
 Random levels are not hand-placed. `level_presets.py` holds all the difficulty knobs (targets, rocks, portals, pickups, time limits and five themes — corridor, dense, portal-network, maze and extreme-time), `random_level.py` lays out one or more screens from them, `level_merge.py` combines up to three screens, and `level_validator.py` checks the result **before you ever see it**. Validation has two layers: a fast geometric pass (occupancy grid plus A* reachability, required pickups, sealed wormholes, intended route clear) and a short deterministic solver probe. Difficulty warnings flag maps that may be too easy or too hard, but never reject one outright. Adding a new random difficulty is a data change, not a code change.
 
@@ -292,7 +295,7 @@ Coins are the soft currency of the meta-game. You find them on the map, and each
 Coins buy:
 - **Reveal** (10 coins) — the full answer on a hint page, or the solver's field on a random/custom level;
 - the daily answer — `DAILY_ANSWER_COST` is 10 coins, charged once per calendar day for that daily answer;
-- answer pages on fixed **levels 1 and 2** (and levels 5 and 9) are free, as noted in the hint walkthroughs;
+- answer pages on fixed **levels 1 and 2** (and levels 5 and 11) are free, as noted in the hint walkthroughs;
 - ability charges in the shop, from 3 to 9 coins each.
 
 Prices you cannot afford are shown in **red**. Buying a hint is never a punishment: the coins you collected during the run **are kept**, the **clear reward is still paid**, and your best time is recorded — the price is the only cost. There is no "hint penalty" that takes back progress. Coins also appear in the Daily Challenge, where the same rules apply.
@@ -303,7 +306,7 @@ Clears and achievements grant experience; nothing else does. The k-th clear of t
 
 | Source | XP |
 |---|---|
-| `XP_FIXED_LEVEL_FIRST`, `XP_FIXED_LEVEL_STEP` | 100 XP for level 1, growing by 20 each level up to 380 XP for level 15. The value goes by the level's number, so it follows the level if the campaign is reordered. |
+| `XP_FIXED_LEVEL_FIRST`, `XP_FIXED_LEVEL_STEP` | 100 XP for level 1, growing by 20 each level up to 440 XP for level 18. The value goes by the level's number, so it follows the level if the campaign is reordered. |
 | `XP_RANDOM_MAP` | 150 XP for the first clear of each random map. |
 | `XP_DAILY` | 300 XP for a daily clear, plus a streak bonus. |
 | `XP_ACHIEVEMENT_TIERS` | 10, 20, 30 and 40 XP for tiers I–IV. |
@@ -317,7 +320,7 @@ Older saves are credited automatically for clears recorded before the XP system 
 
 ## Ships, Abilities and the Shop
 
-Each campaign level flies its own ship skin — fifteen distinct ships plus the Daybreak used only in the Daily Challenge. Skins are cosmetic: every ship has the same mass and hull radius, so unlocking one never changes the difficulty. The shop therefore sells **abilities**, not ships.
+Campaign levels 1 to 15 each fly their own ship skin — fifteen distinct ships plus the Daybreak used only in the Daily Challenge — and later levels fly the first one again. Skins are cosmetic: every ship has the same mass and hull radius, so unlocking one never changes the difficulty. The shop therefore sells **abilities**, not ships.
 
 | Ability | Key | Price | Effect |
 |---|---|---|---|
@@ -533,6 +536,15 @@ Display mode, display size (75%, 90%, 100%), music, sound and key bindings are a
 
 The Settings screen offers separate music and sound sliders, toggles, display mode and size, the [trajectory preview](#trajectory-preview) switch, and rebinding for launch, pause and every ability (letters, digits or F1–F12, with duplicate keys rejected). Language can be switched between **English**, **繁體中文**, **日本語** and **한국어**. The translation layer handles game text while deliberately leaving player-authored formulas, level names and descriptions untouched. All text is drawn with the bundled Noto Sans CJK face in `assets/fonts/`, so Chinese, Japanese and Korean render identically on Windows, macOS and Linux without any system font; when that file is missing, system font stacks are used (see [Requirements](#requirements)).
 
+### Level design check
+
+`tools/check_level_design.py` measures whether a campaign level can be passed without its idea: it flies the Hint answers, every constant force, the level without its key pickup or wormhole, millions of single blocks, and random answers. `docs/level-design-notes.md` explains the seven criteria and records how the newest levels were designed. The level is given by its **id**, not its number:
+
+```bash
+python tools/check_level_design.py --level 18          # the full check, some minutes
+python tools/check_level_design.py --level 18 --quick  # thinner grids, some seconds
+```
+
 ### Play log
 
 The game keeps a **play log** of what happens on this computer, so a demo booth can see where new players get stuck: in the syntax or in the idea, on which level, and whether they used the Hint, the Blocks tab or a block lesson. It records each launch with its formulas and result, launches the formulas blocked (with the parser's error), the Hint, answers seen, the formula help, lesson pages, the screens opened and the time spent on each level. It does not tell players apart and never resets progress.
@@ -570,6 +582,7 @@ VectorDrift/
 ├── run.bat / run.sh / run.command   One-click launchers for each platform
 ├── requirements.txt            Runtime dependencies
 ├── docs/supabase_schema.sql    Optional cloud database schema
+├── docs/level-design-notes.md  How the newer campaign levels were designed and measured
 ├── assets/
 │   ├── images/                 Ship, planet, rock, pickup, ability and story art
 │   ├── music/                  Five background tracks
@@ -578,6 +591,8 @@ VectorDrift/
 │   ├── make_music.py           Synthesizes the music tracks
 │   ├── make_sounds.py          Synthesizes the sound effects
 │   ├── check_daily.py          Checks the daily generator
+│   ├── check_level_design.py   Measures how hard a campaign level is to pass
+│   ├── fast_flight.py          Flies many force fields at once for that check
 │   ├── daily_report.py         Template mix and timing of either daily generator version
 │   └── play_report.py          Summarizes the local play log
 ├── tests/                      287 test modules + conftest, 6,416 collected tests

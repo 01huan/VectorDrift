@@ -374,3 +374,62 @@ answers = [
     { kind = "pull", options = { axis = "y" }, params = { c = 2, m = 0, k = 1 } },
   ] },
 ]
+
+[level.16]
+steps = [
+  "The clock gives you only 3 seconds here, too little to get around both walls. Extratime adds 3 seconds, so this time you have to fly through it. It sits in the only gap of the first wall.",
+  "The way is a zigzag: over the rock in front of you, down through the gap, up over the second wall and down to the planet. Use the pull from {level:15}: Fy = -k*y swings the ship around the line y = 0. It starts 3 m below the line, so it swings to 3 m above it and back down to y = -3, the height of the gap and of the planet.",
+  "Fx decides how fast the ship crosses the map, and k how fast it swings. The two have to match: after one full swing the ship must be at the gap, 4 m to the right.",
+  "With Fx = 1.5 the ship gets there in 2.3 seconds, and k = 7.5 makes one full swing in that time. The second swing then ends at the planet by itself: a steady push carries the ship 4 times as far in twice the time.",
+]
+answer_note = "Push right while swinging around the line y = 0:"
+answers = [
+  { fx = "1.5", fy = "-7.5y", blocks = [
+    { kind = "push", options = {}, params = { fx = 1.5, fy = 0 } },
+    { kind = "pull", options = { axis = "y" }, params = { c = 0, m = 0, k = 7.5 } },
+  ] },
+]
+
+[level.17]
+steps = [
+  "The wall at x = 0 runs from edge to edge, so the wormhole is the only way across. Its black hole sits at (-2.4, 0), behind a column of rocks, and the planet sits behind a second one. The path has to bend on both sides.",
+  "Start with the pull from {level:15}: Fy = -3y swings the ship around the line y = 0. It starts 3 m below the line, so it swings up to 3 m above it, high enough to clear the rocks, and then comes back down to the height of the black hole.",
+  "To move right at the same time, add a weak pull toward x = 0. With Fx = -0.2x the ship is at x = -2.4 just when it comes back down to y = 0, and it drops into the black hole.",
+  "The same field keeps working after the teleport. The ship leaves the white hole (3, 4) moving down, dives far below y = 0 and gets pulled back up: a U-turn around the end of the rocks, up to the planet.",
+]
+answer_note = "A strong pull toward y = 0 and a weak pull toward x = 0:"
+answers = [
+  { fx = "-0.2x", fy = "-3y", blocks = [
+    { kind = "pull", options = { axis = "x" }, params = { c = 0, m = 0, k = 0.2 } },
+    { kind = "pull", options = { axis = "y" }, params = { c = 0, m = 0, k = 3 } },
+  ] },
+]
+
+[level.18.section.1]
+steps = [
+  "The wall across the map has no gap. Take the Shield first: for 3 seconds it lets you pass through one rock. Most of the wall is two rocks thick, so go through its left end, right above the Shield.",
+  "Pull toward the line x = 0 to swing from side to side: Fx = -4x carries the ship from x = -6 to x = 6 and back again. A small push up makes it climb a little on every sweep, like a road up a mountain.",
+  "Fy = 1.2 fits the rocks: the first sweep passes under the lower row, the second comes back above it through the Shield and goes up through the wall, and the third ends at the checkpoint.",
+]
+answer_note = "Swing around x = 0 while pushing up:"
+answers = [
+  { fx = "-4x", fy = "1.2", blocks = [
+    { kind = "pull", options = { axis = "x" }, params = { c = 0, m = 0, k = 4 } },
+    { kind = "push", options = {}, params = { fx = 0, fy = 1.2 } },
+  ] },
+]
+
+[level.18.section.2]
+steps = [
+  "The planet sits in a closed box of rocks, and the Shield floats above it. Fly up on the right side, turn around at the top, and come down on the left: through the Shield, then through the lid of the box.",
+  "A swirl turns the ship, but alone it flings the ship out of the map. A pull toward the same center holds it back. Put both around (0, 0): the pull is F = (-2x, -2y), the swirl F = (-0.5y, 0.5x).",
+  "The pull alone would carry the ship straight up through the center and back down. The weak swirl bends that line: a little to the right on the way up, and much farther to the left on the way down.",
+]
+answer_note = "A pull toward (0, 0) with a weak swirl around it:"
+answers = [
+  { fx = "-0.5y - 2x", fy = "0.5x - 2y", blocks = [
+    { kind = "swirl", options = { direction = "ccw" }, params = { a = 0, b = 0, sx = 0.5, sy = 0.5 } },
+    { kind = "pull", options = { axis = "x" }, params = { c = 0, m = 0, k = 2 } },
+    { kind = "pull", options = { axis = "y" }, params = { c = 0, m = 0, k = 2 } },
+  ] },
+]
