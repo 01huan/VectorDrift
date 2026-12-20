@@ -1,0 +1,101 @@
+"""tools/check_level_design.py and the batch simulator it uses, tools/fast_flight.py."""
+
+import numpy as np
+import pytest
+
+from tools import check_level_design as check
+from tools import fast_flight
+from vector_drift import config
+from vector_drift.data import get_level, section_level
+from vector_drift.field_blocks import Block
+from vector_drift.hints import get_hint
+from vector_drift.physics import Outcome
+
+NAMES = {fast_flight.REACHED: Outcome.REACHED, fast_flight.TIMEOUT: Outcome.TIMEOUT,
+         fast_flight.OUT_OF_BOUNDS: Outcome.OUT_OF_BOUNDS}
+
+
+def push(fx, fy):
+    return Block("push", {}, {"fx": fx, "fy": fy})
+
+
+# --- the batch simulator ------------------------------------------------------------------
+@pytest.mark.parametrize("level_id, section", [(4, 0), (5, 0), (7, 0), (10, 1)],
+                         ids=["wormhole", "Extratime", "Shield", "Shield and walls"])
+def test_the_batch_simulator_flies_like_the_game(level_id, section):
+    level = section_level(get_level(level_id), section)
+    answers = check.random_answers(80) + [
+        blocks for answer in get_hint(level_id, section).answers if answer.blocks
+        for blocks in check.same_kind_answers(list(answer.blocks), 40)]
+    groups = {}
+    for blocks in answers:
+        groups.setdefault(tuple(b.kind for b in blocks), []).append(blocks)
+    bounced = 0
+    for group in groups.values():
+        result = fast_flight.fly_batch(level, check.to_batch(group))
+        for i, blocks in enumerate(group):
+            flight = check.fly(level, *check.compose(blocks))
+            assert NAMES[int(result.outcome[i])] is flight.outcome, blocks
+            assert result.steps[i] == round(flight.time / config.DT), blocks
+            assert (result.bounces[i], result.teleports[i]) == (flight.bounces, flight.teleports), blocks
+            bounced += flight.bounces > 0
+    assert bounced > 10
+
+
+def test_the_batch_simulator_refuses_what_it_does_not_know():
+    one = check.to_batch([[push(1.0, 0.0)]])
+    with pytest.raises(NotImplementedError):
+        fast_flight.fly_batch(get_level(10), one)       # a whole two-section level
+    with pytest.raises(NotImplementedError):
+        fast_flight.fly_batch(get_level(6), one)        # an Unbound
+
+
+# --- the sets of answers ------------------------------------------------------------------
+def test_the_constant_grid_is_every_half_step_from_minus_ten_to_ten():
+    _kind, values = check.constant_pushes()[0]
+    assert sorted(set(values["fx"])) == [x / 2 for x in range(-20, 21)]
+    assert len(values["fx"]) == 41 * 41
+
+
+def test_the_single_block_grid_takes_every_fourth_slider_step():
+    assert check.COARSE == 4
+    fx = check.slider("push", "fx", check.COARSE)
+    assert fx[0] == -10.0 and np.allclose(np.diff(fx), 0.4)
+    k = check.slider("pull", "k", check.COARSE)
+    assert k[0] == 0.05 and np.allclose(np.diff(k), 0.2)
+    kinds = {(kind, *options.values()) for kind, options, _value in check.single_block_jobs()}
+    assert kinds == {("push",), ("pull", "x"), ("pull", "y"), ("swirl", "ccw"), ("swirl", "cw")}
+
+
+def test_random_answers_are_the_same_every_time():
+    first = check.random_answers(50)
+    assert first == check.random_answers(50) != check.random_answers(50, seed=1)
+    assert {len(blocks) for blocks in first} == {1, 2}
+
+
+def test_neighbours_move_one_slider_by_one_step():
+    assert sorted(b.params["fx"] + b.params["fy"] for (b,) in check.neighbours([push(1.0, 2.0)])) == \
+        pytest.approx([2.9, 2.9, 3.1, 3.1])
+    # A slider at its end has only one way to go.
+    assert len(list(check.neighbours([push(10.0, 0.0)]))) == 3
+
+
+def test_arrivals_finds_the_constant_answers_of_level_one():
+    found = check.arrivals(get_level(1), check.constant_pushes())
+    assert found and all(check.arrives(get_level(1), blocks) for blocks in found)
+
+
+# --- the script ---------------------------------------------------------------------------
+def test_the_quick_report_names_all_seven_criteria(capsys):
+    # Section 2 of Shortcut is an old level that was not made for these criteria:
+    # only the report's shape is checked, not its verdicts.
+    check.check_screen(section_level(get_level(10), 1), get_hint(10, 1).answers[:1],
+                       every=80, count=20, near=20)
+    out = capsys.readouterr().out
+    assert [line[2] for line in out.splitlines() if line[2:3].isdigit()] == list("1234567")
+    assert "without the Shield" in out
+
+
+def test_the_script_wants_a_level():
+    with pytest.raises(SystemExit):
+        check.main([])
