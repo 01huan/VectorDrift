@@ -234,3 +234,10 @@ def test_grand_tour_gives_level_twenty_xp():
 
 def test_grand_tour_flies_the_first_ship_again():
     assert default_ship_id(21) == "ship01"              # there are 15 ships for the first 15 levels
+
+
+# --- translations -----------------------------------------------------------------------------------------
+@pytest.mark.parametrize("language", ["zh-TW", "ja", "ko"])
+def test_grand_tour_is_translated(language):
+    from vector_drift import i18n
+    assert "Grand Tour" in i18n._CATALOGS[language]

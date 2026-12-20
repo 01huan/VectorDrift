@@ -369,6 +369,21 @@ JA: dict[str, str] = {
     "A swirl turns the ship, but its path keeps getting wider and never comes back. As in {level:18}, a pull toward the same center on each axis holds it back, so that the path closes into a loop.": "渦は宇宙船の向きを変えますが、軌道はどんどん広がり、戻ってきません。{level:18}のように、同じ中心へ向かう引力を各軸に加えて引き止めると、軌道は輪になります。",
     "Now choose the center. It is not the middle of the map, and the planet is not straight across from the ship: it lies on the way back. Around (3, -2) the loop goes out through the Unbound and comes home over the planet.": "次に中心を選びます。中心はマップの真ん中ではなく、惑星は宇宙船の真向かいでもありません。帰り道の途中にあります。(3, -2) を中心にすると、輪は境界解除を通って外へ出て、帰りに惑星の上を通ります。",
     "A swirl around (3, -2) and a pull toward it on each axis:": "(3, -2) の周りの渦と、各軸でそこへ向かう引力：",
+    # hints.toml — level 21, section 1
+    "A wall hangs from the top edge, so the ship has to dive under it first, as in {level:19}, and turn up right behind it. The bottom edge is close and a rock sits right below the ship, so the dive has to run diagonally.": "壁が上の端から下がっているので、{level:19}のように、宇宙船はまずその下へ潜り、壁のすぐ後ろで上へ向きを変えなければなりません。下の端は近く、宇宙船のすぐ下には岩があるので、斜めに潜る必要があります。",
+    "One Ramp turns the ship from down to up: Fy = 3(x + 4.5) is negative left of x = -4.5 and positive right of it. Add a second Ramp on the other axis: with Fx = p + k*y the push to the right gets weaker the lower the ship is.": "1 つ目の傾斜が、宇宙船の向きを下から上へ変えます。Fy = 3(x + 4.5) は x = -4.5 の左で負、右で正です。もう一方の軸に 2 つ目の傾斜を加えましょう。Fx = p + k*y なら、宇宙船が低いほど右への推力は弱くなります。",
+    "With Fx = 10 + 2y the ship starts off fast to the right. Below y = -5 the force even points to the left and slows the ship at its lowest point, so it turns up close behind the wall. Higher up the push grows again and leads it to the checkpoint.": "Fx = 10 + 2y なら、宇宙船は最初、右へ速く進みます。y = -5 より下では力が左を向き、最も低い所で宇宙船を減速させるので、壁のすぐ後ろで上へ曲がります。高くなると推力はまた強くなり、チェックポイントへ導きます。",
+    "A push right that grows with y, and an Fy that turns from down to up at x = -4.5:": "y とともに強くなる右への推力と、x = -4.5 で下から上へ変わる Fy：",
+    # hints.toml — level 21, section 2
+    "Fly under the first wall, over the second one, and come down behind it to the checkpoint. The ship needs three things one after the other: straight on, up, and down again.": "1 つ目の壁の下をくぐり、2 つ目の壁を越えて、その後ろでチェックポイントへ下りましょう。宇宙船には順番に 3 つのことが必要です。まっすぐ進む、上がる、そしてまた下がる。",
+    "A force that only comes on after a line does this, as in {level:12}: (x - c) + abs(x - c) is 0 left of x = c and 2(x - c) right of it. On the Blocks tab this is the Switch.": "{level:12}のように、ある線を越えてから働き始める力を使います。(x - c) + abs(x - c) は x = c の左で 0、右で 2(x - c) です。ブロック（Blocks）タブでは、これがスイッチです。",
+    "Fx = 1 carries the ship to the right all the way. A Switch at x = -5 starts to lift it just before the first wall. A second one at x = 0 pulls down four times as hard, so the climb bends into an arch over the second wall.": "Fx = 1 が宇宙船をずっと右へ運びます。x = -5 のスイッチが、1 つ目の壁の少し手前から宇宙船を持ち上げ始めます。x = 0 の 2 つ目のスイッチは 4 倍の強さで下へ引くので、上昇は弧を描いて 2 つ目の壁を越えます。",
+    "A steady push right, a lift from x = -5 on, and a stronger pull down from x = 0 on:": "一定の右への推力、x = -5 からの持ち上げ、x = 0 からのより強い下向きの引き：",
+    # hints.toml — level 21, section 3
+    "The wall goes from edge to edge, so the wormhole is the only way across, as in {level:17}. The ship keeps its speed when it jumps: it goes into the hole while it is still rising and comes out right under the top edge, where it has to turn down at once.": "壁は端から端まで続いているので、{level:17}のように、ワームホールが唯一の道です。宇宙船は飛び移るときに速度を保ちます。上昇しながら穴に入り、上の端のすぐ下に出るので、すぐに下へ曲がらなければなりません。",
+    "A pull toward y = 0 swings the ship up from below and turns it down again above. But it has to be soft on the left, so that the ship meets the hole on its way up, and hard on the right. One fixed strength cannot do both.": "y = 0 へ向かう引力は、宇宙船を下から上へ揺らし、上ではまた下へ向かわせます。ただし、上昇の途中で穴に入るように左では弱く、右では強くなければなりません。一定の強さでは両方はできません。",
+    "So multiply the pull by a Ramp: Fy = -0.5y * (x + 9) is almost nothing near the left edge and gets harder the farther right the ship is. On the Blocks tab, set the chip in front of the Ramp to *. A steady Fx = 2 moves the ship along.": "そこで、引力に傾斜を掛けます。Fy = -0.5y * (x + 9) は左の端の近くではほとんど 0 で、宇宙船が右へ行くほど強くなります。ブロック（Blocks）タブで、傾斜の前にある小さなボタンを * にしてください。一定の Fx = 2 が宇宙船を進めます。",
+    "A pull toward y = 0 times a Ramp, plus a steady push right:": "y = 0 へ向かう引力に傾斜を掛け、一定の右への推力を足します：",
 
     # tutorial.toml — basics
     "Your ship has no engine. You can't push it - but you can shape the space around it.\nFx and Fy are the two parts of the force at every point of the map. The arrows show that force. The ship starts at rest and follows the arrows. Your ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.\nType **5** in the Fx box. Press **Tab** (or click the Fy box) and type **0**. The green **Play** button at the top right of the Fx/Fy box lights up once both lines have a formula.": "あなたの宇宙船にはエンジンがありません。自分で押すことはできませんが、周囲の空間を形づくることができます。\nFx と Fy はマップ上の各地点における力の 2 つの成分です。矢印がその力を示します。宇宙船は静止状態から始まり、矢印に従って動きます。宇宙船の質量は 1 kg なので、1 N の力で 1 m/s² の加速度が生じます。\n**Fx** ボックスに **5** を入力します。**Tab** を押して（または Fy ボックスをクリックして）**0** を入力します。両方の行に式が入ると、右上の緑色の **プレイ** ボタンが点灯します。",
@@ -502,6 +517,7 @@ JA: dict[str, str] = {
     "Winding Road": "曲がりくねった道",
     "Off the Map": "マップの外へ",
     "Back Door": "裏口",
+    "Grand Tour": "グランドツアー",
     "Turning Point": "転換点",
     "Change of Course": "航路変更",
     "Boomerang": "ブーメラン",
