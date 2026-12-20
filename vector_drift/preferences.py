@@ -98,15 +98,30 @@ class GamePreferences:
                 group = holders[clash]
                 keeper = next((action for action in group
                                if resolved[action] == defaults[action]), group[0])
+                changed = False
                 for action in group:
                     if action != keeper and action in candidates and resolved[action] != defaults[action]:
                         resolved[action] = defaults[action]
+                        changed = True
+                if not changed:
+                    # Two defaults already share a key: nothing left gives way.
+                    break
             self.bindings = {action: key for action, key in resolved.items()
                              if key != defaults[action]}
 
     @staticmethod
     def _volume(value):
-        return max(0, min(100, value)) if type(value) is int else 100
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return 100
+        try:
+            value = float(value)
+        except OverflowError:
+            return 100
+        if value != value:              # NaN
+            return 100
+        # Clamp before rounding: an infinity is a loudest (or silent) volume,
+        # not an overflow.
+        return int(round(max(0.0, min(100.0, value))))
 
     def binding(self, action, default):
         return self.bindings.get(action, default)
