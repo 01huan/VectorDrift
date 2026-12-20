@@ -41,6 +41,22 @@ _LEVEL_21_SECTION_1 = SectionSpec(
     ),
 )
 
+# Section 2: under one wall, over the next. F = (1, (x + 5) + |x + 5| - 4(x + |x|)):
+# nothing but a push to the right up to x = -5, then a lift, right of x = 0 a
+# stronger pull down.
+_LEVEL_21_SECTION_2 = SectionSpec(
+    start=(-8.0, -6.5), target_center=(8.2, 1.6), target_radius=1.0, time_limit=8.0,
+    obstacles=tuple(
+        # The wall to fly under, up to the top edge.
+        ObstacleSpec(center=(-2.5, y), radius=0.8)
+        for y in (-4.0, -2.45, -0.9, 0.65, 2.2, 3.75, 5.3, 6.85)
+    ) + tuple(
+        # The wall to fly over, from the bottom edge up.
+        ObstacleSpec(center=(4.5, y), radius=0.8)
+        for y in (-6.5, -4.95, -3.4, -1.85, -0.3, 1.25, 2.8)
+    ),
+)
+
 LEVELS = [
     LevelSpec(
         id=1,
