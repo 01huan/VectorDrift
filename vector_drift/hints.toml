@@ -477,3 +477,48 @@ answers = [
     { kind = "pull", options = { axis = "y" }, params = { c = -2, m = 0, k = 3 } },
   ] },
 ]
+
+[level.21.section.1]
+steps = [
+  "A wall hangs from the top edge, so the ship has to dive under it first, as in {level:19}, and turn up right behind it. The bottom edge is close and a rock sits right below the ship, so the dive has to run diagonally.",
+  "One Ramp turns the ship from down to up: Fy = 3(x + 4.5) is negative left of x = -4.5 and positive right of it. Add a second Ramp on the other axis: with Fx = p + k*y the push to the right gets weaker the lower the ship is.",
+  "With Fx = 10 + 2y the ship starts off fast to the right. Below y = -5 the force even points to the left and slows the ship at its lowest point, so it turns up close behind the wall. Higher up the push grows again and leads it to the checkpoint.",
+]
+answer_note = "A push right that grows with y, and an Fy that turns from down to up at x = -4.5:"
+answers = [
+  { fx = "10 + 2y", fy = "3(x + 4.5)", blocks = [
+    { kind = "push", options = {}, params = { fx = 10, fy = 0 } },
+    { kind = "ramp", options = { target = "fx", var = "y" }, params = { c = 0, k = 2 } },
+    { kind = "ramp", options = { target = "fy", var = "x" }, params = { c = -4.5, k = 3 } },
+  ] },
+]
+
+[level.21.section.2]
+steps = [
+  "Fly under the first wall, over the second one, and come down behind it to the checkpoint. The ship needs three things one after the other: straight on, up, and down again.",
+  "A force that only comes on after a line does this, as in {level:12}: (x - c) + abs(x - c) is 0 left of x = c and 2(x - c) right of it. On the Blocks tab this is the Switch.",
+  "Fx = 1 carries the ship to the right all the way. A Switch at x = -5 starts to lift it just before the first wall. A second one at x = 0 pulls down four times as hard, so the climb bends into an arch over the second wall.",
+]
+answer_note = "A steady push right, a lift from x = -5 on, and a stronger pull down from x = 0 on:"
+answers = [
+  { fx = "1", fy = "(x + 5) + abs(x + 5) - 4(x + abs(x))", blocks = [
+    { kind = "push", options = {}, params = { fx = 1, fy = 0 } },
+    { kind = "switch", options = { target = "fy", var = "x", side = "above" }, params = { c = -5, k = 1 } },
+    { kind = "switch", options = { target = "fy", var = "x", side = "above" }, params = { c = 0, k = -4 } },
+  ] },
+]
+
+[level.21.section.3]
+steps = [
+  "The wall goes from edge to edge, so the wormhole is the only way across, as in {level:17}. The ship keeps its speed when it jumps: it goes into the hole while it is still rising and comes out right under the top edge, where it has to turn down at once.",
+  "A pull toward y = 0 swings the ship up from below and turns it down again above. But it has to be soft on the left, so that the ship meets the hole on its way up, and hard on the right. One fixed strength cannot do both.",
+  "So multiply the pull by a Ramp: Fy = -0.5y * (x + 9) is almost nothing near the left edge and gets harder the farther right the ship is. On the Blocks tab, set the chip in front of the Ramp to *. A steady Fx = 2 moves the ship along.",
+]
+answer_note = "A pull toward y = 0 times a Ramp, plus a steady push right:"
+answers = [
+  { fx = "2", fy = "-0.5y * (x + 9)", blocks = [
+    { kind = "pull", options = { axis = "y" }, params = { c = 0, m = 0, k = 0.5 } },
+    { kind = "ramp", options = { target = "fy", var = "x" }, params = { c = -9, k = 1 }, op = "*" },
+    { kind = "push", options = {}, params = { fx = 2, fy = 0 } },
+  ] },
+]
