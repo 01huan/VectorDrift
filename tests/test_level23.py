@@ -81,6 +81,14 @@ def test_no_answer_tried_arrives_without_the_key_element(k):
     assert len(check.answers_that_arrive(SECTIONS[k], answers)) > 5       # the set does hold answers
 
 
+def test_the_shield_is_not_on_a_straight_way():
+    # Every constant push toward the Shield's disc hits a rock first.
+    (sx, sy), (px, py) = SECTIONS[1].start, SECTIONS[1].pickups[0].center
+    for side in (-0.65, -0.4, -0.2, 0.0, 0.2, 0.4, 0.65):
+        fx, fy = px - sx, py + side - sy
+        assert check.fly(SECTIONS[1], str(fx), str(fy)).pickup_events == []
+
+
 # --- criteria 4 and 6: simpler answers and random ones ------------------------------------------------------
 @EACH
 def test_one_block_of_a_thin_grid_does_not_arrive(k):
