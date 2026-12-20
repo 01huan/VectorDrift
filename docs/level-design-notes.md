@@ -408,7 +408,7 @@ with x.
 - *An S-shaped way,* which no Swirl can fly: a Ramp with a Push cannot fly it either
   with two or three tidy blocks, and it is what the next levels ask for.
 
-## Back Door (id 20, level 17, two screens)
+## Back Door (id 20, level 19, two screens)
 
 **Teaches:** using a pickup as part of the way instead of as a bonus. Each screen
 has a target that rocks close off completely. On the first one a Shockwave makes
@@ -513,7 +513,7 @@ lower left corner.
 - *The Unbound in the lower left corner,* close to the ship: the screens share that
   corner during the pan, so nothing may stand there.
 
-## Grand Tour (id 21, level 20, three screens)
+## Grand Tour (id 21, level 21, three screens)
 
 **Teaches:** choosing the right tool. Each screen asks for another one of the newer
 blocks: a force that grows along the way (Ramp), a force that comes on after a
