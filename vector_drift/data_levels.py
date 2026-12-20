@@ -79,10 +79,10 @@ _LEVEL_21_SECTION_3 = SectionSpec(
         # Under the entrance.
         ObstacleSpec(center=(-2.0, 0.5), radius=0.8),
         # A shelf under the exit.
-        ObstacleSpec(center=(2.0, 4.0), radius=0.8),
-        ObstacleSpec(center=(3.5, 4.5), radius=0.8),
+        ObstacleSpec(center=(2.0, 4.8), radius=0.8),
+        ObstacleSpec(center=(3.5, 5.3), radius=0.8),
     ),
-    holes=(HoleSpec.from_centers((-2.2, 2.3), (3.0, 6.2), 0.5),),
+    holes=(HoleSpec.from_centers((-2.2, 2.3), (3.0, 7.0), 0.5),),
 )
 
 LEVELS = [
