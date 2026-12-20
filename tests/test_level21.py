@@ -32,6 +32,7 @@ def _ramp(target, var, c, k, op="+"):
 SECTIONS = [_screen(_LEVEL_21_SECTION_1)]
 FORMULAS = [("8 + 2y", "3(x + 4.5)")]
 BLOCKS = [[_push(8.0, 0.0), _ramp("fx", "y", 0.0, 2.0), _ramp("fy", "x", -4.5, 3.0)]]
+EACH = pytest.mark.parametrize("k", range(len(SECTIONS)), ids=lambda k: f"section{k + 1}")
 
 
 # --- criterion 1: the reference answers ---------------------------------------------------
@@ -44,3 +45,9 @@ def test_the_reference_answer_of_section_one_dives_under_the_wall():
     assert flight.outcome is Outcome.REACHED and flight.bounces == 0
     start, target = SECTIONS[0].start, SECTIONS[0].target_center
     assert min(y for _x, y in flight.trail) < min(start[1], target[1]) - 3
+
+
+# --- criterion 2: constant forces --------------------------------------------------------------
+@EACH
+def test_no_constant_force_arrives(k):
+    assert check.arrivals(SECTIONS[k], check.constant_pushes()) == []
