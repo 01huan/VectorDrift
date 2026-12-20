@@ -47,7 +47,8 @@ _LEVEL_22 = LevelSpec(
         ObstacleSpec(center=(-7.2, -2.0), radius=0.8),
         # Below the start: no second try after a bounce off those.
         ObstacleSpec(center=(-6.6, -5.8), radius=0.8),
-        # Inside the bend: no coming down too early.
+        # On the wall's top, then inside the bend: no coming down too early.
+        ObstacleSpec(center=(1.2, 2.0), radius=0.8),
         ObstacleSpec(center=(6.2, -1.2), radius=0.8),
     ),
 )
