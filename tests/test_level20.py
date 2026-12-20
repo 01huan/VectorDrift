@@ -6,12 +6,14 @@ through an Unbound and comes back over the top edge. The grids here are thin;
 tools/check_level_design.py --level 20 flies the full ones.
 """
 
+import math
 from dataclasses import replace
+from types import SimpleNamespace
 
 import pytest
 
 from tools import check_level_design as check
-from vector_drift import data
+from vector_drift import config, data
 from vector_drift.data import (SHIPS, LevelSpec, default_ship_id, get_level, level_number,
                                section_count, section_level, section_shift)
 from vector_drift.field_blocks import Block
@@ -167,6 +169,45 @@ def test_section_two_needs_both_the_swirl_and_the_pulls():
     swirl, *pulls = BLOCKS[1]
     assert check.fly(SECTIONS[1], *check.compose([swirl])).outcome is not Outcome.REACHED
     assert check.fly(SECTIONS[1], *check.compose(pulls)).outcome is not Outcome.REACHED
+
+
+# --- the game: checkpoint, pan, win ------------------------------------------------------------------
+@pytest.mark.usefixtures("pygame_display")
+def test_back_door_plays_through_its_checkpoint_to_the_win():
+    import pygame
+
+    from vector_drift.scenes.base import SceneManager
+    from vector_drift.scenes.game import ARRIVED, FLIGHT, PANNING, GameScene
+
+    audio = SimpleNamespace(play=lambda *a, **k: None, start_loop=lambda *a, **k: None,
+                            stop_loop=lambda *a, **k: None)
+    manager = SceneManager(audio)
+    manager.session.level_id = 20
+    scene = GameScene(manager)
+    manager.switch(scene)
+    surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
+    for k, expected in enumerate((PANNING, ARRIVED)):
+        assert scene.section_index == k and scene.level.start == SECTIONS[k].start
+        scene.editor.set_lines(list(FORMULAS[k]))
+        scene._on_text_change(scene.editor)
+        scene._try_launch()
+        flight = scene.flight
+        assert (flight.x, flight.y) == SECTIONS[k].start        # its own coordinates
+        assert (flight.vx, flight.vy) == (0.0, 0.0)
+        assert not flight.unbound and flight.pickup_events == []    # nothing is left of section 1
+        for _ in range(400):
+            if scene.state != FLIGHT:
+                break
+            scene.update(0.05)
+            assert all(math.isfinite(v) for v in (flight.x, flight.y, flight.vx, flight.vy))
+        assert scene.state == expected                          # it never got stuck
+        for _ in range(400):
+            if scene.state != PANNING:
+                break
+            scene.update(0.05)
+            scene.draw(surface)
+    assert scene.section_index == 1 and scene.lives == LEVEL.lives
+    assert scene.total_time == pytest.approx(3.87 + 3.24, abs=0.15)
 
 
 # --- rewards --------------------------------------------------------------------------------------------
