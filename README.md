@@ -536,6 +536,15 @@ Display mode, display size (75%, 90%, 100%), music, sound and key bindings are a
 
 The Settings screen offers separate music and sound sliders, toggles, display mode and size, the [trajectory preview](#trajectory-preview) switch, and rebinding for launch, pause and every ability (letters, digits or F1–F12, with duplicate keys rejected). Language can be switched between **English**, **繁體中文**, **日本語** and **한국어**. The translation layer handles game text while deliberately leaving player-authored formulas, level names and descriptions untouched. All text is drawn with the bundled Noto Sans CJK face in `assets/fonts/`, so Chinese, Japanese and Korean render identically on Windows, macOS and Linux without any system font; when that file is missing, system font stacks are used (see [Requirements](#requirements)).
 
+### Level design check
+
+`tools/check_level_design.py` measures whether a campaign level can be passed without its idea: it flies the Hint answers, every constant force, the level without its key pickup or wormhole, millions of single blocks, and random answers. `docs/level-design-notes.md` explains the seven criteria and records how the newest levels were designed. The level is given by its **id**, not its number:
+
+```bash
+python tools/check_level_design.py --level 18          # the full check, some minutes
+python tools/check_level_design.py --level 18 --quick  # thinner grids, some seconds
+```
+
 ### Play log
 
 The game keeps a **play log** of what happens on this computer, so a demo booth can see where new players get stuck: in the syntax or in the idea, on which level, and whether they used the Hint, the Blocks tab or a block lesson. It records each launch with its formulas and result, launches the formulas blocked (with the parser's error), the Hint, answers seen, the formula help, lesson pages, the screens opened and the time spent on each level. It does not tell players apart and never resets progress.
@@ -573,6 +582,7 @@ VectorDrift/
 ├── run.bat / run.sh / run.command   One-click launchers for each platform
 ├── requirements.txt            Runtime dependencies
 ├── docs/supabase_schema.sql    Optional cloud database schema
+├── docs/level-design-notes.md  How the newer campaign levels were designed and measured
 ├── assets/
 │   ├── images/                 Ship, planet, rock, pickup, ability and story art
 │   ├── music/                  Five background tracks
@@ -581,6 +591,8 @@ VectorDrift/
 │   ├── make_music.py           Synthesizes the music tracks
 │   ├── make_sounds.py          Synthesizes the sound effects
 │   ├── check_daily.py          Checks the daily generator
+│   ├── check_level_design.py   Measures how hard a campaign level is to pass
+│   ├── fast_flight.py          Flies many force fields at once for that check
 │   ├── daily_report.py         Template mix and timing of either daily generator version
 │   └── play_report.py          Summarizes the local play log
 ├── tests/                      287 test modules + conftest, 6,416 collected tests
