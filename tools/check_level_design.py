@@ -321,12 +321,15 @@ def reference_flights(level, answers):
 
 
 def check_screen(level, answers, *, every=COARSE, count=RANDOM_ANSWERS, near=5000, jobs=1, without=None, lucky=0,
-                 out=print):
+                 timed=False, out=print):
     """Print criteria 1 to 7 for one screen; True if they all hold.
 
     ``without``: a block kind; a screen with no key element is then also flown
     with random answers of two blocks that leave that kind out. ``lucky``: how many
     single blocks may arrive if each of them needs LUCKY_BOUNCES bounces or more.
+    ``timed``: where the key element is an Extratime, fly criterion 4's whole grid
+    and WITHOUT_ANSWERS random answers of two blocks without it too: an Extratime
+    closes no way, it only makes the clock long enough.
     """
     checks = []
 
@@ -352,6 +355,12 @@ def check_screen(level, answers, *, every=COARSE, count=RANDOM_ANSWERS, near=500
         way = open_way(level)
         out(f"     a way past the rocks that touches no {'wormhole' if level.holes else 'pickup'}: "
             f"{'yes' if way else 'none'}")
+        if timed and name == "Extratime":
+            size, found = single_blocks(bare, every, jobs)
+            line(3, f"without the {name}: {len(found)} of {size} single blocks arrive", not found)
+            tried = random_answers(WITHOUT_ANSWERS if count >= RANDOM_ANSWERS else 10 * count, sizes=(2, 2))
+            found = answers_that_arrive(bare, tried)
+            line(3, f"without the {name}: {len(found)} of {len(tried)} answers of two blocks arrive", not found)
     elif without is not None:
         tried = answers_without(without, WITHOUT_ANSWERS if count >= RANDOM_ANSWERS else 10 * count)
         found = answers_that_arrive(level, tried)
@@ -395,9 +404,12 @@ def main(argv=None):
                         "also fly 20,000 answers of two blocks without this kind")
     parser.add_argument("--lucky", type=int, default=0, metavar="N", help="let up to N single blocks arrive "
                         f"if each needs {LUCKY_BOUNCES} bounces or more")
+    parser.add_argument("--timed", action="store_true", help="where an Extratime is the key element, also fly "
+                        "the whole grid of single blocks and 20,000 answers of two blocks without it")
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 1, help="worker processes")
     args = parser.parse_args(argv)
-    options = dict(jobs=max(1, args.jobs), without=args.without, lucky=args.lucky)
+    options = dict(jobs=max(1, args.jobs), without=args.without, lucky=args.lucky,
+                   timed=args.timed)
     if args.quick:
         options.update(every=40, count=200, near=200, jobs=1)
     return 0 if check_level(args.level, **options) else 1
