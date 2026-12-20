@@ -1,0 +1,43 @@
+"""Breakthrough (id 23): a Ramp that a wormhole turns round, then a Shield.
+
+Section 1 dives into a black hole and is pushed up again behind it by the same
+two Ramps. The grids here are thin; tools/check_level_design.py flies the full
+ones.
+"""
+
+import pytest
+
+from tools import check_level_design as check
+from vector_drift.data import LevelSpec
+from vector_drift.data_levels import _LEVEL_23_SECTION_1
+from vector_drift.field_blocks import Block
+from vector_drift.physics import Outcome
+
+
+def _screen(section):
+    """A section as a level of its own."""
+    return LevelSpec(id=23, name="Breakthrough", ship_id="ship01", start=section.start,
+                     target_center=section.target_center, target_radius=section.target_radius,
+                     time_limit=section.time_limit, obstacles=section.obstacles, pickups=section.pickups,
+                     holes=section.holes)
+
+
+SECTIONS = [_screen(_LEVEL_23_SECTION_1)]
+FORMULAS = [("y + 3", "1.5(x + 1)")]
+BLOCKS = [[Block("ramp", {"target": "fx", "var": "y"}, {"c": -3.0, "k": 1.0}),
+           Block("ramp", {"target": "fy", "var": "x"}, {"c": -1.0, "k": 1.5})]]
+EACH = pytest.mark.parametrize("k", range(len(SECTIONS)), ids=lambda k: f"section{k + 1}")
+
+
+# --- criterion 1: the reference answers ---------------------------------------------------
+@EACH
+def test_the_blocks_of_the_reference_answer_write_its_formula(k):
+    assert check.compose(BLOCKS[k]) == FORMULAS[k]
+
+
+def test_the_reference_answer_of_section_one_dives_through_the_wormhole_then_climbs():
+    flight = check.fly(SECTIONS[0], *FORMULAS[0])
+    assert flight.outcome is Outcome.REACHED
+    assert flight.bounces == 0 and flight.teleports == 1
+    behind = [y for x, y in flight.trail if x > -1]
+    assert min(behind) < -4.5 and behind[-1] > 4        # down under the exit, then up

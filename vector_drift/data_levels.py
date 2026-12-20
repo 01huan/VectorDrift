@@ -57,6 +57,23 @@ _LEVEL_22 = LevelSpec(
     ),
 )
 
+# Breakthrough (id 23), a draft until it joins LEVELS below: a Ramp that a wormhole turns
+# round, then a Shield. Section 1: F = (y + 3, 1.5(x + 1)). The wall at x = -1 goes from
+# edge to edge. Left of it the Ramp in x pushes the ship down, into the black hole;
+# the exit lies right of it, so there the same Ramp pushes it up again, under the
+# rock and to the checkpoint.
+_LEVEL_23_SECTION_1 = SectionSpec(
+    start=(-6.0, 1.0), target_center=(6.9, 5.2), target_radius=1.0, time_limit=8.0,
+    obstacles=tuple(
+        # The wall, from edge to edge.
+        ObstacleSpec(center=(-1.0, round(-7.0 + 1.55 * i, 2)), radius=0.8) for i in range(10)
+    ) + (
+        # Over the exit: first down, then up.
+        ObstacleSpec(center=(4.0, 0.2), radius=0.8),
+    ),
+    holes=(HoleSpec.from_centers((-4.1, -3.1), (2.5, -2.0), 0.5),),
+)
+
 LEVELS = [
     LevelSpec(
         id=1,
