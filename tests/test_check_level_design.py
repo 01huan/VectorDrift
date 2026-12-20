@@ -20,8 +20,9 @@ def push(fx, fy):
 
 
 # --- the batch simulator ------------------------------------------------------------------
-@pytest.mark.parametrize("level_id, section", [(4, 0), (5, 0), (7, 0), (10, 1)],
-                         ids=["wormhole", "Extratime", "Shield", "Shield and walls"])
+@pytest.mark.parametrize("level_id, section", [(4, 0), (5, 0), (7, 0), (10, 1), (3, 0), (9, 1)],
+                         ids=["wormhole", "Extratime", "Shield", "Shield and walls", "two Shockwaves",
+                              "Shockwave"])
 def test_the_batch_simulator_flies_like_the_game(level_id, section):
     level = section_level(get_level(level_id), section)
     answers = check.random_answers(80) + [

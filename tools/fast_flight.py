@@ -3,13 +3,14 @@
 vector_drift.physics.Flight flies one formula at a time, which is right for
 the game but too slow for the millions of candidate answers a level-design
 check needs. fly_batch() repeats Flight's step for a whole batch: the same
-semi-implicit Euler step, bounces, shield, map edge, wormholes, Extratime and
-time limit, in the same order and with the same arithmetic, so both give the
-same outcome on the same step (tests/test_check_level_design.py compares them).
+semi-implicit Euler step, bounces, shield, map edge, wormholes, Extratime,
+Shockwave and time limit, in the same order and with the same arithmetic, so
+both give the same outcome on the same step (tests/test_check_level_design.py
+compares them).
 
 Limits, on purpose: one screen at a time, the field is a sum of field blocks,
-and the pickups are Extratime, Shield and coins only. Anything else raises
-NotImplementedError rather than giving a wrong answer.
+and the pickups are Extratime, Shield, Shockwave and coins only. Anything else
+raises NotImplementedError rather than giving a wrong answer.
 """
 
 import math
@@ -19,10 +20,11 @@ import numpy as np
 
 from vector_drift import config
 from vector_drift.data_models import SHIPS
-from vector_drift.pickups import EXTRATIME_DURATION, SHIELD_DURATION
+from vector_drift.pickups import (EXTRATIME_DURATION, SHIELD_DURATION, SHOCKWAVE_BLAST_RADIUS,
+                                  obstacles_hit_by_blast)
 
 REACHED, TIMEOUT, OUT_OF_BOUNDS = 1, 2, 3
-PICKUPS = ("extratime", "shield", "money")
+PICKUPS = ("extratime", "shield", "shockwave", "money")
 
 
 @dataclass(frozen=True)
@@ -106,28 +108,37 @@ class _Scene:
             raise NotImplementedError("give one section (data.section_level), not the whole level")
         hull = SHIPS[level.ship_id].hull_radius
         if any(p.kind not in PICKUPS for p in level.pickups):
-            raise NotImplementedError("only Extratime, Shield and coins are simulated")
+            raise NotImplementedError("only Extratime, Shield, Shockwave and coins are simulated")
         if any(o.restitution != 1.0 for o in level.obstacles):
             raise NotImplementedError("only perfectly elastic rocks are simulated")
         self.rocks = [(o.center[0], o.center[1], o.radius + hull) for o in level.obstacles]
         self.holes = [(h.black_center, h.white_center, h.radius + hull) for h in level.holes]
         self.pickups = [(p.center, p.radius + hull, p.kind) for p in level.pickups]
+        self.blasted = [self._blasted_by(level, p) for p in level.pickups]
         self.target = (*level.target_center, level.target_radius + hull)
         self.circles = (self.rocks + [(*black, r) for black, _white, r in self.holes]
                         + [(*center, r) for center, r, _kind in self.pickups] + [self.target])
+
+    @staticmethod
+    def _blasted_by(level, pickup):
+        """A mask of the level's rocks: the ones this pickup destroys (a Shockwave's)."""
+        if pickup.kind != "shockwave":
+            return np.zeros(len(level.obstacles), bool)
+        _left, hit = obstacles_hit_by_blast(pickup.center, SHOCKWAVE_BLAST_RADIUS, level.obstacles)
+        return np.array([rock in hit for rock in level.obstacles], bool)
 
 
 class _Step:
     """The part of one step that touches something: Flight._bounce_along_path for arrays."""
 
-    def __init__(self, scene, x, y, nx, ny, vx, vy, shield):
+    def __init__(self, scene, x, y, nx, ny, vx, vy, shield, gone):
         self.scene = scene
         self.sx, self.sy, self.ex, self.ey = x, y, nx, ny
         self.vx, self.vy, self.shield = vx, vy, shield
         n = len(x)
         self.rows = np.arange(n)
-        self.solid = np.array([_hypot(x - cx, y - cy) >= r for cx, cy, r in scene.rocks]
-                              ).reshape(len(scene.rocks), n).T
+        self.solid = np.array([_hypot(x - cx, y - cy) >= r for cx, cy, r in scene.rocks], bool
+                              ).reshape(len(scene.rocks), n).T & ~gone
         self.flying = np.ones(n, bool)
         self.reached = np.zeros(n, bool)
         self.white = np.full(n, -1)
@@ -246,6 +257,7 @@ def fly_batch(level, batch):
     ids = np.arange(n)
     x, y = np.full(n, float(level.start[0])), np.full(n, float(level.start[1]))
     vx, vy, shield = np.zeros(n), np.zeros(n), np.zeros(n)
+    gone = np.zeros((n, len(scene.rocks)), bool)        # the rocks a Shockwave destroyed
     limit = np.full(n, round(level.time_limit / config.DT))
     step = 0
     while len(ids):
@@ -262,7 +274,8 @@ def fly_batch(level, batch):
         done = np.zeros(len(ids), np.int8)
         rows = np.flatnonzero(busy)
         if len(rows):
-            path = _Step(scene, x[rows], y[rows], nx[rows], ny[rows], vx[rows], vy[rows], shield[rows])
+            path = _Step(scene, x[rows], y[rows], nx[rows], ny[rows], vx[rows], vy[rows], shield[rows],
+                         gone[rows])
             path.run()
             through = (path.white >= 0) & ~path.reached
             for j, (_black, white, _r) in enumerate(scene.holes):
@@ -277,6 +290,8 @@ def fly_batch(level, batch):
                     limit[rows[new]] += round(EXTRATIME_DURATION / config.DT)
                 elif kind == "shield":
                     path.shield[new] = SHIELD_DURATION
+                elif kind == "shockwave":
+                    gone[rows[new]] |= scene.blasted[j]
             nx[rows], ny[rows], vx[rows], vy[rows] = path.ex, path.ey, path.vx, path.vy
             shield[rows] = path.shield
             done[rows] = np.where(path.reached, REACHED, 0)
@@ -287,5 +302,5 @@ def fly_batch(level, batch):
             over, keep = done != 0, done == 0
             result.outcome[ids[over]], result.steps[ids[over]] = done[over], step
             ids, x, y, vx, vy = ids[keep], x[keep], y[keep], vx[keep], vy[keep]
-            shield, limit, batch = shield[keep], limit[keep], select(batch, keep)
+            shield, limit, gone, batch = shield[keep], limit[keep], gone[keep], select(batch, keep)
     return result
