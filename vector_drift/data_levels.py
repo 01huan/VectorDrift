@@ -166,6 +166,28 @@ _LEVEL_24_SECTION_2 = SectionSpec(
     pickups=(PickupSpec(center=(-4.65, -1.0), radius=0.45, kind="extratime"),),
 )
 
+# Section 3: F = (-1.5(y - 2), 1.5(x - 1) + 5(2 - y)), a Swirl around (1, 2) and a Pull toward
+# y = 2 that keeps it from flinging the ship out. It flies over the wall, drops through
+# the gap in the floor with the Extratime and swings up to the planet below the floor.
+_LEVEL_24_SECTION_3 = SectionSpec(
+    start=(-9.0, -6.5), target_center=(6.0, 0.3), target_radius=1.0, time_limit=2.3,
+    obstacles=tuple(
+        # The wall: open only above.
+        ObstacleSpec(center=(-1.0, round(4.4 - 1.55 * i, 2)), radius=0.8) for i in range(9)
+    ) + (
+        # The floor: the gap is right of this rock.
+        ObstacleSpec(center=(-0.45, 2.2), radius=0.8),
+    ) + tuple(
+        # The floor goes on to the right edge.
+        ObstacleSpec(center=(round(2.65 + 1.55 * i, 2), 2.2), radius=0.8) for i in range(6)
+    ) + (
+        # It hangs down next to the gap: not slantwise to the planet.
+        ObstacleSpec(center=(3.3, 0.8), radius=0.8),
+        ObstacleSpec(center=(3.3, -0.5), radius=0.8),
+    ),
+    pickups=(PickupSpec(center=(1.1, 2.2), radius=0.45, kind="extratime"),),
+)
+
 LEVELS = [
     LevelSpec(
         id=1,
