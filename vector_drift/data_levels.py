@@ -24,6 +24,28 @@ from .data_models import (
     multi_section_level,
 )
 
+# Back Door (id 20), still being designed, so not in LEVELS yet.
+# Section 1: the checkpoint sits in a closed corner, the Shockwave below it.
+# F = (-0.5x, -4.5y) swings over the column, down through the Shockwave and up
+# through the gap that it blasts.
+_LEVEL_20_SECTION_1 = SectionSpec(
+    start=(-8.0, -3.0), target_center=(7.5, 2.2), target_radius=1.0, time_limit=8.0,
+    obstacles=tuple(
+        # The column in front of the ship.
+        ObstacleSpec(center=(-4.0, y), radius=0.8)
+        for y in (-7.5, -6.0, -4.5, -3.0, -1.5, 0.0, 1.5)
+    ) + tuple(
+        # The corner: its floor ...
+        ObstacleSpec(center=(x, 0.0), radius=0.8)
+        for x in (5.4, 6.95, 8.5, 10.05)
+    ) + tuple(
+        # ... and its left side.
+        ObstacleSpec(center=(5.4, y), radius=0.8)
+        for y in (1.55, 3.1, 4.65, 6.2, 7.75)
+    ),
+    pickups=(PickupSpec(center=(4.6, -2.8), radius=0.45, kind="shockwave"),),
+)
+
 LEVELS = [
     LevelSpec(
         id=1,
