@@ -25,6 +25,9 @@ LEVEL_FILE_SUFFIX = ".json"
 LEVEL_FILE_MAX_BYTES = 2 * 1024 * 1024
 
 _INVALID_FILE_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+# Windows names a device from the part of a file name before the first dot,
+# extension or not: "CON.json" is still the console.
+_RESERVED_NAMES = re.compile(r"^(con|prn|aux|nul|com[1-9]|lpt[1-9])$", re.IGNORECASE)
 
 
 class FileDialogUnavailable(RuntimeError):
@@ -35,7 +38,10 @@ def safe_file_stem(name):
     """A portable file name (no extension) for a level called ``name``."""
     stem = _INVALID_FILE_CHARS.sub("_", str(name or ""))
     stem = " ".join(stem.split()).strip(" .")
-    return stem[:60].rstrip(" .") or "level"
+    stem = stem[:60].rstrip(" .") or "level"
+    if _RESERVED_NAMES.match(stem.split(".")[0]):
+        stem += "_"                 # CON, NUL, COM1... name a device, not a file
+    return stem
 
 
 def level_file_text(level):
