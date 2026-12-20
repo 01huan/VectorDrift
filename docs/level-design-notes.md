@@ -60,7 +60,7 @@ without touching the element, whatever the force.
   lost, and line the rocks up with the start so that a straight shot comes
   straight back.
 
-## Borrowed Time (id 16, level 9)
+## Borrowed Time (id 16, level 10)
 
 **Teaches:** a curved flight against the clock. The Extratime, optional in First
 Extratime, is now a must.
@@ -141,7 +141,7 @@ whose center is within 0.65 m of it, which covers the whole gap.
 - *Only a short limit, with the Extratime anywhere:* stronger forces beat it.
 - *Solid rock everywhere except the path:* more surfaces, more lucky bounces.
 
-## U-Turn (id 17, level 10)
+## U-Turn (id 17, level 11)
 
 **Teaches:** a wormhole keeps the ship's speed and its direction, so the field
 has to work on both sides of it. First Wormhole could be passed with a plain
@@ -200,7 +200,7 @@ its rocks overlap, so the flood fill finds no way across without the wormhole.
   it gave a result. A layout that a person can explain is easier to fix: each of
   the two changes above answers one thing that the round before had shown.
 
-## Winding Road (id 18, level 14, two screens)
+## Winding Road (id 18, level 16, two screens)
 
 **Teaches:** choosing the kind of field. Both screens have a closed wall and one
 Shield, which passes one rock, but the first needs a swing and the second a turn.
@@ -408,7 +408,7 @@ with x.
 - *An S-shaped way,* which no Swirl can fly: a Ramp with a Push cannot fly it either
   with two or three tidy blocks, and it is what the next levels ask for.
 
-## Back Door (id 20, level 19, two screens)
+## Back Door (id 20, level 22, two screens)
 
 **Teaches:** using a pickup as part of the way instead of as a bonus. Each screen
 has a target that rocks close off completely. On the first one a Shockwave makes
@@ -513,7 +513,7 @@ lower left corner.
 - *The Unbound in the lower left corner,* close to the ship: the screens share that
   corner during the pan, so nothing may stand there.
 
-## Grand Tour (id 21, level 21, three screens)
+## Grand Tour (id 21, level 24, three screens)
 
 **Teaches:** choosing the right tool. Each screen asks for another one of the newer
 blocks: a force that grows along the way (Ramp), a force that comes on after a
