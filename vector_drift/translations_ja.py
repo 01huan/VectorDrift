@@ -1259,6 +1259,7 @@ JA: dict[str, str] = {
     "Pulls the ship toward a line, harder the farther away it is.": "宇宙船を直線へ引き寄せます。離れているほど強く引きます。",
     "Line position (c)": "直線の位置 (c)",
     "Line slope (m)": "直線の傾き (m)",
+    "Line inverse slope (m)": "傾きの逆数 (m)",
     "Strength (k)": "強さ (k)",
     "Pulls": "引く向き",
     "Left and right, toward x = my + c": "左右に、x = my + c へ",
@@ -1286,6 +1287,8 @@ JA: dict[str, str] = {
     "Works where": "働く範囲",
     "Above the line (greater than c)": "直線より上（c より大きい）",
     "Below the line (less than c)": "直線より下（c より小さい）",
+    "Right of the line (greater than c)": "直線より右（c より大きい）",
+    "Left of the line (less than c)": "直線より左（c より小さい）",
     # field_blocks.describe() — one line per block (numbers, x, y, Fx, Fy stay as they are)
     "Push: Fx = {fx}, Fy = {fy}": "プッシュ：Fx = {fx}、Fy = {fy}",
     "Pull toward {axis} = {line}": "プル：{axis} = {line} へ引き寄せる",

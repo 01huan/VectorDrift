@@ -86,6 +86,30 @@ def test_an_option_row_has_one_toggle_per_value_with_the_toml_labels():
     assert row.label == "Direction"
 
 
+def test_the_pull_slope_label_follows_the_axis():
+    editor = BlockEditor(Block("pull"), ("axis", "m"), AREA)
+    axis_row, m_row = editor.rows
+    assert m_row.slider.label == "Line slope (m)"
+    editor.handle_event(_down(axis_row.buttons[axis_row.values.index("x")].rect.center))
+    assert editor.block.options["axis"] == "x"
+    assert m_row.slider.label == "Line inverse slope (m)"
+    editor.handle_event(_down(axis_row.buttons[axis_row.values.index("y")].rect.center))
+    assert m_row.slider.label == "Line slope (m)"
+
+
+def test_the_switch_side_labels_follow_the_variable():
+    editor = BlockEditor(Block("switch"), ("var", "side"), AREA)
+    var_row, side_row = editor.rows
+    assert [b.label for b in side_row.buttons] == ["Right of the line (greater than c)",
+                                                  "Left of the line (less than c)"]
+    editor.handle_event(_down(var_row.buttons[var_row.values.index("y")].rect.center))
+    assert [b.label for b in side_row.buttons] == ["Above the line (greater than c)",
+                                                  "Below the line (less than c)"]
+    editor.handle_event(_down(var_row.buttons[var_row.values.index("x")].rect.center))
+    assert [b.label for b in side_row.buttons] == ["Right of the line (greater than c)",
+                                                  "Left of the line (less than c)"]
+
+
 def test_an_op_row_changes_the_operator():
     changes = []
     editor = _editor(Block("swirl", op="-"), editable=("op", "a"), on_change=changes.append)

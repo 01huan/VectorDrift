@@ -239,7 +239,11 @@ def _push(fx, fy):
 
 
 def _draw_pull(rng, axis, slopes, strengths):
-    """A Pull along ``axis`` toward a line: its position, slope and strength, in that order."""
+    """A Pull along ``axis`` toward a line: its position, tilt and strength, in that order.
+
+    ``slopes`` are the m values: the slope on the y axis (y = mx + c) and the
+    slope's reciprocal on the x axis (x = my + c).
+    """
     c, m, k = rng.choice(LINE_POSITIONS), rng.choice(slopes), rng.choice(strengths)
     return Block("pull", options={"axis": axis}, params={"c": c, "m": m, "k": k})
 

@@ -231,6 +231,46 @@ def block_spec(block_id):
     return blocks()[block_id]
 
 
+# Labels that depend on the block's other options: m is the slope of y = mx + c
+# but the reciprocal of the slope of x = my + c, and above/below a line turn
+# into right/left of it when the variable is x.
+INVERSE_SLOPE_LABEL = "Line inverse slope (m)"
+SIDE_LABELS_ON_X = {"above": "Right of the line (greater than c)",
+                    "below": "Left of the line (less than c)"}
+
+
+def param_label(block, name):
+    """The label of parameter ``name`` as ``block`` reads it now (KeyError: no such param).
+
+    Only Pull depends on an option: its m tilts the line it pulls toward,
+    which is the slope when it pulls up and down (y = mx + c) and the
+    slope's reciprocal when it pulls left and right (x = my + c).
+    """
+    for param in block_spec(block.kind).params:
+        if param.name == name:
+            if block.kind == "pull" and name == "m" and block.options["axis"] == "x":
+                return INVERSE_SLOPE_LABEL
+            return param.label
+    raise KeyError(f"{block.kind} has no param {name!r}")
+
+
+def option_value_label(block, name, value):
+    """The label of option ``name`` = ``value`` as ``block`` reads it now.
+
+    KeyError for an option the block does not have or a value it does not take.
+    A Switch along x works right of its line where one along y says above.
+    """
+    option = next((o for o in block_spec(block.kind).options if o.name == name), None)
+    if option is None:
+        raise KeyError(f"{block.kind} has no option {name!r}")
+    labels = dict(option.values)
+    if value not in labels:
+        raise KeyError(f"{block.kind} option {name} has no value {value!r}")
+    if block.kind == "switch" and name == "side" and block.options["var"] == "x":
+        return SIDE_LABELS_ON_X.get(value, labels[value])
+    return labels[value]
+
+
 # --- Block instances ---------------------------------------------------------------------------
 
 class BlockError(ValueError):
@@ -1000,6 +1040,7 @@ __all__ = [
     "BLOCKS_PATH", "BLOCK_IDS", "BLOCK_PARAMS", "BLOCK_OPTIONS", "MAX_BLOCKS",
     "MAX_GROUP_DEPTH", "OPERATORS", "FieldBlockFormatError", "ParamSpec", "OptionSpec",
     "BlockSpec", "parse_blocks", "load_blocks", "blocks", "block_spec",
+    "param_label", "option_value_label", "INVERSE_SLOPE_LABEL", "SIDE_LABELS_ON_X",
     "BlockError", "Block", "FunctionRef", "Group", "entry_from_dict", "with_operator", "snap",
     "fmt_number", "describe", "describe_entry", "DESCRIBE_TEMPLATES", "block_terms", "compose",
     "BLOCK_TEMPLATES",

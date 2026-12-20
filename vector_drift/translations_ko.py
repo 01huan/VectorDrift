@@ -1228,6 +1228,7 @@ KO: dict[str, str] = {
     "Pulls the ship toward a line, harder the farther away it is.": "우주선을 직선 쪽으로 당기며, 멀수록 더 세게 당깁니다.",
     "Line position (c)": "직선 위치 (c)",
     "Line slope (m)": "직선 기울기 (m)",
+    "Line inverse slope (m)": "기울기의 역수 (m)",
     "Strength (k)": "세기 (k)",
     "Pulls": "당기는 방향",
     "Left and right, toward x = my + c": "좌우로, x = my + c 쪽으로",
@@ -1255,6 +1256,8 @@ KO: dict[str, str] = {
     "Works where": "작동 범위",
     "Above the line (greater than c)": "직선 위쪽 (c보다 큼)",
     "Below the line (less than c)": "직선 아래쪽 (c보다 작음)",
+    "Right of the line (greater than c)": "직선 오른쪽 (c보다 큼)",
+    "Left of the line (less than c)": "직선 왼쪽 (c보다 작음)",
     # field_blocks.describe() — one line per block (numbers, x, y, Fx, Fy stay as they are)
     "Push: Fx = {fx}, Fy = {fy}": "밀기: Fx = {fx}, Fy = {fy}",
     "Pull toward {axis} = {line}": "당기기: {axis} = {line} 쪽으로",

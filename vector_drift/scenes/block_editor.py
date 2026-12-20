@@ -39,6 +39,8 @@ from ..field_blocks import (
     block_spec,
     describe_entry,
     fmt_number,
+    option_value_label,
+    param_label,
     snap,
 )
 from ..i18n import t, verbatim
@@ -164,6 +166,11 @@ class _OptionRow:
         for value, button in zip(self.values, self.buttons):
             button.style = "primary" if value == self.value else "plain"
 
+    def set_labels(self, labels):
+        """The toggles' text: some labels depend on another option (the axis, the variable)."""
+        for button, label in zip(self.buttons, labels):
+            button.label = label
+
     def set_value(self, value):
         changed = value != self.value
         self.value = value
@@ -206,6 +213,16 @@ class BlockEditor:
             else:
                 raise ValueError(f"{name!r} is not a parameter or option of {block.kind} "
                                  f"(it has {list(BLOCK_PARAMS[block.kind]) + list(BLOCK_OPTIONS[block.kind])})")
+        self._refresh_labels()
+
+    def _refresh_labels(self):
+        """The rows' text from the block: some labels depend on its options."""
+        for row in self.rows:
+            if row.kind == "param":
+                row.slider.label = param_label(self.block, row.name)
+            elif row.name != "op":
+                row.set_labels([option_value_label(self.block, row.name, value)
+                                for value in row.values])
 
     @property
     def height(self):
@@ -237,6 +254,7 @@ class BlockEditor:
                 row.set_value(block.op)
             else:
                 row.set_value(block.options[row.name])
+        self._refresh_labels()
         self.focused = self._dragging = None
         for slider in self.sliders():
             slider.dragging = False
@@ -255,6 +273,7 @@ class BlockEditor:
             else:
                 options[row.name] = row.value
         self.block = Block(self.block.kind, options=options, params=params, op=op)
+        self._refresh_labels()
         if self.on_change is not None:
             self.on_change(self.block)
 
@@ -444,6 +463,16 @@ class FunctionEditor:
         self._op_row = (None if not isinstance(layer, Group) else
                         _OptionRow(OP_SPEC, layer.combine,
                                    pygame.Rect(self.area.x, 0, self.area.w, px(ROW_H))))
+        self._refresh_labels(layer)
+
+    def _refresh_labels(self, entry):
+        """The rows' text from ``entry`` (a Block): some labels depend on its options."""
+        if not isinstance(entry, Block):
+            return
+        for row in self._sliders:
+            row.label = param_label(entry, row.name)
+        for row in self._option_rows:
+            row.set_labels([option_value_label(entry, row.name, value) for value in row.values])
 
     def _layout(self):
         """Every row of the layer shown in the area; Back stays pinned at the top."""
@@ -534,6 +563,7 @@ class FunctionEditor:
         if isinstance(layer, Block):
             options = {row.name: row.value for row in self._option_rows}
             entry = Block(layer.kind, options=options, params=values, op=layer.op)
+            self._refresh_labels(entry)
         elif isinstance(layer, Group):
             entry = replace(layer, combine=self._op_row.value)
         else:

@@ -17,6 +17,8 @@ IDENTIFIERS = {"x", "y"}
 
 
 def _block_texts():
+    from vector_drift.field_blocks import INVERSE_SLOPE_LABEL, SIDE_LABELS_ON_X
+
     texts = []
     for block in blocks().values():
         texts += [block.name, block.summary]
@@ -24,6 +26,9 @@ def _block_texts():
         for option in block.options:
             texts.append(option.label)
             texts += [label for _value, label in option.values]
+    # Labels that only some option values show (Pull sideways, Switch along x)
+    # still need a translation.
+    texts += [INVERSE_SLOPE_LABEL, *SIDE_LABELS_ON_X.values()]
     return [t for t in texts if t not in IDENTIFIERS]
 
 

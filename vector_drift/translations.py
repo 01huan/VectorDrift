@@ -1070,6 +1070,7 @@ ZH_TW: dict[str, str] = {
     "Pulls the ship toward a line, harder the farther away it is.": "把飛船拉向一條線，離得越遠拉得越用力。",
     "Line position (c)": "線的位置 (c)",
     "Line slope (m)": "線的斜率 (m)",
+    "Line inverse slope (m)": "斜率的倒數 (m)",
     "Strength (k)": "強度 (k)",
     "Pulls": "拉的方向",
     "Left and right, toward x = my + c": "左右，拉向 x = my + c",
@@ -1097,6 +1098,8 @@ ZH_TW: dict[str, str] = {
     "Works where": "作用範圍",
     "Above the line (greater than c)": "線的上方（大於 c）",
     "Below the line (less than c)": "線的下方（小於 c）",
+    "Right of the line (greater than c)": "線的右方（大於 c）",
+    "Left of the line (less than c)": "線的左方（小於 c）",
     # field_blocks.describe() — one line per block (numbers, x, y, Fx, Fy stay as they are)
     "Push: Fx = {fx}, Fy = {fy}": "推力：Fx = {fx}，Fy = {fy}",
     "Pull toward {axis} = {line}": "拉力：拉向 {axis} = {line}",

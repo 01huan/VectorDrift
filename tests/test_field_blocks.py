@@ -512,6 +512,39 @@ def switch(target, var, side, c, k):
                  params={"c": c, "k": k})
 
 
+# --- 4b. labels that depend on another option -----------------------------------------------------
+
+def test_the_pull_slope_label_says_inverse_when_the_pull_is_sideways():
+    # y = mx + c makes m the slope; x = my + c makes it the slope's reciprocal.
+    assert fb.param_label(pull("y", 0, 0.5, 1), "m") == "Line slope (m)"
+    assert fb.param_label(pull("x", 0, 0.5, 1), "m") == fb.INVERSE_SLOPE_LABEL
+    # The other parameters keep their one label.
+    assert fb.param_label(pull("x", 0, 0.5, 1), "c") == _param(fb.block_spec("pull"), "c").label
+    assert fb.param_label(pull("y", 0, 0.5, 1), "k") == _param(fb.block_spec("pull"), "k").label
+
+
+def test_the_switch_side_labels_turn_with_the_switched_variable():
+    def labels(var):
+        block = switch("fx", var, "above", 0, 1)
+        return [fb.option_value_label(block, "side", side) for side in ("above", "below")]
+
+    assert labels("y") == ["Above the line (greater than c)", "Below the line (less than c)"]
+    assert labels("x") == [fb.SIDE_LABELS_ON_X["above"], fb.SIDE_LABELS_ON_X["below"]]
+    assert labels("x") == ["Right of the line (greater than c)", "Left of the line (less than c)"]
+    # Options without such a dependence keep the TOML's labels.
+    axis_values = dict(next(o for o in fb.block_spec("pull").options if o.name == "axis").values)
+    assert fb.option_value_label(pull("x", 0, 0, 1), "axis", "x") == axis_values["x"]
+
+
+def test_an_unknown_param_or_option_value_is_a_key_error():
+    with pytest.raises(KeyError):
+        fb.param_label(pull("x", 0, 0, 1), "q")
+    with pytest.raises(KeyError):
+        fb.option_value_label(switch("fx", "x", "above", 0, 1), "spin", "above")
+    with pytest.raises(KeyError):
+        fb.option_value_label(switch("fx", "x", "above", 0, 1), "side", "left")
+
+
 @pytest.mark.parametrize("value, text", [
     (0.5, "0.5"), (0.50, "0.5"), (6.70, "6.7"), (2.00, "2"), (2, "2"), (-3, "-3"), (0.25, "0.25"),
     (-0.0, "0"), (0.0, "0"), (-0.001, "0"), (1.005, "1"), (10, "10"), (-6.7, "-6.7"), (0.125, "0.12"),
