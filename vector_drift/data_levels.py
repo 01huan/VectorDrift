@@ -73,6 +73,7 @@ _LEVEL_23_SECTION_1 = SectionSpec(
         ObstacleSpec(center=(2.0, 0.1), radius=0.8),
         ObstacleSpec(center=(3.3, -0.6), radius=0.8),
         ObstacleSpec(center=(4.3, -1.6), radius=0.8),
+        ObstacleSpec(center=(4.3, -2.7), radius=0.8),
     ),
     holes=(HoleSpec.from_centers((-4.1, -3.1), (2.5, -2.0), 0.5),),
 )
