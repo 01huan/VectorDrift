@@ -28,3 +28,14 @@ def test_the_reference_answer_arrives_without_a_bounce():
 # --- criterion 2: constant forces --------------------------------------------------------
 def test_no_constant_force_arrives():
     assert check.arrivals(LEVEL, check.constant_pushes()) == []
+
+
+# --- criterion 3: the Ramp -----------------------------------------------------------------
+def test_two_blocks_without_a_ramp_do_not_arrive():
+    # There is no pickup or wormhole to take away here; the Ramp itself is the lesson.
+    assert check.answers_that_arrive(LEVEL, check.answers_without("ramp", 2000)) == []
+
+
+def test_the_push_alone_or_the_ramp_alone_does_not_arrive():
+    for block in ANSWER:
+        assert check.fly(LEVEL, *check.compose([block])).outcome is not Outcome.REACHED
