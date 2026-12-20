@@ -51,6 +51,9 @@ _LEVEL_22 = LevelSpec(
         ObstacleSpec(center=(1.2, 2.0), radius=0.8),
         ObstacleSpec(center=(4.6, 2.8), radius=0.8),
         ObstacleSpec(center=(6.2, -1.2), radius=0.8),
+    ) + tuple(
+        # A second wall under that one: the pit between the walls leads nowhere.
+        ObstacleSpec(center=(6.2, y), radius=0.8) for y in (-2.75, -4.3, -5.85, -7.4)
     ),
 )
 
