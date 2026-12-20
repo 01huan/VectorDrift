@@ -151,7 +151,13 @@ def average_rating(rating_total: Any, rating_count: Any) -> float:
     count = int_of(rating_count)
     if count <= 0:
         return 0.0
-    return max(0.0, min(5.0, total / count))
+    try:
+        mean = total / count
+    except OverflowError:
+        # A count too large for a float (a doctored row): there is no usable
+        # average, so show none rather than take the page down.
+        return 0.0
+    return max(0.0, min(5.0, mean))
 
 
 def timestamp_of(text: str) -> float:
