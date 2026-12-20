@@ -148,6 +148,13 @@ def _sample_horizontal(rng, preset):
     start, target = best
     if abs(target[0] - start[0]) < 9.6:
         start, target = (-8.5, 0.0), (8.5, 0.0)   # guaranteed split fallback
+    if math.dist(start, target) < preset.min_start_target_dist:
+        # The wall split is fine but the preset wants its own minimum
+        # separation: widen the fallback (inside the endpoint margin) instead
+        # of returning a pair the validator rejects.
+        half = min(config.WORLD_HALF_W - preset.endpoint_margin,
+                   max(8.5, preset.min_start_target_dist / 2 + 0.25))
+        start, target = (-half, 0.0), (half, 0.0)
     if start[0] > target[0]:
         start, target = target, start
     return start, target
