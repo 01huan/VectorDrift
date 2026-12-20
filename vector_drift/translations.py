@@ -198,6 +198,15 @@ ZH_TW: dict[str, str] = {
     "So use a force that only comes on after a line. x + abs(x) does that: on the left of x = 0, abs(x) is -x and the two cancel to 0; on the right the sum is 2x, so it grows the farther the ship is past the line. To move the line to x = c, write x - c for every x. On the Blocks tab this is the Switch.": "這時就用越過一條線之後才起作用的力。x + abs(x) 就能做到：在 x = 0 左側，abs(x) 等於 -x，兩者相消為 0；在右側，總和是 2x，飛船越過這條線越遠，力就越大。想把線移到 x = c，就把每個 x 都換成 x - c。在積木（Blocks）分頁裡，這就是開關。",
     "The wall stands at x = 0, so let the Switch come on right there. Fy = 2 - 4(x + abs(x)) is still 2 up to the wall and then pulls down harder and harder, so the path bends over and drops onto the planet.": "牆就在 x = 0，所以讓開關在那裡起作用。Fy = 2 - 4(x + abs(x)) 在到牆之前還是 2，之後往下拉得越來越強，路徑就會彎過去，落在星球上。",
     "A steady push up and right, with a Switch that pulls down from x = 0 on:": "固定往右上的推力，再加上從 x = 0 起往下拉的開關：",
+    # hints.toml — level 23, section 1
+    "The wall goes from edge to edge, so the wormhole is the only way across. The ship dives into the black hole and comes out low behind the wall, still falling and under a roof of rocks. From there it has to climb to the checkpoint.": "牆從上緣延伸到下緣，所以蟲洞是唯一的通路。飛船俯衝進黑洞，從牆後的低處出來，這時還在往下掉，上方還有一排岩石擋著。接著它必須從那裡爬升到檢查點。",
+    "Down on the left of the wall, up on the right of it: the Ramp from {level:19} does both. Put its line at the wall. Fy = k*(x + 1) is negative left of x = -1 and positive right of it, and the wormhole takes the ship across that line in one jump.": "在牆的左側往下、右側往上：{level:19}的斜坡兩件事都能做到。把它的線放在牆的位置。Fy = k*(x + 1) 在 x = -1 左側是負的、右側是正的，而蟲洞會讓飛船一下子就跨過這條線。",
+    "Use a second Ramp for Fx: y + 3 pushes right while the ship is above y = -3, so it drifts over to the black hole. Behind the wall the ship first sinks below that line, where the push is to the left and holds it back. On the way up it points right again and leads around the end of the roof.": "Fx 也用一個斜坡：飛船在 y = -3 上方時，y + 3 會往右推，把飛船帶到黑洞。在牆後，飛船會先沉到這條線下方，那裡的力往左，會拖住飛船。往上爬時，力又變成往右，帶著飛船繞過那排岩石的盡頭。",
+    "Two Ramps, one with its line at y = -3 and one with its line at the wall:": "兩個斜坡，一個的線在 y = -3，另一個的線在牆的位置：",
+    # hints.toml — level 23, section 2
+    "The planet sits in a box of rocks. The box is two rocks thick everywhere but at its lower left corner, and a Shield passes only one. So take the Shield behind the first wall and fly up through that corner before its 3 seconds are over.": "星球在一個岩石圍成的箱子裡。箱子除了左下角以外，到處都有兩顆岩石那麼厚，而護盾只能穿過一顆。所以先拿第一面牆後面的護盾，再趁 3 秒還沒過，往上從那個角落穿進去。",
+    "The Shield lies at the height the ship starts from, so the pull from {level:15} fits: Fy = -k*y swings the ship from 4 m below the line y = 0 to 4 m above it, over the wall, and back down to y = -4.": "護盾的高度和飛船出發時一樣，所以{level:15}的拉力正好合用：Fy = -k*y 讓飛船從 y = 0 這條線下方 4 m 盪到上方 4 m，越過牆，再回到 y = -4。",
+    "Fx has to bring the ship to the Shield in exactly that time. With k = 4 one full swing takes about 3.1 seconds, and with Fx = 2 the ship is then 10 m farther to the right, at the Shield. The next swing up goes through the corner, about a second later.": "Fx 必須剛好在這段時間內把飛船帶到護盾。k = 4 時，擺盪完整一次大約要 3.1 秒；Fx = 2 時，飛船那時已經往右 10 m，正好在護盾的位置。大約一秒後，下一次往上就會穿過那個角落。",
 
     # tutorial.toml — basics (multi-line strings keep their newlines)
     "Your ship has no engine. You can't push it - but you can shape the space around it.\nFx and Fy are the two parts of the force at every point of the map. The arrows show that force. The ship starts at rest and follows the arrows. Your ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.\nType **5** in the Fx box. Press **Tab** (or click the Fy box) and type **0**. The green **Play** button at the top right of the Fx/Fy box lights up once both lines have a formula.": "你的飛船沒有引擎，無法自己推進——但你可以塑造它周圍的空間。\nFx 與 Fy 是地圖上每一點的力分量，箭頭顯示的就是這個力。飛船一開始是靜止的，會順著箭頭移動。飛船質量為 1 kg，所以 1 N 的力會產生 1 m/s² 的加速度。\n在 **Fx** 方框輸入 **5**。按 **Tab**（或點一下 Fy 方框）輸入 **0**。兩行都有公式後，右上角的綠色 **開始遊玩** 按鈕才會亮起。",
@@ -327,6 +336,7 @@ ZH_TW: dict[str, str] = {
     "U-Turn": "迴轉",
     "New Horizon": "新地平線",
     "Ascent": "攀升",
+    "Breakthrough": "突破",
     "Shortcut": "捷徑",
     "Winding Road": "蜿蜒之路",
     "Off the Map": "地圖之外",

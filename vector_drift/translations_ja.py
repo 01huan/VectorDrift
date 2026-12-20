@@ -390,6 +390,15 @@ JA: dict[str, str] = {
     "So use a force that only comes on after a line. x + abs(x) does that: on the left of x = 0, abs(x) is -x and the two cancel to 0; on the right the sum is 2x, so it grows the farther the ship is past the line. To move the line to x = c, write x - c for every x. On the Blocks tab this is the Switch.": "そこで、ある線を越えてから働き始める力を使います。x + abs(x) がそれです。x = 0 の左では abs(x) は -x なので、打ち消し合って 0 になります。右では合計が 2x になり、線から先へ進むほど強くなります。線を x = c に移すには、すべての x を x - c に書き換えます。ブロック（Blocks）タブでは、これがスイッチです。",
     "The wall stands at x = 0, so let the Switch come on right there. Fy = 2 - 4(x + abs(x)) is still 2 up to the wall and then pulls down harder and harder, so the path bends over and drops onto the planet.": "壁は x = 0 にあるので、スイッチもそこで入れましょう。Fy = 2 - 4(x + abs(x)) は壁までは 2 のままで、その先では下へ引く力がどんどん強くなります。軌道は弧を描いて惑星へ落ちていきます。",
     "A steady push up and right, with a Switch that pulls down from x = 0 on:": "右上への一定の推力と、x = 0 から下へ引くスイッチ：",
+    # hints.toml — level 23, section 1
+    "The wall goes from edge to edge, so the wormhole is the only way across. The ship dives into the black hole and comes out low behind the wall, still falling and under a roof of rocks. From there it has to climb to the checkpoint.": "壁は端から端まで続いているので、ワームホールが唯一の道です。宇宙船はブラックホールへ飛び込み、壁の向こうの低い所に、落ちながら、岩の屋根の下に出ます。そこからチェックポイントまで上らなければなりません。",
+    "Down on the left of the wall, up on the right of it: the Ramp from {level:19} does both. Put its line at the wall. Fy = k*(x + 1) is negative left of x = -1 and positive right of it, and the wormhole takes the ship across that line in one jump.": "壁の左では下へ、右では上へ。{level:19}の傾斜なら両方できます。その線を壁の所に置きましょう。Fy = k*(x + 1) は x = -1 の左で負、右で正になり、ワームホールは宇宙船を一気にこの線の向こうへ運びます。",
+    "Use a second Ramp for Fx: y + 3 pushes right while the ship is above y = -3, so it drifts over to the black hole. Behind the wall the ship first sinks below that line, where the push is to the left and holds it back. On the way up it points right again and leads around the end of the roof.": "Fx にも傾斜を使います。宇宙船が y = -3 より上にいる間、y + 3 は右へ押すので、ブラックホールへ寄っていきます。壁の向こうでは、宇宙船はまずこの線の下へ沈み、そこでは力が左向きになって引き止めます。上りではまた右向きに変わり、屋根の端を回り込ませます。",
+    "Two Ramps, one with its line at y = -3 and one with its line at the wall:": "2 つの傾斜。1 つは線が y = -3、もう 1 つは線が壁の所にあります：",
+    # hints.toml — level 23, section 2
+    "The planet sits in a box of rocks. The box is two rocks thick everywhere but at its lower left corner, and a Shield passes only one. So take the Shield behind the first wall and fly up through that corner before its 3 seconds are over.": "惑星は岩の箱の中にあります。箱は左下の角以外はどこも岩 2 つ分の厚さで、シールドが通れるのは 1 つだけです。最初の壁の向こうにあるシールドを取り、3 秒が過ぎる前に、その角を通って上へ抜けましょう。",
+    "The Shield lies at the height the ship starts from, so the pull from {level:15} fits: Fy = -k*y swings the ship from 4 m below the line y = 0 to 4 m above it, over the wall, and back down to y = -4.": "シールドは宇宙船の出発点と同じ高さにあるので、{level:15}の引力が使えます。Fy = -k*y は宇宙船を直線 y = 0 の 4 m 下から 4 m 上まで揺らして壁を越えさせ、また y = -4 へ戻します。",
+    "Fx has to bring the ship to the Shield in exactly that time. With k = 4 one full swing takes about 3.1 seconds, and with Fx = 2 the ship is then 10 m farther to the right, at the Shield. The next swing up goes through the corner, about a second later.": "Fx はちょうどその時間で宇宙船をシールドまで運ばなければなりません。k = 4 なら 1 往復に約 3.1 秒かかり、Fx = 2 なら宇宙船はそのとき 10 m 右、シールドの所にいます。およそ 1 秒後、次に上がるときに角を通り抜けます。",
 
     # tutorial.toml — basics
     "Your ship has no engine. You can't push it - but you can shape the space around it.\nFx and Fy are the two parts of the force at every point of the map. The arrows show that force. The ship starts at rest and follows the arrows. Your ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.\nType **5** in the Fx box. Press **Tab** (or click the Fy box) and type **0**. The green **Play** button at the top right of the Fx/Fy box lights up once both lines have a formula.": "あなたの宇宙船にはエンジンがありません。自分で押すことはできませんが、周囲の空間を形づくることができます。\nFx と Fy はマップ上の各地点における力の 2 つの成分です。矢印がその力を示します。宇宙船は静止状態から始まり、矢印に従って動きます。宇宙船の質量は 1 kg なので、1 N の力で 1 m/s² の加速度が生じます。\n**Fx** ボックスに **5** を入力します。**Tab** を押して（または Fy ボックスをクリックして）**0** を入力します。両方の行に式が入ると、右上の緑色の **プレイ** ボタンが点灯します。",
@@ -519,6 +528,7 @@ JA: dict[str, str] = {
     "U-Turn": "Uターン",
     "New Horizon": "新しい地平線",
     "Ascent": "上昇",
+    "Breakthrough": "突破",
     "Shortcut": "近道",
     "Winding Road": "曲がりくねった道",
     "Off the Map": "マップの外へ",

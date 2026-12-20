@@ -204,6 +204,15 @@ KO: dict[str, str] = {
     "So use a force that only comes on after a line. x + abs(x) does that: on the left of x = 0, abs(x) is -x and the two cancel to 0; on the right the sum is 2x, so it grows the farther the ship is past the line. To move the line to x = c, write x - c for every x. On the Blocks tab this is the Switch.": "그래서 어떤 선을 넘은 뒤에야 켜지는 힘을 씁니다. x + abs(x)가 바로 그것입니다. x = 0 왼쪽에서는 abs(x)가 -x라서 서로 지워져 0이 되고, 오른쪽에서는 합이 2x라서 선을 멀리 넘을수록 커집니다. 선을 x = c로 옮기려면 모든 x를 x - c로 바꾸세요. 블록(Blocks) 탭에서는 이것이 스위치입니다.",
     "The wall stands at x = 0, so let the Switch come on right there. Fy = 2 - 4(x + abs(x)) is still 2 up to the wall and then pulls down harder and harder, so the path bends over and drops onto the planet.": "벽이 x = 0에 있으니 스위치도 바로 거기서 켜지게 하세요. Fy = 2 - 4(x + abs(x))는 벽까지는 2 그대로이고, 그 뒤로는 점점 더 세게 아래로 당깁니다. 경로가 휘어 행성으로 떨어집니다.",
     "A steady push up and right, with a Switch that pulls down from x = 0 on:": "오른쪽 위로 미는 일정한 힘과, x = 0부터 아래로 당기는 스위치:",
+    # hints.toml — level 23, section 1
+    "The wall goes from edge to edge, so the wormhole is the only way across. The ship dives into the black hole and comes out low behind the wall, still falling and under a roof of rocks. From there it has to climb to the checkpoint.": "벽이 끝에서 끝까지 이어져 있으므로 웜홀이 유일한 길입니다. 우주선은 블랙홀로 뛰어들어 벽 뒤의 낮은 곳으로, 계속 떨어지면서, 바위 지붕 아래로 나옵니다. 거기서 체크포인트까지 올라가야 합니다.",
+    "Down on the left of the wall, up on the right of it: the Ramp from {level:19} does both. Put its line at the wall. Fy = k*(x + 1) is negative left of x = -1 and positive right of it, and the wormhole takes the ship across that line in one jump.": "벽 왼쪽에서는 아래로, 오른쪽에서는 위로. {level:19}의 경사는 둘 다 할 수 있습니다. 그 선을 벽의 자리에 두세요. Fy = k*(x + 1)은 x = -1 왼쪽에서 음수이고 오른쪽에서 양수이며, 웜홀은 우주선을 한 번에 그 선 너머로 옮깁니다.",
+    "Use a second Ramp for Fx: y + 3 pushes right while the ship is above y = -3, so it drifts over to the black hole. Behind the wall the ship first sinks below that line, where the push is to the left and holds it back. On the way up it points right again and leads around the end of the roof.": "Fx에도 경사를 쓰세요. 우주선이 y = -3보다 위에 있는 동안 y + 3은 오른쪽으로 밀어 블랙홀 쪽으로 보냅니다. 벽 뒤에서 우주선은 먼저 이 선 아래로 가라앉고, 그곳에서는 힘이 왼쪽을 향해 우주선을 붙잡습니다. 올라갈 때는 다시 오른쪽을 향해 지붕 끝을 돌아가게 합니다.",
+    "Two Ramps, one with its line at y = -3 and one with its line at the wall:": "경사 두 개, 하나는 선이 y = -3에, 다른 하나는 선이 벽의 자리에 있습니다:",
+    # hints.toml — level 23, section 2
+    "The planet sits in a box of rocks. The box is two rocks thick everywhere but at its lower left corner, and a Shield passes only one. So take the Shield behind the first wall and fly up through that corner before its 3 seconds are over.": "행성은 바위 상자 안에 있습니다. 상자는 왼쪽 아래 구석만 빼고 어디나 바위 두 개 두께이고, 보호막은 하나만 통과합니다. 그러니 첫 번째 벽 뒤의 보호막을 획득하고, 3초가 지나기 전에 그 구석을 지나 위로 올라가세요.",
+    "The Shield lies at the height the ship starts from, so the pull from {level:15} fits: Fy = -k*y swings the ship from 4 m below the line y = 0 to 4 m above it, over the wall, and back down to y = -4.": "보호막은 우주선이 출발하는 높이에 있으므로 {level:15}의 당기는 힘이 알맞습니다. Fy = -k*y는 우주선을 y = 0 선보다 4 m 아래에서 4 m 위로 흔들어 벽을 넘기고, 다시 y = -4로 내려보냅니다.",
+    "Fx has to bring the ship to the Shield in exactly that time. With k = 4 one full swing takes about 3.1 seconds, and with Fx = 2 the ship is then 10 m farther to the right, at the Shield. The next swing up goes through the corner, about a second later.": "Fx는 정확히 그 시간 안에 우주선을 보호막까지 보내야 합니다. k = 4이면 한 번 왕복하는 데 약 3.1초가 걸리고, Fx = 2이면 그때 우주선은 오른쪽으로 10 m 떨어진 보호막 자리에 있습니다. 약 1초 뒤, 다음에 올라갈 때 그 구석을 지나갑니다.",
 
     # tutorial.toml — the vector field lesson
     "Story": "스토리", "Basics": "기초",
@@ -319,6 +328,7 @@ KO: dict[str, str] = {
     "U-Turn": "유턴",
     "New Horizon": "새로운 지평선",
     "Ascent": "상승",
+    "Breakthrough": "돌파",
     "Shortcut": "지름길",
     "Winding Road": "구불구불한 길",
     "Off the Map": "지도 밖",
