@@ -24,67 +24,6 @@ from .data_models import (
     multi_section_level,
 )
 
-# Grand Tour (id 21) in the making: a screen each for Ramp, Switch and an operator.
-# Section 1: a wall hangs from the top edge, so the ship has to dive and come up
-# again behind it. F = (10 + 2y, 3(x + 4.5)): the push turns with the ship in both directions.
-_LEVEL_21_SECTION_1 = SectionSpec(
-    start=(-8.1, 0.0), target_center=(5.7, 4.7), target_radius=1.0, time_limit=8.0,
-    obstacles=tuple(
-        # The wall, from the top edge down.
-        ObstacleSpec(center=(0.0, y), radius=0.8)
-        for y in (7.5, 6.0, 4.5, 3.0, 1.5, 0.0, -1.6, -3.3, -5.0)
-    ) + (
-        # The wall's foot: the way up starts only right of it.
-        ObstacleSpec(center=(1.5, -5.0), radius=0.8),
-        # Under the start: no falling down along the left edge.
-        ObstacleSpec(center=(-7.1, -3.1), radius=0.8),
-    ),
-)
-
-# Section 2: under one wall, over the next. F = (1, (x + 5) + |x + 5| - 4(x + |x|)):
-# nothing but a push to the right up to x = -5, then a lift, right of x = 0 a
-# stronger pull down.
-_LEVEL_21_SECTION_2 = SectionSpec(
-    start=(-8.0, -6.5), target_center=(8.6, -1.0), target_radius=1.0, time_limit=8.0,
-    obstacles=tuple(
-        # The wall to fly under, up to the top edge.
-        ObstacleSpec(center=(-2.5, y), radius=0.8)
-        for y in (-4.0, -2.45, -0.9, 0.65, 2.2, 3.75, 5.3, 6.85)
-    ) + tuple(
-        # The wall to fly over, from the bottom edge up.
-        ObstacleSpec(center=(4.5, y), radius=0.8)
-        for y in (-6.5, -4.95, -3.4, -1.85, -0.3, 1.25, 2.8)
-    ) + (
-        # Behind its top: a flat way over the wall ends here.
-        ObstacleSpec(center=(6.0, 2.6), radius=0.8),
-    ),
-)
-
-# Section 3: a wall from edge to edge, a wormhole through it. F = (2, -0.5y(x + 9)),
-# a Pull toward y = 0 times a Ramp: soft on the left, where the ship swings up into
-# the hole, hard on the right, where it has to turn down at once.
-_LEVEL_21_SECTION_3 = SectionSpec(
-    start=(-8.6, -6.0), target_center=(8.7, -3.9), target_radius=1.0, time_limit=8.0,
-    obstacles=tuple(
-        # The wall, from edge to edge.
-        ObstacleSpec(center=(0.0, y), radius=0.8)
-        for y in (-7.5, -6.0, -4.5, -3.0, -1.5, 0.0, 1.5, 3.0, 4.5, 6.0, 7.5)
-    ) + (
-        # A roof over the first swing, closed up to the wall.
-        ObstacleSpec(center=(-6.0, 0.5), radius=0.8),
-        ObstacleSpec(center=(-5.0, 1.0), radius=0.8),
-        ObstacleSpec(center=(-4.2, 2.2), radius=0.8),
-        ObstacleSpec(center=(-3.1, 3.5), radius=0.8),
-        ObstacleSpec(center=(-1.3, 3.6), radius=0.8),
-        # Under the entrance.
-        ObstacleSpec(center=(-2.0, 0.5), radius=0.8),
-        # A shelf under the exit.
-        ObstacleSpec(center=(2.0, 4.8), radius=0.8),
-        ObstacleSpec(center=(3.5, 5.3), radius=0.8),
-    ),
-    holes=(HoleSpec.from_centers((-2.2, 2.3), (3.0, 7.0), 0.5),),
-)
-
 LEVELS = [
     LevelSpec(
         id=1,
@@ -877,6 +816,80 @@ LEVELS = [
                     for y in (-2.5, -4.0, -5.5, -7.0)
                 ),
                 pickups=(PickupSpec(center=(-1.0, 4.5), radius=0.45, kind="shield"),),
+            ),
+        ),
+    ),
+    # Grand Tour: three screens, each for another one of the newer blocks. The
+    # pans are (13.7, 11.2) and (17.2, 5), so world (5.7, 4.7) (checkpoint) is
+    # (-8, -6.5) of section 2 and its (8.6, -1) (checkpoint) is (-8.6, -6) of
+    # section 3. The shared strips, x >= 3.7, y >= 3.7 of section 1 and x >= 7.2,
+    # y >= -2.5 of section 2, hold only the checkpoints. No coins: the coin ids of
+    # a multi-section level do not carry the section number yet.
+    # - Section 1, Ramp: F = (10 + 2y, 3(x + 4.5)). The push points down on the left
+    #   and up on the right, and is weakest to the right when the ship is lowest,
+    #   so the ship dives under the wall and turns up right behind it (2.73 s).
+    #   With one Ramp a swirl is always next to the path, with two it is not.
+    # - Section 2, Switch: F = (1, (x + 5) + |x + 5| - 4(x + |x|)). Straight on, then
+    #   a lift, then a pull down: under one wall and over the next (5.80 s).
+    # - Section 3, an operator: F = (2, -0.5y * (x + 9)). The pull toward y = 0 is
+    #   soft on the left, where the ship swings up into the wormhole, and hard on
+    #   the right, where it must turn down under the top edge (3.33 s). Twelve
+    #   single swirls also get through, after 6 bounces or more.
+    # Each section is cleared only by its own answer (tests/test_level21.py). Its
+    # id is 21, the next free one; its place in LEVELS makes it Level 20.
+    multi_section_level(
+        id=21,
+        name="Grand Tour",
+        ship_id="ship01",
+        sections=(
+            SectionSpec(
+                start=(-8.1, 0.0), target_center=(5.7, 4.7), target_radius=1.0, time_limit=8.0,
+                obstacles=tuple(
+                    # The wall, from the top edge down.
+                    ObstacleSpec(center=(0.0, y), radius=0.8)
+                    for y in (7.5, 6.0, 4.5, 3.0, 1.5, 0.0, -1.6, -3.3, -5.0)
+                ) + (
+                    # The wall's foot: the way up starts only right of it.
+                    ObstacleSpec(center=(1.5, -5.0), radius=0.8),
+                    # Under the start: no falling down along the left edge.
+                    ObstacleSpec(center=(-7.1, -3.1), radius=0.8),
+                ),
+            ),
+            SectionSpec(
+                start=(-8.0, -6.5), target_center=(8.6, -1.0), target_radius=1.0, time_limit=8.0,
+                obstacles=tuple(
+                    # The wall to fly under, up to the top edge.
+                    ObstacleSpec(center=(-2.5, y), radius=0.8)
+                    for y in (-4.0, -2.45, -0.9, 0.65, 2.2, 3.75, 5.3, 6.85)
+                ) + tuple(
+                    # The wall to fly over, from the bottom edge up.
+                    ObstacleSpec(center=(4.5, y), radius=0.8)
+                    for y in (-6.5, -4.95, -3.4, -1.85, -0.3, 1.25, 2.8)
+                ) + (
+                    # Behind its top: a flat way over the wall ends here.
+                    ObstacleSpec(center=(6.0, 2.6), radius=0.8),
+                ),
+            ),
+            SectionSpec(
+                start=(-8.6, -6.0), target_center=(8.7, -3.9), target_radius=1.0, time_limit=8.0,
+                obstacles=tuple(
+                    # The wall, from edge to edge.
+                    ObstacleSpec(center=(0.0, y), radius=0.8)
+                    for y in (-7.5, -6.0, -4.5, -3.0, -1.5, 0.0, 1.5, 3.0, 4.5, 6.0, 7.5)
+                ) + (
+                    # A roof over the first swing, closed up to the wall.
+                    ObstacleSpec(center=(-6.0, 0.5), radius=0.8),
+                    ObstacleSpec(center=(-5.0, 1.0), radius=0.8),
+                    ObstacleSpec(center=(-4.2, 2.2), radius=0.8),
+                    ObstacleSpec(center=(-3.1, 3.5), radius=0.8),
+                    ObstacleSpec(center=(-1.3, 3.6), radius=0.8),
+                    # Under the entrance.
+                    ObstacleSpec(center=(-2.0, 0.5), radius=0.8),
+                    # A shelf under the exit.
+                    ObstacleSpec(center=(2.0, 4.8), radius=0.8),
+                    ObstacleSpec(center=(3.5, 5.3), radius=0.8),
+                ),
+                holes=(HoleSpec.from_centers((-2.2, 2.3), (3.0, 7.0), 0.5),),
             ),
         ),
     ),

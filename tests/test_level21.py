@@ -1,9 +1,9 @@
-"""Grand Tour (id 21): a screen each for Ramp, Switch and an operator.
+"""Grand Tour (id 21, right before Boomerang): a screen each for Ramp, Switch and an operator.
 
 Section 1 flies a wall with a push that two Ramps turn from down to up, section 2
 goes under one wall and over the next with two Switches, section 3 multiplies a
 Pull by a Ramp and goes through a wormhole. The grids here are thin;
-tools/check_level_design.py flies the full ones.
+tools/check_level_design.py --level 21 flies the full ones.
 """
 
 from dataclasses import replace
@@ -11,18 +11,13 @@ from dataclasses import replace
 import pytest
 
 from tools import check_level_design as check
-from vector_drift.data import LevelSpec
-from vector_drift.data_levels import _LEVEL_21_SECTION_1, _LEVEL_21_SECTION_2, _LEVEL_21_SECTION_3
+from vector_drift import data
+from vector_drift.data import (SHIPS, LevelSpec, default_ship_id, get_level, level_number,
+                               section_count, section_level, section_shift)
 from vector_drift.field_blocks import Block
+from vector_drift.level_presets import is_dynamic_level
 from vector_drift.physics import Outcome
-
-
-def _screen(section):
-    """A section as a one-screen level."""
-    return LevelSpec(id=21, name="Grand Tour", ship_id="ship01", start=section.start,
-                     target_center=section.target_center, target_radius=section.target_radius,
-                     time_limit=section.time_limit, obstacles=section.obstacles,
-                     pickups=section.pickups, holes=section.holes)
+from vector_drift.pickups import discs_overlap
 
 
 def _push(fx, fy):
@@ -38,7 +33,9 @@ def _switch(c, k):
     return Block("switch", {"target": "fy", "var": "x", "side": "above"}, {"c": c, "k": k})
 
 
-SECTIONS = [_screen(_LEVEL_21_SECTION_1), _screen(_LEVEL_21_SECTION_2), _screen(_LEVEL_21_SECTION_3)]
+LEVEL = get_level(21)
+SECTIONS = [section_level(LEVEL, k) for k in range(3)]
+HULL = SHIPS[LEVEL.ship_id].hull_radius
 FORMULAS = [("10 + 2y", "3(x + 4.5)"), ("1", "(x + 5) + abs(x + 5) - 4(x + abs(x))"),
             ("2", "-0.5y * (x + 9)")]
 BLOCKS = [[_push(10.0, 0.0), _ramp("fx", "y", 0.0, 2.0), _ramp("fy", "x", -4.5, 3.0)],
@@ -46,6 +43,51 @@ BLOCKS = [[_push(10.0, 0.0), _ramp("fx", "y", 0.0, 2.0), _ramp("fy", "x", -4.5, 
           [Block("pull", {"axis": "y"}, {"c": 0.0, "m": 0.0, "k": 0.5}),
            _ramp("fy", "x", -9.0, 1.0, "*"), _push(2.0, 0.0)]]
 EACH = pytest.mark.parametrize("k", range(len(SECTIONS)), ids=lambda k: f"section{k + 1}")
+
+
+# --- the level ------------------------------------------------------------------------
+def test_grand_tour_is_a_fixed_three_section_level_right_before_boomerang():
+    assert isinstance(LEVEL, LevelSpec) and LEVEL.name == "Grand Tour"
+    assert not is_dynamic_level(21) and section_count(LEVEL) == 3
+    ids = [level.id for level in data.LEVELS]
+    place = ids.index(21)
+    assert ids[place - 1:place + 2] == [13, 21, 14]
+    assert level_number(21) == 20
+    assert LEVEL.lives == 5
+
+
+def test_starts_targets_clocks_and_the_wormhole():
+    assert [(s.start, s.target_center) for s in SECTIONS] == [
+        ((-8.1, 0.0), (5.7, 4.7)), ((-8.0, -6.5), (8.6, -1.0)), ((-8.6, -6.0), (8.7, -3.9))]
+    assert {s.target_radius for s in SECTIONS} == {1.0} and {s.time_limit for s in SECTIONS} == {8.0}
+    assert [[(h.black_center, h.white_center, h.radius) for h in s.holes] for s in SECTIONS] == [
+        [], [], [((-2.2, 2.3), (3.0, 7.0), 0.5)]]
+    assert all(s.pickups == () for s in SECTIONS)
+    assert section_shift(LEVEL, 0) == pytest.approx((13.7, 11.2))
+    assert section_shift(LEVEL, 1) == pytest.approx((17.2, 5.0))
+
+
+def test_the_rocks():
+    first = ([(0.0, y) for y in (7.5, 6.0, 4.5, 3.0, 1.5, 0.0, -1.6, -3.3, -5.0)] + [(1.5, -5.0), (-7.1, -3.1)])
+    second = ([(-2.5, y) for y in (-4.0, -2.45, -0.9, 0.65, 2.2, 3.75, 5.3, 6.85)]
+              + [(4.5, y) for y in (-6.5, -4.95, -3.4, -1.85, -0.3, 1.25, 2.8)] + [(6.0, 2.6)])
+    third = ([(0.0, -7.5 + 1.5 * i) for i in range(11)]
+             + [(-6.0, 0.5), (-5.0, 1.0), (-4.2, 2.2), (-3.1, 3.5), (-1.3, 3.6)]
+             + [(-2.0, 0.5), (2.0, 4.8), (3.5, 5.3)])
+    for section, expected in zip(SECTIONS, (first, second, third)):
+        assert sorted(o.center for o in section.obstacles) == sorted(expected)
+        assert {o.radius for o in section.obstacles} == {0.8}
+
+
+@EACH
+def test_no_rock_overlaps_the_wormhole_the_target_or_the_ship(k):
+    section = SECTIONS[k]
+    discs = [(section.target_center, 1.0), (section.start, HULL)]
+    for hole in section.holes:
+        discs += [(hole.black_center, hole.radius), (hole.white_center, hole.radius)]
+    for rock in section.obstacles:
+        for center, radius in discs:
+            assert not discs_overlap(rock.center, rock.radius, center, radius)
 
 
 # --- criterion 1: the reference answers ---------------------------------------------------
@@ -127,3 +169,27 @@ def test_half_of_the_neighbours_of_the_reference_answer_arrive(k):
 def test_the_reference_answer_has_a_second_to_spare(k):
     assert SECTIONS[k].time_limit == 8.0
     assert check.fly(SECTIONS[k], *FORMULAS[k]).time <= SECTIONS[k].time_limit - check.SPARE_SECONDS
+
+
+# --- what the parts do alone ---------------------------------------------------------------------------------------
+def test_each_section_needs_its_own_answer():
+    for k, section in enumerate(SECTIONS):
+        passed = [check.fly(section, *formula).outcome is Outcome.REACHED for formula in FORMULAS]
+        assert passed == [i == k for i in range(3)]
+
+
+def test_section_three_needs_the_product_not_the_sum():
+    pull, ramp, push = BLOCKS[2]
+    added = [pull, Block(ramp.kind, ramp.options, ramp.params), push]
+    assert check.fly(SECTIONS[2], *check.compose(added)).outcome is not Outcome.REACHED
+    assert check.fly(SECTIONS[2], *check.compose([pull, push])).outcome is not Outcome.REACHED
+
+
+# --- rewards --------------------------------------------------------------------------------------------
+def test_grand_tour_gives_level_twenty_xp():
+    from vector_drift.progression import fixed_level_base_xp
+    assert fixed_level_base_xp(21) == 480
+
+
+def test_grand_tour_flies_the_first_ship_again():
+    assert default_ship_id(21) == "ship01"              # there are 15 ships for the first 15 levels

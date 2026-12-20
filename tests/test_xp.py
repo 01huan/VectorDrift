@@ -19,11 +19,13 @@ def test_first_clear_xp_in_the_campaign_order():
     # Level n gives 100 + 20(n - 1): First Pull (id 15) is Level 2, the swirl
     # (id 2) Level 5, ids 5-7 are Levels 6-8, First Ramp (id 19) is Level 9,
     # Borrowed Time (id 16) Level 10, U-Turn (id 17) Level 11,
-    # Winding Road (id 18) Level 15, Back Door (id 20) Level 17.
+    # Winding Road (id 18) Level 15, Back Door (id 20) Level 17,
+    # Grand Tour (id 21) Level 20.
     expected = {1: 100, 15: 120, 3: 140, 4: 160, 2: 180}
     expected.update({5: 200, 6: 220, 7: 240, 19: 260, 16: 280, 17: 300})
     expected.update({8: 320, 9: 340, 10: 360, 18: 380, 11: 400, 20: 420})
-    expected.update({level_id: 200 + 20 * level_id for level_id in range(12, 15)})   # Levels 18-20
+    expected.update({level_id: 200 + 20 * level_id for level_id in (12, 13)})   # Levels 18 and 19
+    expected.update({21: 480, 14: 500})
     assert {level_id: fixed_level_base_xp(level_id) for level_id in expected} == expected
 
 
