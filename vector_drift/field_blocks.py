@@ -572,8 +572,12 @@ def _read_entries(entries, depth):
     """
     if depth >= MAX_ENTRY_DEPTH:
         return ()
+    try:
+        items = list(entries or ())
+    except TypeError:               # a public caller passed a number, not a list
+        raise BlockError("blocks entries must be a list") from None
     kept = []
-    for data in entries or ():
+    for data in items:
         try:
             if isinstance(data, dict):
                 kept.append(entry_from_dict(data, depth))
