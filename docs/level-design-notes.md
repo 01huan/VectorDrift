@@ -578,3 +578,52 @@ Start (-8.1, 0), checkpoint (5.7, 4.7), limit 8 s.
 
 The answer without a Ramp is F = (8.7, -9.5 + 8.7((x + 4) + |x + 4|)), a Push plus a
 Switch. It makes the same two arms with a kink between them.
+
+### Section 2: rounds
+
+The natural solution is a Push with two Switches, F = (1, (x + 5) + |x + 5| - 4(x + |x|)).
+Up to x = -5 there is nothing but the small push, which carries the ship flat
+along the bottom edge and under the first wall. Then a lift comes on, and from
+x = 0 on a stronger pull down bends the climb into an arch over the second wall.
+
+The numbers were chosen before the rocks: 2,520 answers of this shape were flown
+over an empty screen. Three of them (one path at three speeds) rise furthest
+above the straight line from start to end with all of their neighbours still
+close to them; the one with the smallest numbers was taken.
+
+"Near" is out of 12, "no Switch" the number of 20,000 answers of two blocks without
+a Switch that arrive.
+
+1. **A wall hanging at x = -2.5, a wall standing at x = 4.5, the checkpoint at (8.2, 1.6):**
+   single 60, near 11, random 5, no Switch 3. The 60 bounce at least twice: zigzag
+   between the walls, then over the second one almost flat.
+2. **The checkpoint 2.6 m lower,** (8.6, -1): single 1, near 10, random 3, no Switch 3. The
+   arch comes down steeply, the flat lines fly past above it. The one left
+   bounces 5 times.
+3. **The second wall's rocks moved** so that the one in front of the ship throws it down:
+   single 19, near 10, no Switch 4. Taken back.
+4. **The checkpoint 0.4 m higher,** (8.6, -0.6), out of the way of that one: single 3, near
+   11, no Switch 3. Taken back.
+5. **A rock behind the top of the second wall,** (6, 2.6): single 0, near 10, random 2, no
+   Switch 2. It is the place that the one of round 2 needed; the answer stays
+   0.8 m away from it. *Final.*
+
+### Section 2: result
+
+Start (-8, -6.5), checkpoint (8.6, -1), limit 8 s.
+
+| | Criterion | Result | |
+|---|---|---|---|
+| 1 | F = (1, (x + 5) + abs(x + 5) - 4(x + abs(x))) | arrives, no bounce | met |
+| 2 | constant forces | 0 of 1,681 | met |
+| 3 | two blocks without a Switch | 2 of 20,000 | met (5 allowed) |
+| 4 | single blocks | 0 of 13,267,701 | met |
+| 5 | neighbours | 10 of 12 | met |
+| 6 | random answers | 0 of 2,000 (2 of 199,998) | met |
+| 7 | time | 5.80 s of 8.00 s | met |
+
+The two without a Switch are F = (1.9 - 9.5(x - 0.3), 10), which bounces 3 times, and
+F = (-1.8(x - 9.5), -3.55(y + 6)), which bounces twice.
+
+**From one section to the next:** the camera pans by (13.7, 11.2), so the screens share
+x >= 3.7, y >= 3.7 of section 1, the corner with the checkpoint.
