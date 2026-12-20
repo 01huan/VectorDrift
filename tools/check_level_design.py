@@ -44,6 +44,7 @@ RANDOM_ANSWERS = 2000       # criterion 6
 RANDOM_LIMIT = 0.03         # ... fewer than this share may arrive
 SEED = 20261220
 SPARE_SECONDS = 1.0         # criterion 7: time left on the clock at arrival
+KEY_PICKUPS = ("extratime", "shield", "shockwave", "unbound")      # criterion 3, without a wormhole
 CHUNK = 20000               # flights per batch
 
 # The number each option value is in a fast_flight batch, and the name it has there.
@@ -234,10 +235,9 @@ def without_key_element(level):
     """(what is taken away, the level without it), or None when nothing on the screen is a must."""
     if level.holes:
         return "wormhole", replace(level, holes=())
-    if any(p.kind == "extratime" for p in level.pickups):
-        return "Extratime", replace(level, pickups=tuple(p for p in level.pickups if p.kind != "extratime"))
-    if any(p.kind == "shield" for p in level.pickups):
-        return "Shield", replace(level, pickups=tuple(p for p in level.pickups if p.kind != "shield"))
+    for kind in KEY_PICKUPS:
+        if any(p.kind == kind for p in level.pickups):
+            return kind.capitalize(), replace(level, pickups=tuple(p for p in level.pickups if p.kind != kind))
     return None
 
 

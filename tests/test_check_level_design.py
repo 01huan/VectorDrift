@@ -135,6 +135,20 @@ def test_open_way_sees_what_closes_a_level():
         replace(shield.obstacles[0], center=(0.0, 7.2)), replace(shield.obstacles[0], center=(0.0, -7.2)))))
 
 
+@pytest.mark.parametrize("level_id, section, name", [
+    (1, 0, None), (3, 0, "Shockwave"), (4, 0, "wormhole"), (5, 0, "Extratime"), (6, 0, "Unbound"),
+    (7, 0, "Shield"), (14, 2, "wormhole")])
+def test_the_key_element_is_named_and_taken_away(level_id, section, name):
+    level = section_level(get_level(level_id), section)
+    key = check.without_key_element(level)
+    if name is None:
+        assert key is None
+        return
+    assert key[0] == name
+    gone = len(level.holes) + len(level.pickups) - len(key[1].holes) - len(key[1].pickups)
+    assert gone == (1 if name in ("wormhole", "Extratime") else len(level.pickups))
+
+
 # --- the script ---------------------------------------------------------------------------
 def test_the_quick_report_names_all_seven_criteria(capsys):
     # Section 2 of Shortcut is an old level that was not made for these criteria:
