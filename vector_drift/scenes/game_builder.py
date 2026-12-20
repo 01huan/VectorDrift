@@ -136,6 +136,7 @@ class GameBuilderMixin:
     """Tabs, the saved choice and where the Blocks tab replaces the editor."""
 
     offers_builder = True           # False on tutorial and lesson screens
+    persist_editor_mode = True      # False where a tab choice is not the player's default
 
     def _init_builder(self):
         # Every level with the editor gets the tabs (campaign, daily, random,
@@ -695,7 +696,7 @@ class GameBuilderMixin:
         self.block_drag = self.block_drop = None     # a drag does not survive the tab
         self._light_builder_tabs()
         self.editor.close_completions()
-        preferences = getattr(self.manager, "preferences", None)
+        preferences = getattr(self.manager, "preferences", None) if self.persist_editor_mode else None
         if preferences is not None and preferences.editor_mode != mode:
             preferences.editor_mode = mode
             preferences.save()

@@ -17,6 +17,7 @@ from vector_drift.scenes.story import StoryScene
 from vector_drift.scenes.tutorial_basics import BasicsScene
 from vector_drift.scenes.tutorial_menu import TutorialMenuScene
 from vector_drift.scenes.tutorial_screen import TutorialScene
+from vector_drift.tutorial import tutorial
 
 pytestmark = pytest.mark.usefixtures("pygame_display")
 
@@ -126,7 +127,8 @@ def test_finishing_the_first_basics_opens_the_lesson():
     _start(manager)
     _end_story(manager, "skip")
     screen = manager.scene
-    screen.switch_from_inside(BasicsScene(screen.inner_manager, 3, restore=screen.inner.restore))
+    screen.switch_from_inside(BasicsScene(screen.inner_manager, len(tutorial().basics) - 1,
+                                         restore=screen.inner.restore))
     inner = screen.inner
     for kind in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP):     # full-size coordinates
         inner.handle_event(pygame.event.Event(kind, button=1, pos=inner.card_button.rect.center))
@@ -172,7 +174,7 @@ def test_after_basics_start_goes_straight_to_level_select():
 
 def test_finishing_basics_ends_at_level_select():
     manager = _manager(seen_intro=True)
-    manager.switch(BasicsScene(manager, 3))
+    manager.switch(BasicsScene(manager, len(tutorial().basics) - 1))
     _click(manager, manager.scene.card_button.rect)
     assert isinstance(manager.scene, LevelSelectScene)
 

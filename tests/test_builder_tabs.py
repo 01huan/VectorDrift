@@ -124,6 +124,18 @@ def test_tutorial_and_lesson_screens_show_no_tabs():
 
 
 @pytest.mark.usefixtures("tabs_on")
+def test_a_blocks_step_never_changes_the_saved_tab(tmp_path):
+    from vector_drift.scenes.tutorial_basics import BasicsScene
+    manager = _manager(tmp_path)
+    manager.preferences.editor_mode = "text"
+    scene = BasicsScene(manager, 3)
+    assert scene.on_blocks_tab
+    _click(scene, scene.builder_tabs[1].rect)          # the tab is already active
+    assert manager.preferences.editor_mode == "text"
+    assert GamePreferences(tmp_path / "prefs.json").editor_mode == "text"
+
+
+@pytest.mark.usefixtures("tabs_on")
 def test_text_is_the_default_and_the_choice_is_saved(tmp_path):
     scene = _scene(1, tmp_path=tmp_path)
     assert scene.editor_mode == "text"

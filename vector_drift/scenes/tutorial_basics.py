@@ -1,16 +1,19 @@
-"""Basics: the four-step walkthrough on the ordinary game screen.
+"""Basics: the five-step walkthrough on the ordinary game screen.
 
 Steps and texts come from tutorial.toml (tutorial.py):
   play - the player types the force and presses Play; any flight that
          reaches the planet clears the step. A miss just tries again (no
          lives). Play stays off while a line is empty: the grey
-         placeholders are hints and are never used as the formula.
+         placeholders are hints and are never used as the formula. With
+         blocks = true the field is built on the Blocks tab instead (the
+         Text tab is locked) and a block must be added before Play turns on.
   demo - the force is filled in and read only; the game flies it on its
          own. Each beat is one caption with Next; a flight that ends stops
          on its last frame until Next, then the usual rules apply (a time
          up resumes where the ship stopped, anything else goes back to start).
-  card - a card with one button; when the step has a hint, the Hint button
-         opens it (pages and a note, nothing to pay or apply).
+  card - a card with one button: it opens the next step (the last one leaves);
+         when the step has a hint, the Hint button opens it (pages and a note,
+         nothing to pay or apply).
 Esc or Exit leaves to level select at any time.
 
 Players see it inside the tutorial screen (tutorial_screen.TutorialScene),
@@ -23,7 +26,7 @@ import pygame
 from .. import config
 from ..config import px
 from ..i18n import translate
-from ..tutorial import tutorial
+from ..tutorial import BASICS_VERSION, tutorial
 from ..ui import Button
 from ..ui_fonts import draw_text
 from .game_layout import ARRIVED, FLIGHT, RUN_GREEN, SETUP
@@ -40,6 +43,11 @@ TEXT_SIZE = 16
 class BasicsScene(TutorialGameScene):
     show_exit = True                # False inside the tutorial screen (it has its own Exit)
 
+    @property
+    def offers_builder(self):
+        """The Blocks play step shows the Text / Blocks tabs; every other step does not."""
+        return self.step.kind == "play" and self.step.blocks
+
     def __init__(self, manager, index=0, restore=None):
         self.steps = tutorial().basics
         self.index = index
@@ -52,6 +60,13 @@ class BasicsScene(TutorialGameScene):
         fx, fy = self.step.force or ("", "")
         super().__init__(manager, self.step.map.level(self.step.title), fx, fy, restore)
         self.editor.placeholders = self.step.placeholders
+        if self.offers_builder and self.builder_tabs_shown:
+            # The page teaches the Blocks tab: open it, and keep Text out of reach.
+            self.editor_mode = "blocks"
+            self._light_builder_tabs()
+            self.builder_tabs[0].enabled = False
+            self.editor.focused = False
+            self._update_cursor()
         # Play is off while a line is empty, so PROBLEMS must explain why.
         self.editor.require_lines = self.step.kind == "play"
         if self.step.kind == "card":
@@ -81,11 +96,21 @@ class BasicsScene(TutorialGameScene):
     def _empty_line(self):
         return any(not line.strip() for line in self.editor.lines)
 
+    def _no_block(self):
+        """A Blocks step with nothing on the Blocks tab: Play must stay off.
+
+        With the tabs turned off (config.BUILDER_TAB) the step is the ordinary
+        text editor, so there is nothing to require.
+        """
+        return (bool(getattr(self.step, "blocks", False)) and self.builder_tabs_shown
+                and not self.block_list.blocks)
+
     def _mark_progress(self, value):
         """Remember the steps completed (the Tutorial menu resumes from it)."""
         progress = dict(getattr(self.session, "tutorial_progress", None) or {})
         saved = progress.get("basics", 0)
         progress["basics"] = max(saved if isinstance(saved, int) else 0, value)
+        progress["basics_version"] = BASICS_VERSION
         self.session.tutorial_progress = progress
 
     def _refresh_buttons(self):
@@ -96,12 +121,14 @@ class BasicsScene(TutorialGameScene):
         if step.kind != "play" or getattr(self, "done", False):
             self.editor.enabled = False
             self.run_button.enabled = False
-        elif self.state == SETUP and self._empty_line():
+        elif self.state == SETUP and (self._empty_line() or self._no_block()):
             self.run_button.enabled = False
 
     # --- flying -----------------------------------------------------------------------
     def _try_launch(self):
-        if self.step.kind == "card" or (self.step.kind == "play" and (self.done or self._empty_line())):
+        if self.step.kind == "card" or (
+                self.step.kind == "play"
+                and (self.done or self._empty_line() or self._no_block())):
             self.audio.play("error")
             return
         super()._try_launch()
@@ -199,9 +226,7 @@ class BasicsScene(TutorialGameScene):
                 self.hint_popup = HintPopup(self.step.hint)
                 return
             if self.card_button.handle_event(event) == "click":
-                self.audio.play("click")
-                self._mark_progress(len(self.steps))
-                self.leave()
+                self.advance()
                 return
         elif self.can_next:
             if self.next_button.handle_event(event) == "click":
@@ -243,7 +268,10 @@ class BasicsScene(TutorialGameScene):
             height += px(8) + rich_height(success, text_w, TEXT_SIZE + 2)
         if self.can_next:
             height += px(46)
-        box = pygame.Rect(plot.x + px(40), plot.y + px(56), width, height)
+        # A Blocks step keeps its caption low, clear of the add menu and the
+        # block editor, which float over the top of the map.
+        top = plot.bottom - px(24) - height if self.step.blocks else plot.y + px(56)
+        box = pygame.Rect(plot.x + px(40), top, width, height)
         self._draw_box(surface, box)
         x, y = box.x + px(BOX_PAD), box.y + px(BOX_PAD)
         draw_text(surface, f"{self.counter_text}   {translate(self.step.title)}", (x, y), 15,

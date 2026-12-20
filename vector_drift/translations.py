@@ -146,6 +146,8 @@ ZH_TW: dict[str, str] = {
     "Time's up. Every launch has a time limit (the timer at the top left).\nWhen it runs out, the next launch starts right here, at rest.": "時間到。每次發射都有時間限制（左上角的計時器）。\n時間用完時，下一次發射會從目前位置重新開始，並以靜止狀態出發。",
     "After flying out of the map, the next launch starts back at the start.\nThe same happens if the force becomes infinite or cannot be computed (diverged), or if you press Stop.": "飛出地圖後，下一次發射會回到起點重新開始。\n如果力變成無限大或無法計算（發散），或是你按下停止，也會有一樣的結果。",
     "Stuck? **Hint** gives step-by-step tips for the level - click it now to see one.\nPress **Esc** at any time for the menu (restart, levels, quit).\nWant to know what a rock, portal or pickup does? In the game, hover over it on the map; in this tutorial, click it in the **Element guide** on the right.": "卡住了嗎？**提示** 會逐步說明過關技巧——現在就點它看看。\n隨時按 **Esc** 開啟選單（重新開始、關卡、離開）。\n想知道岩石、傳送門或拾取物有什麼作用？在遊戲中把滑鼠移到地圖上的物件；在這個教學中，點右側的 **元素指南**。",
+    "Don't want to type formulas? On a level, the **Blocks** tab on the editor builds Fx/Fy from blocks.\nClick **+ Add block**, pick **Push**, then set **Fx = 5** (Fy stays 0) and press **Play**.": "不想打公式？在關卡中，編輯器上的 **積木** 分頁可以用積木組出 Fx/Fy。\n點 **+ 新增積木**、選 **推力**，把 **Fx 設為 5**（Fy 保持 0），再按 **開始遊玩**。",
+    "Home! The block wrote the formulas for you.": "回家了！積木替你寫好了公式。",
     "The planet is straight to your right, on the same line as the ship (y = 0).": "星球就在你的正右方，和飛船在同一條線上（y = 0）。",
     "Push only to the right: type 5 in Fx and keep Fy = 0.": "只往右推：在 Fx 輸入 5，並讓 Fy = 0。",
     "Any positive Fx reaches the planet, as long as it is not too small. On a real level the last page shows the full answer (free on levels 1 and 2).": "任何正的 Fx 都能抵達星球，只要別太小。正式關卡的最後一頁會顯示完整答案（第 1、2 關免費）。",

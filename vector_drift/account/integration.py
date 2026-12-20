@@ -273,8 +273,9 @@ def _apply_profile_stats(session: Any, stats: dict | None) -> None:
             tip for tip in saved_tips if isinstance(tip, str)}
     saved_progress = stats.pop(TUTORIAL_PROGRESS_KEY, None)
     if isinstance(saved_progress, dict):
-        current = getattr(session, "tutorial_progress", None)
-        current = dict(current) if isinstance(current, dict) else {}
+        from vector_drift.tutorial import migrate_basics_progress
+        saved_progress = migrate_basics_progress(saved_progress)
+        current = migrate_basics_progress(getattr(session, "tutorial_progress", None))
         for key, value in saved_progress.items():
             if (isinstance(key, str) and isinstance(value, int)
                     and not isinstance(value, bool) and value >= 0):

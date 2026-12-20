@@ -80,7 +80,7 @@ def test_header_shows_the_step_and_exit_lines_up_with_the_frame(monkeypatch):
     monkeypatch.setattr(ts, "draw_text", lambda s, text, *a, **k: drawn.append(text) or real(s, text, *a, **k))
     _, scene = _open(1)
     _draw(scene)
-    assert "Tutorial 2 / 4" in drawn
+    assert "Tutorial 2 / 5" in drawn
     assert scene.exit_button.rect.right == scene.frame.right
     assert scene.exit_button.rect.bottom <= scene.frame.top
 
@@ -193,7 +193,7 @@ def test_hovering_a_list_item_marks_it():
     assert scene.hover is None
 
 
-@pytest.mark.parametrize("index", [0, 1, 2, 3])
+@pytest.mark.parametrize("index", range(len(tutorial().basics)))
 def test_every_step_draws(index):
     _, scene = _open(index)
     for _ in range(5):
@@ -292,9 +292,23 @@ def test_exit_and_esc_leave_to_level_select_and_give_the_session_back(how):
 
 
 def test_start_playing_on_the_last_step_leaves_to_level_select():
-    mgr, scene = _open(3)
+    mgr, scene = _open(len(tutorial().basics) - 1)
     _click(scene, _outer(scene, scene.inner.card_button.rect.center))
     assert isinstance(mgr.scene, LevelSelectScene)
+
+
+def test_the_blocks_step_takes_clicks_inside_the_frame():
+    from vector_drift.field_blocks import BLOCK_IDS
+
+    _mgr, scene = _open(3)
+    inner = scene.inner
+    assert inner.on_blocks_tab
+    inner._place_add_button()
+    _click(scene, _outer(scene, inner.add_button.rect.center))
+    assert inner.add_menu_open
+    _click(scene, _outer(scene, inner.add_menu_item_rect(BLOCK_IDS.index("push") + 1).center))
+    assert len(inner.block_list.blocks) == 1
+    assert inner.run_button.enabled
 
 
 # --- nothing counts --------------------------------------------------------------------------------
@@ -618,7 +632,7 @@ def test_the_same_demos_would_count_outside_the_tutorial(monkeypatch):
 
 
 def test_the_help_card_points_at_the_list():
-    help_card = tutorial().basics[3]
+    help_card = tutorial().basics[-1]
     assert ("Want to know what a rock, portal or pickup does? In the game, hover over it on "
             "the map; in this tutorial, click it in the **Element guide** on the right."
             in help_card.text)

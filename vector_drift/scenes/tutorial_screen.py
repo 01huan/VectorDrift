@@ -5,7 +5,7 @@ from Basics in the Tutorial menu. ``after(manager)``, when given,
 makes the scene every way out goes to instead of level select (the first
 Start passes the lesson); the screen does not know which flow it is in.
 
-  header  - "Tutorial n / 4" on the left, Exit on the right (its right edge on
+  header  - "Tutorial n / N" on the left, Exit on the right (its right edge on
             the frame's right edge).
   frame   - the Basics walkthrough (tutorial_basics.BasicsScene: the ordinary
             game screen) at about 80.5% of its size. It is drawn full size on
@@ -47,7 +47,7 @@ import pygame
 from .. import config
 from ..config import px
 from ..i18n import translate
-from ..tutorial import tutorial
+from ..tutorial import migrate_basics_progress, tutorial
 from ..ui import Button, fit_text, get_font, wrap_text
 from ..ui_fonts import draw_text
 from . import pickup_effects as pfx
@@ -217,8 +217,17 @@ class TutorialScene(Scene):
             self.hover = self._item_at(self._mouse)     # the rows moved under the mouse
 
     def _resume_index(self, index):
-        """Where to reopen: the first step not done yet, unless the walkthrough is done."""
-        saved = (getattr(self.session, "tutorial_progress", None) or {}).get("basics", 0)
+        """Where to reopen: the first step not done yet, unless the walkthrough is done.
+
+        A save from an older page list (no ``basics_version``) that had finished
+        the four-page Basics reopens on the Blocks page added before Help,
+        instead of skipping it.
+        """
+        raw = getattr(self.session, "tutorial_progress", None)
+        progress = migrate_basics_progress(raw)
+        if isinstance(raw, dict) and progress != raw:
+            self.session.tutorial_progress = progress
+        saved = progress.get("basics", 0)
         if (index == 0 and isinstance(saved, int) and not isinstance(saved, bool)
                 and 0 < saved < len(tutorial().basics)):
             return saved

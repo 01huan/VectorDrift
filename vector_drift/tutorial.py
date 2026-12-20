@@ -25,6 +25,9 @@ TUTORIAL_SHIP_ID = "ship01"
 # that nothing can reach (the scenes do not draw it).
 NO_TARGET = (1.0e6, 1.0e6)
 STEP_KINDS = ("play", "demo", "card")
+# The Basics page list's version, saved with the progress: a save from an
+# older list is moved onto the matching page instead of skipping new ones.
+BASICS_VERSION = 2
 POINTS = ("", "ship", "start", "hint")
 PICKUP_KINDS = ("shockwave", "extratime", "shield", "unbound", "money", "life")
 ICONS = ("rock", "holes", "planet", "launch", "checkpoint") + PICKUP_KINDS
@@ -89,6 +92,7 @@ class BasicsStep:
     map: TutorialMap
     placeholders: tuple = ()        # play: grey hints on the empty lines
     success: str = ""               # play: shown on arrival
+    blocks: bool = False            # play: build the field on the Blocks tab instead of typing
     force: tuple = ()               # demo: ("Fx", "Fy"), read only
     beats: tuple = ()               # demo: Beat per caption
     point: str = ""                 # card: what the arrow marks
@@ -162,6 +166,25 @@ class Tutorial:
     guide: tuple                    # GuideCategory
     lesson: Lesson
     blocks_lesson: Lesson | None = None
+
+
+def migrate_basics_progress(progress):
+    """A Basics progress dict from an older page list, moved onto the current one.
+
+    The old four-page Basics ended on Help with 4 saved.  The Blocks page now
+    sits before Help, so such a save reopens there (3) instead of skipping it.
+    Every other save is kept as it is; a missing dict reads as empty.
+    """
+    progress = dict(progress) if isinstance(progress, dict) else {}
+    saved = progress.get("basics", 0)
+    version = progress.get("basics_version", 1)
+    if not isinstance(version, int) or isinstance(version, bool):
+        version = 1                     # a damaged stored value reads as the oldest save
+    if (isinstance(saved, int) and not isinstance(saved, bool)
+            and saved == 4 and version < BASICS_VERSION):
+        progress["basics"] = 3
+        progress["basics_version"] = BASICS_VERSION
+    return progress
 
 
 # --- checks -------------------------------------------------------------------
@@ -275,7 +298,7 @@ def _parse_step(n, entry):
     if kind not in STEP_KINDS:
         raise TutorialFormatError(f"{where}: 'kind' must be one of {list(STEP_KINDS)}")
     common = ("kind", "title", "text", "map")
-    extra = {"play": ("placeholders", "success"), "demo": ("force", "beat"),
+    extra = {"play": ("placeholders", "success", "blocks"), "demo": ("force", "beat"),
              "card": ("point", "button", "hint")}[kind]
     _only(where, entry, common + extra)
     step = dict(kind=kind, title=_text(where, entry, "title"),
@@ -285,7 +308,11 @@ def _parse_step(n, entry):
         holders = entry.get("placeholders", [])
         if not isinstance(holders, list) or not all(isinstance(h, str) for h in holders):
             raise TutorialFormatError(f"{where}: 'placeholders' must be a list of strings")
-        step.update(placeholders=tuple(holders), success=_text(where, entry, "success"))
+        blocks = entry.get("blocks", False)
+        if not isinstance(blocks, bool):
+            raise TutorialFormatError(f"{where}: 'blocks' must be true or false")
+        step.update(placeholders=tuple(holders), success=_text(where, entry, "success"),
+                    blocks=blocks)
     elif kind == "demo":
         beats = []
         for k, beat in enumerate(_list(where, entry, "beat"), start=1):

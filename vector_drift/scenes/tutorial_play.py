@@ -46,6 +46,7 @@ class TutorialGameScene(GameScene):
     show_abilities = False              # abilities do nothing here
     show_preview = False                # no trajectory preview in the tutorial or the lesson
     offers_builder = False              # no Text / Blocks tabs: the editor only
+    persist_editor_mode = False         # the tutorial never changes the player's default tab
     counts_for_progress = False         # achievements ignore this screen
     leave_to = None                     # () -> the scene leaving goes to; None: level select
 
@@ -148,6 +149,9 @@ class TutorialGameScene(GameScene):
         self._draw_panel(surface)
         self._draw_fly_texts(surface)
         self.draw_overlay(surface)
+        # The Blocks tab's floating boxes (a Blocks step, see tutorial_basics):
+        # over the tutorial's captions, which they would otherwise hide.
+        self._draw_builder_overlays(surface)
 
     def draw_overlay(self, surface):
         """The tutorial's own captions and buttons (subclasses)."""

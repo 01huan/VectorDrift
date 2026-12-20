@@ -72,6 +72,15 @@ def test_applying_a_save_keeps_the_furthest_progress():
     assert session.tutorial_progress == {"basics": 3, "lesson": 2}
 
 
+def test_merging_an_old_finished_save_does_not_skip_the_new_blocks_page():
+    from vector_drift.tutorial import BASICS_VERSION
+    profile = PlayerProfile(user_id="u1",
+                            stats={TUTORIAL_PROGRESS_KEY: {"basics": 4}})
+    session = _session({"basics": 3, "basics_version": BASICS_VERSION})
+    apply_profile_to_session(session, profile, "u1")
+    assert session.tutorial_progress["basics"] == 3
+
+
 @pytest.mark.parametrize("saved", ["2", [2], {"basics": "2"}, {"basics": True}, {"basics": -1}])
 def test_broken_saved_progress_is_ignored(saved):
     session = _session()
@@ -99,6 +108,40 @@ def test_the_walkthrough_reopens_at_the_saved_step():
     manager = _manager()
     manager.session.tutorial_progress = {"basics": 2}
     assert TutorialScene(manager).inner.index == 2
+
+
+def test_an_old_finished_walkthrough_reopens_on_the_new_blocks_page():
+    from vector_drift.scenes.tutorial_screen import TutorialScene
+    from vector_drift.tutorial import BASICS_VERSION
+    manager = _manager()
+    manager.session.tutorial_progress = {"basics": 4}       # the old four-page Basics
+    assert TutorialScene(manager).inner.index == 3
+    assert manager.session.tutorial_progress == {"basics": 3,
+                                                 "basics_version": BASICS_VERSION}
+
+
+@pytest.mark.parametrize("bad", ["2", None, 2.5, True, [2]])
+def test_a_damaged_basics_version_reads_as_the_old_one(bad):
+    from vector_drift.tutorial import BASICS_VERSION, migrate_basics_progress
+    progress = migrate_basics_progress({"basics": 4, "basics_version": bad})
+    assert progress["basics"] == 3
+    assert progress["basics_version"] == BASICS_VERSION
+
+
+def test_a_damaged_cloud_version_does_not_crash():
+    profile = PlayerProfile(user_id="u1", stats={
+        TUTORIAL_PROGRESS_KEY: {"basics": 4, "basics_version": "2"}})
+    session = _session()
+    apply_profile_to_session(session, profile, "u1")
+    assert session.tutorial_progress["basics"] == 3
+
+
+def test_a_current_finished_walkthrough_stays_on_help():
+    from vector_drift.scenes.tutorial_screen import TutorialScene
+    from vector_drift.tutorial import BASICS_VERSION
+    manager = _manager()
+    manager.session.tutorial_progress = {"basics": 4, "basics_version": BASICS_VERSION}
+    assert TutorialScene(manager).inner.index == 4
 
 
 def test_a_finished_walkthrough_starts_over():
@@ -134,9 +177,11 @@ def test_a_bad_saved_position_starts_at_the_top(saved):
 
 def test_finishing_a_step_records_it():
     from vector_drift.scenes.tutorial_basics import BasicsScene
+    from vector_drift.tutorial import BASICS_VERSION
     manager = _manager()
     BasicsScene(manager, 0).advance()
-    assert manager.session.tutorial_progress == {"basics": 1}
+    assert manager.session.tutorial_progress == {"basics": 1,
+                                                 "basics_version": BASICS_VERSION}
 
 
 def test_finishing_the_walkthrough_marks_it_done():

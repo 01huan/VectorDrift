@@ -48,9 +48,10 @@ def test_ship_is_the_one_the_spec_was_flown_with():
     assert SHIP.mass == 1.0 and config.DT == pytest.approx(1 / 120)
 
 
-def test_basics_has_four_steps_in_order():
-    assert [s.kind for s in tutorial().basics] == ["play", "demo", "demo", "card"]
-    assert [s.title for s in tutorial().basics] == ["Fly home", "Time's up", "Out of bounds", "Help"]
+def test_basics_has_five_steps_in_order():
+    assert [s.kind for s in tutorial().basics] == ["play", "demo", "demo", "play", "card"]
+    assert [s.title for s in tutorial().basics] == ["Fly home", "Time's up", "Out of bounds",
+                                                    "Blocks", "Help"]
 
 
 def test_guide_categories_and_items():
@@ -88,8 +89,12 @@ def test_texts_match_the_spec():
     assert step(2).beats[0].text.endswith("the next launch starts right here, at rest.")
     assert not hasattr(step(2), "show_lives")
     assert step(3).beats[0].text == "Out of bounds. The ship left the map."
-    assert step(4).button == "Start playing" and step(4).point == "hint"
-    assert step(4).hint is not None and step(4).hint.steps and not step(4).hint.answers
+    assert step(4).blocks and step(4).placeholders == ("5", "0")
+    assert "On a level, the **Blocks** tab on the editor" in step(4).text
+    assert "Click **+ Add block**, pick **Push**" in step(4).text
+    assert step(4).success == "Home! The block wrote the formulas for you."
+    assert step(5).button == "Start playing" and step(5).point == "hint"
+    assert step(5).hint is not None and step(5).hint.steps and not step(5).hint.answers
     assert item("Shockwave").parts[0].text == "Blasts every rock within 3 m."
     assert item("Extratime").parts[0].show_timer
 
@@ -140,6 +145,9 @@ def test_tutorial_level_id_is_not_a_game_level():
 @pytest.mark.parametrize("data, message", [
     ({"basics": {"step": []}, "guide": {}}, "basics step"),
     ({"basics": {"step": [{"kind": "fly"}]}, "guide": {}}, "'kind'"),
+    ({"basics": {"step": [{"kind": "play", "title": "t", "text": "x", "success": "y",
+                           "map": {"start": [0, 0]}, "blocks": "yes"}]}, "guide": {}},
+     "'blocks'"),
     ({"extra": 1}, "unknown keys"),
     # A typo inside a map table is reported too, not silently ignored.
     ({"basics": {"step": [{"kind": "demo", "title": "t", "force": ["0", "0"],
@@ -172,6 +180,11 @@ def test_basics_1_fx5_reaches_the_planet():
     flight = fly(step(1).map.level(), ("5", "0"))
     assert flight.outcome is Outcome.REACHED
     assert flight.time == pytest.approx(2.3, abs=0.05)
+
+
+def test_basics_4_fx5_reaches_the_planet():
+    flight = fly(step(4).map.level(), ("5", "0"))
+    assert flight.outcome is Outcome.REACHED
 
 
 def test_basics_2_times_out_then_flies_on_from_there():

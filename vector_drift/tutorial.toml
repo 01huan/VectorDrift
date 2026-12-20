@@ -21,8 +21,9 @@
 #                  Every screen of such a map needs a target.
 # A force is two formulas, force = ["Fx", "Fy"] (never shown in a demo popup).
 
-# --- Basics: four steps in order -------------------------------------------
-# kind = "play": the player types the force and launches.
+# --- Basics: five steps in order -------------------------------------------
+# kind = "play": the player types the force and launches; blocks = true builds
+#                it on the Blocks tab instead (the Text tab is locked).
 # kind = "demo": the force is filled in (read only) and flown by the game;
 #                each [[basics.step.beat]] is one caption with Next. With
 #                launch = true the game flies before the caption shows (and
@@ -62,6 +63,16 @@ beat = [
   { launch = false, point = "start", text = """After flying out of the map, the next launch starts back at the start.
 The same happens if the force becomes infinite or cannot be computed (diverged), or if you press Stop.""" },
 ]
+
+[[basics.step]]
+kind = "play"
+title = "Blocks"
+placeholders = ["5", "0"]
+blocks = true
+text = """Don't want to type formulas? On a level, the **Blocks** tab on the editor builds Fx/Fy from blocks.
+Click **+ Add block**, pick **Push**, then set **Fx = 5** (Fy stays 0) and press **Play**."""
+success = "Home! The block wrote the formulas for you."
+map = { start = [-7.0, 0.0], target = [7.0, 0.0], target_radius = 1.0, time_limit = 10.0 }
 
 [[basics.step]]
 kind = "card"

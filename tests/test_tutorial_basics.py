@@ -1,4 +1,4 @@
-"""Basics: the four tutorial steps on the real game screen and engine."""
+"""Basics: the five tutorial steps on the real game screen and engine."""
 
 from types import SimpleNamespace
 
@@ -52,7 +52,7 @@ def test_step1_starts_empty_with_grey_placeholders():
     _, scene = _open(0)
     assert scene.editor.lines == ["", ""]
     assert scene.editor.placeholders == ("5", "0")
-    assert scene.counter_text == "1 / 4"
+    assert scene.counter_text == "1 / 5"
     _draw(scene)
 
 
@@ -71,7 +71,7 @@ def test_the_counter_line_translates_the_step_title(language, monkeypatch):
                             lambda s, text, *a, **k: drawn.append(text) or real(s, text, *a, **k))
         _, scene = _open(0)
         _draw(scene)
-        assert f"1 / 4   {title}" in drawn
+        assert f"1 / 5   {title}" in drawn
     finally:
         i18n.preferences().set_language("en")
 
@@ -257,14 +257,66 @@ def test_escape_closes_the_autocomplete_before_leaving():
     assert isinstance(mgr.scene, LevelSelectScene)
 
 
-# --- step 4: Help ---------------------------------------------------------------------------
+# --- steps 4 and 5: Blocks, Help --------------------------------------------------------------
 def _key(scene, key):
     scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=key, mod=0,
                                          unicode="", scancode=0))
 
 
-def test_step4_opens_a_demo_hint_and_starts_playing():
+def _press(scene, pos):
+    scene._mouse_pos = pos
+    scene.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=pos, rel=(0, 0),
+                                         buttons=(0, 0, 0)))
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=pos, button=1))
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, pos=pos, button=1))
+
+
+def _add_block(scene, kind="push"):
+    """Pick a block in the + Add block menu (the operator group is row 0)."""
+    from vector_drift.field_blocks import BLOCK_IDS
+
+    scene._place_add_button()
+    _press(scene, scene.add_button.rect.center)
+    assert scene.add_menu_open
+    _press(scene, scene.add_menu_item_rect(BLOCK_IDS.index(kind) + 1).center)
+
+
+def test_the_blocks_step_falls_back_to_text_when_the_tabs_are_off(monkeypatch):
+    monkeypatch.setattr(config, "BUILDER_TAB", False)
+    _, scene = _open(3)
+    assert not scene.builder_tabs_shown
+    _type(scene, "5", "0")
+    assert scene.run_button.enabled
+    scene._try_launch()
+    _run(scene, lambda: scene.done)
+
+
+def test_step4_builds_the_field_on_the_blocks_tab():
     mgr, scene = _open(3)
+    assert scene.step.title == "Blocks" and scene.step.blocks
+    assert scene.builder_tabs_shown and scene.on_blocks_tab
+    assert not scene.builder_tabs[0].enabled            # the Text tab is locked
+    _press(scene, scene.builder_tabs[0].rect.center)
+    assert scene.on_blocks_tab
+    assert not scene.run_button.enabled                 # no block, no formula
+    _add_block(scene, "push")
+    assert len(scene.block_list.blocks) == 1
+    assert scene.run_button.enabled
+    _press(scene, scene.block_remove_rect(0).center)
+    assert not scene.block_list.blocks and not scene.run_button.enabled
+    _add_block(scene, "push")
+    assert scene.run_button.enabled
+    scene._try_launch()
+    _run(scene, lambda: scene.done)
+    assert scene.flight.outcome is Outcome.REACHED
+    assert scene.caption[0] == "Home! The block wrote the formulas for you."
+    _draw(scene)
+    scene.advance()
+    assert isinstance(mgr.scene, BasicsScene) and mgr.scene.index == 4
+
+
+def test_step5_opens_a_demo_hint_and_starts_playing():
+    mgr, scene = _open(4)
     assert scene.caption[1] == "hint"
     _draw(scene)
     assert scene.ai_button.enabled                         # this time it is usable
@@ -287,7 +339,7 @@ def test_step4_opens_a_demo_hint_and_starts_playing():
 
 
 # --- leaving and side effects ------------------------------------------------------------------
-@pytest.mark.parametrize("index", [0, 1, 2, 3])
+@pytest.mark.parametrize("index", [0, 1, 2, 3, 4])
 def test_esc_leaves_to_level_select_and_gives_the_session_back(index):
     mgr = _manager()
     mgr.session.fx_text, mgr.session.fy_text = "x", "y"

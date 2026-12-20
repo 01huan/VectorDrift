@@ -387,7 +387,7 @@ The **Tutorial** button on the level selector opens a small menu. It offers four
 
 **Story** plays the opening story again. Use it whenever you want to revisit the six comic panels; it returns to the Tutorial menu when the last panel ends.
 
-**Basics** opens the tutorial screen directly, without the story. It walks you through flying home, running out of time, leaving the map and finding help, then demonstrates rocks, portals, every pickup, checkpoints, the planet and launch points with short animated flights.
+**Basics** opens the tutorial screen directly, without the story. It walks you through flying home, running out of time, leaving the map, stacking a block on the **Blocks** tab to build a field and finding help, then demonstrates rocks, portals, every pickup, checkpoints, the planet and launch points with short animated flights.
 
 The lesson is a three-page guide:
 
