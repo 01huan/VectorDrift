@@ -160,6 +160,8 @@ _LEVEL_24_SECTION_2 = SectionSpec(
         ObstacleSpec(center=(-2.5, -2.4), radius=0.8),
         ObstacleSpec(center=(-1.8, -3.8), radius=0.8),
         ObstacleSpec(center=(-1.2, -5.1), radius=0.8),
+        # Behind the dive: not level along the bottom edge.
+        ObstacleSpec(center=(3.4, -5.4), radius=0.8),
     ),
     pickups=(PickupSpec(center=(-4.65, -1.0), radius=0.45, kind="extratime"),),
 )
