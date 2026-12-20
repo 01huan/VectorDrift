@@ -90,8 +90,8 @@ def _restitution(value, field):
     """Clamp a stored restitution: damaged bytes mean elastic, not a dead level."""
     try:
         value = float(value)
-    except OverflowError:            # a huge number clamps to elastic anyway
-        return 1.0
+    except OverflowError:            # a huge number clamps to a limit anyway
+        return 0.0 if value < 0 else 1.0
     except (TypeError, ValueError):
         raise ValueError(f"{field} must be a number") from None
     if not math.isfinite(value):

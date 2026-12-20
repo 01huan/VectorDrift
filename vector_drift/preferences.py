@@ -115,8 +115,8 @@ class GamePreferences:
             return 100
         try:
             value = float(value)
-        except OverflowError:
-            return 100
+        except OverflowError:       # an integer no float can hold: keep its sign
+            return 100 if value > 0 else 0
         if value != value:              # NaN
             return 100
         # Clamp before rounding: an infinity is a loudest (or silent) volume,
