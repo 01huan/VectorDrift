@@ -40,6 +40,9 @@ _LEVEL_22 = LevelSpec(
         # The wall, from the bottom edge up.
         ObstacleSpec(center=(0.0, y), radius=0.8)
         for y in (-7.05, -5.5, -3.95, -2.4, -0.85, 0.7)
+    ) + (
+        # Above the start: no steep climb at first.
+        ObstacleSpec(center=(-7.2, -2.0), radius=0.8),
     ),
 )
 
