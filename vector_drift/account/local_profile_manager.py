@@ -83,7 +83,8 @@ class LocalProfileManager:
         row = profile.to_row()
         fingerprint = _fingerprint(row)
         last = _last_written.get(self.path)
-        if last is not None and _nothing_to_add(fingerprint, row.get("updated_at"), last):
+        if last is not None and self.path.exists() and _nothing_to_add(
+                fingerprint, row.get("updated_at"), last):
             return  # nothing changed since the last write: skip it
         on_disk = self._read_row()
         if on_disk is not None and _nothing_to_add(
