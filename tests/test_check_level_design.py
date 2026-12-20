@@ -45,10 +45,35 @@ def test_the_batch_simulator_flies_like_the_game(level_id, section):
     assert bounced > 10
 
 
+@pytest.mark.parametrize("op", ["-", "*"])
+def test_the_batch_simulator_joins_blocks_with_their_operators(op):
+    level = get_level(4)                                # a wall and a wormhole
+    answers = check.random_answers(120)
+    pairs = [[a, Block(b.kind, b.options, b.params, op)] for a, b in
+             ((x[0], y[0]) for x, y in zip(answers, answers[1:]))]
+    groups = {}
+    for blocks in pairs:
+        groups.setdefault(tuple(b.kind for b in blocks), []).append(blocks)
+    ends = set()
+    for group in groups.values():
+        batch = check.to_batch(group)
+        result = fast_flight.fly_batch(level, batch)
+        for i, blocks in enumerate(group):
+            assert check.from_batch(batch, i) == blocks
+            flight = check.fly(level, *check.compose(blocks))
+            assert NAMES[int(result.outcome[i])] is flight.outcome, blocks
+            assert result.steps[i] == round(flight.time / config.DT), blocks
+            ends.add(flight.outcome)
+    assert len(ends) > 1
+
+
 def test_the_batch_simulator_refuses_what_it_does_not_know():
     one = check.to_batch([[push(1.0, 0.0)]])
     with pytest.raises(NotImplementedError):
         fast_flight.fly_batch(get_level(10), one)       # a whole two-section level
+    divided = check.to_batch([[push(1.0, 0.0), Block("push", {}, {"fx": 2.0, "fy": 0.0}, "/")]])
+    with pytest.raises(NotImplementedError):
+        fast_flight.fly_batch(get_level(1), divided)    # a division may have points of infinite force
     life = replace(get_level(1), pickups=(PickupSpec(center=(0.0, 3.0), kind="life"),))
     with pytest.raises(NotImplementedError):
         fast_flight.fly_batch(life, one)                # a pickup that no campaign level has

@@ -8,8 +8,8 @@ Shockwave, Unbound and time limit, in the same order and with the same
 arithmetic, so both give the same outcome on the same step
 (tests/test_check_level_design.py compares them).
 
-Limits, on purpose: one screen at a time, the field is a sum of field blocks,
-and "life" pickups are left out. Anything else raises NotImplementedError rather
+Limits, on purpose: one screen at a time, the field is a plain list of field
+blocks (joined with +, - or *; no operator groups or saved functions), and "life" pickups are left out. Anything else raises NotImplementedError rather
 than giving a wrong answer.
 """
 
@@ -46,8 +46,48 @@ def forces(batch, x, y):
     ``batch`` is a list of (kind, values): every flight has the same block
     kinds in the same order, and ``values`` maps each parameter to an array
     with one number per flight. Options are numbers too: "axis", "target" and
-    "var" are 0 (x / fx) or 1 (y / fy), "sign" is +1 (ccw / above) or -1.
+    "var" are 0 (x / fx) or 1 (y / fy), "sign" is +1 (ccw / above) or -1. A
+    block joins the ones before it with +, or with its "op" (an index into
+    field_blocks.OPERATORS); see _join.
     """
+    if any("op" in p for _kind, p in batch):
+        return _join(batch, x, y)
+    return _add(batch, x, y)
+
+
+def _join(batch, x, y):
+    """The blocks joined one after another with their operators, like field_blocks.compose().
+
+    Fx and Fy are joined on their own, and a block that writes nothing into
+    a component leaves it as it was. A division is refused: it can make a point
+    of infinite force, which Flight has rules of its own for.
+    """
+    if any((p["op"] == 3).any() for _kind, p in batch if "op" in p):
+        raise NotImplementedError("a division is not simulated")
+    total, begun = [np.zeros_like(x), np.zeros_like(y)], [np.zeros(len(x), bool), np.zeros(len(y), bool)]
+    for kind, p in batch:
+        op = p.get("op", np.zeros(len(x), int))
+        for i, (term, writes) in enumerate(zip(_add([(kind, p)], x, y), _writes(kind, p, len(x)))):
+            old = total[i]
+            joined = np.select([op == 0, op == 1], [old + term, old - term], old * term)
+            total[i] = np.where(writes, np.where(begun[i], joined, term), old)
+            begun[i] = begun[i] | writes
+    return tuple(total)
+
+
+def _writes(kind, p, n):
+    """(which flights' block writes into Fx, into Fy): a strength of 0 writes nothing."""
+    if kind == "push":
+        return p["fx"] != 0.0, p["fy"] != 0.0
+    if kind == "swirl":
+        return np.ones(n, bool), np.ones(n, bool)
+    if kind == "pull":
+        return p["axis"] == 0, p["axis"] == 1
+    return (p["target"] == 0) & (p["k"] != 0.0), (p["target"] == 1) & (p["k"] != 0.0)
+
+
+def _add(batch, x, y):
+    """The sum of the blocks' forces."""
     fx, fy = np.zeros_like(x), np.zeros_like(y)
     for kind, p in batch:
         if kind == "push":

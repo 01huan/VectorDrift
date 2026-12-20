@@ -33,7 +33,8 @@ from tools import fast_flight  # noqa: E402
 from vector_drift import config  # noqa: E402
 from vector_drift.data import SHIPS, get_level, section_count, section_level  # noqa: E402
 from vector_drift.expr_parser import parse_expression  # noqa: E402
-from vector_drift.field_blocks import BLOCK_IDS, BLOCK_OPTIONS, BLOCK_PARAMS, Block, block_spec, compose  # noqa: E402
+from vector_drift.field_blocks import (  # noqa: E402
+    BLOCK_IDS, BLOCK_OPTIONS, BLOCK_PARAMS, OPERATORS, Block, block_spec, compose)
 from vector_drift.hints import get_hint  # noqa: E402
 from vector_drift.physics import Flight, ForceField, Outcome  # noqa: E402
 
@@ -73,6 +74,8 @@ def to_batch(answers):
         for option in BLOCK_OPTIONS[slot[0].kind]:
             name, numbers = _OPTION_NUMBERS[option]
             values[name] = np.array([numbers[b.options[option]] for b in slot])
+        if any(b.op != "+" for b in slot):
+            values["op"] = np.array([OPERATORS.index(b.op) for b in slot])
         batch.append((slot[0].kind, values))
     return batch
 
@@ -85,7 +88,8 @@ def from_batch(batch, row):
         for option in BLOCK_OPTIONS[kind]:
             name, numbers = _OPTION_NUMBERS[option]
             options[option] = next(v for v, n in numbers.items() if n == values[name][row])
-        blocks.append(Block(kind, options, {p: float(values[p][row]) for p in BLOCK_PARAMS[kind]}))
+        op = OPERATORS[int(values["op"][row])] if "op" in values else "+"
+        blocks.append(Block(kind, options, {p: float(values[p][row]) for p in BLOCK_PARAMS[kind]}, op))
     return blocks
 
 
@@ -195,7 +199,7 @@ def neighbours(blocks):
             for step in (-spec.step, spec.step):
                 value = block.params[spec.name] + step
                 if spec.min - 1e-9 <= value <= spec.max + 1e-9:
-                    moved = Block(block.kind, block.options, {**block.params, spec.name: value})
+                    moved = Block(block.kind, block.options, {**block.params, spec.name: value}, block.op)
                     yield [*blocks[:i], moved, *blocks[i + 1:]]
 
 
@@ -220,7 +224,7 @@ def same_kind_answers(blocks, count, seed=SEED):
                 elif roll < 0.5:
                     value += spec.step * rng.randint(-10, 10)
                 params[spec.name] = value
-            out.append(Block(block.kind, block.options, params))
+            out.append(Block(block.kind, block.options, params, block.op))
         answers.append(out)
     return answers
 
