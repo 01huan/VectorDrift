@@ -110,3 +110,10 @@ def test_the_quick_report_names_all_seven_criteria(capsys):
 def test_the_script_wants_a_level():
     with pytest.raises(SystemExit):
         check.main([])
+
+
+def test_the_quick_check_of_a_level_that_meets_every_criterion(capsys):
+    assert check.main(["--level", "18", "--quick"]) == 0        # Winding Road, both sections
+    out = capsys.readouterr().out
+    assert "section 1" in out and "section 2" in out
+    assert "NOT MET" not in out and out.count(": ok") >= 14
