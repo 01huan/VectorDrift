@@ -68,8 +68,11 @@ _LEVEL_23_SECTION_1 = SectionSpec(
         # The wall, from edge to edge.
         ObstacleSpec(center=(-1.0, round(-7.0 + 1.55 * i, 2)), radius=0.8) for i in range(10)
     ) + (
-        # Over the exit: first down, then up.
-        ObstacleSpec(center=(4.0, 0.2), radius=0.8),
+        # A roof over the exit: first down, then up.
+        ObstacleSpec(center=(0.5, 0.1), radius=0.8),
+        ObstacleSpec(center=(2.0, 0.1), radius=0.8),
+        ObstacleSpec(center=(3.3, -0.6), radius=0.8),
+        ObstacleSpec(center=(4.3, -1.6), radius=0.8),
     ),
     holes=(HoleSpec.from_centers((-4.1, -3.1), (2.5, -2.0), 0.5),),
 )
