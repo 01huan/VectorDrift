@@ -26,19 +26,13 @@ from .data_models import (
 
 # Grand Tour (id 21) in the making: a screen each for Ramp, Switch and an operator.
 # Section 1: a wall hangs from the top edge, so the ship has to dive and come up
-# again behind it. F = (8 + 2y, 3(x + 4.5)): the push turns with the ship in both directions.
+# again behind it. F = (10 + 2y, 3(x + 4.5)): the push turns with the ship in both directions.
 _LEVEL_21_SECTION_1 = SectionSpec(
-    start=(-8.0, 1.0), target_center=(6.9, 5.2), target_radius=1.0, time_limit=8.0,
+    start=(-8.0, 0.0), target_center=(7.2, 5.0), target_radius=1.0, time_limit=8.0,
     obstacles=tuple(
         # The wall, from the top edge down.
         ObstacleSpec(center=(0.0, y), radius=0.8)
-        for y in (7.0, 5.5, 4.0, 2.5, 1.0, -0.5, -2.0, -3.5)
-    ) + (
-        # The bank under the way down.
-        ObstacleSpec(center=(-6.3, -2.7), radius=0.8),
-        ObstacleSpec(center=(-4.3, -4.5), radius=0.8),
-        ObstacleSpec(center=(-2.1, -6.1), radius=0.8),
-        ObstacleSpec(center=(-2.1, -7.6), radius=0.8),
+        for y in (7.5, 6.0, 4.5, 3.0, 1.5, 0.0, -1.5, -3.0, -4.5)
     ),
 )
 

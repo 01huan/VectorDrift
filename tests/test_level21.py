@@ -30,8 +30,8 @@ def _ramp(target, var, c, k, op="+"):
 
 
 SECTIONS = [_screen(_LEVEL_21_SECTION_1)]
-FORMULAS = [("8 + 2y", "3(x + 4.5)")]
-BLOCKS = [[_push(8.0, 0.0), _ramp("fx", "y", 0.0, 2.0), _ramp("fy", "x", -4.5, 3.0)]]
+FORMULAS = [("10 + 2y", "3(x + 4.5)")]
+BLOCKS = [[_push(10.0, 0.0), _ramp("fx", "y", 0.0, 2.0), _ramp("fy", "x", -4.5, 3.0)]]
 EACH = pytest.mark.parametrize("k", range(len(SECTIONS)), ids=lambda k: f"section{k + 1}")
 
 
