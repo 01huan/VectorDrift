@@ -62,3 +62,14 @@ def test_the_two_known_swirls_arrive_after_a_bounce(a, b, sx, sy, bounces):
 # --- criterion 6: random answers ------------------------------------------------------------------
 def test_random_answers_hardly_ever_arrive():
     assert len(check.answers_that_arrive(LEVEL, check.random_answers(200))) < check.RANDOM_LIMIT * 200
+
+
+# --- criteria 5 and 7: small changes, spare time ------------------------------------------------------
+def test_half_of_the_neighbours_of_the_reference_answer_arrive():
+    near = [check.arrives(LEVEL, blocks) for blocks in check.neighbours(ANSWER)]
+    assert len(near) == 8 and 2 * sum(near) >= len(near)
+
+
+def test_the_reference_answer_has_a_second_to_spare():
+    assert LEVEL.time_limit == 9.0
+    assert check.fly(LEVEL, "2", "2(x + 5.5)").time <= LEVEL.time_limit - check.SPARE_SECONDS
