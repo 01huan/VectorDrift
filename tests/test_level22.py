@@ -33,3 +33,20 @@ def test_the_reference_answer_flies_straight_over_the_wall_then_drops():
 # --- criterion 2: constant forces --------------------------------------------------------------
 def test_no_constant_force_arrives():
     assert check.arrivals(LEVEL, check.constant_pushes()) == []
+
+
+# --- criterion 3: the Switch is needed ---------------------------------------------------------------
+def test_two_blocks_without_a_switch_hardly_ever_arrive():
+    # 4 of the full 20,000 do, all of them by bouncing; 5 are allowed.
+    found = check.answers_that_arrive(LEVEL, check.answers_without("switch", 2000))
+    assert len(found) <= 1
+
+
+def test_the_push_alone_flies_over_the_wall_and_off_the_map():
+    flight = check.fly(LEVEL, "2", "2")
+    assert flight.outcome is Outcome.OUT_OF_BOUNDS and flight.x > 0 and flight.bounces == 0
+
+
+def test_the_switch_line_stands_where_the_wall_is():
+    wall = [o.center for o in LEVEL.obstacles if o.center[0] == 0.0]
+    assert len(wall) == 6 and ANSWER[1].params["c"] == 0.0
