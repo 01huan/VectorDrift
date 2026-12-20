@@ -546,6 +546,7 @@ The Settings screen offers separate music and sound sliders, toggles, display mo
 ```bash
 python tools/check_level_design.py --level 18          # the full check, some minutes
 python tools/check_level_design.py --level 18 --quick  # thinner grids, some seconds
+python tools/check_level_design.py --level 19 --without ramp  # no key element: can two blocks do without a Ramp?
 ```
 
 ### Play log
