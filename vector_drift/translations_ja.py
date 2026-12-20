@@ -384,6 +384,12 @@ JA: dict[str, str] = {
     "A pull toward y = 0 swings the ship up from below and turns it down again above. But it has to be soft on the left, so that the ship meets the hole on its way up, and hard on the right. One fixed strength cannot do both.": "y = 0 へ向かう引力は、宇宙船を下から上へ揺らし、上ではまた下へ向かわせます。ただし、上昇の途中で穴に入るように左では弱く、右では強くなければなりません。一定の強さでは両方はできません。",
     "So multiply the pull by a Ramp: Fy = -0.5y * (x + 9) is almost nothing near the left edge and gets harder the farther right the ship is. On the Blocks tab, set the chip in front of the Ramp to *. A steady Fx = 2 moves the ship along.": "そこで、引力に傾斜を掛けます。Fy = -0.5y * (x + 9) は左の端の近くではほとんど 0 で、宇宙船が右へ行くほど強くなります。ブロック（Blocks）タブで、傾斜の前にある小さなボタンを * にしてください。一定の Fx = 2 が宇宙船を進めます。",
     "A pull toward y = 0 times a Ramp, plus a steady push right:": "y = 0 へ向かう引力に傾斜を掛け、一定の右への推力を足します：",
+    # hints.toml — level 22
+    "A wall stands between the ship and the planet, and the planet is low behind it. The ship has to go up first and far down afterwards. One steady push cannot do both.": "宇宙船と惑星の間に壁があり、惑星は壁の向こうの低い所にあります。宇宙船はまず上へ、そのあと大きく下へ向かわなければなりません。一定の推力 1 つでは両方はできません。",
+    "For the first half a steady F = (2, 2) is just right: it carries the ship over the wall in a straight line. Behind the wall it would carry on up and off the map, so from there on something has to pull the ship down.": "前半は一定の F = (2, 2) がちょうどよく、宇宙船はまっすぐ壁を越えます。しかし壁の向こうでもそのまま上がり続け、マップの外へ出てしまうので、そこからは下へ引く力が必要です。",
+    "So use a force that only comes on after a line. x + abs(x) does that: on the left of x = 0, abs(x) is -x and the two cancel to 0; on the right the sum is 2x, so it grows the farther the ship is past the line. To move the line to x = c, write x - c for every x. On the Blocks tab this is the Switch.": "そこで、ある線を越えてから働き始める力を使います。x + abs(x) がそれです。x = 0 の左では abs(x) は -x なので、打ち消し合って 0 になります。右では合計が 2x になり、線から先へ進むほど強くなります。線を x = c に移すには、すべての x を x - c に書き換えます。ブロック（Blocks）タブでは、これがスイッチです。",
+    "The wall stands at x = 0, so let the Switch come on right there. Fy = 2 - 4(x + abs(x)) is still 2 up to the wall and then pulls down harder and harder, so the path bends over and drops onto the planet.": "壁は x = 0 にあるので、スイッチもそこで入れましょう。Fy = 2 - 4(x + abs(x)) は壁までは 2 のままで、その先では下へ引く力がどんどん強くなります。軌道は弧を描いて惑星へ落ちていきます。",
+    "A steady push up and right, with a Switch that pulls down from x = 0 on:": "右上への一定の推力と、x = 0 から下へ引くスイッチ：",
 
     # tutorial.toml — basics
     "Your ship has no engine. You can't push it - but you can shape the space around it.\nFx and Fy are the two parts of the force at every point of the map. The arrows show that force. The ship starts at rest and follows the arrows. Your ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.\nType **5** in the Fx box. Press **Tab** (or click the Fy box) and type **0**. The green **Play** button at the top right of the Fx/Fy box lights up once both lines have a formula.": "あなたの宇宙船にはエンジンがありません。自分で押すことはできませんが、周囲の空間を形づくることができます。\nFx と Fy はマップ上の各地点における力の 2 つの成分です。矢印がその力を示します。宇宙船は静止状態から始まり、矢印に従って動きます。宇宙船の質量は 1 kg なので、1 N の力で 1 m/s² の加速度が生じます。\n**Fx** ボックスに **5** を入力します。**Tab** を押して（または Fy ボックスをクリックして）**0** を入力します。両方の行に式が入ると、右上の緑色の **プレイ** ボタンが点灯します。",
@@ -516,6 +522,7 @@ JA: dict[str, str] = {
     "Shortcut": "近道",
     "Winding Road": "曲がりくねった道",
     "Off the Map": "マップの外へ",
+    "First Switch": "初めてのスイッチ",
     "Back Door": "裏口",
     "Grand Tour": "グランドツアー",
     "Turning Point": "転換点",

@@ -198,6 +198,12 @@ KO: dict[str, str] = {
     "A pull toward y = 0 swings the ship up from below and turns it down again above. But it has to be soft on the left, so that the ship meets the hole on its way up, and hard on the right. One fixed strength cannot do both.": "y = 0으로 당기는 힘은 우주선을 아래에서 위로 흔들고, 위에서는 다시 아래로 돌립니다. 하지만 올라가는 길에 구멍을 만나도록 왼쪽에서는 약하고, 오른쪽에서는 세야 합니다. 일정한 세기로는 둘 다 할 수 없습니다.",
     "So multiply the pull by a Ramp: Fy = -0.5y * (x + 9) is almost nothing near the left edge and gets harder the farther right the ship is. On the Blocks tab, set the chip in front of the Ramp to *. A steady Fx = 2 moves the ship along.": "그래서 당기는 힘에 경사를 곱합니다. Fy = -0.5y * (x + 9)는 왼쪽 가장자리 근처에서 거의 0이고, 우주선이 오른쪽으로 갈수록 세집니다. 블록(Blocks) 탭에서 경사 앞의 작은 버튼을 *로 바꾸세요. 일정한 Fx = 2가 우주선을 앞으로 보냅니다.",
     "A pull toward y = 0 times a Ramp, plus a steady push right:": "y = 0으로 당기는 힘에 경사를 곱하고, 일정하게 오른쪽으로 미는 힘을 더합니다:",
+    # hints.toml — level 22
+    "A wall stands between the ship and the planet, and the planet is low behind it. The ship has to go up first and far down afterwards. One steady push cannot do both.": "우주선과 행성 사이에 벽이 있고, 행성은 벽 뒤의 낮은 곳에 있습니다. 우주선은 먼저 위로, 그다음 아래로 많이 내려가야 합니다. 일정한 추력 하나로는 둘 다 할 수 없습니다.",
+    "For the first half a steady F = (2, 2) is just right: it carries the ship over the wall in a straight line. Behind the wall it would carry on up and off the map, so from there on something has to pull the ship down.": "앞부분에는 일정한 F = (2, 2)가 딱 맞습니다. 우주선이 직선으로 벽을 넘습니다. 하지만 벽 뒤에서도 계속 올라가 지도를 벗어나므로, 거기서부터는 우주선을 아래로 당기는 힘이 필요합니다.",
+    "So use a force that only comes on after a line. x + abs(x) does that: on the left of x = 0, abs(x) is -x and the two cancel to 0; on the right the sum is 2x, so it grows the farther the ship is past the line. To move the line to x = c, write x - c for every x. On the Blocks tab this is the Switch.": "그래서 어떤 선을 넘은 뒤에야 켜지는 힘을 씁니다. x + abs(x)가 바로 그것입니다. x = 0 왼쪽에서는 abs(x)가 -x라서 서로 지워져 0이 되고, 오른쪽에서는 합이 2x라서 선을 멀리 넘을수록 커집니다. 선을 x = c로 옮기려면 모든 x를 x - c로 바꾸세요. 블록(Blocks) 탭에서는 이것이 스위치입니다.",
+    "The wall stands at x = 0, so let the Switch come on right there. Fy = 2 - 4(x + abs(x)) is still 2 up to the wall and then pulls down harder and harder, so the path bends over and drops onto the planet.": "벽이 x = 0에 있으니 스위치도 바로 거기서 켜지게 하세요. Fy = 2 - 4(x + abs(x))는 벽까지는 2 그대로이고, 그 뒤로는 점점 더 세게 아래로 당깁니다. 경로가 휘어 행성으로 떨어집니다.",
+    "A steady push up and right, with a Switch that pulls down from x = 0 on:": "오른쪽 위로 미는 일정한 힘과, x = 0부터 아래로 당기는 스위치:",
 
     # tutorial.toml — the vector field lesson
     "Story": "스토리", "Basics": "기초",
@@ -316,6 +322,7 @@ KO: dict[str, str] = {
     "Shortcut": "지름길",
     "Winding Road": "구불구불한 길",
     "Off the Map": "지도 밖",
+    "First Switch": "첫 스위치",
     "Back Door": "뒷문",
     "Grand Tour": "그랜드 투어",
     "Turning Point": "전환점",
