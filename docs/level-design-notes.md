@@ -751,9 +751,9 @@ wall stands, and c = 0 is where its slider starts, so the first step is free.
 
 ### Rounds
 
-The path was chosen first: 16 paths with whole or half numbers were compared on an
-empty map by how far the nearest single Push, Pull or Swirl stays from them. Then
-12 rounds, one change each. "Single" is criterion 4, "random" criterion 6 of 2,000,
+The path was chosen first, on an empty map: some thousand paths drawn at random and
+then 24 with whole or half numbers were compared by how far the nearest single Push,
+Pull or Swirl stays from them. Then 12 rounds, one change each. "Single" is criterion 4, "random" criterion 6 of 2,000,
 "no Switch" the number of 20,000 answers of two blocks without a Switch that arrive.
 Every constant failed and all 8 neighbours arrived in every round.
 
