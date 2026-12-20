@@ -51,3 +51,14 @@ def test_the_reference_answer_of_section_one_dives_under_the_wall():
 @EACH
 def test_no_constant_force_arrives(k):
     assert check.arrivals(SECTIONS[k], check.constant_pushes()) == []
+
+
+# --- criterion 3: a section without a key pickup needs its block ----------------------------------
+WITHOUT = ["ramp"]
+
+
+@EACH
+def test_hardly_any_answer_without_the_block_of_the_section_arrives(k):
+    answers = check.answers_without(WITHOUT[k], 400)
+    assert all(block.kind != WITHOUT[k] for answer in answers for block in answer)
+    assert len(check.answers_that_arrive(SECTIONS[k], answers)) <= 1      # the full 20,000: at most 5
