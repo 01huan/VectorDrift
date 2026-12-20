@@ -37,7 +37,7 @@ def test_no_constant_force_arrives():
 
 # --- criterion 3: the Switch is needed ---------------------------------------------------------------
 def test_two_blocks_without_a_switch_hardly_ever_arrive():
-    # 4 of the full 20,000 do, all of them by bouncing; 5 are allowed.
+    # 4 of the full 20,000 do, three of them by bouncing; 5 are allowed.
     found = check.answers_that_arrive(LEVEL, check.answers_without("switch", 2000))
     assert len(found) <= 1
 
