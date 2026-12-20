@@ -24,6 +24,25 @@ from .data_models import (
     multi_section_level,
 )
 
+# First Switch (id 22), a draft until it joins LEVELS below: the first force that
+# comes on only after a line. F = (2, 2 - 4(x + |x|)): a steady push up and right
+# carries the ship straight over the wall at x = 0; right of x = 0 the Switch
+# pulls it down, harder and harder, to the planet behind the wall.
+_LEVEL_22 = LevelSpec(
+    id=22,
+    name="First Switch",
+    start=(-8.0, -5.0),
+    target_center=(8.4, -4.0),
+    target_radius=1.0,
+    ship_id="ship01",
+    time_limit=9.0,
+    obstacles=tuple(
+        # The wall, from the bottom edge up.
+        ObstacleSpec(center=(0.0, y), radius=0.8)
+        for y in (-7.05, -5.5, -3.95, -2.4, -0.85, 0.7)
+    ),
+)
+
 LEVELS = [
     LevelSpec(
         id=1,
