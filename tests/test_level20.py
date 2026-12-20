@@ -1,9 +1,9 @@
-"""Back Door (id 20): blast a gap, then come in from outside the map.
+"""Back Door (id 20, between Off the Map and Turning Point): blast a gap, then come in from outside the map.
 
 Section 1 is two Pulls that swing the ship through a Shockwave and then through
 the gap it blasts, section 2 a Swirl held back by two Pulls that leaves the map
 through an Unbound and comes back over the top edge. The grids here are thin;
-tools/check_level_design.py flies the full ones.
+tools/check_level_design.py --level 20 flies the full ones.
 """
 
 from dataclasses import replace
@@ -11,25 +11,22 @@ from dataclasses import replace
 import pytest
 
 from tools import check_level_design as check
-from vector_drift.data import LevelSpec
-from vector_drift.data_levels import _LEVEL_20_SECTION_1, _LEVEL_20_SECTION_2
+from vector_drift import data
+from vector_drift.data import (SHIPS, LevelSpec, default_ship_id, get_level, level_number,
+                               section_count, section_level, section_shift)
 from vector_drift.field_blocks import Block
+from vector_drift.level_presets import is_dynamic_level
 from vector_drift.physics import Outcome
-
-
-def _screen(section):
-    """A section as a one-screen level."""
-    return LevelSpec(id=20, name="Back Door", ship_id="ship01", start=section.start,
-                     target_center=section.target_center, target_radius=section.target_radius,
-                     time_limit=section.time_limit, obstacles=section.obstacles,
-                     pickups=section.pickups, holes=section.holes)
+from vector_drift.pickups import discs_overlap
 
 
 def _pull(axis, c, k):
     return Block("pull", {"axis": axis}, {"c": c, "m": 0.0, "k": k})
 
 
-SECTIONS = [_screen(_LEVEL_20_SECTION_1), _screen(_LEVEL_20_SECTION_2)]
+LEVEL = get_level(20)
+SECTIONS = [section_level(LEVEL, 0), section_level(LEVEL, 1)]
+HULL = SHIPS[LEVEL.ship_id].hull_radius
 FORMULAS = [("-0.5x", "-4.5y"), ("-(y + 2) + 2(3 - x)", "x - 3 + 3(-2 - y)")]
 BLOCKS = [[_pull("x", 0.0, 0.5), _pull("y", 0.0, 4.5)],
           [Block("swirl", {"direction": "ccw"}, {"a": 3.0, "b": -2.0, "sx": 1.0, "sy": 1.0}),
@@ -40,6 +37,47 @@ EACH = pytest.mark.parametrize("k", range(len(SECTIONS)), ids=lambda k: f"sectio
 
 def _without(k):
     return replace(SECTIONS[k], pickups=())
+
+
+# --- the level ------------------------------------------------------------------------
+def test_back_door_is_a_fixed_two_section_level_between_off_the_map_and_turning_point():
+    assert isinstance(LEVEL, LevelSpec) and LEVEL.name == "Back Door"
+    assert not is_dynamic_level(20) and section_count(LEVEL) == 2
+    ids = [level.id for level in data.LEVELS]
+    place = ids.index(20)
+    assert ids[place - 1:place + 2] == [11, 20, 12]
+    assert level_number(20) == 17
+    assert LEVEL.lives == 5
+
+
+def test_starts_targets_clocks_and_pickups():
+    first, second = SECTIONS
+    assert (first.start, first.target_center) == ((-8.0, -3.0), (7.5, 2.2))
+    assert (second.start, second.target_center) == ((-9.0, -6.5), (-4.5, 4.2))
+    assert {s.target_radius for s in SECTIONS} == {1.0} and {s.time_limit for s in SECTIONS} == {8.0}
+    assert [[(p.kind, p.center, p.radius) for p in s.pickups] for s in SECTIONS] == [
+        [("shockwave", (4.6, -2.8), 0.45)], [("unbound", (8.5, -3.2), 0.45)]]
+    assert first.holes == second.holes == ()
+    assert section_shift(LEVEL, 0) == (16.5, 8.7)
+
+
+def test_the_rocks():
+    first = ([(-4.0, -7.5 + 1.5 * i) for i in range(7)] + [(x, 0.0) for x in (2.3, 3.85, 5.4, 6.95, 8.5, 10.05)]
+             + [(5.4, y) for y in (1.55, 3.1, 4.65, 6.2, 7.75)])
+    second = ([(round(-9.9 + 1.55 * i, 2), 0.0) for i in range(14)] + [(7.0, y) for y in (1.5, 3.1, 4.7, 6.3)]
+              + [(0.0, -4.2)])
+    for section, expected in zip(SECTIONS, (first, second)):
+        assert sorted(o.center for o in section.obstacles) == sorted(expected)
+        assert {o.radius for o in section.obstacles} == {0.8}
+
+
+@EACH
+def test_no_rock_overlaps_the_pickup_the_target_or_the_ship(k):
+    section = SECTIONS[k]
+    for rock in section.obstacles:
+        for center, radius in ((section.pickups[0].center, 0.45), (section.target_center, 1.0),
+                               (section.start, HULL)):
+            assert not discs_overlap(rock.center, rock.radius, center, radius)
 
 
 # --- criterion 1: the reference answers ---------------------------------------------------
@@ -129,3 +167,13 @@ def test_section_two_needs_both_the_swirl_and_the_pulls():
     swirl, *pulls = BLOCKS[1]
     assert check.fly(SECTIONS[1], *check.compose([swirl])).outcome is not Outcome.REACHED
     assert check.fly(SECTIONS[1], *check.compose(pulls)).outcome is not Outcome.REACHED
+
+
+# --- rewards --------------------------------------------------------------------------------------------
+def test_back_door_gives_level_seventeen_xp():
+    from vector_drift.progression import fixed_level_base_xp
+    assert fixed_level_base_xp(20) == 420
+
+
+def test_back_door_flies_the_first_ship_again():
+    assert default_ship_id(20) == "ship01"              # there are 15 ships for the first 15 levels
