@@ -4,6 +4,8 @@ Section 1 gives one kick with a Switch and coasts under a wall and over a column
 The grids here are thin; tools/check_level_design.py flies the full ones.
 """
 
+from dataclasses import replace
+
 import pytest
 
 from tools import check_level_design as check
@@ -53,3 +55,45 @@ def test_the_reference_answer_of_section_one_coasts_after_the_kick():
 @EACH
 def test_no_constant_force_arrives(k):
     assert check.arrivals(SECTIONS[k], check.constant_pushes()) == []
+
+
+# --- criterion 3: the Extratime -------------------------------------------------------------------
+def _without(k):
+    return replace(SECTIONS[k], pickups=())
+
+
+@EACH
+def test_the_extratime_fills_the_only_way(k):
+    (pickup,) = SECTIONS[k].pickups
+    assert pickup.kind == "extratime"
+    assert not check.open_way(SECTIONS[k])          # no flight gets home without touching it
+    assert check.open_way(_without(k))              # it is a gap, not a wall: only the clock needs it
+
+
+@EACH
+def test_no_answer_tried_arrives_without_the_extratime(k):
+    bare = _without(k)
+    answers = check.random_answers(1000, sizes=(2, 2)) + check.same_kind_answers(BLOCKS[k], 300)
+    assert check.answers_that_arrive(bare, answers) == []
+    assert len(check.answers_that_arrive(SECTIONS[k], answers)) > 5       # the set does hold answers
+    _size, found = check.single_blocks(bare, every=32)
+    assert found == []
+
+
+@EACH
+def test_the_limit_is_too_short_for_the_same_path_at_full_strength(k):
+    # A field n times as strong flies the same path sqrt(n) times as fast; n is set by the
+    # first slider that reaches its end.
+    ends = {"k": 10.0, "sx": 10.0, "sy": 10.0, "fx": 10.0, "fy": 10.0}
+    n = min(ends[name] / abs(value) for block in BLOCKS[k] for name, value in block.params.items()
+            if name in ends and value)
+    assert check.fly(SECTIONS[k], *FORMULAS[k]).time / n ** 0.5 > SECTIONS[k].time_limit
+
+
+@EACH
+def test_the_extratime_is_not_on_a_straight_way(k):
+    (sx, sy), (px, py) = SECTIONS[k].start, SECTIONS[k].pickups[0].center
+    for side in (-0.65, -0.4, -0.2, 0.0, 0.2, 0.4, 0.65):
+        for dx, dy in ((side, 0.0), (0.0, side)):
+            fx, fy = px + dx - sx, py + dy - sy
+            assert check.fly(SECTIONS[k], str(fx), str(fy)).pickup_events == []
