@@ -47,3 +47,9 @@ def test_the_reference_answer_of_section_one_coasts_after_the_kick():
     path = list(flight.trail)
     steps = {round(b[0] - a[0], 9) for a, b in zip(path, path[1:-1]) if a[0] > -5}
     assert len(steps) == 1                                  # no push to the right any more
+
+
+# --- criterion 2: constant forces --------------------------------------------------------------
+@EACH
+def test_no_constant_force_arrives(k):
+    assert check.arrivals(SECTIONS[k], check.constant_pushes()) == []
