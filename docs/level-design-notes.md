@@ -886,3 +886,57 @@ Start (-6, 1), checkpoint (6.1, 5.2), wormhole (-4.1, -3.1) to (2.5, -2), limit 
 | 5 | neighbours | 7 of 8 | met |
 | 6 | random answers | 0 of 2,000 | met |
 | 7 | time | 3.31 s of 8.00 s | met |
+
+### Section 2: rounds
+
+The natural solution is F = (2, -4y), the Push and the Pull of First Pull. The ship swings
+over the first wall, comes down to the Shield, and on the next swing goes up through
+the corner of the box. The box is two rocks thick but for that corner, and a Shield
+passes one rock. It lasts 3 s; the ship gets to the corner 0.8 s after the Shield.
+
+The path was picked on an empty map again, this time with the finer grid from the
+start: of 900 random ones with a Push and a Pull it stays further from every single
+block than any other with whole numbers, 2.6 m. One and a half swings are too many
+turns for one Swirl.
+
+| Round | Change | Single | Near | Random |
+|---|---|---|---|---|
+| 1 | The wall at x = -4, the Shield at (0.8, -4), the box | 188 | 8 of 10 | 0 |
+| 2 | The wall one rock higher and to the left, (-4.8, -0.8) | 32 | 8 of 10 | 0 |
+| 3 | A rock over the start, (-6.3, 0.4) | **0** | 8 of 10 | 0 |
+
+All of the 188 bounce at least twice: they come low over the wall or are thrown to
+the Shield from below. Both rocks take places that the answer passes far above.
+
+### Section 2: result
+
+Start (-9, -4), planet (8.5, 2.2), limit 8 s.
+
+| | Criterion | Result | |
+|---|---|---|---|
+| 1 | F = (2, -4y) | arrives, no bounce, Shield used | met |
+| 2 | constant forces | 0 of 1,681 | met |
+| 3 | without the Shield | 0 of 7,000 (476 with it); no way into the box | met |
+| 4 | single blocks | 0 of 13,267,701 | met |
+| 5 | neighbours | 8 of 10 | met |
+| 6 | random answers | 0 of 2,000 | met |
+| 7 | time | 4.09 s of 8.00 s | met |
+
+**The Shield is not on a straight way:** it lies as low as the start, right behind the
+first wall, so a ship that flies straight to it is thrown straight back.
+
+**More than one answer works:** of 960 pairs of a Push to the right and a level Pull with
+half and whole numbers 20 arrive, F = (1, -2y) and F = (3, -6y) for two of them.
+
+**From one section to the next:** the camera pans by (15.1, 9.2), so the screens share
+x >= 5.1, y >= 1.7 of section 1, the corner with the checkpoint. Section 2 starts at the
+bottom left because of that: with a start further up the two screens would share a
+strip as high as the map, and no rock could stand near the checkpoint.
+
+### Tried and dropped
+
+Only on an empty map, before the first rounds:
+
+- *A Push and one Ramp in section 1:* one Swirl copies it, see above.
+- *The swing of section 2 upside down,* from (-9, 4): the same path, but a worse overlap
+  with section 1.
