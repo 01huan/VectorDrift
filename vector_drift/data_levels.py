@@ -24,6 +24,33 @@ from .data_models import (
     multi_section_level,
 )
 
+# First Ramp (id 19), still being designed, so not in LEVELS yet: a force that
+# grows with the position. Fx = 2 carries the ship to the right and
+# Fy = 2(x + 5.5) pushes down at first, then up, harder and harder: the ship
+# dives under the wall and climbs steeply behind it, above the height it
+# started from.
+_LEVEL_19 = LevelSpec(
+    id=19,
+    name="First Ramp",
+    start=(-8.0, 3.0),
+    target_center=(7.9, 5.6),
+    target_radius=1.0,
+    ship_id="ship01",
+    time_limit=9.0,
+    obstacles=(
+        # The wall, hanging from the top edge.
+        ObstacleSpec(center=(1.5, -4.3), radius=0.8),
+        ObstacleSpec(center=(1.5, -2.8), radius=0.8),
+        ObstacleSpec(center=(1.5, -1.3), radius=0.8),
+        ObstacleSpec(center=(1.5, 0.2), radius=0.8),
+        ObstacleSpec(center=(1.5, 1.7), radius=0.8),
+        ObstacleSpec(center=(1.5, 3.2), radius=0.8),
+        ObstacleSpec(center=(1.5, 4.7), radius=0.8),
+        ObstacleSpec(center=(1.5, 6.2), radius=0.8),
+        ObstacleSpec(center=(1.5, 7.7), radius=0.8),
+    ),
+)
+
 LEVELS = [
     LevelSpec(
         id=1,
