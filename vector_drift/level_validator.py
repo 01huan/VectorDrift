@@ -117,11 +117,14 @@ def validate_level(level, *, preset=None, route=None, segments=None,
     # an error report, not an exception from deep inside them (round(NaN) in
     # Flight, an infinite target in a template...).
     for name in ("time_limit", "target_radius"):
-        value = getattr(level, name, None)
-        try:
-            value = float(value)
-        except (TypeError, ValueError, OverflowError):
-            value = None
+        raw = getattr(level, name, None)
+        if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+            value = None                    # a numeric string would still break Flight
+        else:
+            try:
+                value = float(raw)
+            except OverflowError:
+                value = None
         if value is None or not math.isfinite(value) or value <= 0.0:
             _check(checks, f"{name}_valid", False, "error",
                    f"{name} must be a positive, finite number")
