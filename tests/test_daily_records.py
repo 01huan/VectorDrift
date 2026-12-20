@@ -130,7 +130,7 @@ def test_huge_saved_numbers_fall_back_to_defaults():
 
 def test_daily_answer_has_its_own_price():
     from vector_drift import config
-    assert config.DAILY_ANSWER_COST == 10
+    assert config.DAILY_ANSWER_COST == 20
 
 
 def test_marking_the_answer_used_creates_a_missing_record():

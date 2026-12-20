@@ -382,7 +382,7 @@ def _texts_drawn(scene, monkeypatch):
 
 def test_answer_settings_live_in_config():
     assert config.FREE_ANSWER_LEVELS == (1, 2, 8, 15)
-    assert config.HINT_ANSWER_COST == 10
+    assert config.HINT_ANSWER_COST == 20
 
 
 @pytest.mark.parametrize("level_id", [1, 2, 3])
@@ -416,18 +416,19 @@ def test_no_coins_on_level_three_shows_steps_but_not_the_answer(monkeypatch):
     assert popup.page == popup.answer_page - 1
     assert int(scene.session.money) == 0
     assert not scene.solution_used
-    assert coin_price_parts(10, 0, "Need", config.WARNING) in _rows_drawn(scene, monkeypatch)
+    assert coin_price_parts(config.HINT_ANSWER_COST, 0, "Need", config.WARNING) in _rows_drawn(scene, monkeypatch)
 
 
 def test_paying_on_level_three_charges_once_per_game_launch(monkeypatch):
     manager = _manager()
-    manager.session.money.add(12)
+    held = config.HINT_ANSWER_COST + 2
+    manager.session.money.add(held)
     scene = _scene(3, manager)
     popup = _ask_for_answer(scene)
     assert popup.confirming
-    assert coin_price_parts(10, 12) in _rows_drawn(scene, monkeypatch)
+    assert coin_price_parts(config.HINT_ANSWER_COST, held) in _rows_drawn(scene, monkeypatch)
     assert "coins?" not in _texts_drawn(scene, monkeypatch)
-    assert int(manager.session.money) == 12                # nothing taken yet
+    assert int(manager.session.money) == held              # nothing taken yet
 
     _click(scene, popup.confirm_button.rect)
     assert popup.on_answer_page and scene.solution_used
@@ -443,11 +444,11 @@ def test_paying_on_level_three_charges_once_per_game_launch(monkeypatch):
 
 def test_cancelling_the_payment_takes_nothing():
     manager = _manager()
-    manager.session.money.add(10)
+    manager.session.money.add(config.HINT_ANSWER_COST)
     scene = _scene(3, manager)
     popup = _ask_for_answer(scene)
     _click(scene, popup.cancel_button.rect)
-    assert int(manager.session.money) == 10 and not scene.solution_used
+    assert int(manager.session.money) == config.HINT_ANSWER_COST and not scene.solution_used
 
 
 def test_revealing_keeps_this_runs_coins():
@@ -470,30 +471,30 @@ def test_revealing_keeps_this_runs_coins():
 
 def test_this_runs_coins_count_toward_the_price(monkeypatch):
     manager = _manager()
-    manager.session.money.add(9)
+    manager.session.money.add(config.HINT_ANSWER_COST - 1)
     scene = _scene(4, manager)
-    _collect(scene, _coin(scene))                           # 10 on screen, 10 to spend
+    _collect(scene, _coin(scene))                           # exactly the price on screen
     popup = _ask_for_answer(scene)
-    assert popup.confirming                                 # 9 + 1 = 10, enough to pay
+    assert popup.confirming                                 # (price - 1) + 1, enough to pay
     assert not popup.on_answer_page
-    assert int(manager.session.money) == 10
+    assert int(manager.session.money) == config.HINT_ANSWER_COST
 
 
 def test_paying_with_this_runs_coins_keeps_the_coin():
     manager = _manager()
-    manager.session.money.add(10)
+    manager.session.money.add(config.HINT_ANSWER_COST)
     scene = _scene(4, manager)
     _collect(scene, _coin(scene))
     popup = _ask_for_answer(scene)
     assert popup.confirming
     _click(scene, popup.confirm_button.rect)
-    assert int(manager.session.money) == 1                  # 11 - 10 paid, coin kept
+    assert int(manager.session.money) == 1                  # the coin stays
     assert _coin(scene).consumed
 
 
 # --- the answer's price on the last step -----------------------------------------
 
-@pytest.mark.parametrize("coins, short", [(12, False), (0, True)])
+@pytest.mark.parametrize("coins, short", [(config.HINT_ANSWER_COST + 2, False), (0, True)])
 def test_answer_button_shows_the_price_red_when_short(monkeypatch, coins, short):
     manager = _manager()
     manager.session.money.add(coins)
@@ -502,9 +503,9 @@ def test_answer_button_shows_the_price_red_when_short(monkeypatch, coins, short)
     _to_last_step(scene)
     rows = _rows_drawn(scene, monkeypatch)
     button = scene.hint_popup.next_button
-    assert (button.label, button.price, button.price_short) == ("Answer", 10, short)
+    assert (button.label, button.price, button.price_short) == ("Answer", config.HINT_ANSWER_COST, short)
     colour = config.DANGER if short else (255, 255, 255)
-    assert [("Answer", (255, 255, 255)), COIN_TRADE, (10, colour)] in rows
+    assert [("Answer", (255, 255, 255)), COIN_TRADE, (config.HINT_ANSWER_COST, colour)] in rows
 
 
 def test_free_or_paid_answer_shows_no_price():

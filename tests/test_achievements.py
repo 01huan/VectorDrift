@@ -112,10 +112,11 @@ def test_a_counter_unlocks_each_tier_once_with_its_own_popup():
     ach.count(manager, ach.BOUNCES, 500)                # jumps straight past II and III
     assert {f"bounce_house.{t}" for t in (1, 2, 3, 4)} <= _unlocked(manager)
     # Four popups and sounds, plus one level up: tiers I-IV give 100 XP (Lv 2).
+    from vector_drift import config
     from vector_drift.scenes.achievement_ui import LevelUpToast
     popups = [item for item, _tier in manager.toasts.waiting] + [t[0] for t in manager.toasts.shown]
     assert [item for item in popups if not isinstance(item, LevelUpToast)] == [ach.BY_ID["bounce_house"]] * 4
-    assert [item for item in popups if isinstance(item, LevelUpToast)] == [LevelUpToast(2, 5)]
+    assert [item for item in popups if isinstance(item, LevelUpToast)] == [LevelUpToast(2, config.LEVEL_UP_COINS)]
     assert manager.audio.played.count("achievement") == 4 + 1
 
 

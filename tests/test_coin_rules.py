@@ -109,8 +109,8 @@ def _arrive(scene):
     scene._end_flight(Outcome.REACHED)
 
 
-def test_clear_reward_is_five():
-    assert config.CLEAR_REWARD == 5
+def test_clear_reward_is_four():
+    assert config.CLEAR_REWARD == 4
 
 
 @pytest.mark.parametrize("level_id", [1, 3])

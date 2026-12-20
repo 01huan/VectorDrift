@@ -88,7 +88,7 @@ def test_the_first_answer_asks_with_the_price_and_balance():
     popup = _press_answer(scene)
 
     assert popup is not None and popup.mode == "confirm"
-    assert popup.message == "Show today's answer for 10 coins? (You have 23)"
+    assert popup.message == f"Show today's answer for {config.DAILY_ANSWER_COST} coins? (You have 23)"
     assert _balance(scene) == 23 and not _answer_used(scene)
     _draw(scene)
 
@@ -121,7 +121,7 @@ def test_enter_confirms_and_escape_cancels():
 
     _press_answer(scene)
     _key(scene, pygame.K_RETURN)
-    assert scene.daily_popup.mode == "answer" and _balance(scene) == 13
+    assert scene.daily_popup.mode == "answer" and _balance(scene) == 23 - config.DAILY_ANSWER_COST
 
 
 def test_cancel_charges_nothing():
@@ -138,7 +138,7 @@ def test_too_few_coins_only_explains():
     popup = _press_answer(scene)
 
     assert popup.mode == "short"
-    assert popup.message == "You need 10 coins to see today's answer."
+    assert popup.message == f"You need {config.DAILY_ANSWER_COST} coins to see today's answer."
     _draw(scene)
     assert popup.buttons() == [(popup.close_button, "close")]
     _click(scene, popup.close_button.rect)
@@ -150,7 +150,7 @@ def test_too_few_coins_only_explains():
 def test_a_balance_that_dropped_before_confirming_is_not_charged():
     scene = _daily()
     popup = _press_answer(scene)
-    scene.session.money.spend(20)                       # 3 left when Confirm is pressed
+    scene.session.money.spend(config.DAILY_ANSWER_COST)  # too little left when Confirm is pressed
     _click(scene, popup.confirm_button.rect)
 
     assert scene.daily_popup.mode == "short"
@@ -165,7 +165,7 @@ def test_a_paid_day_stays_free_after_reloading_the_save():
     popup = _press_answer(again)
 
     assert popup.mode == "answer"
-    assert _balance(again) == 13 and _answer_used(again)
+    assert _balance(again) == 23 - config.DAILY_ANSWER_COST and _answer_used(again)
 
 
 def test_payment_belongs_to_the_day_being_played_not_the_clock(clock):
@@ -180,6 +180,7 @@ def test_payment_belongs_to_the_day_being_played_not_the_clock(clock):
 def test_another_day_must_be_paid_again():
     scene = _daily()
     _click(scene, _press_answer(scene).confirm_button.rect)
+    scene.session.money.add(config.DAILY_ANSWER_COST)   # enough for another answer
 
     other = _daily(scene.manager, day=NEXT_DAY)
     assert _press_answer(other).mode == "confirm"
@@ -404,12 +405,13 @@ def test_coins_still_pay_after_the_answer_once_per_spot():
     coins = _coins(scene)
     assert coins
     _collect(scene, coins[0])
-    assert _balance(scene) == 13 + 1
+    paid = 23 - config.DAILY_ANSWER_COST
+    assert _balance(scene) == paid + 1
     assert get_record(scene.session, DAY)["coins"] == 1
 
     again = _daily(scene.manager)                       # the same spot later that day
     _collect(again, SimpleNamespace(center=coins[0].center, consumed=False))
-    assert _balance(again) == 14
+    assert _balance(again) == paid + 1
     assert get_record(again.session, DAY)["coins"] == 1
 
 
@@ -419,7 +421,7 @@ def test_the_first_clear_after_the_answer_still_pays_its_reward():
     stats = scene.session.stats
 
     assert stats["clear_reward"] == config.CLEAR_REWARD
-    assert _balance(scene) >= 13 + config.CLEAR_REWARD
+    assert _balance(scene) >= 23 - config.DAILY_ANSWER_COST + config.CLEAR_REWARD
     record = get_record(scene.session, DAY)
     assert record["cleared"] and record["clear_rewarded"] and record["answer_used"]
     assert record["best_time"] == pytest.approx(stats["total_time"])

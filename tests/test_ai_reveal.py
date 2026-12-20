@@ -106,8 +106,8 @@ def _collect(scene, pickup):
 
 def test_reveal_label_uses_the_config_price():
     scene = _scene(_manager())
-    assert config.AI_SOLVER_COST == 10
-    assert (scene.ai_reveal_button.label, scene.ai_reveal_button.price) == ("Reveal", 10)
+    assert config.AI_SOLVER_COST == 20
+    assert (scene.ai_reveal_button.label, scene.ai_reveal_button.price) == ("Reveal", config.AI_SOLVER_COST)
 
 
 def test_no_coins_opens_the_window_but_hides_the_answer(monkeypatch):
@@ -119,14 +119,14 @@ def test_no_coins_opens_the_window_but_hides_the_answer(monkeypatch):
 
     assert FX not in texts and FY not in texts
     assert not scene.ai_reveal_button.enabled
-    assert coin_price_parts(10, 0, "Need", config.WARNING) in _rows(scene, monkeypatch)
+    assert coin_price_parts(config.AI_SOLVER_COST, 0, "Need", config.WARNING) in _rows(scene, monkeypatch)
     _click(scene, scene.ai_apply_button.rect)               # hidden Apply does nothing
     assert scene.editor.lines == ["", ""]
     assert int(scene.session.money) == 0 and not scene.solution_used
 
 
 def test_revealing_charges_once_per_map(monkeypatch):
-    manager = _manager(coins=12)
+    manager = _manager(coins=config.AI_SOLVER_COST + 2)
     scene = _scene(manager)
     _open(scene)
     _reveal(scene)
@@ -152,7 +152,7 @@ def test_revealing_charges_once_per_map(monkeypatch):
 
 
 def test_new_map_needs_a_new_payment(monkeypatch):
-    manager = _manager(coins=10)
+    manager = _manager(coins=config.AI_SOLVER_COST)
     _reveal_scene = _scene(manager)
     _open(_reveal_scene)
     _reveal(_reveal_scene)
@@ -161,25 +161,25 @@ def test_new_map_needs_a_new_payment(monkeypatch):
     texts = _draw(other, monkeypatch)
     assert FX not in texts
     assert not other.ai_reveal_button.enabled
-    assert coin_price_parts(10, 0, "Need", config.WARNING) in _rows(other, monkeypatch)
+    assert coin_price_parts(config.AI_SOLVER_COST, 0, "Need", config.WARNING) in _rows(other, monkeypatch)
 
 
 def test_reveal_keeps_this_runs_coins_after_paying_price():
-    manager = _manager(coins=10)
+    manager = _manager(coins=config.AI_SOLVER_COST)
     scene = _scene(manager)
     coin = next(p for p in scene.pickups if p.kind == "money")
     _collect(scene, coin)
-    assert int(manager.session.money) == 11
+    assert int(manager.session.money) == config.AI_SOLVER_COST + 1
     _open(scene)
     _reveal(scene)
 
-    assert int(manager.session.money) == 1                  # 11 - 10 paid, coin kept
+    assert int(manager.session.money) == 1                  # the coin stays
     assert coin.consumed                                    # map is not reset
     assert manager.session.collected_random_coins           # coin stays collected
 
 
 def test_this_runs_coins_count_toward_the_price(monkeypatch):
-    manager = _manager(coins=9)
+    manager = _manager(coins=config.AI_SOLVER_COST - 1)
     scene = _scene(manager)
     _collect(scene, next(p for p in scene.pickups if p.kind == "money"))
     _open(scene)
@@ -203,7 +203,7 @@ def _fly_to_the_last_screen(scene, seconds=2.0):
 
 
 def test_a_win_after_the_reveal_still_records_best_time(monkeypatch):
-    manager = _manager(coins=10)
+    manager = _manager(coins=config.AI_SOLVER_COST)
     manager.session.records[RANDOM_LEVEL_ID] = 99.0
     scene = _scene(manager)
     _open(scene)
@@ -260,7 +260,8 @@ def test_the_ai_answer_cannot_rewrite_the_win_formulas_after_arrival():
     assert (record["fx_text"], record["fy_text"]) == ("5", "0")
 
 
-@pytest.mark.parametrize("coins, short", [(12, False), (9, True)])
+@pytest.mark.parametrize("coins, short", [(config.AI_SOLVER_COST + 2, False),
+                                          (config.AI_SOLVER_COST - 1, True)])
 def test_reveal_price_is_white_or_red_when_short(monkeypatch, coins, short):
     scene = _scene(_manager(coins))
     _open(scene)
@@ -268,4 +269,4 @@ def test_reveal_price_is_white_or_red_when_short(monkeypatch, coins, short):
     assert scene.ai_reveal_button.price_short is short
     label_colour = config.TEXT_FAINT if short else (255, 255, 255)   # disabled when short
     colour = config.DANGER if short else (255, 255, 255)
-    assert [("Reveal", label_colour), COIN_TRADE, (10, colour)] in rows
+    assert [("Reveal", label_colour), COIN_TRADE, (config.AI_SOLVER_COST, colour)] in rows

@@ -47,9 +47,9 @@ def test_xp_constants():
     assert not hasattr(config, "XP_PER_ACHIEVEMENT")
     assert config.XP_LEVEL_FIRST == 100
     assert config.XP_LEVEL_STEP == 50
-    assert config.LEVEL_UP_COINS == 5
+    assert config.LEVEL_UP_COINS == 4
     assert config.LEVEL_MILESTONE_EVERY == 5
-    assert config.LEVEL_MILESTONE_COINS == 10
+    assert config.LEVEL_MILESTONE_COINS == 8
 
 
 def test_daily_xp_constants():
@@ -117,17 +117,17 @@ def test_level_progress_handles_a_huge_total_without_walking_it():
 def test_coins_for_levels_matches_the_step_by_step_sum():
     from vector_drift.xp import coins_for_levels
 
-    expected = sum(5 + (10 if level % 5 == 0 else 0) for level in range(2, 26))
+    expected = sum(4 + (8 if level % 5 == 0 else 0) for level in range(2, 26))
     assert coins_for_levels(1, 25) == expected
-    assert coins_for_levels(1, 10**6) == 5 * (10**6 - 1) + 10 * (10**6 // 5)
+    assert coins_for_levels(1, 10**6) == 4 * (10**6 - 1) + 8 * (10**6 // 5)
 
 
 # --- level-up coins -------------------------------------------------------------
 def test_coins_for_levels():
     from vector_drift.xp import coins_for_levels
-    assert coins_for_levels(1, 9) == 50       # 8 levels x 5, plus 10 at Lv 5
-    assert coins_for_levels(1, 10) == 65
-    assert coins_for_levels(4, 5) == 15
+    assert coins_for_levels(1, 9) == 40       # 8 levels x 4, plus 8 at Lv 5
+    assert coins_for_levels(1, 10) == 52
+    assert coins_for_levels(4, 5) == 12
 
 
 def test_coins_for_levels_pays_nothing_without_a_new_level():
@@ -138,7 +138,7 @@ def test_coins_for_levels_pays_nothing_without_a_new_level():
 
 def test_coins_for_levels_never_pays_for_level_one():
     from vector_drift.xp import coins_for_levels
-    assert coins_for_levels(0, 2) == 5
+    assert coins_for_levels(0, 2) == 4
 
 
 # --- achievements -----------------------------------------------------------------
