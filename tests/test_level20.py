@@ -5,6 +5,8 @@ the gap it blasts. The grids here are thin; tools/check_level_design.py flies
 the full ones.
 """
 
+from dataclasses import replace
+
 import pytest
 
 from tools import check_level_design as check
@@ -33,6 +35,10 @@ KEYS = ["shockwave"]
 EACH = pytest.mark.parametrize("k", range(len(SECTIONS)), ids=lambda k: f"section{k + 1}")
 
 
+def _without(k):
+    return replace(SECTIONS[k], pickups=())
+
+
 # --- criterion 1: the reference answers ---------------------------------------------------
 def test_the_blocks_of_the_reference_answers_write_their_formulas():
     assert [check.compose(blocks) for blocks in BLOCKS] == FORMULAS
@@ -49,3 +55,26 @@ def test_the_reference_answer_of_section_one_flies_through_the_gap_it_blasts():
 @EACH
 def test_no_constant_force_arrives(k):
     assert check.arrivals(SECTIONS[k], check.constant_pushes()) == []
+
+
+# --- criterion 3: the key pickup ----------------------------------------------------------------------
+@EACH
+def test_the_rocks_close_every_way_to_the_target(k):
+    assert [p.kind for p in SECTIONS[k].pickups] == [KEYS[k]]
+    assert not check.open_way(_without(k))          # so only the pickup gets a ship there
+
+
+@EACH
+def test_no_answer_tried_arrives_without_the_pickup(k):
+    answers = check.random_answers(200) + check.same_kind_answers(BLOCKS[k], 300)
+    assert check.answers_that_arrive(_without(k), answers) == []
+    assert len(check.answers_that_arrive(SECTIONS[k], answers)) > 10
+
+
+@EACH
+def test_the_pickup_is_not_on_a_straight_way(k):
+    # Every constant push toward the pickup's disc hits a rock first.
+    (sx, sy), (px, py) = SECTIONS[k].start, SECTIONS[k].pickups[0].center
+    for side in (-0.65, -0.4, -0.2, 0.0, 0.2, 0.4, 0.65):
+        fx, fy = px - sx, py + side - sy
+        assert check.fly(SECTIONS[k], str(fx), str(fy)).pickup_events == []
