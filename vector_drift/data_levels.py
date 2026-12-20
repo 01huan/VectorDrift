@@ -43,6 +43,8 @@ _LEVEL_22 = LevelSpec(
     ) + (
         # Above the start: no steep climb at first.
         ObstacleSpec(center=(-7.2, -2.0), radius=0.8),
+        # Inside the bend: no coming down too early.
+        ObstacleSpec(center=(6.2, -1.2), radius=0.8),
     ),
 )
 
