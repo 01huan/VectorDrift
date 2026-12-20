@@ -31,7 +31,7 @@ from .data_models import (
 _LEVEL_22 = LevelSpec(
     id=22,
     name="First Switch",
-    start=(-8.0, -5.0),
+    start=(-9.0, -6.0),
     target_center=(8.4, -4.0),
     target_radius=1.0,
     ship_id="ship01",
