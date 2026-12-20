@@ -125,7 +125,7 @@ _LEVEL_23 = multi_section_level(id=23, name="Breakthrough", ship_id="ship01",
 # each with an Extratime in the only gap of a wall. Section 1: F = (1.5(-(x + 5) + |x + 5|),
 # -5(y + 2)). The Switch pushes to the right only left of x = -5, from there on the ship
 # coasts while the Pull swings it under the wall and over the column. At full slider
-# strength the same path takes 2.5 s, more than the limit.
+# strength the same path takes 2.43 s, more than the limit.
 _LEVEL_24_SECTION_1 = SectionSpec(
     start=(-8.0, 3.0), target_center=(8.7, -2.2), target_radius=1.0, time_limit=2.4,
     obstacles=tuple(
