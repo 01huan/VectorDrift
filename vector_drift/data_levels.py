@@ -48,6 +48,8 @@ _LEVEL_19 = LevelSpec(
         ObstacleSpec(center=(1.5, 4.7), radius=0.8),
         ObstacleSpec(center=(1.5, 6.2), radius=0.8),
         ObstacleSpec(center=(1.5, 7.7), radius=0.8),
+        # One rock on the left, under the start.
+        ObstacleSpec(center=(-6.6, -2.9), radius=0.8),
     ),
 )
 
