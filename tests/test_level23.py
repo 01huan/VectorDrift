@@ -41,3 +41,9 @@ def test_the_reference_answer_of_section_one_dives_through_the_wormhole_then_cli
     assert flight.bounces == 0 and flight.teleports == 1
     behind = [y for x, y in flight.trail if x > -1]
     assert min(behind) < -4.5 and behind[-1] > 4        # down under the exit, then up
+
+
+# --- criterion 2: constant forces --------------------------------------------------------------
+@EACH
+def test_no_constant_force_arrives(k):
+    assert check.arrivals(SECTIONS[k], check.constant_pushes()) == []
