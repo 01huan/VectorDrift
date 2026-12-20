@@ -940,3 +940,54 @@ Only on an empty map, before the first rounds:
 - *A Push and one Ramp in section 1:* one Swirl copies it, see above.
 - *The swing of section 2 upside down,* from (-9, 4): the same path, but a worse overlap
   with section 1.
+
+## Rush Hour (id 24, level 21, three screens)
+
+**Teaches:** planning a whole flight against the clock. Borrowed Time asked for one
+Extratime; here every screen does, and each one wants another kind of field.
+
+**How the Extratime is made a must,** the same way on all three screens, with what
+Borrowed Time had shown: a stronger field flies the same path faster, so a short
+limit alone is beaten by pushing harder. So the limit is shorter than the time the
+answer's path takes when its strongest slider is at its end, *and* the Extratime fills
+the only gap of a wall, so nobody gets home without touching it. The limits are 2.3
+to 2.8 s instead of the usual 8 to 10 s for that reason only; the bonus of 3 s
+leaves more than a second to spare.
+
+The Extratime closes no way, it is the clock that needs it. So criterion 3 is
+measured harder here: without the Extratime the whole grid of single blocks is
+flown and 20,000 random answers of two blocks (`--timed`).
+
+**The paths** were chosen on an empty map like those of Breakthrough, 2,800 random ones
+of four kinds of field, by how far the nearest single block stays away.
+
+### Section 1: rounds
+
+The natural solution is F = (1.5(-(x + 5) + |x + 5|), 5(-2 - y)), a Switch and a Pull. The Switch
+pushes to the right only while the ship is left of x = -5: one kick, then it coasts. The
+Pull toward y = -2 swings it under the first wall and over the column behind it.
+
+1. **The whole layout as it is now:** a wall that is open only at the bottom edge, the
+   Extratime in that gap, a rock in the straight way to it, a column that is open only
+   above: single 0, near 8 of 10, random 0. *Final.*
+
+One round was enough. Three things learned on other screens went into this first layout:
+the lower gap is at the edge of the map, so whatever comes in at a wrong angle
+is lost; the path has three turns, more than a Swirl can fly; and it stays 3.3 m away from
+every single block on the empty map.
+
+### Section 1: result
+
+Start (-8, 3), checkpoint (8.7, -2.2), limit 2.4 s.
+
+| | Criterion | Result | |
+|---|---|---|---|
+| 1 | F = (1.5(-(x + 5) + abs(x + 5)), 5(-2 - y)) | arrives, no bounce, Extratime taken | met |
+| 2 | constant forces | 0 of 1,681 | met |
+| 3 | without the Extratime | 0 of 13,267,701 single blocks, 0 of 20,000 of two blocks; no way past it | met |
+| 4 | single blocks | 0 of 13,267,701 | met |
+| 5 | neighbours | 8 of 10 | met |
+| 6 | random answers | 0 of 2,000 | met |
+| 7 | time | 3.43 s of 5.40 s | met |
+
+With every force doubled, the most the sliders allow, the same path takes 2.43 s.
