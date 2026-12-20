@@ -21,6 +21,7 @@ own; each content type builds its browse rules on top of it (see
 from __future__ import annotations
 
 import difflib
+import math
 import unicodedata
 from collections import OrderedDict
 from dataclasses import dataclass
@@ -29,7 +30,7 @@ from typing import Any, Callable, Iterable, Optional, Sequence
 
 __all__ = [
     "MIN_MATCH_SCORE", "MIN_COVERAGE",
-    "normalize_text", "text_of", "int_of", "float_of", "timestamp_of",
+    "normalize_text", "text_of", "int_of", "float_of", "sort_number", "timestamp_of",
     "average_rating", "round_half_up",
     "FuzzyMatcher", "fuzzy_score", "cached_matcher",
     "CommunityItemInfo",
@@ -108,6 +109,24 @@ def float_of(value: Any, default: float = 0.0) -> float:
     if number != number or number in (float("inf"), float("-inf")):
         return default
     return number
+
+
+def sort_number(value: Any) -> float:
+    """A float for ordering: unusable reads as 0, too large for a float as +inf.
+
+    A counter from a doctored row can be an integer no float can hold
+    (10**400); for sorting it is simply larger than every real one, where
+    ``float_of`` would drop it to 0 and hide it at the wrong end.
+    """
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return 0.0
+    except OverflowError:
+        return math.inf
+    if number != number:
+        return 0.0
+    return number if math.isfinite(number) else (math.inf if number > 0 else 0.0)
 
 
 def round_half_up(value: Any) -> int:

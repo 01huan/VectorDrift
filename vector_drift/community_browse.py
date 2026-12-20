@@ -206,6 +206,8 @@ def sort_label(sort_key: str, descending: bool = False) -> str:
 
 def _sort_value(info: CommunityLevelInfo, sort_key: str, pickup_kind: str) -> float:
     """The number a level is sorted by."""
+    from .community_core import sort_number
+
     if sort_key == SORT_TIME:
         return info.time_limit
     if sort_key == SORT_OBSTACLES:
@@ -215,13 +217,13 @@ def _sort_value(info: CommunityLevelInfo, sort_key: str, pickup_kind: str) -> fl
     if sort_key == SORT_PICKUP:
         return float(info.count_of(pickup_kind))
     if sort_key == SORT_PLAYS:
-        return float(info.play_count)
+        return sort_number(info.play_count)
     if sort_key == SORT_CLEARS:
-        return float(info.clear_count)
+        return sort_number(info.clear_count)
     if sort_key == SORT_CLEARERS:
-        return float(info.clear_player_count)
+        return sort_number(info.clear_player_count)
     if sort_key == SORT_FAVORITES:
-        return float(info.favorite_count)
+        return sort_number(info.favorite_count)
     if sort_key == SORT_RATING:
         return info.average_rating
     # newest / oldest: the upload time (0.0 when it cannot be parsed)

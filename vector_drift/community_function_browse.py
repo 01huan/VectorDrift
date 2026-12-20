@@ -177,7 +177,12 @@ class CommunityFunctionInfo(CommunityItemInfo):
         """The share of uses that succeeded (0.0 .. 1.0)."""
         if self.usage_count <= 0:
             return 0.0
-        return max(0.0, min(1.0, self.successful_usage_count / self.usage_count))
+        try:
+            share = self.successful_usage_count / self.usage_count
+        except OverflowError:
+            # Two counters too large for a float: compare them as integers.
+            return 1.0 if self.successful_usage_count >= self.usage_count else 0.0
+        return max(0.0, min(1.0, share))
 
     def detail_date(self) -> str:
         """The date shown on the card: the last update, or the creation."""
@@ -235,12 +240,14 @@ def sort_label(sort_key: str, descending: bool = False) -> str:
 
 def _sort_value(info: CommunityFunctionInfo, sort_key: str) -> float:
     """The number a function is sorted by."""
+    from .community_core import sort_number
+
     if sort_key == SORT_USES:
-        return float(info.usage_count)
+        return sort_number(info.usage_count)
     if sort_key == SORT_SUCCESS:
-        return float(info.successful_usage_count)
+        return sort_number(info.successful_usage_count)
     if sort_key == SORT_FAVORITES:
-        return float(info.favorite_count)
+        return sort_number(info.favorite_count)
     if sort_key == SORT_RATING:
         return info.average_rating
     if sort_key == SORT_OLDEST:
