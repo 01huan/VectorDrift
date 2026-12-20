@@ -457,6 +457,98 @@ LEVELS = [
             ),
         ),
     ),
+    # Winding Road: two screens, each with a Shield and a wall that only a
+    # Shield gets through, and each with its own kind of field. The pan is
+    # (6, 12): world (6, 6) (checkpoint) is (0, -6) of section 2. The screens
+    # share x >= -4, y >= 4.5 of section 1 (= x <= 4, y <= -4.5 of section 2),
+    # where only the checkpoint sits. No coins: the coin ids of a multi-section
+    # level do not carry the section number yet.
+    # - Section 1, a swing: F = (-4x, 1.2) pulls toward x = 0 while it pushes up,
+    #   so the ship climbs in three sweeps: right under the lower row, back left
+    #   above it and through the Shield, up through the wall, and right again to
+    #   the checkpoint (4.47 s). The wall is two rocks thick from x = -1.25 on,
+    #   and a Shield passes one rock, so only its left end can be crossed.
+    # - Section 2, a turn: F = (-0.5y - 2x, 0.5x - 2y) is a swirl and a pull
+    #   around the same point. The pull keeps the swirl from flinging the ship out
+    #   of the map: it goes up right of the center, turns at the top, takes the
+    #   Shield and comes down through the lid of the box (3.34 s). The rock at
+    #   (0, 2.3) makes the ship go round on the right side.
+    # One swirl alone cannot pass either of them: its path never bends back the
+    # other way (section 1), and it grows too fast to come back (section 2).
+    # Its id is 18, the next free one; its place in LEVELS makes it Level 14.
+    multi_section_level(
+        id=18,
+        name="Winding Road",
+        ship_id="ship01",
+        sections=(
+            SectionSpec(
+                start=(-6.0, -7.0), target_center=(6.0, 6.0), target_radius=1.0, time_limit=8.0,
+                obstacles=(
+                    # The lower row: a rock's center right above the ship.
+                    ObstacleSpec(center=(-10.65, -5.2), radius=0.8),
+                    ObstacleSpec(center=(-9.1, -5.2), radius=0.8),
+                    ObstacleSpec(center=(-7.55, -5.2), radius=0.8),
+                    ObstacleSpec(center=(-6.0, -5.2), radius=0.8),
+                    ObstacleSpec(center=(-4.45, -5.2), radius=0.8),
+                    ObstacleSpec(center=(-2.9, -5.2), radius=0.8),
+                    ObstacleSpec(center=(-1.35, -5.2), radius=0.8),
+                    ObstacleSpec(center=(0.2, -5.2), radius=0.8),
+                    # The wall, from edge to edge.
+                    ObstacleSpec(center=(-10.55, -0.9), radius=0.8),
+                    ObstacleSpec(center=(-9.0, -0.9), radius=0.8),
+                    ObstacleSpec(center=(-7.45, -0.9), radius=0.8),
+                    ObstacleSpec(center=(-5.9, -0.9), radius=0.8),
+                    ObstacleSpec(center=(-4.35, -0.9), radius=0.8),
+                    ObstacleSpec(center=(-2.8, -0.9), radius=0.8),
+                    ObstacleSpec(center=(-1.25, -0.9), radius=0.8),
+                    ObstacleSpec(center=(0.3, -0.9), radius=0.8),
+                    ObstacleSpec(center=(1.85, -0.9), radius=0.8),
+                    ObstacleSpec(center=(3.4, -0.9), radius=0.8),
+                    ObstacleSpec(center=(4.95, -0.9), radius=0.8),
+                    ObstacleSpec(center=(6.5, -0.9), radius=0.8),
+                    ObstacleSpec(center=(8.05, -0.9), radius=0.8),
+                    ObstacleSpec(center=(9.6, -0.9), radius=0.8),
+                    # Its second layer.
+                    ObstacleSpec(center=(-1.25, 0.5), radius=0.8),
+                    ObstacleSpec(center=(0.3, 0.5), radius=0.8),
+                    ObstacleSpec(center=(1.85, 0.5), radius=0.8),
+                    ObstacleSpec(center=(3.4, 0.5), radius=0.8),
+                    ObstacleSpec(center=(4.95, 0.5), radius=0.8),
+                    ObstacleSpec(center=(6.5, 0.5), radius=0.8),
+                    ObstacleSpec(center=(8.05, 0.5), radius=0.8),
+                    ObstacleSpec(center=(9.6, 0.5), radius=0.8),
+                ),
+                pickups=(PickupSpec(center=(-4.4, -2.4), radius=0.45, kind="shield"),),
+            ),
+            SectionSpec(
+                start=(0.0, -6.0), target_center=(-4.6, -1.2), target_radius=1.0, time_limit=8.0,
+                obstacles=(
+                    # The box round the planet: its right side, ...
+                    ObstacleSpec(center=(-1.6, -3.7), radius=0.8),
+                    ObstacleSpec(center=(-1.6, -2.15), radius=0.8),
+                    ObstacleSpec(center=(-1.6, -0.6), radius=0.8),
+                    ObstacleSpec(center=(-1.6, 0.95), radius=0.8),
+                    ObstacleSpec(center=(-1.6, 2.5), radius=0.8),
+                    ObstacleSpec(center=(0.0, 2.3), radius=0.8),
+                    # ... its lid ...
+                    ObstacleSpec(center=(-10.15, 1.2), radius=0.8),
+                    ObstacleSpec(center=(-8.6, 1.2), radius=0.8),
+                    ObstacleSpec(center=(-7.05, 1.2), radius=0.8),
+                    ObstacleSpec(center=(-5.5, 1.2), radius=0.8),
+                    ObstacleSpec(center=(-3.95, 1.2), radius=0.8),
+                    ObstacleSpec(center=(-2.4, 1.2), radius=0.8),
+                    # ... and its floor; the left side is the map edge.
+                    ObstacleSpec(center=(-3.15, -3.7), radius=0.8),
+                    ObstacleSpec(center=(-4.7, -3.7), radius=0.8),
+                    ObstacleSpec(center=(-6.25, -3.7), radius=0.8),
+                    ObstacleSpec(center=(-7.8, -3.7), radius=0.8),
+                    ObstacleSpec(center=(-9.35, -3.7), radius=0.8),
+                    ObstacleSpec(center=(-10.9, -3.7), radius=0.8),
+                ),
+                pickups=(PickupSpec(center=(-2.2, 4.9), radius=0.45, kind="shield"),),
+            ),
+        ),
+    ),
     # The first three-section level: two checkpoints, both pans to the left,
     # (-16, 0) each, world x 8 -> -8 (checkpoint) -> -24 (checkpoint) -> -40.
     # 16 m, not 14 m: section 2 shares a strip with a neighbour on both sides
