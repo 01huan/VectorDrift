@@ -71,8 +71,10 @@ _LEVEL_21_SECTION_3 = SectionSpec(
         for y in (-7.5, -6.0, -4.5, -3.0, -1.5, 0.0, 1.5, 3.0, 4.5, 6.0, 7.5)
     ) + (
         # A shelf under the exit.
-        ObstacleSpec(center=(2.0, 3.5), radius=0.8),
+        ObstacleSpec(center=(1.8, 3.2), radius=0.8),
         ObstacleSpec(center=(3.0, 4.0), radius=0.8),
+        # The gap between the wall and that shelf.
+        ObstacleSpec(center=(1.0, 4.5), radius=0.5),
     ),
     holes=(HoleSpec.from_centers((-2.2, 2.3), (2.0, 5.0), 0.5),),
 )
