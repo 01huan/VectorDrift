@@ -407,3 +407,51 @@ with x.
   it, so the Ramp would not be needed.
 - *An S-shaped way,* which no Swirl can fly: a Ramp with a Push cannot fly it either
   with two or three tidy blocks, and it is what the next levels ask for.
+
+## Back Door (id 20, level 17, two screens)
+
+**Teaches:** using a pickup as part of the way instead of as a bonus. Each screen
+has a target that rocks close off completely. On the first one a Shockwave makes
+a door, on the second an Unbound lets the ship come in from behind, from outside
+the map.
+
+### Section 1: rounds
+
+The natural solution is two Pulls, F = (-0.5x, -4.5y), around the middle of the
+map. The quick one swings the ship from 3 m below the line y = 0 to 3 m above it and
+back: over a column, down through the Shockwave and up again. The slow one
+carries it to the right, so the second way up ends in the corner that the blast
+has just opened.
+
+"Single" is the number of the 13,267,701 single blocks that arrive, "near" the
+neighbours of the reference answer that do, of 12. No constant force arrived in
+any round.
+
+1. **A closed corner, the Shockwave below it, a column in front of the ship:** single 1,
+   near 11. The one is a Swirl, (-4.25(y - 10), 6.65(x + 5.2)), that crosses the
+   upper half, bounces 5 times and drops onto the Shockwave from above.
+2. **A second column hanging from the top edge at x = 1** to close the upper half:
+   single 3, near 11. These bounce 5, 9 and 11 times. The new column did not close
+   the way so much as give ships one more wall to bounce off.
+3. **That column taken away, a roof of two rocks over the Shockwave instead,**
+   (3.85, 0) and (2.3, 0): single 0, near 11. The Shockwave can only be reached
+   from below or from the left now, as the reference answer does. The blast takes
+   the roof away together with the corner's floor. *Final.*
+
+### Section 1: result
+
+Start (-8, -3), checkpoint (7.5, 2.2), Shockwave (4.6, -2.8), limit 8 s.
+
+| | Criterion | Result | |
+|---|---|---|---|
+| 1 | F = (-0.5x, -4.5y) | arrives, no bounce, 4 rocks blasted | met |
+| 2 | constant forces | 0 of 1,681 | met |
+| 3 | without the Shockwave | 0 of 7,000 (479 with it); no way past the rocks | met |
+| 4 | single blocks | 0 of 13,267,701 | met |
+| 5 | neighbours | 11 of 12 | met |
+| 6 | random answers | 0 of 2,000 (10 of 199,998) | met |
+| 7 | time | 3.87 s of 8.00 s | met |
+
+**Why criterion 3 is a proof:** the flood fill finds no way to the checkpoint past
+the rocks, and only the Shockwave removes a rock. No straight flight reaches the
+Shockwave either: the column in front of the ship is in the way of all of them.
