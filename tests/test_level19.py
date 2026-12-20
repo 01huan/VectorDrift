@@ -116,3 +116,10 @@ def test_first_ramp_gives_level_nine_xp():
 
 def test_first_ramp_flies_the_level_nine_ship():
     assert default_ship_id(19) == "ship09"
+
+
+# --- translations -----------------------------------------------------------------------------------------
+@pytest.mark.parametrize("language", ["zh-TW", "ja", "ko"])
+def test_first_ramp_is_translated(language):
+    from vector_drift import i18n
+    assert "First Ramp" in i18n._CATALOGS[language]
