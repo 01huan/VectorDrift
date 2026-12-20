@@ -9,6 +9,7 @@ from dataclasses import replace
 import pytest
 
 from tools import check_level_design as check
+from vector_drift import config
 from vector_drift.data import LevelSpec
 from vector_drift.data_levels import _LEVEL_24_SECTION_1
 from vector_drift.field_blocks import Block
@@ -110,3 +111,18 @@ def test_one_block_of_a_thin_grid_does_not_arrive(k):
 def test_random_answers_hardly_ever_arrive(k):
     found = check.answers_that_arrive(SECTIONS[k], check.random_answers(200))
     assert len(found) < check.RANDOM_LIMIT * 200
+
+
+# --- criteria 5 and 7: small changes, spare time ----------------------------------------------------------------
+@EACH
+def test_half_of_the_neighbours_of_the_reference_answer_arrive(k):
+    near = [check.arrives(SECTIONS[k], blocks) for blocks in check.neighbours(BLOCKS[k])]
+    assert 2 * sum(near) >= len(near) >= 10
+
+
+@EACH
+def test_the_reference_answer_has_a_second_to_spare(k):
+    flight = check.fly(SECTIONS[k], *FORMULAS[k])
+    limit = flight.max_steps * config.DT                    # with the 3 s of the Extratime
+    assert limit == pytest.approx(SECTIONS[k].time_limit + 3.0, abs=0.01)
+    assert flight.time <= limit - check.SPARE_SECONDS
