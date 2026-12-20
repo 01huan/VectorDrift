@@ -33,6 +33,9 @@ _LEVEL_21_SECTION_1 = SectionSpec(
         # The wall, from the top edge down.
         ObstacleSpec(center=(0.0, y), radius=0.8)
         for y in (7.5, 6.0, 4.5, 3.0, 1.5, 0.0, -1.5, -3.0, -4.5)
+    ) + (
+        # Under the start: no falling down along the left edge.
+        ObstacleSpec(center=(-7.5, -2.0), radius=0.5),
     ),
 )
 
