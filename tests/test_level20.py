@@ -78,3 +78,16 @@ def test_the_pickup_is_not_on_a_straight_way(k):
     for side in (-0.65, -0.4, -0.2, 0.0, 0.2, 0.4, 0.65):
         fx, fy = px - sx, py + side - sy
         assert check.fly(SECTIONS[k], str(fx), str(fy)).pickup_events == []
+
+
+# --- criteria 4 and 6: simpler answers and random ones ------------------------------------------------------
+@EACH
+def test_one_block_of_a_thin_grid_does_not_arrive(k):
+    size, found = check.single_blocks(SECTIONS[k], every=32)
+    assert size > 3000 and found == []
+
+
+@EACH
+def test_random_answers_hardly_ever_arrive(k):
+    found = check.answers_that_arrive(SECTIONS[k], check.random_answers(200))
+    assert len(found) < check.RANDOM_LIMIT * 200
