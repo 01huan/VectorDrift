@@ -14,6 +14,10 @@ MAX_REPLAYS = 10
 # session and are written into the profile on every save. Records are thinned
 # out beyond this many frames, and old saves are capped when they are loaded.
 MAX_REPLAY_FRAMES = 3600
+# A record is written capped (MAX_REPLAY_FRAMES), so a saved record holding
+# far more frames is an old or damaged one: thin the raw entries before they
+# become frame objects (a hostile file must not build millions of them).
+MAX_RAW_FRAMES = 20 * MAX_REPLAY_FRAMES
 
 
 
@@ -48,7 +52,7 @@ class ReplayFrame:
                 v = data.get(key, default) if isinstance(data, dict) else default
                 v = float(v)
                 return v if math.isfinite(v) else default
-            except (TypeError, ValueError, AttributeError):
+            except (TypeError, ValueError, AttributeError, OverflowError):
                 return default
         warp = isinstance(data, dict) and data.get("warp") is True
         return ReplayFrame(t=_f("t"), x=_f("x"), y=_f("y"),
@@ -70,8 +74,12 @@ def cap_frames(frames, limit=None):
     still spans the whole flight. It is a pure subsequence of the original:
     a kept frame keeps its own values, and a warp flag is never moved onto a
     neighbouring frame. Teleport frames are sampled in preference to
-    ordinary ones so a kept warp marker stays where it happened.
+    ordinary ones so a kept warp marker stays where it happened. Each swap
+    uses up one ordinary frame, so a record made of warp frames costs no
+    more than a couple of passes over the list.
     """
+    import bisect
+
     frames = list(frames or [])
     limit = MAX_REPLAY_FRAMES if limit is None else limit
     try:
@@ -83,17 +91,24 @@ def cap_frames(frames, limit=None):
         return frames
     step = (len(frames) - 1) / (limit - 1)
     kept = {round(i * step) for i in range(limit)}
+    # The kept ordinary frames a warp frame may replace, in index order.
+    last = len(frames) - 1
+    swappable = sorted(k for k in kept if 0 < k < last and not _is_warp(frames[k]))
     for index, frame in enumerate(frames):
+        if not swappable:
+            break                       # nothing ordinary is left to swap out
         if index in kept or not _is_warp(frame):
             continue
-        # Swap this teleport frame in for the nearest ordinary sampled one;
-        # the first and last frames are never swapped out.
-        nearest = min((k for k in kept
-                       if 0 < k < len(frames) - 1 and not _is_warp(frames[k])),
-                      key=lambda k: abs(k - index), default=None)
-        if nearest is not None:
-            kept.discard(nearest)
-            kept.add(index)
+        pos = bisect.bisect_left(swappable, index)
+        choices = []
+        if pos > 0:
+            choices.append((index - swappable[pos - 1], pos - 1))
+        if pos < len(swappable):
+            choices.append((swappable[pos] - index, pos))
+        # Nearest; on a tie the earlier frame, so the result is deterministic.
+        nearest = min(choices)[1]
+        kept.discard(swappable.pop(nearest))
+        kept.add(index)
     return [frames[i] for i in sorted(kept)]
 
 
@@ -220,6 +235,9 @@ class ReplayRecord:
         frames_raw = data.get("frames") if isinstance(data, dict) else None
         if not isinstance(frames_raw, (list, tuple)):
             frames_raw = []
+        elif len(frames_raw) > MAX_RAW_FRAMES:
+            stride = len(frames_raw) / MAX_RAW_FRAMES
+            frames_raw = [frames_raw[round(i * stride)] for i in range(MAX_RAW_FRAMES)]
         frames = cap_frames([
             ReplayFrame.from_dict(f)
             for f in frames_raw
