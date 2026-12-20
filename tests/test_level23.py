@@ -81,3 +81,16 @@ def test_one_block_of_a_thin_grid_does_not_arrive(k):
 def test_random_answers_hardly_ever_arrive(k):
     found = check.answers_that_arrive(SECTIONS[k], check.random_answers(200))
     assert len(found) < check.RANDOM_LIMIT * 200
+
+
+# --- criteria 5 and 7: small changes, spare time ----------------------------------------------------------------
+@EACH
+def test_half_of_the_neighbours_of_the_reference_answer_arrive(k):
+    near = [check.arrives(SECTIONS[k], blocks) for blocks in check.neighbours(BLOCKS[k])]
+    assert 2 * sum(near) >= len(near) >= 8
+
+
+@EACH
+def test_the_reference_answer_has_a_second_to_spare(k):
+    assert SECTIONS[k].time_limit == 8.0
+    assert check.fly(SECTIONS[k], *FORMULAS[k]).time <= SECTIONS[k].time_limit - check.SPARE_SECONDS
