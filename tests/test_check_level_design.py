@@ -1,18 +1,20 @@
 """tools/check_level_design.py and the batch simulator it uses, tools/fast_flight.py."""
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
 from tools import check_level_design as check
 from tools import fast_flight
 from vector_drift import config
-from vector_drift.data import get_level, section_level
+from vector_drift.data import PickupSpec, get_level, section_level
 from vector_drift.field_blocks import Block
 from vector_drift.hints import get_hint
 from vector_drift.physics import Outcome
 
 NAMES = {fast_flight.REACHED: Outcome.REACHED, fast_flight.TIMEOUT: Outcome.TIMEOUT,
-         fast_flight.OUT_OF_BOUNDS: Outcome.OUT_OF_BOUNDS}
+         fast_flight.OUT_OF_BOUNDS: Outcome.OUT_OF_BOUNDS, fast_flight.DIVERGED: Outcome.DIVERGED}
 
 
 def push(fx, fy):
@@ -20,9 +22,9 @@ def push(fx, fy):
 
 
 # --- the batch simulator ------------------------------------------------------------------
-@pytest.mark.parametrize("level_id, section", [(4, 0), (5, 0), (7, 0), (10, 1), (3, 0), (9, 1)],
+@pytest.mark.parametrize("level_id, section", [(4, 0), (5, 0), (7, 0), (10, 1), (3, 0), (9, 1), (6, 0), (14, 0)],
                          ids=["wormhole", "Extratime", "Shield", "Shield and walls", "two Shockwaves",
-                              "Shockwave"])
+                              "Shockwave", "two Unbounds", "Unbound"])
 def test_the_batch_simulator_flies_like_the_game(level_id, section):
     level = section_level(get_level(level_id), section)
     answers = check.random_answers(80) + [
@@ -47,8 +49,20 @@ def test_the_batch_simulator_refuses_what_it_does_not_know():
     one = check.to_batch([[push(1.0, 0.0)]])
     with pytest.raises(NotImplementedError):
         fast_flight.fly_batch(get_level(10), one)       # a whole two-section level
+    life = replace(get_level(1), pickups=(PickupSpec(center=(0.0, 3.0), kind="life"),))
     with pytest.raises(NotImplementedError):
-        fast_flight.fly_batch(get_level(6), one)        # an Unbound
+        fast_flight.fly_batch(life, one)                # a pickup that no campaign level has
+
+
+def test_the_batch_simulator_ends_a_flight_that_gets_too_fast_like_the_game():
+    # With an Unbound a strong swirl flies farther and farther out, until one step is too long.
+    level = replace(get_level(6), obstacles=(), target_center=(0.0, -7.0),
+                    pickups=(PickupSpec(center=(-7.0, 0.0), kind="unbound"),))
+    swirl = [Block("swirl", {"direction": "ccw"}, {"a": -8.0, "b": 0.0, "sx": 10.0, "sy": 10.0})]
+    result = fast_flight.fly_batch(level, check.to_batch([swirl]))
+    flight = check.fly(level, *check.compose(swirl))
+    assert flight.outcome is Outcome.DIVERGED and int(result.outcome[0]) == fast_flight.DIVERGED
+    assert result.steps[0] == round(flight.time / config.DT)
 
 
 # --- the sets of answers ------------------------------------------------------------------
@@ -88,7 +102,6 @@ def test_arrivals_finds_the_constant_answers_of_level_one():
 
 # --- the ways through the rocks -------------------------------------------------------------
 def test_open_way_sees_what_closes_a_level():
-    from dataclasses import replace
     assert check.open_way(get_level(1))                             # nothing in the way
     assert not check.open_way(get_level(3))                         # the closed ring of First Blast
     shield = get_level(7)                                           # two 0.3 m slits at the map's edges
