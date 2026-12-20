@@ -60,6 +60,23 @@ _LEVEL_21_SECTION_2 = SectionSpec(
     ),
 )
 
+# Section 3: a wall from edge to edge, a wormhole through it. F = (2, -0.5y(x + 9)),
+# a Pull toward y = 0 times a Ramp: soft on the left, where the ship swings up into
+# the hole, hard on the right, where it has to turn down at once.
+_LEVEL_21_SECTION_3 = SectionSpec(
+    start=(-8.6, -6.0), target_center=(8.4, -3.5), target_radius=1.0, time_limit=8.0,
+    obstacles=tuple(
+        # The wall, from edge to edge.
+        ObstacleSpec(center=(0.0, y), radius=0.8)
+        for y in (-7.5, -6.0, -4.5, -3.0, -1.5, 0.0, 1.5, 3.0, 4.5, 6.0, 7.5)
+    ) + (
+        # A shelf under the exit.
+        ObstacleSpec(center=(2.0, 3.5), radius=0.8),
+        ObstacleSpec(center=(3.0, 4.0), radius=0.8),
+    ),
+    holes=(HoleSpec.from_centers((-2.2, 2.3), (2.0, 5.0), 0.5),),
+)
+
 LEVELS = [
     LevelSpec(
         id=1,
