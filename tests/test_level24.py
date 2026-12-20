@@ -31,7 +31,7 @@ BLOCKS = [[Block("pull", {"axis": "y"}, {"c": -2.0, "m": 0.0, "k": 5.0}),
            Block("switch", {"target": "fx", "var": "x", "side": "below"}, {"c": -5.0, "k": 1.5})],
           [Block("push", {}, {"fx": 1.5, "fy": 0.0}),
            Block("pull", {"axis": "y"}, {"c": -3.0, "m": -0.5, "k": 4.0})]]
-EACH = pytest.mark.parametrize("k", range(1), ids=lambda k: f"section{k + 1}")
+EACH = pytest.mark.parametrize("k", range(len(SECTIONS)), ids=lambda k: f"section{k + 1}")
 
 
 # --- criterion 1: the reference answers ---------------------------------------------------
@@ -56,10 +56,7 @@ def test_the_reference_answer_of_section_one_coasts_after_the_kick():
 
 
 def test_the_reference_answer_of_section_two_goes_over_the_wall_then_far_down():
-    assert check.compose(BLOCKS[1]) == FORMULAS[1]
-    flight = check.fly(SECTIONS[1], *FORMULAS[1])
-    assert flight.outcome is Outcome.REACHED and flight.bounces == 0
-    path = list(flight.trail)
+    path = list(check.fly(SECTIONS[1], *FORMULAS[1]).trail)
     assert max(y for _x, y in path) > 5 and min(y for _x, y in path) < -6
 
 

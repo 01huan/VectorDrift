@@ -145,7 +145,7 @@ _LEVEL_24_SECTION_1 = SectionSpec(
 # The ship climbs over the first wall into a shaft and drops out of it through the gap
 # with the Extratime. At full slider strength the same path takes 2.98 s.
 _LEVEL_24_SECTION_2 = SectionSpec(
-    start=(-9.0, -3.0), target_center=(8.6, -2.7), target_radius=1.0, time_limit=3.0,
+    start=(-9.0, -3.0), target_center=(8.6, -2.7), target_radius=1.0, time_limit=2.8,
     obstacles=tuple(
         # The first wall: open only above.
         ObstacleSpec(center=(-6.9, round(1.9 - 1.55 * i, 2)), radius=0.8) for i in range(7)
