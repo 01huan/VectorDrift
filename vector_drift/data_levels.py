@@ -28,16 +28,16 @@ from .data_models import (
 # Section 1: a wall hangs from the top edge, so the ship has to dive and come up
 # again behind it. F = (10 + 2y, 3(x + 4.5)): the push turns with the ship in both directions.
 _LEVEL_21_SECTION_1 = SectionSpec(
-    start=(-8.0, 0.0), target_center=(7.2, 5.0), target_radius=1.0, time_limit=8.0,
+    start=(-8.1, 0.0), target_center=(5.7, 4.7), target_radius=1.0, time_limit=8.0,
     obstacles=tuple(
         # The wall, from the top edge down.
         ObstacleSpec(center=(0.0, y), radius=0.8)
-        for y in (7.5, 6.0, 4.5, 3.0, 1.5, 0.0, -1.5, -3.0, -4.5)
+        for y in (7.5, 6.0, 4.5, 3.0, 1.5, 0.0, -1.6, -3.3, -5.0)
     ) + (
         # The wall's foot: the way up starts only right of it.
-        ObstacleSpec(center=(1.5, -4.5), radius=0.8),
+        ObstacleSpec(center=(1.5, -5.0), radius=0.8),
         # Under the start: no falling down along the left edge.
-        ObstacleSpec(center=(-7.0, -3.0), radius=0.8),
+        ObstacleSpec(center=(-7.1, -3.1), radius=0.8),
     ),
 )
 
