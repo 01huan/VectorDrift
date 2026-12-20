@@ -155,6 +155,11 @@ _LEVEL_24_SECTION_2 = SectionSpec(
     ) + tuple(
         # The right side of the shaft, up to the top edge.
         ObstacleSpec(center=(-3.1, round(-1.0 + 1.55 * i, 2)), radius=0.8) for i in range(6)
+    ) + (
+        # It goes on below the gap: down first, not straight to the planet.
+        ObstacleSpec(center=(-2.5, -2.4), radius=0.8),
+        ObstacleSpec(center=(-1.8, -3.8), radius=0.8),
+        ObstacleSpec(center=(-1.2, -5.1), radius=0.8),
     ),
     pickups=(PickupSpec(center=(-4.65, -1.0), radius=0.45, kind="extratime"),),
 )
