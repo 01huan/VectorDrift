@@ -24,78 +24,6 @@ from .data_models import (
     multi_section_level,
 )
 
-# Rush Hour (id 24), a draft until it joins LEVELS below: three screens against the clock,
-# each with an Extratime in the only gap of a wall. Section 1: F = (1.5(-(x + 5) + |x + 5|),
-# -5(y + 2)). The Switch pushes to the right only left of x = -5, from there on the ship
-# coasts while the Pull swings it under the wall and over the column. At full slider
-# strength the same path takes 2.43 s, more than the limit.
-_LEVEL_24_SECTION_1 = SectionSpec(
-    start=(-8.0, 3.0), target_center=(8.8, -2.2), target_radius=1.0, time_limit=2.4,
-    obstacles=tuple(
-        # The wall: open only between its lower end and the bottom edge.
-        ObstacleSpec(center=(-2.3, round(-5.4 + 1.55 * i, 2)), radius=0.8) for i in range(9)
-    ) + (
-        # In the straight way to the Extratime.
-        ObstacleSpec(center=(-4.3, -2.3), radius=0.8),
-    ) + tuple(
-        # The column: open only above.
-        ObstacleSpec(center=(4.7, round(1.5 - 1.55 * i, 2)), radius=0.8) for i in range(7)
-    ),
-    pickups=(PickupSpec(center=(-2.3, -6.95), radius=0.45, kind="extratime"),),
-)
-
-# Section 2: F = (1.5, 4(-3 - 0.5x - y)), a Push and a Pull toward a line that slopes down.
-# The ship climbs over the first wall into a shaft and drops out of it through the gap
-# with the Extratime. At full slider strength the same path takes 2.98 s.
-_LEVEL_24_SECTION_2 = SectionSpec(
-    start=(-9.0, -3.0), target_center=(8.6, -2.7), target_radius=1.0, time_limit=2.8,
-    obstacles=tuple(
-        # The first wall: open only above.
-        ObstacleSpec(center=(-6.9, round(1.9 - 1.55 * i, 2)), radius=0.8) for i in range(7)
-    ) + (
-        # The floor of the shaft: the gap is right of this rock.
-        ObstacleSpec(center=(-6.2, -1.0), radius=0.8),
-    ) + tuple(
-        # The right side of the shaft, up to the top edge.
-        ObstacleSpec(center=(-3.1, round(-1.0 + 1.55 * i, 2)), radius=0.8) for i in range(6)
-    ) + (
-        # It goes on below the gap: down first, not straight to the planet.
-        ObstacleSpec(center=(-2.5, -2.4), radius=0.8),
-        ObstacleSpec(center=(-1.8, -3.8), radius=0.8),
-        ObstacleSpec(center=(-1.2, -5.1), radius=0.8),
-        # Behind the dive: not level along the bottom edge.
-        ObstacleSpec(center=(3.4, -5.4), radius=0.8),
-    ),
-    pickups=(PickupSpec(center=(-4.65, -1.0), radius=0.45, kind="extratime"),),
-)
-
-# Section 3: F = (-1.5(y - 2), 1.5(x - 1) + 5(2 - y)), a Swirl around (1, 2) and a Pull toward
-# y = 2 that keeps it from flinging the ship out. It flies over the wall, drops through
-# the gap in the floor with the Extratime and swings up to the planet below the floor.
-_LEVEL_24_SECTION_3 = SectionSpec(
-    start=(-9.0, -6.5), target_center=(6.0, 0.3), target_radius=1.0, time_limit=2.3,
-    obstacles=tuple(
-        # The wall: open only above.
-        ObstacleSpec(center=(-1.0, round(4.4 - 1.55 * i, 2)), radius=0.8) for i in range(9)
-    ) + (
-        # The floor: the gap is right of this rock.
-        ObstacleSpec(center=(-0.45, 2.2), radius=0.8),
-    ) + tuple(
-        # The floor goes on to the right edge.
-        ObstacleSpec(center=(round(2.65 + 1.55 * i, 2), 2.2), radius=0.8) for i in range(6)
-    ) + (
-        # It hangs down next to the gap: not slantwise to the planet.
-        ObstacleSpec(center=(3.3, 0.8), radius=0.8),
-        ObstacleSpec(center=(3.3, -0.5), radius=0.8),
-    ),
-    pickups=(PickupSpec(center=(1.1, 2.2), radius=0.45, kind="extratime"),),
-)
-
-# The pans are (17.8, 0.8) and (17.6, 3.8): the screens share x >= 7.8 of section 1 and
-# x >= 7.6, y >= -3.7 of section 2, where only the checkpoints sit.
-_LEVEL_24 = multi_section_level(id=24, name="Rush Hour", ship_id="ship01",
-                                sections=(_LEVEL_24_SECTION_1, _LEVEL_24_SECTION_2, _LEVEL_24_SECTION_3))
-
 LEVELS = [
     LevelSpec(
         id=1,
@@ -932,6 +860,84 @@ LEVELS = [
             ),
         ),
     ),
+    # Rush Hour: three screens against the clock, each with an Extratime in the only gap
+    # of a wall. A stronger field flies the same path faster, so every limit is
+    # shorter than the answer's path takes at full slider strength: nobody does
+    # without the Extratime. The pans are (17.8, 0.8) and (17.6, 3.8), so world
+    # (8.8, -2.2) (checkpoint) is (-9, -3) of section 2 and its (8.6, -2.7)
+    # (checkpoint) is (-9, -6.5) of section 3. The shared strips, x >= 7.8 of section 1
+    # and x >= 7.6, y >= -3.7 of section 2, hold only the checkpoints. No coins: the
+    # coin ids of a multi-section level do not carry the section number yet.
+    # - Section 1: F = (1.5(-(x + 5) + |x + 5|), 5(-2 - y)). The Switch pushes to the right
+    #   only left of x = -5, from there on the ship coasts while the Pull swings it
+    #   under the wall and over the column (3.44 s; 2.43 s at full strength).
+    # - Section 2: F = (1.5, 4(-3 - 0.5x - y)), a Pull toward a line that slopes down. The
+    #   ship climbs over the first wall into a shaft and drops out of it through
+    #   the gap (4.72 s; 2.98 s at full strength).
+    # - Section 3: F = (-1.5(y - 2), 1.5(x - 1) + 5(2 - y)), a swirl around (1, 2) and a Pull
+    #   toward y = 2 that keeps it from flinging the ship out. Over the wall, down
+    #   through the gap in the floor, up to the planet (3.30 s; 2.33 s at full strength).
+    # Its id is 24, the next free one; its place in LEVELS makes it Level 21.
+    multi_section_level(
+        id=24,
+        name="Rush Hour",
+        ship_id="ship01",
+        sections=(
+            SectionSpec(
+                start=(-8.0, 3.0), target_center=(8.8, -2.2), target_radius=1.0, time_limit=2.4,
+                obstacles=tuple(
+                    # The wall: open only between its lower end and the bottom edge.
+                    ObstacleSpec(center=(-2.3, round(-5.4 + 1.55 * i, 2)), radius=0.8) for i in range(9)
+                ) + (
+                    # In the straight way to the Extratime.
+                    ObstacleSpec(center=(-4.3, -2.3), radius=0.8),
+                ) + tuple(
+                    # The column: open only above.
+                    ObstacleSpec(center=(4.7, round(1.5 - 1.55 * i, 2)), radius=0.8) for i in range(7)
+                ),
+                pickups=(PickupSpec(center=(-2.3, -6.95), radius=0.45, kind="extratime"),),
+            ),
+            SectionSpec(
+                start=(-9.0, -3.0), target_center=(8.6, -2.7), target_radius=1.0, time_limit=2.8,
+                obstacles=tuple(
+                    # The first wall: open only above.
+                    ObstacleSpec(center=(-6.9, round(1.9 - 1.55 * i, 2)), radius=0.8) for i in range(7)
+                ) + (
+                    # The floor of the shaft: the gap is right of this rock.
+                    ObstacleSpec(center=(-6.2, -1.0), radius=0.8),
+                ) + tuple(
+                    # The right side of the shaft, up to the top edge.
+                    ObstacleSpec(center=(-3.1, round(-1.0 + 1.55 * i, 2)), radius=0.8) for i in range(6)
+                ) + (
+                    # It goes on below the gap: down first, not straight to the planet.
+                    ObstacleSpec(center=(-2.5, -2.4), radius=0.8),
+                    ObstacleSpec(center=(-1.8, -3.8), radius=0.8),
+                    ObstacleSpec(center=(-1.2, -5.1), radius=0.8),
+                    # Behind the dive: not level along the bottom edge.
+                    ObstacleSpec(center=(3.4, -5.4), radius=0.8),
+                ),
+                pickups=(PickupSpec(center=(-4.65, -1.0), radius=0.45, kind="extratime"),),
+            ),
+            SectionSpec(
+                start=(-9.0, -6.5), target_center=(6.0, 0.3), target_radius=1.0, time_limit=2.3,
+                obstacles=tuple(
+                    # The wall: open only above.
+                    ObstacleSpec(center=(-1.0, round(4.4 - 1.55 * i, 2)), radius=0.8) for i in range(9)
+                ) + (
+                    # The floor: the gap is right of this rock.
+                    ObstacleSpec(center=(-0.45, 2.2), radius=0.8),
+                ) + tuple(
+                    # The floor goes on to the right edge.
+                    ObstacleSpec(center=(round(2.65 + 1.55 * i, 2), 2.2), radius=0.8) for i in range(6)
+                ) + (
+                    # It hangs down next to the gap: not slantwise to the planet.
+                    ObstacleSpec(center=(3.3, 0.8), radius=0.8),
+                    ObstacleSpec(center=(3.3, -0.5), radius=0.8),
+                ),
+                pickups=(PickupSpec(center=(1.1, 2.2), radius=0.45, kind="extratime"),),
+            ),
+        ),
+    ),
     # Back Door: two screens, each with a target that rocks close off, and a
     # pickup that is the only way in. The pan is (16.5, 8.7): world (7.5, 2.2)
     # (checkpoint) is (-9, -6.5) of section 2. The screens share x >= 6.5,
@@ -948,7 +954,7 @@ LEVELS = [
     #   most) and comes in over the top edge (3.24 s). The row goes from edge to
     #   edge, and the column right of the planet stops the ships that come back
     #   through the right edge, as one swirl alone can.
-    # Its id is 20, the next free one; its place in LEVELS makes it Level 21.
+    # Its id is 20, the next free one; its place in LEVELS makes it Level 22.
     multi_section_level(
         id=20,
         name="Back Door",
@@ -1083,7 +1089,7 @@ LEVELS = [
     #   the right, where it must turn down under the top edge (3.33 s). Twelve
     #   single swirls also get through, after 6 bounces or more.
     # Each section is cleared only by its own answer (tests/test_level21.py). Its
-    # id is 21, the next free one; its place in LEVELS makes it Level 23.
+    # id is 21, the next free one; its place in LEVELS makes it Level 24.
     multi_section_level(
         id=21,
         name="Grand Tour",
