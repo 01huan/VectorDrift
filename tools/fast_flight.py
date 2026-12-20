@@ -3,13 +3,14 @@
 vector_drift.physics.Flight flies one formula at a time, which is right for
 the game but too slow for the millions of candidate answers a level-design
 check needs. fly_batch() repeats Flight's step for a whole batch: the same
-semi-implicit Euler step, bounces, shield, map edge, wormholes, Extratime and
-time limit, in the same order and with the same arithmetic, so both give the
-same outcome on the same step (tests/test_check_level_design.py compares them).
+semi-implicit Euler step, bounces, shield, map edge, wormholes, Extratime,
+Shockwave, Unbound and time limit, in the same order and with the same
+arithmetic, so both give the same outcome on the same step
+(tests/test_check_level_design.py compares them).
 
-Limits, on purpose: one screen at a time, the field is a sum of field blocks,
-and the pickups are Extratime, Shield and coins only. Anything else raises
-NotImplementedError rather than giving a wrong answer.
+Limits, on purpose: one screen at a time, the field is a plain list of field
+blocks (joined with +, - or *; no operator groups or saved functions), and "life" pickups are left out. Anything else raises NotImplementedError rather
+than giving a wrong answer.
 """
 
 import math
@@ -19,15 +20,16 @@ import numpy as np
 
 from vector_drift import config
 from vector_drift.data_models import SHIPS
-from vector_drift.pickups import EXTRATIME_DURATION, SHIELD_DURATION
+from vector_drift.pickups import (EXTRATIME_DURATION, SHIELD_DURATION, SHOCKWAVE_BLAST_RADIUS,
+                                  obstacles_hit_by_blast)
 
-REACHED, TIMEOUT, OUT_OF_BOUNDS = 1, 2, 3
-PICKUPS = ("extratime", "shield", "money")
+REACHED, TIMEOUT, OUT_OF_BOUNDS, DIVERGED = 1, 2, 3, 4
+PICKUPS = ("extratime", "shield", "shockwave", "unbound", "money")
 
 
 @dataclass(frozen=True)
 class BatchResult:
-    outcome: np.ndarray         # REACHED, TIMEOUT or OUT_OF_BOUNDS per flight
+    outcome: np.ndarray         # REACHED, TIMEOUT, OUT_OF_BOUNDS or DIVERGED per flight
     steps: np.ndarray           # physics steps flown
     bounces: np.ndarray
     teleports: np.ndarray
@@ -44,8 +46,48 @@ def forces(batch, x, y):
     ``batch`` is a list of (kind, values): every flight has the same block
     kinds in the same order, and ``values`` maps each parameter to an array
     with one number per flight. Options are numbers too: "axis", "target" and
-    "var" are 0 (x / fx) or 1 (y / fy), "sign" is +1 (ccw / above) or -1.
+    "var" are 0 (x / fx) or 1 (y / fy), "sign" is +1 (ccw / above) or -1. A
+    block joins the ones before it with +, or with its "op" (an index into
+    field_blocks.OPERATORS); see _join.
     """
+    if any("op" in p for _kind, p in batch):
+        return _join(batch, x, y)
+    return _add(batch, x, y)
+
+
+def _join(batch, x, y):
+    """The blocks joined one after another with their operators, like field_blocks.compose().
+
+    Fx and Fy are joined on their own, and a block that writes nothing into
+    a component leaves it as it was. A division is refused: it can make a point
+    of infinite force, which Flight has rules of its own for.
+    """
+    if any((p["op"] == 3).any() for _kind, p in batch if "op" in p):
+        raise NotImplementedError("a division is not simulated")
+    total, begun = [np.zeros_like(x), np.zeros_like(y)], [np.zeros(len(x), bool), np.zeros(len(y), bool)]
+    for kind, p in batch:
+        op = p.get("op", np.zeros(len(x), int))
+        for i, (term, writes) in enumerate(zip(_add([(kind, p)], x, y), _writes(kind, p, len(x)))):
+            old = total[i]
+            joined = np.select([op == 0, op == 1], [old + term, old - term], old * term)
+            total[i] = np.where(writes, np.where(begun[i], joined, term), old)
+            begun[i] = begun[i] | writes
+    return tuple(total)
+
+
+def _writes(kind, p, n):
+    """(which flights' block writes into Fx, into Fy): a strength of 0 writes nothing."""
+    if kind == "push":
+        return p["fx"] != 0.0, p["fy"] != 0.0
+    if kind == "swirl":
+        return np.ones(n, bool), np.ones(n, bool)
+    if kind == "pull":
+        return p["axis"] == 0, p["axis"] == 1
+    return (p["target"] == 0) & (p["k"] != 0.0), (p["target"] == 1) & (p["k"] != 0.0)
+
+
+def _add(batch, x, y):
+    """The sum of the blocks' forces."""
     fx, fy = np.zeros_like(x), np.zeros_like(y)
     for kind, p in batch:
         if kind == "push":
@@ -106,28 +148,37 @@ class _Scene:
             raise NotImplementedError("give one section (data.section_level), not the whole level")
         hull = SHIPS[level.ship_id].hull_radius
         if any(p.kind not in PICKUPS for p in level.pickups):
-            raise NotImplementedError("only Extratime, Shield and coins are simulated")
+            raise NotImplementedError(f"only {', '.join(PICKUPS)} are simulated")
         if any(o.restitution != 1.0 for o in level.obstacles):
             raise NotImplementedError("only perfectly elastic rocks are simulated")
         self.rocks = [(o.center[0], o.center[1], o.radius + hull) for o in level.obstacles]
         self.holes = [(h.black_center, h.white_center, h.radius + hull) for h in level.holes]
         self.pickups = [(p.center, p.radius + hull, p.kind) for p in level.pickups]
+        self.blasted = [self._blasted_by(level, p) for p in level.pickups]
         self.target = (*level.target_center, level.target_radius + hull)
         self.circles = (self.rocks + [(*black, r) for black, _white, r in self.holes]
                         + [(*center, r) for center, r, _kind in self.pickups] + [self.target])
+
+    @staticmethod
+    def _blasted_by(level, pickup):
+        """A mask of the level's rocks: the ones this pickup destroys (a Shockwave's)."""
+        if pickup.kind != "shockwave":
+            return np.zeros(len(level.obstacles), bool)
+        _left, hit = obstacles_hit_by_blast(pickup.center, SHOCKWAVE_BLAST_RADIUS, level.obstacles)
+        return np.array([rock in hit for rock in level.obstacles], bool)
 
 
 class _Step:
     """The part of one step that touches something: Flight._bounce_along_path for arrays."""
 
-    def __init__(self, scene, x, y, nx, ny, vx, vy, shield):
+    def __init__(self, scene, x, y, nx, ny, vx, vy, shield, gone, unbound):
         self.scene = scene
         self.sx, self.sy, self.ex, self.ey = x, y, nx, ny
-        self.vx, self.vy, self.shield = vx, vy, shield
+        self.vx, self.vy, self.shield, self.unbound = vx, vy, shield, unbound
         n = len(x)
         self.rows = np.arange(n)
-        self.solid = np.array([_hypot(x - cx, y - cy) >= r for cx, cy, r in scene.rocks]
-                              ).reshape(len(scene.rocks), n).T
+        self.solid = np.array([_hypot(x - cx, y - cy) >= r for cx, cy, r in scene.rocks], bool
+                              ).reshape(len(scene.rocks), n).T & ~gone
         self.flying = np.ones(n, bool)
         self.reached = np.zeros(n, bool)
         self.white = np.full(n, -1)
@@ -151,14 +202,14 @@ class _Step:
         return t[self.rows, rock], rock
 
     def _edge(self):
-        """When each row leaves the map, while its shield would bounce it (else inf)."""
+        """When each row leaves the map, while its shield would bounce it (else inf; Unbound has no edge)."""
         t = np.full(len(self.rows), np.inf)
         for start, end, bound in ((self.sx, self.ex, config.WORLD_HALF_W),
                                   (self.sy, self.ey, config.WORLD_HALF_H)):
             with np.errstate(all="ignore"):
                 crossing = np.maximum(0.0, (np.copysign(bound, end) - start) / (end - start))
             t = np.minimum(t, np.where((np.abs(end) > bound) & (end != start), crossing, np.inf))
-        return np.where(self.shield > 0.0, t, np.inf)
+        return np.where((self.shield > 0.0) & ~self.unbound, t, np.inf)
 
     def _enter_holes(self, before):
         t = np.stack([_first_hit(self.sx, self.sy, self.ex, self.ey, *black, r)
@@ -246,6 +297,8 @@ def fly_batch(level, batch):
     ids = np.arange(n)
     x, y = np.full(n, float(level.start[0])), np.full(n, float(level.start[1]))
     vx, vy, shield = np.zeros(n), np.zeros(n), np.zeros(n)
+    gone = np.zeros((n, len(scene.rocks)), bool)        # the rocks a Shockwave destroyed
+    unbound = np.zeros(n, bool)
     limit = np.full(n, round(level.time_limit / config.DT))
     step = 0
     while len(ids):
@@ -254,15 +307,19 @@ def fly_batch(level, batch):
         vx, vy = vx + fx * config.DT, vy + fy * config.DT
         nx, ny = x + vx * config.DT, y + vy * config.DT
         shield = np.maximum(0.0, shield - config.DT)
+        # As in the game, a flight ends where the force or the step gets too big to trust.
+        wild = ((np.abs(fx) > config.MAX_FORCE) | (np.abs(fy) > config.MAX_FORCE)
+                | (np.hypot(nx - x, ny - y) > config.MAX_STEP_M))
         # Only flights near a circle, or leaving the map with a shield, need the careful path.
         reach = (np.abs(vx) + np.abs(vy)) * config.DT + 1e-9
         busy = (shield > 0.0) & ((np.abs(nx) > config.WORLD_HALF_W) | (np.abs(ny) > config.WORLD_HALF_H))
         for cx, cy, r in scene.circles:
             busy |= (x - cx) ** 2 + (y - cy) ** 2 < (r + reach) ** 2
-        done = np.zeros(len(ids), np.int8)
-        rows = np.flatnonzero(busy)
+        done = np.where(wild, DIVERGED, 0).astype(np.int8)
+        rows = np.flatnonzero(busy & ~wild)
         if len(rows):
-            path = _Step(scene, x[rows], y[rows], nx[rows], ny[rows], vx[rows], vy[rows], shield[rows])
+            path = _Step(scene, x[rows], y[rows], nx[rows], ny[rows], vx[rows], vy[rows], shield[rows],
+                         gone[rows], unbound[rows])
             path.run()
             through = (path.white >= 0) & ~path.reached
             for j, (_black, white, _r) in enumerate(scene.holes):
@@ -277,15 +334,21 @@ def fly_batch(level, batch):
                     limit[rows[new]] += round(EXTRATIME_DURATION / config.DT)
                 elif kind == "shield":
                     path.shield[new] = SHIELD_DURATION
+                elif kind == "shockwave":
+                    gone[rows[new]] |= scene.blasted[j]
+                elif kind == "unbound":
+                    unbound[rows[new]] = True
             nx[rows], ny[rows], vx[rows], vy[rows] = path.ex, path.ey, path.vx, path.vy
             shield[rows] = path.shield
             done[rows] = np.where(path.reached, REACHED, 0)
         x, y = nx, ny
-        done[(done == 0) & ((np.abs(x) > config.WORLD_HALF_W) | (np.abs(y) > config.WORLD_HALF_H))] = OUT_OF_BOUNDS
+        outside = (np.abs(x) > config.WORLD_HALF_W) | (np.abs(y) > config.WORLD_HALF_H)
+        done[(done == 0) & outside & ~unbound] = OUT_OF_BOUNDS
         done[(done == 0) & (step >= limit)] = TIMEOUT
         if done.any():
             over, keep = done != 0, done == 0
             result.outcome[ids[over]], result.steps[ids[over]] = done[over], step
             ids, x, y, vx, vy = ids[keep], x[keep], y[keep], vx[keep], vy[keep]
-            shield, limit, batch = shield[keep], limit[keep], select(batch, keep)
+            shield, limit, gone, unbound = shield[keep], limit[keep], gone[keep], unbound[keep]
+            batch = select(batch, keep)
     return result

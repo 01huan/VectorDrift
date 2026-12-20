@@ -242,6 +242,41 @@ LEVELS = [
             PickupSpec(center=(3.5, -4.0), radius=0.45, kind="shield"),
         ),
     ),
+    # First Ramp: the first field that grows with the position, made of a push and
+    # a ramp (Fy = k(x - c)).
+    # Reference solution: F = (2, 2(x + 5.5)). Left of x = -5.5 the ship is pushed
+    # down, then the force turns round and grows as it goes right: the ship dives
+    # under the wall and climbs steeply behind it, in 3.94 s.
+    # - The planet is higher than the start, beyond the wall: a pull swings the
+    #   ship back to the height it started from, not higher.
+    # - A swirl's Fy also grows with x, so it is the rival here. The bottom edge
+    #   takes the ones that dive too deep, the wall leans to the right to stop the
+    #   ones that climb too early, and the rock at (-5.7, -4.0) stands where they go
+    #   down. Two single swirls on the design grid still arrive, off a rock.
+    # Its id is 19, the next free one; its place in LEVELS makes it Level 9.
+    LevelSpec(
+        id=19,
+        name="First Ramp",
+        start=(-8.0, 2.7),
+        target_center=(7.9, 5.3),
+        target_radius=1.0,
+        ship_id="ship01",
+        time_limit=9.0,
+        obstacles=(
+            # The wall, hanging from the top edge.
+            ObstacleSpec(center=(1.5, -4.6), radius=0.8),
+            ObstacleSpec(center=(1.9, -3.1), radius=0.8),
+            ObstacleSpec(center=(2.3, -1.6), radius=0.8),
+            ObstacleSpec(center=(2.7, -0.1), radius=0.8),
+            ObstacleSpec(center=(3.1, 1.4), radius=0.8),
+            ObstacleSpec(center=(3.5, 2.9), radius=0.8),
+            ObstacleSpec(center=(3.9, 4.4), radius=0.8),
+            ObstacleSpec(center=(4.3, 5.9), radius=0.8),
+            ObstacleSpec(center=(4.7, 7.4), radius=0.8),
+            # One rock on the left, under the start.
+            ObstacleSpec(center=(-5.7, -4.0), radius=0.5),
+        ),
+    ),
     # Borrowed Time: the first level where the clock matters: without the
     # Extratime (+3 s) the 3 s limit is too short.
     # Reference solution: F = (1.5, -7.5y). The ship swings about y = 0: over the
@@ -256,7 +291,7 @@ LEVELS = [
     #   that without a lucky bounce, because it always turns the same way.
     # - 3 s: a field k times as strong flies the same path sqrt(k) times as fast,
     #   so a longer limit could be beaten by just pushing harder.
-    # Its id is 16, the next free one; its place in LEVELS makes it Level 9.
+    # Its id is 16, the next free one; its place in LEVELS makes it Level 10.
     LevelSpec(
         id=16,
         name="Borrowed Time",
@@ -305,7 +340,7 @@ LEVELS = [
     #   its rocks is at the ship's own height, so a level push comes straight back.
     # - The column at x = 5.7 hangs from the top edge: the ship has to fly down,
     #   round its lower end and up again to reach the planet.
-    # Its id is 17, the next free one; its place in LEVELS makes it Level 10.
+    # Its id is 17, the next free one; its place in LEVELS makes it Level 11.
     LevelSpec(
         id=17,
         name="U-Turn",
@@ -475,7 +510,7 @@ LEVELS = [
     #   (0, 2.3) makes the ship go round on the right side.
     # One swirl alone cannot pass either of them: its path never bends back the
     # other way (section 1), and it grows too fast to come back (section 2).
-    # Its id is 18, the next free one; its place in LEVELS makes it Level 14.
+    # Its id is 18, the next free one; its place in LEVELS makes it Level 15.
     multi_section_level(
         id=18,
         name="Winding Road",

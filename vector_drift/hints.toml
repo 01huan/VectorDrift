@@ -433,3 +433,18 @@ answers = [
     { kind = "pull", options = { axis = "y" }, params = { c = 0, m = 0, k = 2 } },
   ] },
 ]
+
+[level.19]
+steps = [
+  "The planet is higher than the ship, behind a wall that hangs from the top edge. The way leads down and under the wall first. From down there, the pull from {level:15} only swings the ship back up to the height it started from, and that is not high enough.",
+  "This time use a force that grows as the ship moves along: Fy = k*(x - c). It is zero on the line x = c, pushes down on the left of it and up on the right of it, and it gets stronger the farther the ship is from the line. On the Blocks tab this is the Ramp.",
+  "Put that line a little to the right of the ship. The ship is pushed down first and dives under the wall. Past the line the push turns upward and keeps growing, so behind the wall the ship climbs steeper and steeper.",
+  "A steady Fx = 2 carries the ship to the right. With c = -5.5 and k = 2 the dive is just deep enough: the ship passes under the wall, stays above the bottom edge and comes up at the planet.",
+]
+answer_note = "Push right, with an Fy that turns from down to up at x = -5.5:"
+answers = [
+  { fx = "2", fy = "2(x + 5.5)", blocks = [
+    { kind = "push", options = {}, params = { fx = 2, fy = 0 } },
+    { kind = "ramp", options = { target = "fy", var = "x" }, params = { c = -5.5, k = 2 } },
+  ] },
+]

@@ -33,7 +33,8 @@ from tools import fast_flight  # noqa: E402
 from vector_drift import config  # noqa: E402
 from vector_drift.data import SHIPS, get_level, section_count, section_level  # noqa: E402
 from vector_drift.expr_parser import parse_expression  # noqa: E402
-from vector_drift.field_blocks import BLOCK_IDS, BLOCK_OPTIONS, BLOCK_PARAMS, Block, block_spec, compose  # noqa: E402
+from vector_drift.field_blocks import (  # noqa: E402
+    BLOCK_IDS, BLOCK_OPTIONS, BLOCK_PARAMS, OPERATORS, Block, block_spec, compose)
 from vector_drift.hints import get_hint  # noqa: E402
 from vector_drift.physics import Flight, ForceField, Outcome  # noqa: E402
 
@@ -42,7 +43,11 @@ COARSE = 4                  # criterion 4: every 4th point of a block's slider g
 RANDOM_ANSWERS = 2000       # criterion 6
 RANDOM_LIMIT = 0.03         # ... fewer than this share may arrive
 SEED = 20261220
+WITHOUT_ANSWERS = 20000     # criterion 3 of a screen without a key element: two blocks, one kind left out
+WITHOUT_LIMIT = 5           # ... at most this many may arrive
+LUCKY_BOUNCES = 10          # criterion 4 with --lucky: an arrival after this many bounces is luck
 SPARE_SECONDS = 1.0         # criterion 7: time left on the clock at arrival
+KEY_PICKUPS = ("extratime", "shield", "shockwave", "unbound")      # criterion 3, without a wormhole
 CHUNK = 20000               # flights per batch
 
 # The number each option value is in a fast_flight batch, and the name it has there.
@@ -73,6 +78,8 @@ def to_batch(answers):
         for option in BLOCK_OPTIONS[slot[0].kind]:
             name, numbers = _OPTION_NUMBERS[option]
             values[name] = np.array([numbers[b.options[option]] for b in slot])
+        if any(b.op != "+" for b in slot):
+            values["op"] = np.array([OPERATORS.index(b.op) for b in slot])
         batch.append((slot[0].kind, values))
     return batch
 
@@ -85,7 +92,8 @@ def from_batch(batch, row):
         for option in BLOCK_OPTIONS[kind]:
             name, numbers = _OPTION_NUMBERS[option]
             options[option] = next(v for v, n in numbers.items() if n == values[name][row])
-        blocks.append(Block(kind, options, {p: float(values[p][row]) for p in BLOCK_PARAMS[kind]}))
+        op = OPERATORS[int(values["op"][row])] if "op" in values else "+"
+        blocks.append(Block(kind, options, {p: float(values[p][row]) for p in BLOCK_PARAMS[kind]}, op))
     return blocks
 
 
@@ -174,19 +182,27 @@ def single_blocks(level, every=COARSE, jobs=1):
                                               for _size, found in done for blocks in found]
 
 
-def random_answers(count=RANDOM_ANSWERS, seed=SEED):
-    """``count`` answers of one or two blocks, every slider and option drawn evenly."""
+def random_answers(count=RANDOM_ANSWERS, seed=SEED, kinds=BLOCK_IDS, sizes=(1, 2)):
+    """``count`` answers of one or two blocks, every slider and option drawn evenly.
+
+    ``kinds`` are the blocks to draw from, ``sizes`` the fewest and the most blocks of an answer.
+    """
     rng = random.Random(seed)
     answers = []
     for _ in range(count):
         blocks = []
-        for _block in range(rng.randint(1, 2)):
-            kind = rng.choice(BLOCK_IDS)
+        for _block in range(rng.randint(*sizes)):
+            kind = rng.choice(kinds)
             options = {name: rng.choice(values) for name, values in BLOCK_OPTIONS[kind].items()}
             params = {name: float(rng.choice(slider(kind, name))) for name in BLOCK_PARAMS[kind]}
             blocks.append(Block(kind, options, params))
         answers.append(blocks)
     return answers
+
+
+def answers_without(kind, count=WITHOUT_ANSWERS, seed=SEED):
+    """``count`` random answers of two blocks, none of them a ``kind`` block."""
+    return random_answers(count, seed, [k for k in BLOCK_IDS if k != kind], (2, 2))
 
 
 def answers_that_arrive(level, answers):
@@ -204,7 +220,7 @@ def neighbours(blocks):
             for step in (-spec.step, spec.step):
                 value = block.params[spec.name] + step
                 if spec.min - 1e-9 <= value <= spec.max + 1e-9:
-                    moved = Block(block.kind, block.options, {**block.params, spec.name: value})
+                    moved = Block(block.kind, block.options, {**block.params, spec.name: value}, block.op)
                     yield [*blocks[:i], moved, *blocks[i + 1:]]
 
 
@@ -229,7 +245,7 @@ def same_kind_answers(blocks, count, seed=SEED):
                 elif roll < 0.5:
                     value += spec.step * rng.randint(-10, 10)
                 params[spec.name] = value
-            out.append(Block(block.kind, block.options, params))
+            out.append(Block(block.kind, block.options, params, block.op))
         answers.append(out)
     return answers
 
@@ -239,10 +255,9 @@ def without_key_element(level):
     """(what is taken away, the level without it), or None when nothing on the screen is a must."""
     if level.holes:
         return "wormhole", replace(level, holes=())
-    if any(p.kind == "extratime" for p in level.pickups):
-        return "Extratime", replace(level, pickups=tuple(p for p in level.pickups if p.kind != "extratime"))
-    if any(p.kind == "shield" for p in level.pickups):
-        return "Shield", replace(level, pickups=tuple(p for p in level.pickups if p.kind != "shield"))
+    for kind in KEY_PICKUPS:
+        if any(p.kind == kind for p in level.pickups):
+            return kind.capitalize(), replace(level, pickups=tuple(p for p in level.pickups if p.kind != kind))
     return None
 
 
@@ -305,8 +320,14 @@ def reference_flights(level, answers):
     return flights
 
 
-def check_screen(level, answers, *, every=COARSE, count=RANDOM_ANSWERS, near=5000, jobs=1, out=print):
-    """Print criteria 1 to 7 for one screen; True if they all hold."""
+def check_screen(level, answers, *, every=COARSE, count=RANDOM_ANSWERS, near=5000, jobs=1, without=None, lucky=0,
+                 out=print):
+    """Print criteria 1 to 7 for one screen; True if they all hold.
+
+    ``without``: a block kind; a screen with no key element is then also flown
+    with random answers of two blocks that leave that kind out. ``lucky``: how many
+    single blocks may arrive if each of them needs LUCKY_BOUNCES bounces or more.
+    """
     checks = []
 
     def line(number, text, holds):
@@ -331,10 +352,19 @@ def check_screen(level, answers, *, every=COARSE, count=RANDOM_ANSWERS, near=500
         way = open_way(level)
         out(f"     a way past the rocks that touches no {'wormhole' if level.holes else 'pickup'}: "
             f"{'yes' if way else 'none'}")
+    elif without is not None:
+        tried = answers_without(without, WITHOUT_ANSWERS if count >= RANDOM_ANSWERS else 10 * count)
+        found = answers_that_arrive(level, tried)
+        line(3, f"two blocks without a {without.capitalize()}: {len(found)} of {len(tried)} answers arrive",
+             len(found) <= WITHOUT_LIMIT)
+        for blocks in found[:10]:
+            out("       F = ({}, {})".format(*compose(blocks)))
     size, found = single_blocks(level, every, jobs)
-    line(4, f"single blocks that arrive: {len(found)} of {size}", not found)
-    for blocks in found[:10]:
-        out("       F = ({}, {})".format(*compose(blocks)))
+    bounces = [fly(level, *compose(blocks)).bounces for blocks in found] if lucky else []
+    line(4, f"single blocks that arrive: {len(found)} of {size}",
+         len(found) <= lucky and all(n >= LUCKY_BOUNCES for n in bounces))
+    for i, blocks in enumerate(found[:10]):
+        out("       F = ({}, {})".format(*compose(blocks)) + (f", {bounces[i]} bounces" if lucky else ""))
     for flight in flights:
         good, total = flight.near
         line(5, f"F = ({flight.fx}, {flight.fy}) one step away: {good} of {total} arrive", 2 * good >= total)
@@ -361,9 +391,13 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--level", type=int, required=True, help="the level's id (not its number)")
     parser.add_argument("--quick", action="store_true", help="thinner grids: seconds instead of minutes")
+    parser.add_argument("--without", choices=BLOCK_IDS, help="on a screen with no key pickup or wormhole, "
+                        "also fly 20,000 answers of two blocks without this kind")
+    parser.add_argument("--lucky", type=int, default=0, metavar="N", help="let up to N single blocks arrive "
+                        f"if each needs {LUCKY_BOUNCES} bounces or more")
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 1, help="worker processes")
     args = parser.parse_args(argv)
-    options = dict(jobs=max(1, args.jobs))
+    options = dict(jobs=max(1, args.jobs), without=args.without, lucky=args.lucky)
     if args.quick:
         options.update(every=40, count=200, near=200, jobs=1)
     return 0 if check_level(args.level, **options) else 1

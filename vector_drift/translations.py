@@ -162,6 +162,12 @@ ZH_TW: dict[str, str] = {
     "A swirl turns the ship, but alone it flings the ship out of the map. A pull toward the same center holds it back. Put both around (0, 0): the pull is F = (-2x, -2y), the swirl F = (-0.5y, 0.5x).": "漩渦會讓飛船轉彎，但只有漩渦的話，飛船會被甩出地圖。朝同一個中心的拉力可以把它拉住。兩者都放在 (0, 0)：拉力是 F = (-2x, -2y)，漩渦是 F = (-0.5y, 0.5x)。",
     "The pull alone would carry the ship straight up through the center and back down. The weak swirl bends that line: a little to the right on the way up, and much farther to the left on the way down.": "只有拉力的話，飛船會筆直往上穿過中心再掉回來。微弱的漩渦把這條直線弄彎：往上時偏右一點，往下時往左偏得更多。",
     "A pull toward (0, 0) with a weak swirl around it:": "朝 (0, 0) 的拉力，加上繞著它的弱漩渦：",
+    # hints.toml — level 19
+    "The planet is higher than the ship, behind a wall that hangs from the top edge. The way leads down and under the wall first. From down there, the pull from {level:15} only swings the ship back up to the height it started from, and that is not high enough.": "星球比飛船高，而且在一面從上緣垂下來的牆後面，所以要先往下從牆底通過。從那裡開始，{level:15}的拉力只會把飛船盪回出發時的高度，還不夠高。",
+    "This time use a force that grows as the ship moves along: Fy = k*(x - c). It is zero on the line x = c, pushes down on the left of it and up on the right of it, and it gets stronger the farther the ship is from the line. On the Blocks tab this is the Ramp.": "這次要用隨著飛船移動而增強的力：Fy = k*(x - c)。它在 x = c 這條線上是零，在線的左側往下推、右側往上推，離這條線越遠就越強。在積木（Blocks）分頁裡，這就是斜坡。",
+    "Put that line a little to the right of the ship. The ship is pushed down first and dives under the wall. Past the line the push turns upward and keeps growing, so behind the wall the ship climbs steeper and steeper.": "把這條線放在飛船右邊一點的地方。飛船會先被往下推，俯衝到牆的下方。越過這條線之後，力就改成往上，而且越來越大，所以飛船在牆後會越爬越陡。",
+    "A steady Fx = 2 carries the ship to the right. With c = -5.5 and k = 2 the dive is just deep enough: the ship passes under the wall, stays above the bottom edge and comes up at the planet.": "固定的 Fx = 2 把飛船往右帶。c = -5.5、k = 2 時，俯衝的深度剛剛好：飛船從牆下通過，不會碰到下緣，然後往上抵達星球。",
+    "Push right, with an Fy that turns from down to up at x = -5.5:": "往右推，並讓 Fy 在 x = -5.5 從往下變成往上：",
 
     # tutorial.toml — basics (multi-line strings keep their newlines)
     "Your ship has no engine. You can't push it - but you can shape the space around it.\nFx and Fy are the two parts of the force at every point of the map. The arrows show that force. The ship starts at rest and follows the arrows. Your ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.\nType **5** in the Fx box. Press **Tab** (or click the Fy box) and type **0**. The green **Play** button at the top right of the Fx/Fy box lights up once both lines have a formula.": "你的飛船沒有引擎，無法自己推進——但你可以塑造它周圍的空間。\nFx 與 Fy 是地圖上每一點的力分量，箭頭顯示的就是這個力。飛船一開始是靜止的，會順著箭頭移動。飛船質量為 1 kg，所以 1 N 的力會產生 1 m/s² 的加速度。\n在 **Fx** 方框輸入 **5**。按 **Tab**（或點一下 Fy 方框）輸入 **0**。兩行都有公式後，右上角的綠色 **開始遊玩** 按鈕才會亮起。",
@@ -286,6 +292,7 @@ ZH_TW: dict[str, str] = {
     "First Extratime": "初次延長時間",
     "First Unbound": "初次解除邊界",
     "First Shield": "初次護盾",
+    "First Ramp": "初次斜坡",
     "Borrowed Time": "借來的時間",
     "U-Turn": "迴轉",
     "New Horizon": "新地平線",

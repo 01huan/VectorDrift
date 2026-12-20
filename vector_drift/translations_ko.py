@@ -168,6 +168,12 @@ KO: dict[str, str] = {
     "A swirl turns the ship, but alone it flings the ship out of the map. A pull toward the same center holds it back. Put both around (0, 0): the pull is F = (-2x, -2y), the swirl F = (-0.5y, 0.5x).": "소용돌이는 우주선을 돌려 주지만, 그것만으로는 우주선이 지도 밖으로 튕겨 나갑니다. 같은 중심으로 당기는 힘이 우주선을 붙잡아 줍니다. 둘 다 (0, 0)을 중심으로 두세요. 당기는 힘은 F = (-2x, -2y), 소용돌이는 F = (-0.5y, 0.5x)입니다.",
     "The pull alone would carry the ship straight up through the center and back down. The weak swirl bends that line: a little to the right on the way up, and much farther to the left on the way down.": "당기는 힘만 있으면 우주선은 중심을 지나 곧장 올라갔다가 그대로 내려옵니다. 약한 소용돌이가 그 직선을 휘게 합니다. 올라갈 때는 오른쪽으로 조금, 내려올 때는 왼쪽으로 훨씬 더 휩니다.",
     "A pull toward (0, 0) with a weak swirl around it:": "(0, 0)으로 당기는 힘과 그 둘레의 약한 소용돌이:",
+    # hints.toml — level 19
+    "The planet is higher than the ship, behind a wall that hangs from the top edge. The way leads down and under the wall first. From down there, the pull from {level:15} only swings the ship back up to the height it started from, and that is not high enough.": "행성은 우주선보다 높고, 위쪽 가장자리에서 내려온 벽 뒤에 있습니다. 그래서 먼저 아래로 내려가 벽 밑을 지나야 합니다. 그곳에서 {level:15}의 당기는 힘은 우주선을 출발한 높이까지만 되돌리므로 높이가 모자랍니다.",
+    "This time use a force that grows as the ship moves along: Fy = k*(x - c). It is zero on the line x = c, pushes down on the left of it and up on the right of it, and it gets stronger the farther the ship is from the line. On the Blocks tab this is the Ramp.": "이번에는 우주선이 움직일수록 커지는 힘을 쓰세요. Fy = k*(x - c)입니다. 직선 x = c 위에서는 0이고, 왼쪽에서는 아래로, 오른쪽에서는 위로 밀며, 직선에서 멀수록 강해집니다. '블록' 탭에서는 이것이 경사입니다.",
+    "Put that line a little to the right of the ship. The ship is pushed down first and dives under the wall. Past the line the push turns upward and keeps growing, so behind the wall the ship climbs steeper and steeper.": "그 직선을 우주선보다 조금 오른쪽에 두세요. 우주선은 먼저 아래로 밀려 벽 밑으로 내려갑니다. 직선을 지나면 힘이 위쪽으로 바뀌어 계속 커지므로, 벽 뒤에서는 점점 더 가파르게 올라갑니다.",
+    "A steady Fx = 2 carries the ship to the right. With c = -5.5 and k = 2 the dive is just deep enough: the ship passes under the wall, stays above the bottom edge and comes up at the planet.": "일정한 Fx = 2가 우주선을 오른쪽으로 옮깁니다. c = -5.5, k = 2이면 내려가는 깊이가 알맞습니다. 우주선은 벽 밑을 지나고, 아래쪽 가장자리에는 닿지 않으며, 행성으로 올라갑니다.",
+    "Push right, with an Fy that turns from down to up at x = -5.5:": "오른쪽으로 밀면서, Fy가 x = -5.5에서 아래쪽에서 위쪽으로 바뀌게 합니다:",
 
     # tutorial.toml — the vector field lesson
     "Story": "스토리", "Basics": "기초",
@@ -278,6 +284,7 @@ KO: dict[str, str] = {
     "First Extratime": "첫 시간 연장",
     "First Unbound": "첫 경계 해제",
     "First Shield": "첫 보호막",
+    "First Ramp": "첫 경사",
     "Borrowed Time": "빌린 시간",
     "U-Turn": "유턴",
     "New Horizon": "새로운 지평선",
