@@ -68,3 +68,16 @@ def test_no_answer_tried_arrives_without_the_key_element(k):
     answers = check.random_answers(200) + check.same_kind_answers(BLOCKS[k], 300)
     assert check.answers_that_arrive(_without(k), answers) == []
     assert len(check.answers_that_arrive(SECTIONS[k], answers)) > 5       # the set does hold answers
+
+
+# --- criteria 4 and 6: simpler answers and random ones ------------------------------------------------------
+@EACH
+def test_one_block_of_a_thin_grid_does_not_arrive(k):
+    size, found = check.single_blocks(SECTIONS[k], every=32)
+    assert size > 3000 and found == []
+
+
+@EACH
+def test_random_answers_hardly_ever_arrive(k):
+    found = check.answers_that_arrive(SECTIONS[k], check.random_answers(200))
+    assert len(found) < check.RANDOM_LIMIT * 200
