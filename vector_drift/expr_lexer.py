@@ -8,6 +8,7 @@ letters that is no name splits into the names it is made of, longest first:
 
 import math
 import re
+import unicodedata
 from dataclasses import dataclass, field
 
 from .expr_errors import ParseError
@@ -41,12 +42,17 @@ def _significant_digits(raw: str) -> int:
     digit (1e-20) and must be accepted; ``999...9`` (20 nines) stays rejected
     via the magnitude check.
     """
-    s = raw.replace(".", "").lstrip("0")
+    # The number regex accepts every Unicode decimal digit, but only ASCII
+    # zeros are stripped below: write them all as ASCII first (the Arabic-Indic
+    # zero is no compatibility character, so NFKC alone would not do it).
+    text = "".join(str(unicodedata.decimal(ch)) if ch.isdecimal() else ch
+                   for ch in raw)
+    s = text.replace(".", "").lstrip("0")
     if not s:
         return 1  # literal is zero
     # Strip exponent suffix if a future _NUMBER_RE ever captures one.
     for sep in ("e", "E"):
-        if sep in raw:
+        if sep in text:
             s = s.split(sep)[0].lstrip("0") or "1"
             break
     return len(s)
