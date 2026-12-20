@@ -17,6 +17,7 @@ from vector_drift import config, data
 from vector_drift.data import (SHIPS, LevelSpec, default_ship_id, get_level, level_number,
                                section_count, section_level, section_shift)
 from vector_drift.field_blocks import Block
+from vector_drift.hints import get_hint
 from vector_drift.level_presets import is_dynamic_level
 from vector_drift.physics import Outcome
 from vector_drift.pickups import discs_overlap
@@ -60,6 +61,13 @@ def test_no_rock_overlaps_the_extratime_the_target_or_the_ship(k):
 @EACH
 def test_the_blocks_of_the_reference_answer_write_its_formula(k):
     assert check.compose(BLOCKS[k]) == FORMULAS[k]
+
+
+@EACH
+def test_the_hint_answer_is_the_reference_answer(k):
+    (answer,) = get_hint(24, k).answers
+    assert (answer.fx, answer.fy) == FORMULAS[k]
+    assert list(answer.blocks) == BLOCKS[k]
 
 
 @EACH
@@ -225,3 +233,14 @@ def test_rush_hour_gives_the_xp_of_its_number():
 
 def test_rush_hour_flies_the_first_ship_again():
     assert default_ship_id(24) == "ship01"              # there are 15 ships for the first 15 levels
+
+
+# --- translations -----------------------------------------------------------------------------------------
+@pytest.mark.parametrize("language", ["zh-TW", "ja", "ko"])
+def test_rush_hour_is_translated(language):
+    from vector_drift import i18n
+    catalog = i18n._CATALOGS[language]
+    texts = ["Rush Hour"]
+    for k in range(3):
+        texts += [*get_hint(24, k).steps, get_hint(24, k).answer_note]
+    assert [text for text in texts if text not in catalog] == []
