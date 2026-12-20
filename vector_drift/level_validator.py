@@ -30,6 +30,7 @@ public ``validate_level`` entry point and re-exports the old names.
 from __future__ import annotations
 
 import dataclasses
+import math
 
 from .validation_checks import (
     _bomb_checks,
@@ -112,6 +113,26 @@ def validate_level(level, *, preset=None, route=None, segments=None,
         )
     level = dataclasses.replace(level, start=start, target_center=target)
 
+    # The physics and the solver assume real numbers: a damaged level must get
+    # an error report, not an exception from deep inside them (round(NaN) in
+    # Flight, an infinite target in a template...).
+    for name in ("time_limit", "target_radius"):
+        value = getattr(level, name, None)
+        try:
+            value = float(value)
+        except (TypeError, ValueError, OverflowError):
+            value = None
+        if value is None or not math.isfinite(value) or value <= 0.0:
+            _check(checks, f"{name}_valid", False, "error",
+                   f"{name} must be a positive, finite number")
+            return ValidationReport(
+                level_id=getattr(level, "id", 0),
+                seed=seed,
+                generator=module,
+                checks=checks,
+                metrics=metrics,
+            )
+
     _endpoint_checks(level, preset, checks)
     if module == "wormhole_network":
         _wormhole_checks(level, walls, teleports, checks)
@@ -130,8 +151,11 @@ def validate_level(level, *, preset=None, route=None, segments=None,
     if module == "bomb":
         _bomb_checks(level, checks)
     _trivial_field_checks(level, checks)
-    solver_confirmed, solver_result = _solver_probe(level, preset, checks,
-                                                    profile, seed)
+    try:
+        solver_confirmed, solver_result = _solver_probe(level, preset, checks,
+                                                        profile, seed)
+    except Exception:               # noqa: BLE001 - a garbage level gets a report, not a crash
+        solver_confirmed, solver_result = False, None
 
     return ValidationReport(
         level_id=getattr(level, "id", 0),
