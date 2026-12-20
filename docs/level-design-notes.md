@@ -318,9 +318,9 @@ force turns round and grows as the ship goes right. The path dives 9 m, passes
 under a hanging wall and climbs behind it, steeper and steeper, to a planet
 that is higher than the start. The way always bends to the same side.
 
-That height is what keeps the Pull out: a Pull swings the ship from its starting
-height to the same distance on the other side and back, but never above the
-height it started from, and a constant push cannot turn at all.
+That height is what keeps the Pull out: a Pull that takes the ship down under the
+wall swings it back to the height it started from, not higher. A constant push
+cannot turn at all.
 
 **The rival is the Swirl.** Its Fy = sy (x - a) *is* a ramp in x; only its Fx is
 different. Before any layout was checked, the paths of all Ramp answers with
