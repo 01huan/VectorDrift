@@ -188,6 +188,11 @@ _LEVEL_24_SECTION_3 = SectionSpec(
     pickups=(PickupSpec(center=(1.1, 2.2), radius=0.45, kind="extratime"),),
 )
 
+# The pans are (17.8, 0.8) and (17.6, 3.8): the screens share x >= 7.8 of section 1 and
+# x >= 7.6, y >= -3.7 of section 2, where only the checkpoints sit.
+_LEVEL_24 = multi_section_level(id=24, name="Rush Hour", ship_id="ship01",
+                                sections=(_LEVEL_24_SECTION_1, _LEVEL_24_SECTION_2, _LEVEL_24_SECTION_3))
+
 LEVELS = [
     LevelSpec(
         id=1,

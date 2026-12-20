@@ -2,30 +2,28 @@
 
 Section 1 gives one kick with a Switch and coasts under a wall and over a column,
 section 2 drops through a shaft with a Pull toward a line that slopes down,
-section 3 drops through a floor with a Swirl that a Pull holds back. The grids here are thin; tools/check_level_design.py flies the full ones.
+section 3 drops through a floor with a Swirl that a Pull holds back. The grids
+here are thin; tools/check_level_design.py --timed flies the full ones.
 """
 
+import math
 from dataclasses import replace
+from types import SimpleNamespace
 
 import pytest
 
 from tools import check_level_design as check
-from vector_drift import config
-from vector_drift.data import LevelSpec
-from vector_drift.data_levels import _LEVEL_24_SECTION_1, _LEVEL_24_SECTION_2, _LEVEL_24_SECTION_3
+from test_level8 import overlap_problems
+from vector_drift import config, data
+from vector_drift.data import SHIPS, section_count, section_level, section_shift
+from vector_drift.data_levels import _LEVEL_24
 from vector_drift.field_blocks import Block
 from vector_drift.physics import Outcome
+from vector_drift.pickups import discs_overlap
 
 
-def _screen(section):
-    """A section as a level of its own."""
-    return LevelSpec(id=24, name="Rush Hour", ship_id="ship01", start=section.start,
-                     target_center=section.target_center, target_radius=section.target_radius,
-                     time_limit=section.time_limit, obstacles=section.obstacles, pickups=section.pickups,
-                     holes=section.holes)
-
-
-SECTIONS = [_screen(_LEVEL_24_SECTION_1), _screen(_LEVEL_24_SECTION_2), _screen(_LEVEL_24_SECTION_3)]
+LEVEL = _LEVEL_24
+SECTIONS = [section_level(LEVEL, k) for k in range(3)]
 FORMULAS = [("1.5(-(x + 5) + abs(x + 5))", "5(-2 - y)"), ("1.5", "4(-3 - 0.5x - y)"),
             ("-1.5(y - 2)", "1.5(x - 1) + 5(2 - y)")]
 BLOCKS = [[Block("pull", {"axis": "y"}, {"c": -2.0, "m": 0.0, "k": 5.0}),
@@ -35,6 +33,24 @@ BLOCKS = [[Block("pull", {"axis": "y"}, {"c": -2.0, "m": 0.0, "k": 5.0}),
           [Block("swirl", {"direction": "ccw"}, {"a": 1.0, "b": 2.0, "sx": 1.5, "sy": 1.5}),
            Block("pull", {"axis": "y"}, {"c": 2.0, "m": 0.0, "k": 5.0})]]
 EACH = pytest.mark.parametrize("k", range(len(SECTIONS)), ids=lambda k: f"section{k + 1}")
+
+
+# --- the level ------------------------------------------------------------------------
+def test_rush_hour_has_three_sections_that_share_only_the_checkpoints():
+    assert LEVEL.id == 24 and LEVEL.name == "Rush Hour" and LEVEL.ship_id == "ship01"
+    assert section_count(LEVEL) == 3 and LEVEL.lives == 5
+    assert section_shift(LEVEL, 0) == pytest.approx((17.8, 0.8))
+    assert section_shift(LEVEL, 1) == pytest.approx((17.6, 3.8))
+    assert overlap_problems(LEVEL) == []
+
+
+@EACH
+def test_no_rock_overlaps_the_extratime_the_target_or_the_ship(k):
+    section = SECTIONS[k]
+    for rock in section.obstacles:
+        for center, radius in ((section.pickups[0].center, 0.45), (section.target_center, 1.0),
+                               (section.start, SHIPS[LEVEL.ship_id].hull_radius)):
+            assert not discs_overlap(rock.center, rock.radius, center, radius)
 
 
 # --- criterion 1: the reference answers ---------------------------------------------------
@@ -143,3 +159,58 @@ def test_the_reference_answer_has_a_second_to_spare(k):
     limit = flight.max_steps * config.DT                    # with the 3 s of the Extratime
     assert limit == pytest.approx(SECTIONS[k].time_limit + 3.0, abs=0.01)
     assert flight.time <= limit - check.SPARE_SECONDS
+
+
+# --- the sections apart from each other ---------------------------------------------------------------------------
+def test_each_section_needs_its_own_answer():
+    for k, section in enumerate(SECTIONS):
+        for j, formula in enumerate(FORMULAS):
+            assert (check.fly(section, *formula).outcome is Outcome.REACHED) == (j == k)
+
+
+@EACH
+def test_no_block_of_the_reference_answer_is_enough_alone(k):
+    for block in BLOCKS[k]:
+        assert not check.arrives(SECTIONS[k], [block])
+
+
+# --- the game: checkpoints, pans, win ------------------------------------------------------------------
+@pytest.mark.usefixtures("pygame_display")
+def test_rush_hour_plays_through_its_checkpoints_to_the_win(monkeypatch):
+    import pygame
+
+    from vector_drift.scenes.base import SceneManager
+    from vector_drift.scenes.game import ARRIVED, FLIGHT, PANNING, GameScene
+
+    if LEVEL not in data.LEVELS:
+        monkeypatch.setattr(data, "LEVELS", [*data.LEVELS, LEVEL])
+    audio = SimpleNamespace(play=lambda *a, **k: None, start_loop=lambda *a, **k: None,
+                            stop_loop=lambda *a, **k: None)
+    manager = SceneManager(audio)
+    manager.session.level_id = 24
+    scene = GameScene(manager)
+    manager.switch(scene)
+    surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
+    for k, expected in enumerate((PANNING, PANNING, ARRIVED)):
+        assert scene.section_index == k and scene.level.start == SECTIONS[k].start
+        scene.editor.set_lines(list(FORMULAS[k]))
+        scene._on_text_change(scene.editor)
+        scene._try_launch()
+        flight = scene.flight
+        assert (flight.x, flight.y) == SECTIONS[k].start        # its own coordinates
+        assert (flight.vx, flight.vy) == (0.0, 0.0)
+        assert flight.pickup_events == []                       # nothing is left of the section before
+        assert flight.max_steps * config.DT == pytest.approx(SECTIONS[k].time_limit, abs=0.01)  # no old bonus
+        for _ in range(400):
+            if scene.state != FLIGHT:
+                break
+            scene.update(0.05)
+            assert all(math.isfinite(v) for v in (flight.x, flight.y, flight.vx, flight.vy))
+        assert scene.state == expected                          # it never got stuck
+        for _ in range(400):
+            if scene.state != PANNING:
+                break
+            scene.update(0.05)
+            scene.draw(surface)
+    assert scene.section_index == 2 and scene.lives == LEVEL.lives
+    assert scene.total_time == pytest.approx(3.43 + 4.72 + 3.30, abs=0.2)
