@@ -33,10 +33,10 @@ def _check_in_range(field, value, lo, hi, unit=""):
 def _public_number(value, field):
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError(f"{field} must be a number")
-    try:
-        value = float(value)
-    except OverflowError:            # an integer too large for a float
-        raise ValueError(f"{field} is too large") from None
+    # An integer too large for a float raises OverflowError on purpose: the
+    # entry points (level_files.parse_level_file, the community import)
+    # catch it and report it as invalid level data.  Keep it that way.
+    value = float(value)
     if not math.isfinite(value):
         raise ValueError(f"{field} must be a finite number")
     return value
