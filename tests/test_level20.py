@@ -1,4 +1,4 @@
-"""Back Door (id 20, between Off the Map and Turning Point): blast a gap, then come in from outside the map.
+"""Back Door (id 20, between Change of Course and Boomerang): blast a gap, then come in from outside the map.
 
 Section 1 is two Pulls that swing the ship through a Shockwave and then through
 the gap it blasts, section 2 a Swirl held back by two Pulls that leaves the map
@@ -43,13 +43,13 @@ def _without(k):
 
 
 # --- the level ------------------------------------------------------------------------
-def test_back_door_is_a_fixed_two_section_level_between_off_the_map_and_turning_point():
+def test_back_door_is_a_fixed_two_section_level_between_change_of_course_and_boomerang():
     assert isinstance(LEVEL, LevelSpec) and LEVEL.name == "Back Door"
     assert not is_dynamic_level(20) and section_count(LEVEL) == 2
     ids = [level.id for level in data.LEVELS]
     place = ids.index(20)
-    assert ids[place - 1:place + 2] == [11, 20, 12]
-    assert level_number(20) == 17
+    assert ids[place - 1:place + 2] == [13, 20, 14]
+    assert level_number(20) == 19
     assert LEVEL.lives == 5
 
 
@@ -219,9 +219,9 @@ def test_back_door_plays_through_its_checkpoint_to_the_win():
 
 
 # --- rewards --------------------------------------------------------------------------------------------
-def test_back_door_gives_level_seventeen_xp():
+def test_back_door_gives_level_nineteen_xp():
     from vector_drift.progression import fixed_level_base_xp
-    assert fixed_level_base_xp(20) == 420
+    assert fixed_level_base_xp(20) == 460
 
 
 def test_back_door_flies_the_first_ship_again():

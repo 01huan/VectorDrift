@@ -19,6 +19,7 @@ pytestmark = pytest.mark.usefixtures("pygame_display")
 
 NEW = (19, 16, 17, 18, 20, 21)                               # in the order of play
 ERA_18 = (1, 15, 3, 4, 2, 5, 6, 7, 16, 17, 8, 9, 10, 18, 11, 12, 13, 14)     # the 18 levels before 19 to 21
+FIRST_21 = (1, 15, 3, 4, 2, 5, 6, 7, 19, 16, 17, 8, 9, 10, 18, 11, 20, 12, 13, 21, 14)     # before 20 and 21 moved back
 OLD_ORDER = (1, 15, 3, 4, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14)     # the 15 levels before them
 
 
@@ -60,9 +61,9 @@ def test_every_level_stays_open_for_an_old_save(cleared):
 
 
 def test_continue_offers_the_new_levels_and_then_the_next_old_one():
-    # Cleared through old level 14: only the last level and the new ones are left.
+    # Cleared through old level 14: only Boomerang (id 14) and the new ones are left.
     cleared = list(OLD_ORDER[:14])
-    for expected in (*NEW, 14):
+    for expected in (19, 16, 17, 18, 20, 14, 21):
         scene = _select(_manager(cleared))
         assert scene.continue_id == expected and scene.continue_button.enabled
         cleared.append(expected)
@@ -86,11 +87,11 @@ def test_an_unlocked_clear_every_level_achievement_stays_unlocked():
 
 
 def test_the_new_levels_still_pay_their_first_clear_xp():
-    assert [fixed_level_base_xp(level_id) for level_id in NEW] == [260, 280, 300, 380, 420, 480]
+    assert [fixed_level_base_xp(level_id) for level_id in NEW] == [260, 280, 300, 380, 460, 500]
 
 
 # --- a guest save of the game with 18 levels, read from its file ------------------------------------------
-def _save_of_the_18_level_game(cleared):
+def _guest_save(cleared):
     """Write the guest save of a player who cleared ``cleared`` and read it into a new session."""
     from vector_drift.account.integration import load_guest_profile_into_session, save_guest_profile
 
@@ -114,7 +115,7 @@ def test_the_three_levels_after_18_only_slot_in():
 @pytest.mark.parametrize("cleared", [18, 10, 1], ids="cleared{}".format)
 def test_a_save_of_the_18_level_game_loads_unchanged(cleared):
     done = ERA_18[:cleared]
-    session = _save_of_the_18_level_game(done).session
+    session = _guest_save(done).session
     assert session.records == {level_id: pytest.approx(2.0 + level_id / 10) for level_id in done}
     assert {level_id: session.fixed_clear_counts.get(level_id, 0) for level_id in ERA_18} == \
         {level_id: 2 if level_id in done else 0 for level_id in ERA_18}
@@ -122,14 +123,41 @@ def test_a_save_of_the_18_level_game_loads_unchanged(cleared):
     assert not {19, 20, 21} & (set(session.records) | set(session.clear_rewarded_levels))
 
 
-def test_every_level_stays_open_for_a_save_of_the_18_level_game():
-    scene = _select(_save_of_the_18_level_game(ERA_18))
+def test_every_level_stays_open_for_a_guest_save():
+    scene = _select(_guest_save(ERA_18))
     assert set(_playable(scene)) >= {level.id for level in data.LEVELS}
 
 
 def test_a_finished_18_level_save_is_led_to_the_three_new_levels():
-    manager = _save_of_the_18_level_game(ERA_18)
+    manager = _guest_save(ERA_18)
     for expected in (19, 20, 21):
         scene = _select(manager)
         assert scene.continue_id == expected and scene.continue_button.enabled
         manager.session.records[expected] = 3.0
+
+
+# --- a save from before Back Door (id 20) and Grand Tour (id 21) moved back ---------------------------------
+@pytest.mark.parametrize("cleared", [0, 16, 17, 18, 19, 20], ids="cleared{}".format)
+def test_continue_visits_every_level_left_after_the_move(cleared):
+    # A save made in the first order of the 21 levels: wherever it stopped,
+    # Continue offers each level not cleared yet once, in the new order.
+    done = FIRST_21[:cleared]
+    manager = _guest_save(done)
+    for expected in [level.id for level in data.LEVELS if level.id not in done]:
+        scene = _select(manager)
+        assert scene.continue_id == expected and scene.continue_button.enabled
+        manager.session.records[expected] = 3.0
+    assert set(manager.session.records) == set(FIRST_21)
+
+
+@pytest.mark.parametrize("cleared", [0, 17, 20], ids="cleared{}".format)
+def test_every_level_stays_open_after_the_move(cleared):
+    scene = _select(_guest_save(FIRST_21[:cleared]))
+    assert set(_playable(scene)) >= set(FIRST_21)
+
+
+def test_next_level_leads_through_the_whole_campaign():
+    route = [data.LEVELS[0].id]
+    while (following := data.next_campaign_level_id(route[-1])) is not None:
+        route.append(following)
+    assert route[-5:] == [12, 13, 20, 14, 21] and sorted(route) == sorted(FIRST_21)

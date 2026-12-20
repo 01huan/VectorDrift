@@ -1,4 +1,4 @@
-"""Grand Tour (id 21, right before Boomerang): a screen each for Ramp, Switch and an operator.
+"""Grand Tour (id 21, the last level, after Boomerang): a screen each for Ramp, Switch and an operator.
 
 Section 1 flies a wall with a push that two Ramps turn from down to up, section 2
 goes under one wall and over the next with two Switches, section 3 multiplies a
@@ -49,13 +49,11 @@ EACH = pytest.mark.parametrize("k", range(len(SECTIONS)), ids=lambda k: f"sectio
 
 
 # --- the level ------------------------------------------------------------------------
-def test_grand_tour_is_a_fixed_three_section_level_right_before_boomerang():
+def test_grand_tour_is_a_fixed_three_section_level_at_the_end_of_the_campaign():
     assert isinstance(LEVEL, LevelSpec) and LEVEL.name == "Grand Tour"
     assert not is_dynamic_level(21) and section_count(LEVEL) == 3
-    ids = [level.id for level in data.LEVELS]
-    place = ids.index(21)
-    assert ids[place - 1:place + 2] == [13, 21, 14]
-    assert level_number(21) == 20
+    assert [level.id for level in data.LEVELS][-2:] == [14, 21]
+    assert level_number(21) == 21
     assert LEVEL.lives == 5
 
 
@@ -235,9 +233,9 @@ def test_grand_tour_plays_through_its_checkpoints_to_the_win():
 
 
 # --- rewards --------------------------------------------------------------------------------------------
-def test_grand_tour_gives_level_twenty_xp():
+def test_grand_tour_gives_level_twenty_one_xp():
     from vector_drift.progression import fixed_level_base_xp
-    assert fixed_level_base_xp(21) == 480
+    assert fixed_level_base_xp(21) == 500
 
 
 def test_grand_tour_flies_the_first_ship_again():

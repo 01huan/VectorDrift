@@ -642,67 +642,6 @@ LEVELS = [
             ),
         ),
     ),
-    # Back Door: two screens, each with a target that rocks close off, and a
-    # pickup that is the only way in. The pan is (16.5, 8.7): world (7.5, 2.2)
-    # (checkpoint) is (-9, -6.5) of section 2. The screens share x >= 6.5,
-    # y >= 1.2 of section 1 (= x <= -6.5, y <= -1.2 of section 2), where only the
-    # checkpoint sits. No coins: the coin ids of a multi-section level do not
-    # carry the section number yet.
-    # - Section 1, make a door: F = (-0.5x, -4.5y) swings the ship over the column,
-    #   down through the Shockwave and up through the gap that it blasts in the
-    #   corner's floor (3.87 s). The roof keeps a ship from dropping onto the
-    #   Shockwave from above.
-    # - Section 2, use the back door: a swirl held back by two pulls around
-    #   (3, -2), F = (-(y + 2) + 2(3 - x), (x - 3) - 3(y + 2)). The ship takes the
-    #   Unbound, leaves the map on the right, turns round out there (x = 16.9 at
-    #   most) and comes in over the top edge (3.24 s). The row goes from edge to
-    #   edge, and the column right of the planet stops the ships that come back
-    #   through the right edge, as one swirl alone can.
-    # Its id is 20, the next free one; its place in LEVELS makes it Level 17.
-    multi_section_level(
-        id=20,
-        name="Back Door",
-        ship_id="ship01",
-        sections=(
-            SectionSpec(
-                start=(-8.0, -3.0), target_center=(7.5, 2.2), target_radius=1.0, time_limit=8.0,
-                obstacles=tuple(
-                    # The column in front of the ship.
-                    ObstacleSpec(center=(-4.0, y), radius=0.8)
-                    for y in (-7.5, -6.0, -4.5, -3.0, -1.5, 0.0, 1.5)
-                ) + tuple(
-                    # The corner: its floor ...
-                    ObstacleSpec(center=(x, 0.0), radius=0.8)
-                    for x in (5.4, 6.95, 8.5, 10.05)
-                ) + tuple(
-                    # ... and its left side.
-                    ObstacleSpec(center=(5.4, y), radius=0.8)
-                    for y in (1.55, 3.1, 4.65, 6.2, 7.75)
-                ) + tuple(
-                    # A roof over the Shockwave, so that nothing drops onto it from above.
-                    ObstacleSpec(center=(x, 0.0), radius=0.8)
-                    for x in (3.85, 2.3)
-                ),
-                pickups=(PickupSpec(center=(4.6, -2.8), radius=0.45, kind="shockwave"),),
-            ),
-            SectionSpec(
-                start=(-9.0, -6.5), target_center=(-4.5, 4.2), target_radius=1.0, time_limit=8.0,
-                obstacles=tuple(
-                    # The row that closes the lower half, from edge to edge.
-                    ObstacleSpec(center=(x, 0.0), radius=0.8)
-                    for x in (-9.9, -8.35, -6.8, -5.25, -3.7, -2.15, -0.6, 0.95, 2.5, 4.05, 5.6, 7.15, 8.7, 10.25)
-                ) + tuple(
-                    # The column right of the planet, up to the top edge.
-                    ObstacleSpec(center=(7.0, y), radius=0.8)
-                    for y in (1.5, 3.1, 4.7, 6.3)
-                ) + (
-                    # On the straight way to the Unbound.
-                    ObstacleSpec(center=(0.0, -4.2), radius=0.8),
-                ),
-                pickups=(PickupSpec(center=(8.5, -3.2), radius=0.45, kind="unbound"),),
-            ),
-        ),
-    ),
     # The first pan down and to the right: pan (13.9, -11), world (-7, 5.5) ->
     # (6.9, -5.5) (checkpoint) -> (22.9, -9). The screens share x >= 3.9,
     # y <= -3.5 of section 1 (= x <= -3.9, y >= 3.5 of section 2), where only
@@ -819,77 +758,64 @@ LEVELS = [
             ),
         ),
     ),
-    # Grand Tour: three screens, each for another one of the newer blocks. The
-    # pans are (13.7, 11.2) and (17.2, 5), so world (5.7, 4.7) (checkpoint) is
-    # (-8, -6.5) of section 2 and its (8.6, -1) (checkpoint) is (-8.6, -6) of
-    # section 3. The shared strips, x >= 3.7, y >= 3.7 of section 1 and x >= 7.2,
-    # y >= -2.5 of section 2, hold only the checkpoints. No coins: the coin ids of
-    # a multi-section level do not carry the section number yet.
-    # - Section 1, Ramp: F = (10 + 2y, 3(x + 4.5)). The push points down on the left
-    #   and up on the right, and is weakest to the right when the ship is lowest,
-    #   so the ship dives under the wall and turns up right behind it (2.73 s).
-    #   With one Ramp a swirl is always next to the path, with two it is not.
-    # - Section 2, Switch: F = (1, (x + 5) + |x + 5| - 4(x + |x|)). Straight on, then
-    #   a lift, then a pull down: under one wall and over the next (5.80 s).
-    # - Section 3, an operator: F = (2, -0.5y * (x + 9)). The pull toward y = 0 is
-    #   soft on the left, where the ship swings up into the wormhole, and hard on
-    #   the right, where it must turn down under the top edge (3.33 s). Twelve
-    #   single swirls also get through, after 6 bounces or more.
-    # Each section is cleared only by its own answer (tests/test_level21.py). Its
-    # id is 21, the next free one; its place in LEVELS makes it Level 20.
+    # Back Door: two screens, each with a target that rocks close off, and a
+    # pickup that is the only way in. The pan is (16.5, 8.7): world (7.5, 2.2)
+    # (checkpoint) is (-9, -6.5) of section 2. The screens share x >= 6.5,
+    # y >= 1.2 of section 1 (= x <= -6.5, y <= -1.2 of section 2), where only the
+    # checkpoint sits. No coins: the coin ids of a multi-section level do not
+    # carry the section number yet.
+    # - Section 1, make a door: F = (-0.5x, -4.5y) swings the ship over the column,
+    #   down through the Shockwave and up through the gap that it blasts in the
+    #   corner's floor (3.87 s). The roof keeps a ship from dropping onto the
+    #   Shockwave from above.
+    # - Section 2, use the back door: a swirl held back by two pulls around
+    #   (3, -2), F = (-(y + 2) + 2(3 - x), (x - 3) - 3(y + 2)). The ship takes the
+    #   Unbound, leaves the map on the right, turns round out there (x = 16.9 at
+    #   most) and comes in over the top edge (3.24 s). The row goes from edge to
+    #   edge, and the column right of the planet stops the ships that come back
+    #   through the right edge, as one swirl alone can.
+    # Its id is 20, the next free one; its place in LEVELS makes it Level 17.
     multi_section_level(
-        id=21,
-        name="Grand Tour",
+        id=20,
+        name="Back Door",
         ship_id="ship01",
         sections=(
             SectionSpec(
-                start=(-8.1, 0.0), target_center=(5.7, 4.7), target_radius=1.0, time_limit=8.0,
+                start=(-8.0, -3.0), target_center=(7.5, 2.2), target_radius=1.0, time_limit=8.0,
                 obstacles=tuple(
-                    # The wall, from the top edge down.
-                    ObstacleSpec(center=(0.0, y), radius=0.8)
-                    for y in (7.5, 6.0, 4.5, 3.0, 1.5, 0.0, -1.6, -3.3, -5.0)
-                ) + (
-                    # The wall's foot: the way up starts only right of it.
-                    ObstacleSpec(center=(1.5, -5.0), radius=0.8),
-                    # Under the start: no falling down along the left edge.
-                    ObstacleSpec(center=(-7.1, -3.1), radius=0.8),
-                ),
-            ),
-            SectionSpec(
-                start=(-8.0, -6.5), target_center=(8.6, -1.0), target_radius=1.0, time_limit=8.0,
-                obstacles=tuple(
-                    # The wall to fly under, up to the top edge.
-                    ObstacleSpec(center=(-2.5, y), radius=0.8)
-                    for y in (-4.0, -2.45, -0.9, 0.65, 2.2, 3.75, 5.3, 6.85)
+                    # The column in front of the ship.
+                    ObstacleSpec(center=(-4.0, y), radius=0.8)
+                    for y in (-7.5, -6.0, -4.5, -3.0, -1.5, 0.0, 1.5)
                 ) + tuple(
-                    # The wall to fly over, from the bottom edge up.
-                    ObstacleSpec(center=(4.5, y), radius=0.8)
-                    for y in (-6.5, -4.95, -3.4, -1.85, -0.3, 1.25, 2.8)
-                ) + (
-                    # Behind its top: a flat way over the wall ends here.
-                    ObstacleSpec(center=(6.0, 2.6), radius=0.8),
+                    # The corner: its floor ...
+                    ObstacleSpec(center=(x, 0.0), radius=0.8)
+                    for x in (5.4, 6.95, 8.5, 10.05)
+                ) + tuple(
+                    # ... and its left side.
+                    ObstacleSpec(center=(5.4, y), radius=0.8)
+                    for y in (1.55, 3.1, 4.65, 6.2, 7.75)
+                ) + tuple(
+                    # A roof over the Shockwave, so that nothing drops onto it from above.
+                    ObstacleSpec(center=(x, 0.0), radius=0.8)
+                    for x in (3.85, 2.3)
                 ),
+                pickups=(PickupSpec(center=(4.6, -2.8), radius=0.45, kind="shockwave"),),
             ),
             SectionSpec(
-                start=(-8.6, -6.0), target_center=(8.7, -3.9), target_radius=1.0, time_limit=8.0,
+                start=(-9.0, -6.5), target_center=(-4.5, 4.2), target_radius=1.0, time_limit=8.0,
                 obstacles=tuple(
-                    # The wall, from edge to edge.
-                    ObstacleSpec(center=(0.0, y), radius=0.8)
-                    for y in (-7.5, -6.0, -4.5, -3.0, -1.5, 0.0, 1.5, 3.0, 4.5, 6.0, 7.5)
+                    # The row that closes the lower half, from edge to edge.
+                    ObstacleSpec(center=(x, 0.0), radius=0.8)
+                    for x in (-9.9, -8.35, -6.8, -5.25, -3.7, -2.15, -0.6, 0.95, 2.5, 4.05, 5.6, 7.15, 8.7, 10.25)
+                ) + tuple(
+                    # The column right of the planet, up to the top edge.
+                    ObstacleSpec(center=(7.0, y), radius=0.8)
+                    for y in (1.5, 3.1, 4.7, 6.3)
                 ) + (
-                    # A roof over the first swing, closed up to the wall.
-                    ObstacleSpec(center=(-6.0, 0.5), radius=0.8),
-                    ObstacleSpec(center=(-5.0, 1.0), radius=0.8),
-                    ObstacleSpec(center=(-4.2, 2.2), radius=0.8),
-                    ObstacleSpec(center=(-3.1, 3.5), radius=0.8),
-                    ObstacleSpec(center=(-1.3, 3.6), radius=0.8),
-                    # Under the entrance.
-                    ObstacleSpec(center=(-2.0, 0.5), radius=0.8),
-                    # A shelf under the exit.
-                    ObstacleSpec(center=(2.0, 4.8), radius=0.8),
-                    ObstacleSpec(center=(3.5, 5.3), radius=0.8),
+                    # On the straight way to the Unbound.
+                    ObstacleSpec(center=(0.0, -4.2), radius=0.8),
                 ),
-                holes=(HoleSpec.from_centers((-2.2, 2.3), (3.0, 7.0), 0.5),),
+                pickups=(PickupSpec(center=(8.5, -3.2), radius=0.45, kind="unbound"),),
             ),
         ),
     ),
@@ -963,6 +889,80 @@ LEVELS = [
                 ),
                 pickups=(PickupSpec(center=(3.0, 2.2), radius=0.45, kind="shield"),),
                 holes=(HoleSpec.from_centers((-8.0, 2.0), (1.0, -4.0), 0.5),),
+            ),
+        ),
+    ),
+    # Grand Tour: three screens, each for another one of the newer blocks. The
+    # pans are (13.7, 11.2) and (17.2, 5), so world (5.7, 4.7) (checkpoint) is
+    # (-8, -6.5) of section 2 and its (8.6, -1) (checkpoint) is (-8.6, -6) of
+    # section 3. The shared strips, x >= 3.7, y >= 3.7 of section 1 and x >= 7.2,
+    # y >= -2.5 of section 2, hold only the checkpoints. No coins: the coin ids of
+    # a multi-section level do not carry the section number yet.
+    # - Section 1, Ramp: F = (10 + 2y, 3(x + 4.5)). The push points down on the left
+    #   and up on the right, and is weakest to the right when the ship is lowest,
+    #   so the ship dives under the wall and turns up right behind it (2.73 s).
+    #   With one Ramp a swirl is always next to the path, with two it is not.
+    # - Section 2, Switch: F = (1, (x + 5) + |x + 5| - 4(x + |x|)). Straight on, then
+    #   a lift, then a pull down: under one wall and over the next (5.80 s).
+    # - Section 3, an operator: F = (2, -0.5y * (x + 9)). The pull toward y = 0 is
+    #   soft on the left, where the ship swings up into the wormhole, and hard on
+    #   the right, where it must turn down under the top edge (3.33 s). Twelve
+    #   single swirls also get through, after 6 bounces or more.
+    # Each section is cleared only by its own answer (tests/test_level21.py). Its
+    # id is 21, the next free one; its place in LEVELS makes it Level 20.
+    multi_section_level(
+        id=21,
+        name="Grand Tour",
+        ship_id="ship01",
+        sections=(
+            SectionSpec(
+                start=(-8.1, 0.0), target_center=(5.7, 4.7), target_radius=1.0, time_limit=8.0,
+                obstacles=tuple(
+                    # The wall, from the top edge down.
+                    ObstacleSpec(center=(0.0, y), radius=0.8)
+                    for y in (7.5, 6.0, 4.5, 3.0, 1.5, 0.0, -1.6, -3.3, -5.0)
+                ) + (
+                    # The wall's foot: the way up starts only right of it.
+                    ObstacleSpec(center=(1.5, -5.0), radius=0.8),
+                    # Under the start: no falling down along the left edge.
+                    ObstacleSpec(center=(-7.1, -3.1), radius=0.8),
+                ),
+            ),
+            SectionSpec(
+                start=(-8.0, -6.5), target_center=(8.6, -1.0), target_radius=1.0, time_limit=8.0,
+                obstacles=tuple(
+                    # The wall to fly under, up to the top edge.
+                    ObstacleSpec(center=(-2.5, y), radius=0.8)
+                    for y in (-4.0, -2.45, -0.9, 0.65, 2.2, 3.75, 5.3, 6.85)
+                ) + tuple(
+                    # The wall to fly over, from the bottom edge up.
+                    ObstacleSpec(center=(4.5, y), radius=0.8)
+                    for y in (-6.5, -4.95, -3.4, -1.85, -0.3, 1.25, 2.8)
+                ) + (
+                    # Behind its top: a flat way over the wall ends here.
+                    ObstacleSpec(center=(6.0, 2.6), radius=0.8),
+                ),
+            ),
+            SectionSpec(
+                start=(-8.6, -6.0), target_center=(8.7, -3.9), target_radius=1.0, time_limit=8.0,
+                obstacles=tuple(
+                    # The wall, from edge to edge.
+                    ObstacleSpec(center=(0.0, y), radius=0.8)
+                    for y in (-7.5, -6.0, -4.5, -3.0, -1.5, 0.0, 1.5, 3.0, 4.5, 6.0, 7.5)
+                ) + (
+                    # A roof over the first swing, closed up to the wall.
+                    ObstacleSpec(center=(-6.0, 0.5), radius=0.8),
+                    ObstacleSpec(center=(-5.0, 1.0), radius=0.8),
+                    ObstacleSpec(center=(-4.2, 2.2), radius=0.8),
+                    ObstacleSpec(center=(-3.1, 3.5), radius=0.8),
+                    ObstacleSpec(center=(-1.3, 3.6), radius=0.8),
+                    # Under the entrance.
+                    ObstacleSpec(center=(-2.0, 0.5), radius=0.8),
+                    # A shelf under the exit.
+                    ObstacleSpec(center=(2.0, 4.8), radius=0.8),
+                    ObstacleSpec(center=(3.5, 5.3), radius=0.8),
+                ),
+                holes=(HoleSpec.from_centers((-2.2, 2.3), (3.0, 7.0), 0.5),),
             ),
         ),
     ),
