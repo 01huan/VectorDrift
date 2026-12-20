@@ -168,6 +168,15 @@ ZH_TW: dict[str, str] = {
     "Put that line a little to the right of the ship. The ship is pushed down first and dives under the wall. Past the line the push turns upward and keeps growing, so behind the wall the ship climbs steeper and steeper.": "把這條線放在飛船右邊一點的地方。飛船會先被往下推，俯衝到牆的下方。越過這條線之後，力就改成往上，而且越來越大，所以飛船在牆後會越爬越陡。",
     "A steady Fx = 2 carries the ship to the right. With c = -5.5 and k = 2 the dive is just deep enough: the ship passes under the wall, stays above the bottom edge and comes up at the planet.": "固定的 Fx = 2 把飛船往右帶。c = -5.5、k = 2 時，俯衝的深度剛剛好：飛船從牆下通過，不會碰到下緣，然後往上抵達星球。",
     "Push right, with an Fy that turns from down to up at x = -5.5:": "往右推，並讓 Fy 在 x = -5.5 從往下變成往上：",
+    # hints.toml — level 20, section 1
+    "The checkpoint sits in a corner that rocks close completely. The Shockwave below it is the door: it blasts the rocks around it and leaves a gap in the floor of the corner. Fly through the Shockwave first, then up through the gap.": "檢查點在一個被岩石完全封住的角落裡。它下方的震波就是門：震波會炸掉周圍的岩石，在角落的底部留下缺口。先飛過震波，再往上穿過缺口。",
+    "Two pulls, as in {level:17}, do both. The quick one, Fy = -k*y, swings the ship over the column, down to the Shockwave and up again. The slow one, Fx = -k*x, carries it to the right in the meantime.": "像{level:17}那樣用兩個拉力，就能兩件事一起做到。快的 Fy = -k*y 讓飛船盪過石柱、往下到震波，再往上；慢的 Fx = -k*x 則同時把飛船往右帶。",
+    "The two have to fit together: the ship must be at its lowest point when it reaches the Shockwave. With Fy = -4.5y one full swing takes 3 seconds, and with Fx = -0.5x the ship is at x = 4 by then, right at the Shockwave. The next way up goes through the gap.": "兩者要互相配合：飛船到達震波時，必須剛好在最低點。Fy = -4.5y 時，擺盪完整一次要 3 秒；Fx = -0.5x 時，飛船那時在 x = 4，正好碰到震波。下一次往上就會穿過缺口。",
+    # hints.toml — level 20, section 2
+    "A row of rocks closes the lower half of the map from edge to edge, so no way inside the map leads to the planet. Take the Unbound, leave the map on the right, turn around out there and come back in over the top edge.": "一排岩石從左緣到右緣封住了地圖的下半部，所以在地圖內沒有路能到星球。先拿解除邊界，從右邊飛出地圖，在外面轉回頭，再從上緣飛進來。",
+    "A swirl turns the ship, but its path keeps getting wider and never comes back. As in {level:18}, a pull toward the same center on each axis holds it back, so that the path closes into a loop.": "漩渦能讓飛船轉彎，但路徑會越來越寬，再也回不來。像{level:18}那樣，在每個軸上都加一個朝同一中心的拉力把它拉住，路徑就會收成一個圈。",
+    "Now choose the center. It is not the middle of the map, and the planet is not straight across from the ship: it lies on the way back. Around (3, -2) the loop goes out through the Unbound and comes home over the planet.": "接著選中心。中心不在地圖正中央，星球也不在飛船的正對面，而是在回程的路上。以 (3, -2) 為中心時，這個圈會穿過解除邊界飛出去，回程正好經過星球。",
+    "A swirl around (3, -2) and a pull toward it on each axis:": "繞著 (3, -2) 的漩渦，每個軸再加上一個朝它的拉力：",
 
     # tutorial.toml — basics (multi-line strings keep their newlines)
     "Your ship has no engine. You can't push it - but you can shape the space around it.\nFx and Fy are the two parts of the force at every point of the map. The arrows show that force. The ship starts at rest and follows the arrows. Your ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.\nType **5** in the Fx box. Press **Tab** (or click the Fy box) and type **0**. The green **Play** button at the top right of the Fx/Fy box lights up once both lines have a formula.": "你的飛船沒有引擎，無法自己推進——但你可以塑造它周圍的空間。\nFx 與 Fy 是地圖上每一點的力分量，箭頭顯示的就是這個力。飛船一開始是靜止的，會順著箭頭移動。飛船質量為 1 kg，所以 1 N 的力會產生 1 m/s² 的加速度。\n在 **Fx** 方框輸入 **5**。按 **Tab**（或點一下 Fy 方框）輸入 **0**。兩行都有公式後，右上角的綠色 **開始遊玩** 按鈕才會亮起。",
@@ -300,6 +309,7 @@ ZH_TW: dict[str, str] = {
     "Shortcut": "捷徑",
     "Winding Road": "蜿蜒之路",
     "Off the Map": "地圖之外",
+    "Back Door": "後門",
     "Turning Point": "轉折點",
     "Change of Course": "改變航向",
     "Boomerang": "迴力鏢",

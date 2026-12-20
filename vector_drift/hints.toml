@@ -448,3 +448,32 @@ answers = [
     { kind = "ramp", options = { target = "fy", var = "x" }, params = { c = -5.5, k = 2 } },
   ] },
 ]
+
+[level.20.section.1]
+steps = [
+  "The checkpoint sits in a corner that rocks close completely. The Shockwave below it is the door: it blasts the rocks around it and leaves a gap in the floor of the corner. Fly through the Shockwave first, then up through the gap.",
+  "Two pulls, as in {level:17}, do both. The quick one, Fy = -k*y, swings the ship over the column, down to the Shockwave and up again. The slow one, Fx = -k*x, carries it to the right in the meantime.",
+  "The two have to fit together: the ship must be at its lowest point when it reaches the Shockwave. With Fy = -4.5y one full swing takes 3 seconds, and with Fx = -0.5x the ship is at x = 4 by then, right at the Shockwave. The next way up goes through the gap.",
+]
+answer_note = "A strong pull toward y = 0 and a weak pull toward x = 0:"
+answers = [
+  { fx = "-0.5x", fy = "-4.5y", blocks = [
+    { kind = "pull", options = { axis = "x" }, params = { c = 0, m = 0, k = 0.5 } },
+    { kind = "pull", options = { axis = "y" }, params = { c = 0, m = 0, k = 4.5 } },
+  ] },
+]
+
+[level.20.section.2]
+steps = [
+  "A row of rocks closes the lower half of the map from edge to edge, so no way inside the map leads to the planet. Take the Unbound, leave the map on the right, turn around out there and come back in over the top edge.",
+  "A swirl turns the ship, but its path keeps getting wider and never comes back. As in {level:18}, a pull toward the same center on each axis holds it back, so that the path closes into a loop.",
+  "Now choose the center. It is not the middle of the map, and the planet is not straight across from the ship: it lies on the way back. Around (3, -2) the loop goes out through the Unbound and comes home over the planet.",
+]
+answer_note = "A swirl around (3, -2) and a pull toward it on each axis:"
+answers = [
+  { fx = "-(y + 2) + 2(3 - x)", fy = "x - 3 + 3(-2 - y)", blocks = [
+    { kind = "swirl", options = { direction = "ccw" }, params = { a = 3, b = -2, sx = 1, sy = 1 } },
+    { kind = "pull", options = { axis = "x" }, params = { c = 3, m = 0, k = 2 } },
+    { kind = "pull", options = { axis = "y" }, params = { c = -2, m = 0, k = 3 } },
+  ] },
+]

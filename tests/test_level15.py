@@ -39,7 +39,7 @@ def test_the_campaign_order():
     # Ids are save identities; the order of LEVELS is the order of play. The
     # swirl level (id 2) comes after three levels that pull toward a line.
     assert [level.id for level in data.LEVELS] == [1, 15, 3, 4, 2, 5, 6, 7, 19, 16, 17, 8, 9,
-                                                   10, 18, 11, 12, 13, 14]
+                                                   10, 18, 11, 20, 12, 13, 14]
     assert level_number(2) == 5
 
 

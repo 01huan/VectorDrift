@@ -455,3 +455,60 @@ Start (-8, -3), checkpoint (7.5, 2.2), Shockwave (4.6, -2.8), limit 8 s.
 **Why criterion 3 is a proof:** the flood fill finds no way to the checkpoint past
 the rocks, and only the Shockwave removes a rock. No straight flight reaches the
 Shockwave either: the column in front of the ship is in the way of all of them.
+
+### Section 2: rounds
+
+The natural solution is a Swirl held back by two Pulls around the same point,
+F = (-(y + 2) - 2(x - 3), (x - 3) - 3(y + 2)). It is the recipe of Winding Road's second
+screen, but there the center is the middle of the map and the swirl is a nudge.
+Here the center (3, -2) has to be chosen, the swirl is as strong as it takes to open
+the path into a wide loop, and half of that loop lies outside the map.
+
+The way was found before the rocks. All 3-block fields of this kind with whole
+numbers were flown with the Unbound already on, and kept if the ship stayed in
+the lower half until it left the map, came back over the top edge and never got
+further out than 17 m. 64 of 777,924 did. The gentlest of them with small
+numbers is the reference answer; it reaches x = 16.9 and y = 8.5.
+
+1. **A row of rocks at y = 0 from edge to edge, a column right of the planet, one rock
+   on the straight way to the Unbound:** single 0, near 18 of 20, random 8 of
+   199,998, constants 0. *Final.*
+
+One round was enough because the two parts exclude a single Swirl by its shape. A
+Swirl's path from rest gets wider all the time: when it has turned far enough to
+come down again, it is almost five times further to the left than it ever was to
+the right. The row sends the ship out on the right, the column makes it come in
+from above, and a Swirl cannot do both inside the map's width.
+
+### Section 2: result
+
+Start (-9, -6.5), planet (-4.5, 4.2), Unbound (8.5, -3.2), limit 8 s.
+
+| | Criterion | Result | |
+|---|---|---|---|
+| 1 | F = (-(y + 2) + 2(3 - x), x - 3 + 3(-2 - y)) | arrives, no bounce | met |
+| 2 | constant forces | 0 of 1,681 | met |
+| 3 | without the Unbound | 0 of 7,000 (106 with it); no way past the rocks | met |
+| 4 | single blocks | 0 of 13,267,701 | met |
+| 5 | neighbours | 18 of 20 | met |
+| 6 | random answers | 0 of 2,000 (8 of 199,998) | met |
+| 7 | time | 3.24 s of 8.00 s | met |
+
+**Why criterion 3 is a proof:** the row runs past both edges, so there is no way to
+the upper half inside the map, and without the Unbound leaving the map is the end.
+
+**From one section to the next:** the camera pans by (16.5, 8.7), so the two screens
+share only the corner right of and above the checkpoint. That is why section 2
+starts as far down and left as it does, and why its props keep away from its own
+lower left corner.
+
+### Tried and dropped
+
+- *A planet that a C-shaped turn reaches,* coming back in through the right edge. A
+  single Swirl with sx much larger than sy flies that way, so there would have
+  been nothing to add to it.
+- *A Swirl with a Pull on one axis only:* with the Pull on x the ship never comes down
+  again, with the Pull on y only 4 of 747,054 answers on the grid came in from
+  above, all with the same shape and forces up to 5 per meter.
+- *The Unbound in the lower left corner,* close to the ship: the screens share that
+  corner during the pan, so nothing may stand there.

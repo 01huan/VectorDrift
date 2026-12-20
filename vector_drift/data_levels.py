@@ -24,32 +24,6 @@ from .data_models import (
     multi_section_level,
 )
 
-# Back Door (id 20), still being designed, so not in LEVELS yet.
-# Section 1: the checkpoint sits in a closed corner, the Shockwave below it.
-# F = (-0.5x, -4.5y) swings over the column, down through the Shockwave and up
-# through the gap that it blasts.
-_LEVEL_20_SECTION_1 = SectionSpec(
-    start=(-8.0, -3.0), target_center=(7.5, 2.2), target_radius=1.0, time_limit=8.0,
-    obstacles=tuple(
-        # The column in front of the ship.
-        ObstacleSpec(center=(-4.0, y), radius=0.8)
-        for y in (-7.5, -6.0, -4.5, -3.0, -1.5, 0.0, 1.5)
-    ) + tuple(
-        # The corner: its floor ...
-        ObstacleSpec(center=(x, 0.0), radius=0.8)
-        for x in (5.4, 6.95, 8.5, 10.05)
-    ) + tuple(
-        # ... and its left side.
-        ObstacleSpec(center=(5.4, y), radius=0.8)
-        for y in (1.55, 3.1, 4.65, 6.2, 7.75)
-    ) + tuple(
-        # A roof over the Shockwave, so that nothing drops onto it from above.
-        ObstacleSpec(center=(x, 0.0), radius=0.8)
-        for x in (3.85, 2.3)
-    ),
-    pickups=(PickupSpec(center=(4.6, -2.8), radius=0.45, kind="shockwave"),),
-)
-
 LEVELS = [
     LevelSpec(
         id=1,
@@ -665,6 +639,67 @@ LEVELS = [
                     ObstacleSpec(center=(-5.5, 7.1), radius=0.8),
                 ),
                 pickups=(PickupSpec(center=(3.9, 4.7), radius=0.45, kind="unbound"),),
+            ),
+        ),
+    ),
+    # Back Door: two screens, each with a target that rocks close off, and a
+    # pickup that is the only way in. The pan is (16.5, 8.7): world (7.5, 2.2)
+    # (checkpoint) is (-9, -6.5) of section 2. The screens share x >= 6.5,
+    # y >= 1.2 of section 1 (= x <= -6.5, y <= -1.2 of section 2), where only the
+    # checkpoint sits. No coins: the coin ids of a multi-section level do not
+    # carry the section number yet.
+    # - Section 1, make a door: F = (-0.5x, -4.5y) swings the ship over the column,
+    #   down through the Shockwave and up through the gap that it blasts in the
+    #   corner's floor (3.87 s). The roof keeps a ship from dropping onto the
+    #   Shockwave from above.
+    # - Section 2, use the back door: a swirl held back by two pulls around
+    #   (3, -2), F = (-(y + 2) + 2(3 - x), (x - 3) - 3(y + 2)). The ship takes the
+    #   Unbound, leaves the map on the right, turns round out there (x = 16.9 at
+    #   most) and comes in over the top edge (3.24 s). The row goes from edge to
+    #   edge, and the column right of the planet stops the ships that come back
+    #   through the right edge, as one swirl alone can.
+    # Its id is 20, the next free one; its place in LEVELS makes it Level 17.
+    multi_section_level(
+        id=20,
+        name="Back Door",
+        ship_id="ship01",
+        sections=(
+            SectionSpec(
+                start=(-8.0, -3.0), target_center=(7.5, 2.2), target_radius=1.0, time_limit=8.0,
+                obstacles=tuple(
+                    # The column in front of the ship.
+                    ObstacleSpec(center=(-4.0, y), radius=0.8)
+                    for y in (-7.5, -6.0, -4.5, -3.0, -1.5, 0.0, 1.5)
+                ) + tuple(
+                    # The corner: its floor ...
+                    ObstacleSpec(center=(x, 0.0), radius=0.8)
+                    for x in (5.4, 6.95, 8.5, 10.05)
+                ) + tuple(
+                    # ... and its left side.
+                    ObstacleSpec(center=(5.4, y), radius=0.8)
+                    for y in (1.55, 3.1, 4.65, 6.2, 7.75)
+                ) + tuple(
+                    # A roof over the Shockwave, so that nothing drops onto it from above.
+                    ObstacleSpec(center=(x, 0.0), radius=0.8)
+                    for x in (3.85, 2.3)
+                ),
+                pickups=(PickupSpec(center=(4.6, -2.8), radius=0.45, kind="shockwave"),),
+            ),
+            SectionSpec(
+                start=(-9.0, -6.5), target_center=(-4.5, 4.2), target_radius=1.0, time_limit=8.0,
+                obstacles=tuple(
+                    # The row that closes the lower half, from edge to edge.
+                    ObstacleSpec(center=(x, 0.0), radius=0.8)
+                    for x in (-9.9, -8.35, -6.8, -5.25, -3.7, -2.15, -0.6, 0.95, 2.5, 4.05, 5.6, 7.15, 8.7, 10.25)
+                ) + tuple(
+                    # The column right of the planet, up to the top edge.
+                    ObstacleSpec(center=(7.0, y), radius=0.8)
+                    for y in (1.5, 3.1, 4.7, 6.3)
+                ) + (
+                    # On the straight way to the Unbound.
+                    ObstacleSpec(center=(0.0, -4.2), radius=0.8),
+                ),
+                pickups=(PickupSpec(center=(8.5, -3.2), radius=0.45, kind="unbound"),),
             ),
         ),
     ),
