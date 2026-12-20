@@ -512,3 +512,69 @@ lower left corner.
   above, all with the same shape and forces up to 5 per meter.
 - *The Unbound in the lower left corner,* close to the ship: the screens share that
   corner during the pan, so nothing may stand there.
+
+## Grand Tour (id 21, level 20, three screens)
+
+**Teaches:** choosing the right tool. Each screen asks for another one of the newer
+blocks: a force that grows along the way (Ramp), a force that comes on after a
+line (Switch), two blocks multiplied (Pull times Ramp). None of the three answers
+passes one of the other screens.
+
+### Section 1: rounds
+
+The natural solution is a Push that two Ramps turn, F = (10 + 2y, 3(x + 4.5)). Left
+of x = -4.5 it points down and right, right of it up and right, so the ship
+dives under a hanging wall and climbs behind it. With one Ramp, as in First Ramp,
+a Swirl is never further than about 0.15 m from the path (that level's notes say
+how it got around that). With a Ramp on each axis it can be more than 1 m away:
+the path has two nearly straight arms, where a Swirl draws a round bow.
+
+"Single" is the number of the 13,267,701 single blocks that arrive, "near" the
+neighbours of the reference answer that do, of 11 or 12, "random" is out of 199,998.
+
+1. **A wall hanging at x = 0, a column right of it,** F = (8 + 2y, x + 4) from (-8, -1):
+   single 23,986, near 7, random 188, constants 2.
+2. **A bank of three rocks under the way down, no column:** single 257, near 0. The
+   bank works, but this path turns so sharply that no neighbour gets through.
+3. **A gentler V,** F = (8 + 2y, 3(x + 4.5)) from (-8, 1) to (6.9, 5.2): single 70,
+   near 12, random 13. At least 14 of the 70 pass under the bank.
+4. **One more rock, down to the bottom edge:** single 59, near 12. Nothing passes
+   under the bank now. What is left hits the wall and is led through the gap by
+   the bank, which is as good a mirror as the wall.
+5. **A rock left of the wall's foot,** (-1.5, -3): single 96, near 12. One more mirror.
+6. **No bank, everything 1 m lower,** F = (10 + 2y, 3(x + 4.5)), so that the bottom edge
+   does the bank's work: single 979, near 11 of 11. An edge does not throw a ship
+   back. 904 of the 979 pass one spot right below the start.
+7. **The bank again, the wall three rocks shorter:** single 23,434, constants 1. The
+   long wall is what makes the dive necessary.
+8. **A small rock on that spot,** (-7.5, -2): single 255, near 11.
+9. **A rock right of the wall's foot,** (1.5, -4.5): single 65, near 11. The Swirls turn up
+   right behind the wall, the answer swings out further.
+10. **The rock under the start full size at** (-7, -3): single 21, near 11. It throws ships to
+    the left now.
+11. **A rock left of the wall's foot,** (-1.1, -4.3): single 29, near 11. Round 5 again.
+12. **The start 0.1 m to the left, the wall's foot 0.5 m lower, the checkpoint at
+    (5.7, 4.7):** single 0, near 7, random 1. The 21 of round 10 came up to the right of
+    the answer, at y = 0 by 0.5 m on average, 16 of them after passing half a meter
+    or less above the bottom edge. A deeper path takes that half meter away,
+    a checkpoint further left does the rest. *Final.*
+
+Round 12 was the last one allowed and changes three things at once. Rounds before
+it changed one each, apart from rounds 3 and 6, which moved the whole path.
+
+### Section 1: result
+
+Start (-8.1, 0), checkpoint (5.7, 4.7), limit 8 s.
+
+| | Criterion | Result | |
+|---|---|---|---|
+| 1 | F = (10 + 2y, 3(x + 4.5)) | arrives, no bounce | met |
+| 2 | constant forces | 0 of 1,681 | met |
+| 3 | two blocks without a Ramp | 1 of 20,000 | met (5 allowed) |
+| 4 | single blocks | 0 of 13,267,701 | met |
+| 5 | neighbours | 7 of 11 | met |
+| 6 | random answers | 0 of 2,000 (1 of 199,998) | met |
+| 7 | time | 2.73 s of 8.00 s | met |
+
+The answer without a Ramp is F = (8.7, -9.5 + 8.7((x + 4) + |x + 4|)), a Push plus a
+Switch. It makes the same two arms with a kink between them.
