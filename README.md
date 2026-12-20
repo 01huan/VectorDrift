@@ -20,7 +20,7 @@ This is not a demo of a programming exercise. It is a complete, playable game bu
 | **Built with** | Python 3.11–3.14, pygame (pygame-ce on 3.14), NumPy; optional Supabase cloud backend |
 | **Platforms** | Windows, macOS, Linux — one-click launchers included |
 | **Languages** | English, 繁體中文, 日本語, 한국어 |
-| **Scale** | 16 campaign levels + endless generated maps + a new daily map every day |
+| **Scale** | 17 campaign levels + endless generated maps + a new daily map every day |
 
 ### Start playing right now
 
@@ -201,8 +201,8 @@ These are real, tested answers from the campaign, included to show how much vari
 | 2 — First Pull | `3` | `2 - y` | A pull toward the line `y = 2` swings the ship over a rock. |
 | 3 — First Blast | `3` | `-x - 2y` | A spring toward a slanted line, with a shockwave. |
 | 5 — First Swirl | `-y` | `x + 6` | A swirl that curls under the rocks. |
-| 14 — Turning Point | `-x + abs(x)` | `-10(x + abs(x))` | `abs(x)` acts as a switch at `x = 0`. |
-| 16 — Boomerang | `4 - x` | `0.25((x - 10) + abs(x - 10))` | Push upward only beyond the right edge. |
+| 15 — Turning Point | `-x + abs(x)` | `-10(x + abs(x))` | `abs(x)` acts as a switch at `x = 0`. |
+| 17 — Boomerang | `4 - x` | `0.25((x - 10) + abs(x - 10))` | Push upward only beyond the right edge. |
 
 The editor shows syntax colours, underlines the first error, and limits typed input to 1,000 characters. A preview can run a flight without spending a life, and the "Save" action in the Block Workshop stores a named `Fx`/`Fy` pair for reuse in any level.
 
@@ -233,13 +233,13 @@ The same solver has a second job behind the scenes: the procedural level validat
 
 | Kind | Id | How it appears |
 |---|---|---|
-| Campaign | `1`–`16` | Hand-designed levels, from "First Drift" to the three-screen finale; seven of them span multiple screens, for 26 playable screens in total. |
+| Campaign | `1`–`17` | Hand-designed levels, from "First Drift" to the three-screen finale; seven of them span multiple screens, for 27 playable screens in total. |
 | Random Drift | `999` | A fresh map generated on demand from difficulty presets. |
 | Daily Challenge | `900` | One generated map per day, identical for every player. |
 | Custom | `1000` and above | Levels you build in the editor and save to your profile. |
 | Community | negative ids | Levels downloaded from other players; kept in a separate registry so they can never overwrite your own work. |
 
-Campaign levels introduce one idea at a time — a pull toward a line (First Pull), shockwaves, wormholes, a swirl around a point (First Swirl), extratime, Unbound, shields, then multi-screen courses. The level selector shows "Coming soon" cards up to level 24, and a level's **id** is its permanent identity in saves while its **number** is just its position on the selector: the campaign is played in the order of `LEVELS` in `data_levels.py`, so First Pull (id 15) is level 2 and First Swirl (id 2) is level 5, after the three levels that pull toward a line. The Random Drift card comes right after the last campaign level, as level 17.
+Campaign levels introduce one idea at a time — a pull toward a line (First Pull), shockwaves, wormholes, a swirl around a point (First Swirl), extratime, Unbound, shields, then multi-screen courses. The level selector shows "Coming soon" cards up to level 24, and a level's **id** is its permanent identity in saves while its **number** is just its position on the selector: the campaign is played in the order of `LEVELS` in `data_levels.py`, so First Pull (id 15) is level 2 and First Swirl (id 2) is level 5, after the three levels that pull toward a line. The Random Drift card comes right after the last campaign level, as level 18.
 
 Random levels are not hand-placed. `level_presets.py` holds all the difficulty knobs (targets, rocks, portals, pickups, time limits and five themes — corridor, dense, portal-network, maze and extreme-time), `random_level.py` lays out one or more screens from them, `level_merge.py` combines up to three screens, and `level_validator.py` checks the result **before you ever see it**. Validation has two layers: a fast geometric pass (occupancy grid plus A* reachability, required pickups, sealed wormholes, intended route clear) and a short deterministic solver probe. Difficulty warnings flag maps that may be too easy or too hard, but never reject one outright. Adding a new random difficulty is a data change, not a code change.
 
@@ -292,7 +292,7 @@ Coins are the soft currency of the meta-game. You find them on the map, and each
 Coins buy:
 - **Reveal** (10 coins) — the full answer on a hint page, or the solver's field on a random/custom level;
 - the daily answer — `DAILY_ANSWER_COST` is 10 coins, charged once per calendar day for that daily answer;
-- answer pages on fixed **levels 1 and 2** (and levels 5 and 10) are free, as noted in the hint walkthroughs;
+- answer pages on fixed **levels 1 and 2** (and levels 5 and 11) are free, as noted in the hint walkthroughs;
 - ability charges in the shop, from 3 to 9 coins each.
 
 Prices you cannot afford are shown in **red**. Buying a hint is never a punishment: the coins you collected during the run **are kept**, the **clear reward is still paid**, and your best time is recorded — the price is the only cost. There is no "hint penalty" that takes back progress. Coins also appear in the Daily Challenge, where the same rules apply.
@@ -303,7 +303,7 @@ Clears and achievements grant experience; nothing else does. The k-th clear of t
 
 | Source | XP |
 |---|---|
-| `XP_FIXED_LEVEL_FIRST`, `XP_FIXED_LEVEL_STEP` | 100 XP for level 1, growing by 20 each level up to 400 XP for level 16. The value goes by the level's number, so it follows the level if the campaign is reordered. |
+| `XP_FIXED_LEVEL_FIRST`, `XP_FIXED_LEVEL_STEP` | 100 XP for level 1, growing by 20 each level up to 420 XP for level 17. The value goes by the level's number, so it follows the level if the campaign is reordered. |
 | `XP_RANDOM_MAP` | 150 XP for the first clear of each random map. |
 | `XP_DAILY` | 300 XP for a daily clear, plus a streak bonus. |
 | `XP_ACHIEVEMENT_TIERS` | 10, 20, 30 and 40 XP for tiers I–IV. |

@@ -113,11 +113,15 @@ def test_level_seven_is_playable_and_later_ones_are_coming_soon():
     scene = _scene()
     played = scene.manager.played
     assert 7 in dict(scene.cards) and 7 in scene.levels
-    scene._next_page()                                 # page 2: levels 10.. are coming soon
+    while all(lid in scene.levels for lid, _ in scene.cards):   # on to the first "coming soon" card
+        page = scene.page
+        scene._next_page()
+        assert scene.page > page
+    shown = scene.page
     coming = next(lid for lid, _ in scene.cards if lid not in scene.levels)
     _click(scene, dict(scene.cards)[coming].center)
     assert played[-1] == "error"                       # locked cards keep their behaviour
-    assert scene.page == 1
+    assert scene.page == shown > 0
 
 
 # --- arrows ----------------------------------------------------------------------------

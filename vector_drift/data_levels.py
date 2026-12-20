@@ -292,6 +292,54 @@ LEVELS = [
             PickupSpec(center=(-4.0, -3.0), radius=0.45, kind="extratime"),
         ),
     ),
+    # U-Turn: the wormhole again, but this time neither side of it lies on a
+    # straight line.
+    # Reference solution: F = (-0.2x, -3y), two pulls toward the middle of the
+    # map. The quick one swings the ship up over the rocks and into the black
+    # hole, the slow one carries it to the right. It leaves the white hole moving
+    # down, and the same two pulls turn it round under the second row of rocks
+    # and up to the planet, in 5.13 s.
+    # - The wall at x = 0 is closed past both map edges, so the wormhole is the
+    #   only way across.
+    # - The column at x = -4.7 blocks the straight way to the black hole. One of
+    #   its rocks is at the ship's own height, so a level push comes straight back.
+    # - The column at x = 5.7 hangs from the top edge: the ship has to fly down,
+    #   round its lower end and up again to reach the planet.
+    # Its id is 17, the next free one; its place in LEVELS makes it Level 10.
+    LevelSpec(
+        id=17,
+        name="U-Turn",
+        start=(-7.0, -3.0),
+        target_center=(7.7, 2.5),
+        target_radius=1.0,
+        ship_id="ship01",
+        time_limit=8.0,
+        obstacles=(
+            ObstacleSpec(center=(0.0, -7.2), radius=0.8),
+            ObstacleSpec(center=(0.0, -5.65), radius=0.8),
+            ObstacleSpec(center=(0.0, -4.1), radius=0.8),
+            ObstacleSpec(center=(0.0, -2.55), radius=0.8),
+            ObstacleSpec(center=(0.0, -1.0), radius=0.8),
+            ObstacleSpec(center=(0.0, 0.55), radius=0.8),
+            ObstacleSpec(center=(0.0, 2.1), radius=0.8),
+            ObstacleSpec(center=(0.0, 3.65), radius=0.8),
+            ObstacleSpec(center=(0.0, 5.2), radius=0.8),
+            ObstacleSpec(center=(0.0, 6.75), radius=0.8),
+            ObstacleSpec(center=(0.0, 8.2), radius=0.8),
+            ObstacleSpec(center=(-4.7, -1.5), radius=0.8),
+            ObstacleSpec(center=(-4.7, -3.0), radius=0.8),
+            ObstacleSpec(center=(-4.7, -4.5), radius=0.8),
+            ObstacleSpec(center=(-4.7, -6.0), radius=0.8),
+            ObstacleSpec(center=(-4.7, -7.5), radius=0.8),
+            ObstacleSpec(center=(5.7, 7.3), radius=0.8),
+            ObstacleSpec(center=(5.7, 5.8), radius=0.8),
+            ObstacleSpec(center=(5.7, 4.3), radius=0.8),
+            ObstacleSpec(center=(5.7, 2.8), radius=0.8),
+            ObstacleSpec(center=(5.7, 1.3), radius=0.8),
+            ObstacleSpec(center=(5.7, -0.2), radius=0.8),
+        ),
+        holes=(HoleSpec.from_centers((-2.4, 0.0), (3.0, 4.0), 0.5),),
+    ),
     # Checkpoint intro: two level-1 screens side by side. In world terms the
     # ship goes x = -7 -> 7 (checkpoint) -> 21 (planet); the pan is (14, 0) and
     # the screens share x in [4, 10] of section 1 (= [-10, -4] of section 2),
