@@ -116,6 +116,11 @@ _LEVEL_23_SECTION_2 = SectionSpec(
     pickups=(PickupSpec(center=(0.8, -4.0), radius=0.45, kind="shield"),),
 )
 
+# The pan is (15.1, 9.2): the screens share x >= 5.1, y >= 1.7 of section 1, where only
+# the checkpoint sits.
+_LEVEL_23 = multi_section_level(id=23, name="Breakthrough", ship_id="ship01",
+                                sections=(_LEVEL_23_SECTION_1, _LEVEL_23_SECTION_2))
+
 LEVELS = [
     LevelSpec(
         id=1,

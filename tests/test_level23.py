@@ -6,26 +6,24 @@ grids here are thin; tools/check_level_design.py flies the full
 ones.
 """
 
+import math
 from dataclasses import replace
+from types import SimpleNamespace
 
 import pytest
 
 from tools import check_level_design as check
-from vector_drift.data import LevelSpec
-from vector_drift.data_levels import _LEVEL_23_SECTION_1, _LEVEL_23_SECTION_2
+from test_level8 import overlap_problems
+from vector_drift import config, data
+from vector_drift.data import SHIPS, section_count, section_level, section_shift
+from vector_drift.data_levels import _LEVEL_23
 from vector_drift.field_blocks import Block
 from vector_drift.physics import Outcome
+from vector_drift.pickups import discs_overlap
 
 
-def _screen(section):
-    """A section as a level of its own."""
-    return LevelSpec(id=23, name="Breakthrough", ship_id="ship01", start=section.start,
-                     target_center=section.target_center, target_radius=section.target_radius,
-                     time_limit=section.time_limit, obstacles=section.obstacles, pickups=section.pickups,
-                     holes=section.holes)
-
-
-SECTIONS = [_screen(_LEVEL_23_SECTION_1), _screen(_LEVEL_23_SECTION_2)]
+LEVEL = _LEVEL_23
+SECTIONS = [section_level(LEVEL, 0), section_level(LEVEL, 1)]
 FORMULAS = [("y + 3", "1.5(x + 1)"), ("2", "-4y")]
 BLOCKS = [[Block("ramp", {"target": "fx", "var": "y"}, {"c": -3.0, "k": 1.0}),
            Block("ramp", {"target": "fy", "var": "x"}, {"c": -1.0, "k": 1.5})],
@@ -33,6 +31,24 @@ BLOCKS = [[Block("ramp", {"target": "fx", "var": "y"}, {"c": -3.0, "k": 1.0}),
            Block("pull", {"axis": "y"}, {"c": 0.0, "m": 0.0, "k": 4.0})]]
 KEYS = ["wormhole", "Shield"]
 EACH = pytest.mark.parametrize("k", range(len(SECTIONS)), ids=lambda k: f"section{k + 1}")
+
+
+# --- the level ------------------------------------------------------------------------
+def test_breakthrough_has_two_sections_that_share_only_the_checkpoint():
+    assert LEVEL.id == 23 and LEVEL.name == "Breakthrough" and LEVEL.ship_id == "ship01"
+    assert section_count(LEVEL) == 2 and LEVEL.lives == 5
+    assert section_shift(LEVEL, 0) == pytest.approx((15.1, 9.2))
+    assert overlap_problems(LEVEL) == []
+
+
+@EACH
+def test_no_rock_overlaps_the_key_element_the_target_or_the_ship(k):
+    section = SECTIONS[k]
+    discs = [(section.target_center, section.target_radius), (section.start, SHIPS[LEVEL.ship_id].hull_radius)]
+    discs += [(p.center, p.radius) for p in section.pickups]
+    discs += [(center, h.radius) for h in section.holes for center in (h.black_center, h.white_center)]
+    for rock in section.obstacles:
+        assert not any(discs_overlap(rock.center, rock.radius, *disc) for disc in discs)
 
 
 # --- criterion 1: the reference answers ---------------------------------------------------
@@ -125,3 +141,44 @@ def test_each_section_needs_its_own_answer():
 def test_no_block_of_the_reference_answer_is_enough_alone(k):
     for block in BLOCKS[k]:
         assert not check.arrives(SECTIONS[k], [block])
+
+
+# --- the game: checkpoint, pan, win ------------------------------------------------------------------
+@pytest.mark.usefixtures("pygame_display")
+def test_breakthrough_plays_through_its_checkpoint_to_the_win(monkeypatch):
+    import pygame
+
+    from vector_drift.scenes.base import SceneManager
+    from vector_drift.scenes.game import ARRIVED, FLIGHT, PANNING, GameScene
+
+    if LEVEL not in data.LEVELS:
+        monkeypatch.setattr(data, "LEVELS", [*data.LEVELS, LEVEL])
+    audio = SimpleNamespace(play=lambda *a, **k: None, start_loop=lambda *a, **k: None,
+                            stop_loop=lambda *a, **k: None)
+    manager = SceneManager(audio)
+    manager.session.level_id = 23
+    scene = GameScene(manager)
+    manager.switch(scene)
+    surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
+    for k, expected in enumerate((PANNING, ARRIVED)):
+        assert scene.section_index == k and scene.level.start == SECTIONS[k].start
+        scene.editor.set_lines(list(FORMULAS[k]))
+        scene._on_text_change(scene.editor)
+        scene._try_launch()
+        flight = scene.flight
+        assert (flight.x, flight.y) == SECTIONS[k].start        # its own coordinates
+        assert (flight.vx, flight.vy) == (0.0, 0.0)
+        assert flight.teleports == 0 and flight.pickup_events == []     # nothing is left of section 1
+        for _ in range(400):
+            if scene.state != FLIGHT:
+                break
+            scene.update(0.05)
+            assert all(math.isfinite(v) for v in (flight.x, flight.y, flight.vx, flight.vy))
+        assert scene.state == expected                          # it never got stuck
+        for _ in range(400):
+            if scene.state != PANNING:
+                break
+            scene.update(0.05)
+            scene.draw(surface)
+    assert scene.section_index == 1 and scene.lives == LEVEL.lives
+    assert scene.total_time == pytest.approx(3.31 + 4.09, abs=0.15)
