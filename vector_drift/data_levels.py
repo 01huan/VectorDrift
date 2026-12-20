@@ -72,6 +72,9 @@ _LEVEL_21_SECTION_3 = SectionSpec(
     ) + (
         # Over the first swing.
         ObstacleSpec(center=(-6.0, 0.5), radius=0.8),
+        ObstacleSpec(center=(-3.1, 3.5), radius=0.8),
+        # Under the entrance.
+        ObstacleSpec(center=(-2.0, 0.5), radius=0.8),
         # A shelf under the exit.
         ObstacleSpec(center=(1.8, 3.2), radius=0.8),
         ObstacleSpec(center=(3.0, 4.0), radius=0.8),
