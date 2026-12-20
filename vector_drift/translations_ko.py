@@ -150,6 +150,12 @@ KO: dict[str, str] = {
     "Fx decides how fast the ship crosses the map, and k how fast it swings. The two have to match: after one full swing the ship must be at the gap, 4 m to the right.": "Fx는 우주선이 지도를 가로지르는 빠르기를, k는 흔들리는 빠르기를 정합니다. 둘이 맞아야 합니다. 한 번 왕복했을 때 우주선이 오른쪽으로 4 m 떨어진 틈에 있어야 합니다.",
     "With Fx = 1.5 the ship gets there in 2.3 seconds, and k = 7.5 makes one full swing in that time. The second swing then ends at the planet by itself: a steady push carries the ship 4 times as far in twice the time.": "Fx = 1.5이면 우주선은 2.3초 만에 틈에 도착하고, k = 7.5이면 그동안 정확히 한 번 왕복합니다. 두 번째 왕복은 저절로 행성에서 끝납니다. 일정한 추력은 두 배의 시간에 우주선을 4배 멀리 보내기 때문입니다.",
     "Push right while swinging around the line y = 0:": "오른쪽으로 밀면서 y = 0 선 위아래로 흔들립니다:",
+    # hints.toml — level 17
+    "The wall at x = 0 runs from edge to edge, so the wormhole is the only way across. Its black hole sits at (-2.4, 0), behind a column of rocks, and the planet sits behind a second one. The path has to bend on both sides.": "x = 0의 벽은 한쪽 가장자리에서 반대쪽 가장자리까지 이어지므로, 건너가는 길은 웜홀뿐입니다. 블랙홀은 바위 기둥 뒤의 (-2.4, 0)에 있고, 행성도 두 번째 바위 기둥 뒤에 있습니다. 경로는 양쪽에서 모두 휘어야 합니다.",
+    "Start with the pull from {level:15}: Fy = -3y swings the ship around the line y = 0. It starts 3 m below the line, so it swings up to 3 m above it, high enough to clear the rocks, and then comes back down to the height of the black hole.": "먼저 {level:15}의 당기는 힘을 쓰세요. Fy = -3y는 우주선을 y = 0 선 위아래로 흔듭니다. 선보다 3 m 아래에서 출발하므로 바위를 넘을 만큼 높은 3 m 위까지 갔다가 블랙홀의 높이로 내려옵니다.",
+    "To move right at the same time, add a weak pull toward x = 0. With Fx = -0.2x the ship is at x = -2.4 just when it comes back down to y = 0, and it drops into the black hole.": "동시에 오른쪽으로 움직이도록 x = 0 쪽으로 약하게 당기는 힘을 더하세요. Fx = -0.2x이면 우주선이 y = 0으로 돌아올 때 마침 x = -2.4에 있어서 블랙홀에 빠집니다.",
+    "The same field keeps working after the teleport. The ship leaves the white hole (3, 4) moving down, dives far below y = 0 and gets pulled back up: a U-turn around the end of the rocks, up to the planet.": "순간이동한 뒤에도 같은 힘장이 계속 작용합니다. 우주선은 아래로 움직이며 화이트홀 (3, 4)을 나와 y = 0보다 훨씬 아래까지 내려갔다가 다시 위로 당겨집니다. 바위 기둥 끝을 도는 유턴을 한 뒤 행성으로 올라갑니다.",
+    "A strong pull toward y = 0 and a weak pull toward x = 0:": "y = 0 쪽으로 강하게, x = 0 쪽으로 약하게 당깁니다:",
 
     # tutorial.toml — the vector field lesson
     "Story": "스토리", "Basics": "기초",
@@ -261,6 +267,7 @@ KO: dict[str, str] = {
     "First Unbound": "첫 경계 해제",
     "First Shield": "첫 보호막",
     "Borrowed Time": "빌린 시간",
+    "U-Turn": "유턴",
     "New Horizon": "새로운 지평선",
     "Ascent": "상승",
     "Shortcut": "지름길",

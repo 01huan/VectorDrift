@@ -338,6 +338,12 @@ JA: dict[str, str] = {
     "Fx decides how fast the ship crosses the map, and k how fast it swings. The two have to match: after one full swing the ship must be at the gap, 4 m to the right.": "Fx は宇宙船がマップを横切る速さを、k は揺れる速さを決めます。2 つを合わせる必要があります。1 往復したとき、宇宙船は 4 m 右の隙間にいなければなりません。",
     "With Fx = 1.5 the ship gets there in 2.3 seconds, and k = 7.5 makes one full swing in that time. The second swing then ends at the planet by itself: a steady push carries the ship 4 times as far in twice the time.": "Fx = 1.5 なら宇宙船は 2.3 秒で隙間に着き、k = 7.5 ならその間にちょうど 1 往復します。2 往復目はそのまま惑星で終わります。一定の推力は、2 倍の時間で宇宙船を 4 倍遠くまで運ぶからです。",
     "Push right while swinging around the line y = 0:": "右へ押しながら、直線 y = 0 の上下に揺れます：",
+    # hints.toml — level 17
+    "The wall at x = 0 runs from edge to edge, so the wormhole is the only way across. Its black hole sits at (-2.4, 0), behind a column of rocks, and the planet sits behind a second one. The path has to bend on both sides.": "x = 0 の壁は端から端まで続いているので、向こう側へ行く道はワームホールだけです。ブラックホールは (-2.4, 0) にあり、その手前に岩の列があります。惑星の手前にも別の列があります。進路は両側で曲がる必要があります。",
+    "Start with the pull from {level:15}: Fy = -3y swings the ship around the line y = 0. It starts 3 m below the line, so it swings up to 3 m above it, high enough to clear the rocks, and then comes back down to the height of the black hole.": "まず{level:15}の引力を使います。Fy = -3y は宇宙船を直線 y = 0 の上下に揺らします。直線の 3 m 下から出発するので、3 m 上まで揺れて岩を越え、そのあとブラックホールの高さまで下りてきます。",
+    "To move right at the same time, add a weak pull toward x = 0. With Fx = -0.2x the ship is at x = -2.4 just when it comes back down to y = 0, and it drops into the black hole.": "同時に右へ進むために、x = 0 へ向かう弱い引力を加えます。Fx = -0.2x なら、宇宙船が y = 0 に戻るときにちょうど x = -2.4 にいて、ブラックホールに落ちます。",
+    "The same field keeps working after the teleport. The ship leaves the white hole (3, 4) moving down, dives far below y = 0 and gets pulled back up: a U-turn around the end of the rocks, up to the planet.": "同じ力場はテレポートのあとも働き続けます。宇宙船は下向きに動きながらホワイトホール (3, 4) を出て、y = 0 のずっと下まで潜り、また上へ引き戻されます。岩の列の端を回る U ターンをして、惑星へ上ります。",
+    "A strong pull toward y = 0 and a weak pull toward x = 0:": "y = 0 へ向かう強い引力と、x = 0 へ向かう弱い引力：",
 
     # tutorial.toml — basics
     "Your ship has no engine. You can't push it - but you can shape the space around it.\nFx and Fy are the two parts of the force at every point of the map. The arrows show that force. The ship starts at rest and follows the arrows. Your ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.\nType **5** in the Fx box. Press **Tab** (or click the Fy box) and type **0**. The green **Play** button at the top right of the Fx/Fy box lights up once both lines have a formula.": "あなたの宇宙船にはエンジンがありません。自分で押すことはできませんが、周囲の空間を形づくることができます。\nFx と Fy はマップ上の各地点における力の 2 つの成分です。矢印がその力を示します。宇宙船は静止状態から始まり、矢印に従って動きます。宇宙船の質量は 1 kg なので、1 N の力で 1 m/s² の加速度が生じます。\n**Fx** ボックスに **5** を入力します。**Tab** を押して（または Fy ボックスをクリックして）**0** を入力します。両方の行に式が入ると、右上の緑色の **プレイ** ボタンが点灯します。",
@@ -461,6 +467,7 @@ JA: dict[str, str] = {
     "First Unbound": "初めての境界解除",
     "First Shield": "初めてのシールド",
     "Borrowed Time": "借りた時間",
+    "U-Turn": "Uターン",
     "New Horizon": "新しい地平線",
     "Ascent": "上昇",
     "Shortcut": "近道",

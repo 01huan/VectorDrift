@@ -146,6 +146,12 @@ ZH_TW: dict[str, str] = {
     "Fx decides how fast the ship crosses the map, and k how fast it swings. The two have to match: after one full swing the ship must be at the gap, 4 m to the right.": "Fx 決定飛船橫越地圖有多快，k 決定擺盪有多快。兩者要互相配合：擺盪完整一次之後，飛船必須剛好在右邊 4 m 的缺口。",
     "With Fx = 1.5 the ship gets there in 2.3 seconds, and k = 7.5 makes one full swing in that time. The second swing then ends at the planet by itself: a steady push carries the ship 4 times as far in twice the time.": "Fx = 1.5 時，飛船 2.3 秒就會到缺口，而 k = 7.5 在這段時間內剛好擺盪完整一次。第二次擺盪會自己停在星球：固定的推力在兩倍的時間內，會把飛船帶到 4 倍遠的地方。",
     "Push right while swinging around the line y = 0:": "一邊往右推，一邊在 y = 0 這條線的上下擺盪：",
+    # hints.toml — level 17
+    "The wall at x = 0 runs from edge to edge, so the wormhole is the only way across. Its black hole sits at (-2.4, 0), behind a column of rocks, and the planet sits behind a second one. The path has to bend on both sides.": "x = 0 的牆從邊緣一直延伸到另一邊的邊緣，所以只能從蟲洞過去。黑洞在 (-2.4, 0)，前面有一排岩石擋著；星球前面也有另一排。蟲洞兩邊的路徑都必須轉彎。",
+    "Start with the pull from {level:15}: Fy = -3y swings the ship around the line y = 0. It starts 3 m below the line, so it swings up to 3 m above it, high enough to clear the rocks, and then comes back down to the height of the black hole.": "先用{level:15}的拉力：Fy = -3y 會讓飛船在 y = 0 這條線的上下擺盪。飛船從這條線下方 3 m 出發，所以會盪到上方 3 m，高得足以越過岩石，再回到黑洞的高度。",
+    "To move right at the same time, add a weak pull toward x = 0. With Fx = -0.2x the ship is at x = -2.4 just when it comes back down to y = 0, and it drops into the black hole.": "為了同時往右移動，再加上朝 x = 0 的弱拉力。Fx = -0.2x 時，飛船回到 y = 0 的那一刻剛好在 x = -2.4，於是掉進黑洞。",
+    "The same field keeps working after the teleport. The ship leaves the white hole (3, 4) moving down, dives far below y = 0 and gets pulled back up: a U-turn around the end of the rocks, up to the planet.": "傳送之後，同一個力場仍然有效。飛船離開白洞 (3, 4) 時正在往下飛，會衝到 y = 0 下方很遠的地方，再被拉回上方：繞過那排岩石的末端迴轉，往上飛到星球。",
+    "A strong pull toward y = 0 and a weak pull toward x = 0:": "朝 y = 0 的強拉力，加上朝 x = 0 的弱拉力：",
 
     # tutorial.toml — basics (multi-line strings keep their newlines)
     "Your ship has no engine. You can't push it - but you can shape the space around it.\nFx and Fy are the two parts of the force at every point of the map. The arrows show that force. The ship starts at rest and follows the arrows. Your ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.\nType **5** in the Fx box. Press **Tab** (or click the Fy box) and type **0**. The green **Play** button at the top right of the Fx/Fy box lights up once both lines have a formula.": "你的飛船沒有引擎，無法自己推進——但你可以塑造它周圍的空間。\nFx 與 Fy 是地圖上每一點的力分量，箭頭顯示的就是這個力。飛船一開始是靜止的，會順著箭頭移動。飛船質量為 1 kg，所以 1 N 的力會產生 1 m/s² 的加速度。\n在 **Fx** 方框輸入 **5**。按 **Tab**（或點一下 Fy 方框）輸入 **0**。兩行都有公式後，右上角的綠色 **開始遊玩** 按鈕才會亮起。",
@@ -269,6 +275,7 @@ ZH_TW: dict[str, str] = {
     "First Unbound": "初次解除邊界",
     "First Shield": "初次護盾",
     "Borrowed Time": "借來的時間",
+    "U-Turn": "迴轉",
     "New Horizon": "新地平線",
     "Ascent": "攀升",
     "Shortcut": "捷徑",
