@@ -991,3 +991,41 @@ Start (-8, 3), checkpoint (8.7, -2.2), limit 2.4 s.
 | 7 | time | 3.43 s of 5.40 s | met |
 
 With every force doubled, the most the sliders allow, the same path takes 2.43 s.
+
+### Section 2: rounds
+
+The natural solution is F = (1.5, 4(-3 - 0.5x - y)), a Push and a Pull. The Pull's line slopes down
+to the right, so each swing ends lower than the one before: over the first wall, down
+through the shaft, far down, and up again to the checkpoint.
+
+| Round | Change | Single | 10 bounces or more | Without Extratime | Near |
+|---|---|---|---|---|---|
+| 1 | The wall, a shaft behind it with the Extratime in its floor; limit 3 s | 288 | 134 | 175 | 10 of 10 |
+| 2 | The right side of the shaft goes on below the gap, three rocks down to y = -5.9 | 3 | 2 | 0 | 10 of 10 |
+| 3 | Limit 2.8 s | 2 | 1 | 0 | 10 of 10 |
+| 4 | A rock behind the dive, (3.4, -5.4) | **0** | 0 | 0 | 9 of 10 |
+
+"Without Extratime" counts single blocks on the whole grid. Constants and random answers
+stayed at 0 all the time.
+
+**Round 1 to 2:** every Swirl that arrived left the gap sideways and flew almost level to
+the checkpoint. The answer falls 5 m further before it turns. Making that fall a must took
+out 285 of 288 in one go.
+
+**Round 3** repaired a slip: at full slider strength the answer's path takes 2.98 s, not
+quite the 3 s of the limit. One of 7,000 answers like the reference one got home
+without the Extratime that way.
+
+### Section 2: result
+
+Start (-9, -3), checkpoint (8.6, -2.7), limit 2.8 s.
+
+| | Criterion | Result | |
+|---|---|---|---|
+| 1 | F = (1.5, 4(-3 - 0.5x - y)) | arrives, no bounce, Extratime taken | met |
+| 2 | constant forces | 0 of 1,681 | met |
+| 3 | without the Extratime | 0 of 13,267,701 single blocks, 0 of 20,000 of two blocks; no way past it | met |
+| 4 | single blocks | 0 of 13,267,701 | met |
+| 5 | neighbours | 9 of 10 | met |
+| 6 | random answers | 0 of 2,000 | met |
+| 7 | time | 4.72 s of 5.80 s | met |
