@@ -45,6 +45,7 @@ RANDOM_LIMIT = 0.03         # ... fewer than this share may arrive
 SEED = 20261220
 WITHOUT_ANSWERS = 20000     # criterion 3 of a screen without a key element: two blocks, one kind left out
 WITHOUT_LIMIT = 5           # ... at most this many may arrive
+LUCKY_BOUNCES = 10          # criterion 4 with --lucky: an arrival after this many bounces is luck
 SPARE_SECONDS = 1.0         # criterion 7: time left on the clock at arrival
 KEY_PICKUPS = ("extratime", "shield", "shockwave", "unbound")      # criterion 3, without a wormhole
 CHUNK = 20000               # flights per batch
@@ -310,11 +311,13 @@ def reference_flights(level, answers):
     return flights
 
 
-def check_screen(level, answers, *, every=COARSE, count=RANDOM_ANSWERS, near=5000, jobs=1, without=None, out=print):
+def check_screen(level, answers, *, every=COARSE, count=RANDOM_ANSWERS, near=5000, jobs=1, without=None, lucky=0,
+                 out=print):
     """Print criteria 1 to 7 for one screen; True if they all hold.
 
     ``without``: a block kind; a screen with no key element is then also flown
-    with random answers of two blocks that leave that kind out.
+    with random answers of two blocks that leave that kind out. ``lucky``: how many
+    single blocks may arrive if each of them needs LUCKY_BOUNCES bounces or more.
     """
     checks = []
 
@@ -348,9 +351,11 @@ def check_screen(level, answers, *, every=COARSE, count=RANDOM_ANSWERS, near=500
         for blocks in found[:10]:
             out("       F = ({}, {})".format(*compose(blocks)))
     size, found = single_blocks(level, every, jobs)
-    line(4, f"single blocks that arrive: {len(found)} of {size}", not found)
-    for blocks in found[:10]:
-        out("       F = ({}, {})".format(*compose(blocks)))
+    bounces = [fly(level, *compose(blocks)).bounces for blocks in found] if lucky else []
+    line(4, f"single blocks that arrive: {len(found)} of {size}",
+         len(found) <= lucky and all(n >= LUCKY_BOUNCES for n in bounces))
+    for i, blocks in enumerate(found[:10]):
+        out("       F = ({}, {})".format(*compose(blocks)) + (f", {bounces[i]} bounces" if lucky else ""))
     for flight in flights:
         good, total = flight.near
         line(5, f"F = ({flight.fx}, {flight.fy}) one step away: {good} of {total} arrive", 2 * good >= total)
@@ -379,9 +384,11 @@ def main(argv=None):
     parser.add_argument("--quick", action="store_true", help="thinner grids: seconds instead of minutes")
     parser.add_argument("--without", choices=BLOCK_IDS, help="on a screen with no key pickup or wormhole, "
                         "also fly 20,000 answers of two blocks without this kind")
+    parser.add_argument("--lucky", type=int, default=0, metavar="N", help="let up to N single blocks arrive "
+                        f"if each needs {LUCKY_BOUNCES} bounces or more")
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 1, help="worker processes")
     args = parser.parse_args(argv)
-    options = dict(jobs=max(1, args.jobs), without=args.without)
+    options = dict(jobs=max(1, args.jobs), without=args.without, lucky=args.lucky)
     if args.quick:
         options.update(every=40, count=200, near=200, jobs=1)
     return 0 if check_level(args.level, **options) else 1

@@ -184,3 +184,21 @@ def test_the_quick_check_of_a_level_that_meets_every_criterion(capsys):
     out = capsys.readouterr().out
     assert "section 1" in out and "section 2" in out
     assert "NOT MET" not in out and out.count(": ok") >= 14
+
+
+def test_lucky_bounces_can_be_allowed_for_a_single_block(monkeypatch, capsys):
+    # One of the swirls that arrive at Borrowed Time by bouncing off its rocks.
+    level = get_level(16)
+    lucky = [Block("swirl", {"direction": "cw"}, {"a": -7.6, "b": -10.0, "sx": 4.45, "sy": 9.85})]
+    bounces = check.fly(level, *check.compose(lucky)).bounces
+    monkeypatch.setattr(check, "LUCKY_BOUNCES", bounces + 1)
+    monkeypatch.setattr(check, "single_blocks", lambda *args: (7, [lucky]))
+
+    def report(**options):
+        check.check_screen(level, get_hint(16).answers, count=20, near=20, **options)
+        return next(line for line in capsys.readouterr().out.splitlines() if line.startswith("  4. "))
+    assert report() == "  4. single blocks that arrive: 1 of 7: NOT MET"
+    assert report(lucky=1).endswith("NOT MET")                  # too few bounces to be luck
+    monkeypatch.setattr(check, "LUCKY_BOUNCES", bounces)
+    assert report(lucky=1).endswith(": ok")
+    assert report(lucky=0).endswith("NOT MET")                  # more of them than allowed
