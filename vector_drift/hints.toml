@@ -374,3 +374,18 @@ answers = [
     { kind = "pull", options = { axis = "y" }, params = { c = 2, m = 0, k = 1 } },
   ] },
 ]
+
+[level.16]
+steps = [
+  "The clock gives you only 3 seconds here, too little to get around both walls. Extratime adds 3 seconds, so this time you have to fly through it. It sits in the only gap of the first wall.",
+  "The way is a zigzag: over the rock in front of you, down through the gap, up over the second wall and down to the planet. Use the pull from {level:15}: Fy = -k*y swings the ship around the line y = 0. It starts 3 m below the line, so it swings to 3 m above it and back down to y = -3, the height of the gap and of the planet.",
+  "Fx decides how fast the ship crosses the map, and k how fast it swings. The two have to match: after one full swing the ship must be at the gap, 4 m to the right.",
+  "With Fx = 1.5 the ship gets there in 2.3 seconds, and k = 7.5 makes one full swing in that time. The second swing then ends at the planet by itself: a steady push carries the ship 4 times as far in twice the time.",
+]
+answer_note = "Push right while swinging around the line y = 0:"
+answers = [
+  { fx = "1.5", fy = "-7.5y", blocks = [
+    { kind = "push", options = {}, params = { fx = 1.5, fy = 0 } },
+    { kind = "pull", options = { axis = "y" }, params = { c = 0, m = 0, k = 7.5 } },
+  ] },
+]

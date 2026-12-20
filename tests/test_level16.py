@@ -14,6 +14,7 @@ from tools import check_level_design as check
 from vector_drift import config, data
 from vector_drift.data import SHIPS, LevelSpec, default_ship_id, get_level, level_number
 from vector_drift.field_blocks import Block
+from vector_drift.hints import get_hint
 from vector_drift.level_presets import is_dynamic_level
 from vector_drift.physics import Outcome
 from vector_drift.pickups import EXTRATIME_DURATION, discs_overlap
@@ -86,6 +87,12 @@ def test_the_reference_answer_arrives_with_a_second_to_spare():
     assert flight.bounces == 0
 
 
+def test_the_hint_answer_is_the_reference_answer():
+    (answer,) = get_hint(16).answers
+    assert (answer.fx, answer.fy) == ("1.5", "-7.5y")
+    assert list(answer.blocks) == ANSWER
+
+
 def test_the_reference_answer_runs_out_of_time_without_the_extratime():
     assert check.fly(WITHOUT, "1.5", "-7.5y").outcome is Outcome.TIMEOUT
 
@@ -137,3 +144,13 @@ def test_borrowed_time_gives_level_nine_xp():
 
 def test_borrowed_time_flies_the_level_nine_ship():
     assert default_ship_id(16) == "ship09"
+
+
+# --- translations -----------------------------------------------------------------------------------------
+@pytest.mark.parametrize("language", ["zh-TW", "ja", "ko"])
+def test_borrowed_time_is_translated(language):
+    from vector_drift import i18n
+    catalog = i18n._CATALOGS[language]
+    hint = get_hint(16)
+    texts = ["Borrowed Time", *hint.steps, hint.answer_note]
+    assert [text for text in texts if text not in catalog] == []
