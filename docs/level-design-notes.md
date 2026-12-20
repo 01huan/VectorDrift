@@ -737,3 +737,91 @@ x >= 7.2, y >= -2.5 of section 2, with nothing but the checkpoint in it.
 - *A wall without a foot in section 1:* the ships that drop round its end turn up at once.
 - *An exit in the lower half in section 3:* more than ten times as many Swirls find the planet
   from there, because the hard Pull throws everything across y = 0 again.
+
+## First Switch (id 22, level 18)
+
+**Teaches:** a force that comes on only after a line. First Ramp has shown a force
+that grows along the way, but it acts from the start. Here the pull down must not
+be there at all until the ship is over the wall.
+
+**The natural solution:** push up and to the right, straight over the wall, then let
+a force down come on at the wall and bring the ship to the planet behind it.
+F = (2, 2 - 4(x + |x|)), a Push and one Switch. The Switch's line x = 0 is where the
+wall stands, and c = 0 is where its slider starts, so the first step is free.
+
+### Rounds
+
+The path was chosen first: 16 paths with whole or half numbers were compared on an
+empty map by how far the nearest single Push, Pull or Swirl stays from them. Then
+12 rounds, one change each. "Single" is criterion 4, "random" criterion 6 of 2,000,
+"no Switch" the number of 20,000 answers of two blocks without a Switch that arrive.
+Every constant failed and all 8 neighbours arrived in every round.
+
+| Round | Change | Single | Random | No Switch |
+|---|---|---|---|---|
+| 1 | Only the wall at x = 0, 2 m to each side open; start (-8, -5) | 5,119 | 1 | 13 |
+| 2 | A rock over the start, (-7.2, -2), against steep climbs | 1,736 | 1 | 6 |
+| 3 | A rock inside the bend, (6.2, -1.2), against coming down too early | 271 | 1 | 4 |
+| 4 | Another rock over the start, (-8.2, -3.2) | 2,676 | 2 | 21 |
+| 5 | That rock moved to (-7.7, -2.8) | 377 | 1 | 10 |
+| 6 | The start moved to (-9, -6), so the line is as long as it can be | 227 | 0 | 3 |
+| 7 | A rock to the left over the start, (-9.2, -1.8) | 3,076 | 1 | 26 |
+| 8 | That rock moved to (-8.9, -1.8) | 219 | 0 | 6 |
+| 9 | A rock to the right of the start, (-6.6, -5.8) | 63 | 0 | 6 |
+| 10 | A rock on the wall's top, (1.2, 2) | 22 | 0 | 3 |
+| 11 | A second rock inside the bend, (4.6, 2.8) | 59 | 0 | 4 |
+| 12 | A second wall under (6.2, -1.2), down to the bottom edge | **5** | 0 | 4 |
+
+**Rounds 4 and 7, two steps back with one reason.** A rock over the start should
+throw steep ships back to the left, off the map. When its center is a little to the
+*left* of the ship, the ship hits its right half and is thrown to the right instead,
+straight onto the diagonal that the answer flies. 2,559 of the 2,676 of round 4 and
+2,430 of the 3,076 of round 7 came off that one rock. Moving its center a little to
+the right of the ship turned the mirror round, both times.
+
+**Round 11, a step back, and what it showed.** 18 of the 22 Swirls of round 10
+passed (4.6, 2.8), so a rock there looked right. It stopped them and let in new
+ones. Reading their paths showed that 54 of the 59 did not come over the top like
+the answer at all: they fell into the pit right behind the wall and slipped under the
+rock at (6.2, -1.2). Round 12 closed the pit.
+
+### Result
+
+Start (-9, -6), planet (8.4, -4) with radius 1, limit 9 s.
+
+| | Criterion | Result | |
+|---|---|---|---|
+| 1 | F = (2, 2 - 4(x + abs(x))) | arrives, no bounce | met |
+| 2 | constant forces | 0 of 1,681 | met |
+| 3 | two blocks without a Switch | 4 of 20,000 | met (5 allowed) |
+| 4 | single blocks | 5 of 13,267,701 | **not met** |
+| 5 | neighbours | 8 of 8 | met |
+| 6 | random answers | 0 of 2,000 | met |
+| 7 | time | 4.18 s of 9.00 s | met |
+
+**How far criterion 4 is missed:** it allows up to five single blocks if each bounces
+10 times or more. There are exactly five, but they bounce less:
+
+| Bounces | Swirl, clockwise |
+|---|---|
+| 3 | (0.65(y + 7.6), -8.85(x + 4.4)) |
+| 5 | (1.45(y + 6), -5.65(x + 4.4)) |
+| 6 | (1.25(y + 6.8), -7.85(x + 3.2)) |
+| 8 | (2.65(y + 6.4), -7.25(x + 5.6)) |
+| 8 | (3.05(y + 6.4), -9.45(x + 4.8)) |
+
+Round 12 was the last one allowed, so the level stays like this. Nobody finds one of
+those by thinking: none of the 13 million flies there without a bounce.
+
+**The four without a Switch:** F = (2.4(4.5 - 2.6y - x), 5.8(-7.3 - 1.75x - y)) arrives
+without a bounce, two slanted Pulls at full strength. The other three bounce 1, 6 and
+14 times.
+
+### Tried and dropped
+
+Only on an empty map, before the first round:
+
+- *A Switch in x that turns the ship round,* F = (3 - 3(x - 2) - 3|x - 2|, 0.5): a there and
+  back path is nice to watch, but a Swirl stays within 1.1 m of it all the way.
+- *A Pull plus a Switch:* three things to set at once, too much for the first Switch.
+- *The Switch's line away from 0:* the paths were no better, and x = 0 needs no number.
