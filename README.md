@@ -204,8 +204,11 @@ These are real, tested answers from the campaign, included to show how much vari
 | 9 — First Ramp | `2` | `2(x + 5.5)` | A push that turns from down to up on the way dives under a wall. |
 | 10 — Borrowed Time | `1.5` | `-7.5y` | A fast swing around `y = 0` that has to pass through the Extratime. |
 | 11 — U-Turn | `-0.2x` | `-3y` | Two pulls that keep working after the wormhole. |
+| 14 — Breakthrough, section 1 | `y + 3` | `1.5(x + 1)` | One field that pushes down into a wormhole and up again behind it. |
 | 16 — Winding Road, section 2 | `-0.5y - 2x` | `0.5x - 2y` | A weak swirl held back by a pull toward the same point. |
+| 18 — First Switch | `2` | `2 - 4(x + abs(x))` | A pull down that only comes on behind the wall at `x = 0`. |
 | 19 — Turning Point | `-x + abs(x)` | `-10(x + abs(x))` | `abs(x)` acts as a switch at `x = 0`. |
+| 21 — Rush Hour, section 2 | `1.5` | `4(-3 - 0.5x - y)` | A fast swing around a line that slopes down, against the clock. |
 | 22 — Back Door, section 1 | `-0.5x` | `-4.5y` | Two pulls at different speeds: through the Shockwave, then up the gap it blasts. |
 | 23 — Boomerang | `4 - x` | `0.25((x - 10) + abs(x - 10))` | Push upward only beyond the right edge. |
 | 24 — Grand Tour, section 3 | `2` | `-0.5y * (x + 9)` | A pull that gets harder along the way, through a wormhole. |
