@@ -28,3 +28,8 @@ def test_the_reference_answer_flies_straight_over_the_wall_then_drops():
     before = [(x - start_x, y - start_y) for x, y in flight.trail if x < 0]
     assert len(before) > 200 and all(abs(dx - dy) < 1e-9 for dx, dy in before)     # a straight line
     assert max(y for _x, y in flight.trail) > 5 > 0 > flight.y                     # up, then far down
+
+
+# --- criterion 2: constant forces --------------------------------------------------------------
+def test_no_constant_force_arrives():
+    assert check.arrivals(LEVEL, check.constant_pushes()) == []
