@@ -242,6 +242,56 @@ LEVELS = [
             PickupSpec(center=(3.5, -4.0), radius=0.45, kind="shield"),
         ),
     ),
+    # Borrowed Time: the first level where the clock matters: without the
+    # Extratime (+3 s) the 3 s limit is too short.
+    # Reference solution: F = (1.5, -7.5y). The ship swings about y = 0: over the
+    # rock in front of it, down through the only gap of the first wall, over the
+    # second wall and down again to the planet, in 4.55 s.
+    # - The first wall (x = -4) is closed from edge to edge except between its
+    #   rocks at y = -4.4 and -1.6: a ship's center fits through only at
+    #   -3.4 < y < -2.6. The Extratime sits in the middle of that gap and reaches
+    #   0.65 m, so every way to the planet takes it.
+    # - The second wall (x = 1) leaves only its top open: a ship that comes
+    #   through the gap has to swing up and then down again. One swirl cannot do
+    #   that without a lucky bounce, because it always turns the same way.
+    # - 3 s: a field k times as strong flies the same path sqrt(k) times as fast,
+    #   so a longer limit could be beaten by just pushing harder.
+    # Its id is 16, the next free one; its place in LEVELS makes it Level 9.
+    LevelSpec(
+        id=16,
+        name="Borrowed Time",
+        start=(-8.0, -3.0),
+        target_center=(8.7, -3.0),
+        target_radius=1.0,
+        ship_id="ship01",
+        time_limit=3.0,
+        obstacles=(
+            ObstacleSpec(center=(-6.2, -3.0), radius=1.1),
+            ObstacleSpec(center=(-4.0, -7.2), radius=0.8),
+            ObstacleSpec(center=(-4.0, -5.8), radius=0.8),
+            ObstacleSpec(center=(-4.0, -4.4), radius=0.8),
+            ObstacleSpec(center=(-4.0, -1.6), radius=0.8),
+            ObstacleSpec(center=(-4.0, -0.1), radius=0.8),
+            ObstacleSpec(center=(-4.0, 1.4), radius=0.8),
+            ObstacleSpec(center=(-4.0, 2.9), radius=0.8),
+            ObstacleSpec(center=(-4.0, 4.4), radius=0.8),
+            ObstacleSpec(center=(-4.0, 5.9), radius=0.8),
+            ObstacleSpec(center=(-4.0, 7.4), radius=0.8),
+            ObstacleSpec(center=(1.0, -7.8), radius=0.8),
+            ObstacleSpec(center=(1.0, -6.3), radius=0.8),
+            ObstacleSpec(center=(1.0, -4.8), radius=0.8),
+            ObstacleSpec(center=(1.0, -3.3), radius=0.8),
+            ObstacleSpec(center=(1.0, -1.8), radius=0.8),
+            ObstacleSpec(center=(1.0, -0.3), radius=0.8),
+            ObstacleSpec(center=(1.0, 1.2), radius=0.8),
+            ObstacleSpec(center=(1.8, 1.2), radius=0.8),
+            ObstacleSpec(center=(7.4, -1.1), radius=0.8),
+            ObstacleSpec(center=(6.3, -5.0), radius=0.8),
+        ),
+        pickups=(
+            PickupSpec(center=(-4.0, -3.0), radius=0.45, kind="extratime"),
+        ),
+    ),
     # Checkpoint intro: two level-1 screens side by side. In world terms the
     # ship goes x = -7 -> 7 (checkpoint) -> 21 (planet); the pan is (14, 0) and
     # the screens share x in [4, 10] of section 1 (= [-10, -4] of section 2),

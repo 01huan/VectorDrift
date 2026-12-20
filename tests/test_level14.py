@@ -121,8 +121,9 @@ def test_level_select_lists_level_fourteen():
 
 
 def test_level_fourteen_gives_its_xp():
+    from vector_drift.data import level_number
     from vector_drift.progression import fixed_level_base_xp
-    assert fixed_level_base_xp(14) == 380                # Level 15: First Pull is Level 2
+    assert fixed_level_base_xp(14) == 100 + 20 * (level_number(14) - 1)
 
 
 # --- reference answers and near misses --------------------------------------------------
