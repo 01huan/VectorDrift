@@ -299,3 +299,111 @@ and that neither section gets stuck.
   would find them, and no Hint could explain them.
 - *Walls in the strip that both screens share:* a rule of the game keeps it empty
   apart from the checkpoint, so both walls end below or above it.
+
+## First Ramp (id 19, level 9)
+
+From here on the notes are about three more levels, with ids 19 to 21. They were
+put in between the others, so the level numbers in the headings above, written
+before that, have moved up: Borrowed Time is level 10 now, U-Turn 11 and Winding
+Road 15.
+
+**Teaches:** a force that grows with the position. A *Ramp* block is
+Fx or Fy = k (x - c) (or k (y - c)): zero at c, stronger the further the ship is
+from it, and pushing the other way on the other side. (A *Switch*, used later,
+is the same but stays zero on one side.)
+
+**The natural solution:** F = (2, 2(x + 5.5)), a Push to the right and a Ramp on
+Fy. The ship starts left of x = -5.5, so it is pushed down at first; then the
+force turns round and grows as the ship goes right. The path dives 9 m, passes
+under a hanging wall and climbs behind it, steeper and steeper, to a planet
+that is higher than the start. The way always bends to the same side.
+
+That height is what keeps the Pull out: a Pull swings the ship from its starting
+height to the same distance on the other side and back, but never above the
+height it started from, and a constant push cannot turn at all.
+
+**The rival is the Swirl.** Its Fy = sy (x - a) *is* a ramp in x; only its Fx is
+different. Before any layout was checked, the paths of all Ramp answers with
+tidy numbers were compared with the closest Swirl paths: for nearly every way
+that bends to one side there is a Swirl within 0.1 to 0.7 m of it. So no layout
+can tell the two apart by the shape of the way alone, and the rocks have to do it.
+
+### Rounds
+
+A round is one layout, checked on the full grids. "Single" is the number of the
+13,267,701 single blocks that arrive, "near" how many of the 8 neighbours of the
+reference answer do. No constant force arrived in any round.
+
+**This level used 14 layouts, two more than the limit of 12.** The first
+check measured four layouts in one go (rounds 1 to 4), and rounds 13 and 14 were
+run before that was counted. The layout that was kept is the tenth.
+
+1. **A wall at x = 1.5 hanging from the top edge,** start (-8, 3), planet
+   (7.9, 5.6): single 210, near 4. All of them are Swirls, and 158 never touch a rock.
+2. **A rock left of the way down** at (-6.6, -2.9), because those Swirls go down
+   further left than the Ramp: single 43, near 4. Every one needs a bounce now.
+3. **A second rock there,** (-3.8, -6.3): single 47, near 2. It gives the Swirls
+   one more thing to bounce off, and it is in the way of the neighbours.
+4. **A rock right of the way up,** (6.1, -2.0), as well: single 50, near 1. Dropped
+   with the one before.
+5. **A hook of two rocks at the foot of the wall,** (0, -4.3) and (-1.5, -4.3),
+   with the rock of round 2: single 73, near 4. The hook turns ships round.
+6. **Only one rock right of the way up,** (4.1, -5.2): single 388, near 3. So the rock
+   of round 2 is the one that counts.
+7. **Round 2 with the wall leaning to the right,** 0.4 m per rock, along the ship's way up:
+   single 21, near 4. A Swirl that comes up too early hits the wall.
+8. **Everything 0.3 m lower:** single 3, near 4. Most of the Swirls dive deeper
+   than the Ramp, and now the bottom edge takes them.
+9. **The left rock further down the way,** (-6.0, -4.2): single 3, near 4.
+10. **A smaller left rock** (radius 0.5) with the same edge towards the way,
+    (-5.7, -4.0): single 2, near 4. *Final.*
+11. **Another 0.2 m lower:** single 7, near 3. Too low: the neighbours leave the map too.
+12. **A bigger left rock** (radius 1.2) with the same edge, (-6.3, -4.4): single 6, near 4.
+13. **The planet 0.8 m to the left** on top of that, as the Swirls that were left
+    pass to its right: single 2, near 3.
+14. **The wall and the planet 0.3 m up and 0.1 m left:** single 27, near 5. The same
+    trade as in round 8, the other way.
+
+### Result
+
+Start (-8, 2.7), planet (7.9, 5.3), limit 9 s; a wall of nine rocks from
+(1.5, -4.6) to (4.7, 7.4) and one rock at (-5.7, -4.0).
+
+| | Criterion | Result | |
+|---|---|---|---|
+| 1 | F = (2, 2(x + 5.5)) | arrives, no bounce | met |
+| 2 | constant forces | 0 of 1,681 | met |
+| 3 | two blocks without a Ramp | 2 of 20,000 (at most 5) | met |
+| 4 | single blocks | 2 of 13,267,701 | **not met** |
+| 5 | neighbours | 4 of 8 | met, just |
+| 6 | random answers | 0 of 2,000 (6 of 199,998) | met |
+| 7 | time | 3.94 s of 9.00 s | met |
+
+**Criterion 4 is missed by two Swirls,** (-1.25(y - 3.2), 6.65(x + 6.8)) with one
+bounce and (-0.25(y - 9.6), 2.05(x + 4.8)) with two. They are not lucky
+chains of bounces: both use the same growing Fy as the Ramp, touch a rock lightly
+and go on. A player who finds one has found the idea of the level with another
+block.
+
+**Criterion 3 without a key element.** There is no pickup or wormhole to take away,
+so the question is whether two blocks can do it without a Ramp. They can, but
+hardly: 2 of 20,000 random answers, and 220 of 4 million (105 of them without a
+bounce). On a coarse grid (Push every 2 units, Pull and Swirl every unit or two):
+
+| Blocks | Arrive | Example |
+|---|---|---|
+| Push and Pull on x | 7 of 307,461 | (-6x, 8), 4 bounces |
+| Push and Pull on y | 2 of 307,461 | (10, -8 + 5(5 + x - y)), 2 bounces |
+| Push and Swirl | 6 of 3,543,122 | (8 - 0.5(y - 4), -4 + 10(x + 6)), no bounce |
+
+The Pull on y leans: in 5 (5 + x - y) the 5x is a ramp in all but name. The
+Swirl with a Push is the Ramp again, with its strong side on Fy. Apart from the
+Pulls on x, which live on their bounces, nothing arrives without an Fy that grows
+with x.
+
+### Tried and dropped
+
+- *A way that bends to one side without climbing above the start:* a Pull passes
+  it, so the Ramp would not be needed.
+- *An S-shaped way,* which no Swirl can fly: a Ramp with a Push cannot fly it either
+  with two or three tidy blocks, and it is what the next levels ask for.
