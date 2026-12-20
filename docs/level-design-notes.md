@@ -969,16 +969,19 @@ Pull toward y = -2 swings it under the first wall and over the column behind it.
 
 1. **The whole layout as it is now:** a wall that is open only at the bottom edge, the
    Extratime in that gap, a rock in the straight way to it, a column that is open only
-   above: single 0, near 8 of 10, random 0. *Final.*
+   above: single 0, near 8 of 10, random 0.
+2. **The checkpoint 0.1 m further to the right,** (8.8, -2.2), after section 2 was done:
+   its first wall just touched the strip that both screens show during the pan. The same
+   numbers again. *Final.*
 
-One round was enough. Three things learned on other screens went into this first layout:
+One round was enough for the criteria. Three things learned on other screens went into this first layout:
 the lower gap is at the edge of the map, so whatever comes in at a wrong angle
 is lost; the path has three turns, more than a Swirl can fly; and it stays 3.3 m away from
 every single block on the empty map.
 
 ### Section 1: result
 
-Start (-8, 3), checkpoint (8.7, -2.2), limit 2.4 s.
+Start (-8, 3), checkpoint (8.8, -2.2), limit 2.4 s.
 
 | | Criterion | Result | |
 |---|---|---|---|
@@ -988,7 +991,7 @@ Start (-8, 3), checkpoint (8.7, -2.2), limit 2.4 s.
 | 4 | single blocks | 0 of 13,267,701 | met |
 | 5 | neighbours | 8 of 10 | met |
 | 6 | random answers | 0 of 2,000 | met |
-| 7 | time | 3.43 s of 5.40 s | met |
+| 7 | time | 3.44 s of 5.40 s | met |
 
 With every force doubled, the most the sliders allow, the same path takes 2.43 s.
 
@@ -1029,3 +1032,48 @@ Start (-9, -3), checkpoint (8.6, -2.7), limit 2.8 s.
 | 5 | neighbours | 9 of 10 | met |
 | 6 | random answers | 0 of 2,000 | met |
 | 7 | time | 4.72 s of 5.80 s | met |
+
+### Section 3: rounds
+
+The natural solution is F = (-1.5(y - 2), 1.5(x - 1) + 5(2 - y)). The Swirl around (1, 2) carries the
+ship in an arch from the bottom left over the wall; the Pull toward y = 2 keeps it from
+being flung off the map. It drops nearly straight down through the gap in the
+floor, is turned round and comes to the planet from below.
+
+1. **The whole layout as it is now:** a wall that is open only above, a floor from the
+   wall to the right edge, the Extratime in the gap of that floor, two rocks hanging
+   from the floor between the gap and the planet: single 0, near 12 of 14, random 0.
+   *Final.*
+
+On the empty map none of the single blocks flown stayed within 4 m of this path to its
+end, the only one of 2,800 paths of which that can be said with a fine grid. The two
+hanging rocks were in the first layout because of section 2: what leaves a gap
+slantwise must not see the planet.
+
+### Section 3: result
+
+Start (-9, -6.5), planet (6, 0.3), limit 2.3 s.
+
+| | Criterion | Result | |
+|---|---|---|---|
+| 1 | F = (-1.5(y - 2), 1.5(x - 1) + 5(2 - y)) | arrives, no bounce, Extratime taken | met |
+| 2 | constant forces | 0 of 1,681 | met |
+| 3 | without the Extratime | 0 of 13,267,701 single blocks, 0 of 20,000 of two blocks; no way past it | met |
+| 4 | single blocks | 0 of 13,267,701 | met |
+| 5 | neighbours | 12 of 14 | met |
+| 6 | random answers | 0 of 2,000 | met |
+| 7 | time | 3.30 s of 5.30 s | met |
+
+At full slider strength the same path takes 2.33 s.
+
+**From one section to the next:** the camera pans by (17.8, 0.8) and by (17.6, 3.8), so
+the screens share only a strip of 2.2 and of 2.4 m at the side.
+
+### Tried and dropped
+
+Only on an empty map, before the first rounds:
+
+- *A Switch that pushes only above y = 0:* a fine wave, but the straight way to the only
+  good place for an Extratime is nearly the path itself, so no rock can block it.
+- *Two screens that go up or back to the left:* the strip shared during the pan would have
+  held the places of the walls.
