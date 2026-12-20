@@ -141,6 +141,24 @@ _LEVEL_24_SECTION_1 = SectionSpec(
     pickups=(PickupSpec(center=(-2.3, -6.95), radius=0.45, kind="extratime"),),
 )
 
+# Section 2: F = (1.5, 4(-3 - 0.5x - y)), a Push and a Pull toward a line that slopes down.
+# The ship climbs over the first wall into a shaft and drops out of it through the gap
+# with the Extratime. At full slider strength the same path takes 2.98 s.
+_LEVEL_24_SECTION_2 = SectionSpec(
+    start=(-9.0, -3.0), target_center=(8.6, -2.7), target_radius=1.0, time_limit=3.0,
+    obstacles=tuple(
+        # The first wall: open only above.
+        ObstacleSpec(center=(-6.9, round(1.9 - 1.55 * i, 2)), radius=0.8) for i in range(7)
+    ) + (
+        # The floor of the shaft: the gap is right of this rock.
+        ObstacleSpec(center=(-6.2, -1.0), radius=0.8),
+    ) + tuple(
+        # The right side of the shaft, up to the top edge.
+        ObstacleSpec(center=(-3.1, round(-1.0 + 1.55 * i, 2)), radius=0.8) for i in range(6)
+    ),
+    pickups=(PickupSpec(center=(-4.65, -1.0), radius=0.45, kind="extratime"),),
+)
+
 LEVELS = [
     LevelSpec(
         id=1,

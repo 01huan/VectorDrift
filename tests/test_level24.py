@@ -1,7 +1,8 @@
 """Rush Hour (id 24): three screens against the clock, each with an Extratime that is a must.
 
-Section 1 gives one kick with a Switch and coasts under a wall and over a column.
-The grids here are thin; tools/check_level_design.py flies the full ones.
+Section 1 gives one kick with a Switch and coasts under a wall and over a column,
+section 2 drops through a shaft with a Pull toward a line that slopes down. The grids
+here are thin; tools/check_level_design.py flies the full ones.
 """
 
 from dataclasses import replace
@@ -11,7 +12,7 @@ import pytest
 from tools import check_level_design as check
 from vector_drift import config
 from vector_drift.data import LevelSpec
-from vector_drift.data_levels import _LEVEL_24_SECTION_1
+from vector_drift.data_levels import _LEVEL_24_SECTION_1, _LEVEL_24_SECTION_2
 from vector_drift.field_blocks import Block
 from vector_drift.physics import Outcome
 
@@ -24,11 +25,13 @@ def _screen(section):
                      holes=section.holes)
 
 
-SECTIONS = [_screen(_LEVEL_24_SECTION_1)]
-FORMULAS = [("1.5(-(x + 5) + abs(x + 5))", "5(-2 - y)")]
+SECTIONS = [_screen(_LEVEL_24_SECTION_1), _screen(_LEVEL_24_SECTION_2)]
+FORMULAS = [("1.5(-(x + 5) + abs(x + 5))", "5(-2 - y)"), ("1.5", "4(-3 - 0.5x - y)")]
 BLOCKS = [[Block("pull", {"axis": "y"}, {"c": -2.0, "m": 0.0, "k": 5.0}),
-           Block("switch", {"target": "fx", "var": "x", "side": "below"}, {"c": -5.0, "k": 1.5})]]
-EACH = pytest.mark.parametrize("k", range(len(SECTIONS)), ids=lambda k: f"section{k + 1}")
+           Block("switch", {"target": "fx", "var": "x", "side": "below"}, {"c": -5.0, "k": 1.5})],
+          [Block("push", {}, {"fx": 1.5, "fy": 0.0}),
+           Block("pull", {"axis": "y"}, {"c": -3.0, "m": -0.5, "k": 4.0})]]
+EACH = pytest.mark.parametrize("k", range(1), ids=lambda k: f"section{k + 1}")
 
 
 # --- criterion 1: the reference answers ---------------------------------------------------
@@ -50,6 +53,14 @@ def test_the_reference_answer_of_section_one_coasts_after_the_kick():
     path = list(flight.trail)
     steps = {round(b[0] - a[0], 9) for a, b in zip(path, path[1:-1]) if a[0] > -5}
     assert len(steps) == 1                                  # no push to the right any more
+
+
+def test_the_reference_answer_of_section_two_goes_over_the_wall_then_far_down():
+    assert check.compose(BLOCKS[1]) == FORMULAS[1]
+    flight = check.fly(SECTIONS[1], *FORMULAS[1])
+    assert flight.outcome is Outcome.REACHED and flight.bounces == 0
+    path = list(flight.trail)
+    assert max(y for _x, y in path) > 5 and min(y for _x, y in path) < -6
 
 
 # --- criterion 2: constant forces --------------------------------------------------------------
