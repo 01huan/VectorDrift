@@ -204,10 +204,11 @@ MAX_PX_CULL = 10000       # screen-space cull margin for huge-finite coords
 MAX_ARROW_PX = 4000       # refuse to allocate arrow temp surfaces larger than this
 
 # --- Costs ---------------------------------------------------------------
-# An answer guarantees the clear, so it costs more than any one-use ability.
-AI_SOLVER_COST = 20
+# An answer guarantees the clear, so it costs more than any one-use ability
+# (the priciest is Blink at 18).
+AI_SOLVER_COST = 25
 FREE_ANSWER_LEVELS = (1, 2, 8, 15)  # fixed level ids whose Hint answer page is free
-HINT_ANSWER_COST = 20               # coins for the Hint answer page on other fixed levels
+HINT_ANSWER_COST = 25               # coins for the Hint answer page on other fixed levels
 CLEAR_REWARD = 4                    # coins for reaching the target, once per fixed level / random map
 
 # --- Experience and player levels ------------------------------------------
@@ -252,7 +253,7 @@ DAILY_UTC_OFFSET_HOURS = 8          # "today" is decided in Taiwan time (no DST)
 DAILY_TIME_LIMIT = 10.0             # s of simulated flight per launch
 DAILY_LIVES = 5
 DAILY_MAX_ATTEMPTS = 200            # generation attempts before the fallback map is used
-DAILY_ANSWER_COST = 20              # coins to see a day's reference answer, once per day
+DAILY_ANSWER_COST = 25              # coins to see a day's reference answer, once per day
 
 # --- LAN Match (versus) ----------------------------------------------------
 # Two to four players on the same map over the local network, one shared

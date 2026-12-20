@@ -382,7 +382,7 @@ def _texts_drawn(scene, monkeypatch):
 
 def test_answer_settings_live_in_config():
     assert config.FREE_ANSWER_LEVELS == (1, 2, 8, 15)
-    assert config.HINT_ANSWER_COST == 20
+    assert config.HINT_ANSWER_COST == 25
 
 
 @pytest.mark.parametrize("level_id", [1, 2, 3])

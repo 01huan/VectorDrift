@@ -106,7 +106,7 @@ def _collect(scene, pickup):
 
 def test_reveal_label_uses_the_config_price():
     scene = _scene(_manager())
-    assert config.AI_SOLVER_COST == 20
+    assert config.AI_SOLVER_COST == 25
     assert (scene.ai_reveal_button.label, scene.ai_reveal_button.price) == ("Reveal", config.AI_SOLVER_COST)
 
 

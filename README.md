@@ -226,9 +226,9 @@ The tab is only an aid for writing the formulas. Flights, records, achievements,
 
 ## Hints and the AI Solver
 
-Learning is part of the design. On fixed campaign levels, **Hint** opens a step-by-step walkthrough: one idea per page, then a final page that explains the answer and offers one or more complete formulas. The walkthrough teaches *why* a field works, not just what to copy. Applying a revealed answer resets the current section to its start or checkpoint while keeping your lives, best time, coins and clear reward — **Reveal** (20 coins) is the only cost. The answer pages for levels 1 and 2, level 5 (First Swirl, the first swirl) and level 12 (New Horizon, the first checkpoint) are free, so a complete beginner is never stuck behind a price tag.
+Learning is part of the design. On fixed campaign levels, **Hint** opens a step-by-step walkthrough: one idea per page, then a final page that explains the answer and offers one or more complete formulas. The walkthrough teaches *why* a field works, not just what to copy. Applying a revealed answer resets the current section to its start or checkpoint while keeping your lives, best time, coins and clear reward — **Reveal** (25 coins) is the only cost. The answer pages for levels 1 and 2, level 5 (First Swirl, the first swirl) and level 12 (New Horizon, the first checkpoint) are free, so a complete beginner is never stuck behind a price tag.
 
-Random and custom levels have no hand-written hint. Instead they get **Reveal (20 coins)**, an *offline AI Solver* that searches for a working field using **particle-swarm optimization**. It tries a family of parameterized force-field templates (seven of them, from simple attraction to a 37-parameter combined field), moves 150 candidate particles through the search space, simulates each candidate with the **same physics engine the game uses**, and keeps improving the best candidate until the target is reached or a budget of up to 100,000 simulations is spent. It uses all available CPU cores, is deterministic for a given seed, and never contacts a server — the "AI" runs entirely on your machine. The answer it finds is guaranteed to work because success is decided by the real flight simulation, not by a guess.
+Random and custom levels have no hand-written hint. Instead they get **Reveal (25 coins)**, an *offline AI Solver* that searches for a working field using **particle-swarm optimization**. It tries a family of parameterized force-field templates (seven of them, from simple attraction to a 37-parameter combined field), moves 150 candidate particles through the search space, simulates each candidate with the **same physics engine the game uses**, and keeps improving the best candidate until the target is reached or a budget of up to 100,000 simulations is spent. It uses all available CPU cores, is deterministic for a given seed, and never contacts a server — the "AI" runs entirely on your machine. The answer it finds is guaranteed to work because success is decided by the real flight simulation, not by a guess.
 
 The same solver has a second job behind the scenes: the procedural level validator calls it with a small budget to confirm that a generated map is actually flyable.
 
@@ -262,7 +262,7 @@ The rules are deliberately strict but fair:
 | `DAILY_TIME_LIMIT` | `10.0` seconds of simulated flight per launch. |
 | `DAILY_LIVES` | `5` launches. |
 | `DAILY_MAX_ATTEMPTS` | `200` generation attempts before a safe fallback map is used. |
-| `DAILY_ANSWER_COST` | `20` coins to see the day's reference answer, **once per day**. |
+| `DAILY_ANSWER_COST` | `25` coins to see the day's reference answer, **once per day**. |
 
 A version 2 map starts by drawing one of nine answer templates, each about equally likely, and then looks for a fair route inside that template:
 
@@ -280,7 +280,7 @@ A version 2 map starts by drawing one of nine answer templates, each about equal
 
 The last four are built directly from field blocks. Version 1 drew its answers from the first five only, with stronger coefficients, so parabolas and rotations hardly ever appeared.
 
-**Play picks the day.** The date is decided when you press Play, and Retry / Restart inside the level keep that same day. The daily map uses its own ship, the Daybreak. You can reveal the answer for **20 coins**. The answer also lists the blocks that make the same field (one to three), and its **Apply** on the Blocks tab loads those blocks; on the Text tab it fills in the formulas. **Paying is the only cost** — coins you collect and the clear reward still count exactly as usual, and the page notes that the answer was used. Clearing the same day again pays no second clear reward; the win screen says **Clear reward already collected today**, but the run still counts for your record and your time. Each day's first clear earns a streak bonus; see [Experience and Levels](#experience-and-levels).
+**Play picks the day.** The date is decided when you press Play, and Retry / Restart inside the level keep that same day. The daily map uses its own ship, the Daybreak. You can reveal the answer for **25 coins**. The answer also lists the blocks that make the same field (one to three), and its **Apply** on the Blocks tab loads those blocks; on the Text tab it fills in the formulas. **Paying is the only cost** — coins you collect and the clear reward still count exactly as usual, and the page notes that the answer was used. Clearing the same day again pays no second clear reward; the win screen says **Clear reward already collected today**, but the run still counts for your record and your time. Each day's first clear earns a streak bonus; see [Experience and Levels](#experience-and-levels).
 
 ### The Daily Challenge page
 
@@ -293,8 +293,8 @@ The Daily button opens a calendar of your own history, not just a single Play bu
 Coins are the soft currency of the meta-game. You find them on the map, and each fixed level or random map pays 4 coins the first time you clear it. **Level ups:** every new player level pays 4 coins, and every fifth level pays an additional 8.
 
 Coins buy:
-- **Reveal** (20 coins) — the full answer on a hint page, or the solver's field on a random/custom level;
-- the daily answer — `DAILY_ANSWER_COST` is 20 coins, charged once per calendar day for that daily answer;
+- **Reveal** (25 coins) — the full answer on a hint page, or the solver's field on a random/custom level;
+- the daily answer — `DAILY_ANSWER_COST` is 25 coins, charged once per calendar day for that daily answer;
 - answer pages on fixed **levels 1 and 2** (and levels 5 and 12) are free, as noted in the hint walkthroughs;
 - ability charges in the shop, from 6 to 18 coins each.
 
