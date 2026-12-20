@@ -73,6 +73,17 @@ def test_session_to_profile_and_apply_roundtrip():
     assert s2.last_sync_error is None
 
 
+def test_session_to_profile_keeps_the_newest_replays_up_to_the_limit():
+    from vector_drift.replay import MAX_REPLAYS
+
+    s = _session()
+    s.replays = [{"created_at": float(i)} for i in range(MAX_REPLAYS + 4)]
+    profile = session_to_profile(s, "u1")
+    assert len(profile.replays) == MAX_REPLAYS
+    assert profile.replays[0]["created_at"] == 4.0
+    assert profile.replays[-1]["created_at"] == float(MAX_REPLAYS + 3)
+
+
 def test_reset_session_to_guest():
     s = _session()
     s.money = Money(10)

@@ -35,6 +35,16 @@ def test_player_profile_to_row_and_from_row_roundtrip():
     assert restored.updated_at == "2026-01-01T00:00:00Z"
 
 
+def test_to_row_keeps_the_newest_replays_up_to_the_limit():
+    from vector_drift.replay import MAX_REPLAYS
+
+    replays = [{"created_at": float(i)} for i in range(MAX_REPLAYS + 3)]
+    row = PlayerProfile(user_id="u1", replays=replays).to_row()
+    assert len(row["replays"]) == MAX_REPLAYS
+    assert row["replays"][0]["created_at"] == 3.0
+    assert row["replays"][-1]["created_at"] == float(MAX_REPLAYS + 2)
+
+
 def test_to_row_omits_a_missing_updated_at():
     # profiles.updated_at is not null default now(): an explicit null would
     # override the default and the insert/upsert would fail.

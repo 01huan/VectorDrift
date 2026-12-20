@@ -8,10 +8,10 @@ import time
 from dataclasses import dataclass, field
 from typing import List, Optional
 
-MAX_REPLAYS = 10
+MAX_REPLAYS = 30
 # One launch records a frame per fixed physics step (120 Hz): a two-minute
-# flight is 14,400 frames (~11 MB), and ten of those records sit in the
-# session and are written into the profile on every save. Records are thinned
+# flight is 14,400 frames (~11 MB), and every kept record sits in the
+# session and is written into the profile on every save. Records are thinned
 # out beyond this many frames, and old saves are capped when they are loaded.
 MAX_REPLAY_FRAMES = 3600
 # A record is written capped (MAX_REPLAY_FRAMES), so a saved record holding
@@ -353,6 +353,36 @@ class ReplayBuffer:
 
 
 
+
+
+def newest_records(data, capacity=MAX_REPLAYS):
+    """The newest ``capacity`` stored records, in their original order.
+
+    A stored replay list may be newest-first (normalize_records) or
+    oldest-first (old saves and rows written before the sort), so the newest
+    are chosen by their created_at time instead of by position. A record
+    without a usable time sorts as the oldest.
+    """
+    items = list(data or [])
+    try:
+        capacity = max(1, int(capacity))
+    except (TypeError, ValueError, OverflowError):
+        capacity = MAX_REPLAYS
+    if len(items) <= capacity:
+        return items
+
+    def _created(item):
+        value = (item.get("created_at") if isinstance(item, dict)
+                 else getattr(item, "created_at", None))
+        try:
+            number = float(value)
+        except (TypeError, ValueError, OverflowError):
+            return 0.0
+        return number if math.isfinite(number) else 0.0
+
+    newest = sorted(range(len(items)), key=lambda i: _created(items[i]),
+                    reverse=True)[:capacity]
+    return [items[i] for i in sorted(newest)]
 
 
 def normalize_records(data, capacity=MAX_REPLAYS):

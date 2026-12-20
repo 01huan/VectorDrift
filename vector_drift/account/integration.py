@@ -11,6 +11,7 @@ import math
 from datetime import datetime, timezone
 from typing import Any
 
+from ..replay import newest_records
 from .models import PlayerProfile
 from .profile_manager import _profile_updated_at, _ts_gte
 
@@ -572,7 +573,8 @@ def session_to_profile(session: Any, user_id: str) -> PlayerProfile:
         owned_ships=set(session.owned_ships or {"ship01"}),
         purchased_items=set(session.purchased_items or set()) - _consumable_ability_ids(),
         records=dict(session.records or {}),
-        replays=list(getattr(session, "replays", None) or getattr(session, "launch_records", None) or [])[-10:],
+        replays=newest_records(getattr(session, "replays", None)
+                              or getattr(session, "launch_records", None) or []),
         collected_money_pickups=set(session.collected_money_pickups or set()),
         stats=stats,
         updated_at=datetime.now(timezone.utc).isoformat(),

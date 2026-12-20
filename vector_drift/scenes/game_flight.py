@@ -419,7 +419,7 @@ class GameFlightMixin:
     def _store_replay(self, outcome):
         """Keep this launch in the session's replays."""
         try:
-            from vector_drift.replay import cap_frames, normalize_records
+            from vector_drift.replay import MAX_REPLAYS, cap_frames, normalize_records
             rec = {
                 "level_id": self.level.id,
                 "ship_id": getattr(self.ship, "id", None),
@@ -447,7 +447,8 @@ class GameFlightMixin:
                 # The replay rebuilds the map from its day, with that day's generator.
                 rec["daily_day"] = self.session.daily_day.isoformat()
                 rec["daily_version"] = daily_generator_version(self.session.daily_day)
-            self.session.replays = normalize_records(list(self.session.replays or []) + [rec], 10)
+            self.session.replays = normalize_records(
+                list(self.session.replays or []) + [rec], MAX_REPLAYS)
         except Exception:
             pass
 

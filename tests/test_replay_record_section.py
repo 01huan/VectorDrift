@@ -127,3 +127,39 @@ def test_a_capped_record_round_trips(monkeypatch):
     assert [f for f in once["frames"] if f.get("warp")] == [{"t": 20 / 120, "x": 20.0, "y": 0.0,
                                                              "vx": 1.0, "vy": 0.0, "fx": 0.0,
                                                              "fy": 0.0, "warp": True}]
+
+
+# --- how many replays are kept ----------------------------------------------------------
+
+def test_newest_records_keeps_the_newest_by_time_not_position():
+    oldest_first = [_record(created_at=float(i)) for i in range(1, 6)]
+    kept = replay.newest_records(oldest_first, capacity=3)
+    assert [r["created_at"] for r in kept] == [3.0, 4.0, 5.0]
+
+    newest_first = list(reversed(oldest_first))
+    kept = replay.newest_records(newest_first, capacity=3)
+    assert [r["created_at"] for r in kept] == [5.0, 4.0, 3.0]      # order kept
+
+
+def test_newest_records_keeps_a_short_list_untouched():
+    records = [_record(created_at=1.0), _record(created_at=2.0)]
+    assert replay.newest_records(records, capacity=10) == records
+
+
+def test_a_record_without_a_time_counts_as_the_oldest():
+    records = [{"level_id": 1}, _record(created_at=5.0)]
+    assert replay.newest_records(records, capacity=1) == [_record(created_at=5.0)]
+
+
+def test_newest_records_reads_record_objects_too():
+    records = [ReplayRecord(created_at=float(i)) for i in range(5)]
+    kept = replay.newest_records(records, capacity=2)
+    assert [r.created_at for r in kept] == [3.0, 4.0]
+
+
+def test_normalize_records_keeps_max_replays():
+    many = [_record(created_at=float(i)) for i in range(replay.MAX_REPLAYS + 5)]
+    out = normalize_records(many)
+    assert len(out) == replay.MAX_REPLAYS
+    assert out[0]["created_at"] == float(replay.MAX_REPLAYS + 4)   # newest first
+    assert out[-1]["created_at"] == 5.0

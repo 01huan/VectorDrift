@@ -6,6 +6,8 @@ import math
 from dataclasses import dataclass, field
 from typing import Any, Dict, Optional, Set
 
+from ..replay import newest_records
+
 
 def _section_field(value: Any) -> Optional[int]:
     """A saved coin key's section index (>= 0), or None when it is broken."""
@@ -150,7 +152,7 @@ class PlayerProfile(ReplaysPropertiesMixin):
             "records": records,
             "collected_money_pickups": pickups,
             "stats": _finite_json(self.stats),
-            "replays": _finite_json(list((self.replays or [])[-10:])),
+            "replays": _finite_json(newest_records(self.replays)),
         }
         # The schema declares updated_at not null default now(): an explicit
         # JSON null would override the default, so leave the key out instead.
