@@ -20,7 +20,7 @@ This is not a demo of a programming exercise. It is a complete, playable game bu
 | **Built with** | Python 3.11–3.14, pygame (pygame-ce on 3.14), NumPy; optional Supabase cloud backend |
 | **Platforms** | Windows, macOS, Linux — one-click launchers included |
 | **Languages** | English, 繁體中文, 日本語, 한국어 |
-| **Scale** | 20 campaign levels + endless generated maps + a new daily map every day |
+| **Scale** | 21 campaign levels + endless generated maps + a new daily map every day |
 
 ### Start playing right now
 
@@ -201,11 +201,14 @@ These are real, tested answers from the campaign, included to show how much vari
 | 2 — First Pull | `3` | `2 - y` | A pull toward the line `y = 2` swings the ship over a rock. |
 | 3 — First Blast | `3` | `-x - 2y` | A spring toward a slanted line, with a shockwave. |
 | 5 — First Swirl | `-y` | `x + 6` | A swirl that curls under the rocks. |
+| 9 — First Ramp | `2` | `2(x + 5.5)` | A push that turns from down to up on the way dives under a wall. |
 | 10 — Borrowed Time | `1.5` | `-7.5y` | A fast swing around `y = 0` that has to pass through the Extratime. |
 | 11 — U-Turn | `-0.2x` | `-3y` | Two pulls that keep working after the wormhole. |
 | 15 — Winding Road, section 2 | `-0.5y - 2x` | `0.5x - 2y` | A weak swirl held back by a pull toward the same point. |
+| 17 — Back Door, section 1 | `-0.5x` | `-4.5y` | Two pulls at different speeds: through the Shockwave, then up the gap it blasts. |
 | 18 — Turning Point | `-x + abs(x)` | `-10(x + abs(x))` | `abs(x)` acts as a switch at `x = 0`. |
-| 20 — Boomerang | `4 - x` | `0.25((x - 10) + abs(x - 10))` | Push upward only beyond the right edge. |
+| 20 — Grand Tour, section 3 | `2` | `-0.5y * (x + 9)` | A pull that gets harder along the way, through a wormhole. |
+| 21 — Boomerang | `4 - x` | `0.25((x - 10) + abs(x - 10))` | Push upward only beyond the right edge. |
 
 The editor shows syntax colours, underlines the first error, and limits typed input to 1,000 characters. A preview can run a flight without spending a life, and the "Save" action in the Block Workshop stores a named `Fx`/`Fy` pair for reuse in any level.
 
@@ -236,13 +239,13 @@ The same solver has a second job behind the scenes: the procedural level validat
 
 | Kind | Id | How it appears |
 |---|---|---|
-| Campaign | `1`–`20` | Hand-designed levels, from "First Drift" to the three-screen finale; nine of them span multiple screens, for 32 playable screens in total. |
+| Campaign | `1`–`21` | Hand-designed levels, from "First Drift" to the three-screen finale; ten of them span multiple screens, for 35 playable screens in total. |
 | Random Drift | `999` | A fresh map generated on demand from difficulty presets. |
 | Daily Challenge | `900` | One generated map per day, identical for every player. |
 | Custom | `1000` and above | Levels you build in the editor and save to your profile. |
 | Community | negative ids | Levels downloaded from other players; kept in a separate registry so they can never overwrite your own work. |
 
-Campaign levels introduce one idea at a time — a pull toward a line (First Pull), shockwaves, wormholes, a swirl around a point (First Swirl), extratime, Unbound, shields, a flight that needs the Extratime (Borrowed Time), a wormhole with a turn on either side (U-Turn), then multi-screen courses. The level selector shows "Coming soon" cards up to level 24, and a level's **id** is its permanent identity in saves while its **number** is just its position on the selector: the campaign is played in the order of `LEVELS` in `data_levels.py`, so First Pull (id 15) is level 2 and First Swirl (id 2) is level 5, after the three levels that pull toward a line. The Random Drift card comes right after the last campaign level, as level 21.
+Campaign levels introduce one idea at a time — a pull toward a line (First Pull), shockwaves, wormholes, a swirl around a point (First Swirl), extratime, Unbound, shields, a push that grows along the way (First Ramp), a flight that needs the Extratime (Borrowed Time), a wormhole with a turn on either side (U-Turn), then multi-screen courses, up to one that asks for another kind of field block on each of its three screens (Grand Tour). The level selector shows "Coming soon" cards up to level 24, and a level's **id** is its permanent identity in saves while its **number** is just its position on the selector: the campaign is played in the order of `LEVELS` in `data_levels.py`, so First Pull (id 15) is level 2 and First Swirl (id 2) is level 5, after the three levels that pull toward a line. The Random Drift card comes right after the last campaign level, as level 22.
 
 Random levels are not hand-placed. `level_presets.py` holds all the difficulty knobs (targets, rocks, portals, pickups, time limits and five themes — corridor, dense, portal-network, maze and extreme-time), `random_level.py` lays out one or more screens from them, `level_merge.py` combines up to three screens, and `level_validator.py` checks the result **before you ever see it**. Validation has two layers: a fast geometric pass (occupancy grid plus A* reachability, required pickups, sealed wormholes, intended route clear) and a short deterministic solver probe. Difficulty warnings flag maps that may be too easy or too hard, but never reject one outright. Adding a new random difficulty is a data change, not a code change.
 
@@ -306,7 +309,7 @@ Clears and achievements grant experience; nothing else does. The k-th clear of t
 
 | Source | XP |
 |---|---|
-| `XP_FIXED_LEVEL_FIRST`, `XP_FIXED_LEVEL_STEP` | 100 XP for level 1, growing by 20 each level up to 480 XP for level 20. The value goes by the level's number, so it follows the level if the campaign is reordered. |
+| `XP_FIXED_LEVEL_FIRST`, `XP_FIXED_LEVEL_STEP` | 100 XP for level 1, growing by 20 each level up to 500 XP for level 21. The value goes by the level's number, so it follows the level if the campaign is reordered. |
 | `XP_RANDOM_MAP` | 150 XP for the first clear of each random map. |
 | `XP_DAILY` | 300 XP for a daily clear, plus a streak bonus. |
 | `XP_ACHIEVEMENT_TIERS` | 10, 20, 30 and 40 XP for tiers I–IV. |
@@ -543,6 +546,7 @@ The Settings screen offers separate music and sound sliders, toggles, display mo
 ```bash
 python tools/check_level_design.py --level 18          # the full check, some minutes
 python tools/check_level_design.py --level 18 --quick  # thinner grids, some seconds
+python tools/check_level_design.py --level 19 --without ramp  # no key element: can two blocks do without a Ramp?
 ```
 
 ### Play log
@@ -595,7 +599,7 @@ VectorDrift/
 │   ├── fast_flight.py          Flies many force fields at once for that check
 │   ├── daily_report.py         Template mix and timing of either daily generator version
 │   └── play_report.py          Summarizes the local play log
-├── tests/                      292 test modules + conftest, 6,577 collected tests
+├── tests/                      295 test modules + conftest, 6,768 collected tests
 └── vector_drift/
     ├── config.py               Layout, physics, economy and daily constants
     ├── expr_lexer/parser/grammar/evaluator/registry.py   The formula language
@@ -629,7 +633,7 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The suite contains 292 test modules plus a shared conftest; `pytest` collects 6,577 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`), which is how CI runs the suite.
+The suite contains 295 test modules plus a shared conftest; `pytest` collects 6,768 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`), which is how CI runs the suite.
 
 To extend the game: add fixed levels to `data_levels.py`; add a random difficulty in `level_presets.py`; add a pickup with one effect function, one renderer and one placement rule; add a solver template to `solver/templates.py`; add a translation in `translations.py` (and the Japanese/Korean catalogues); add art or audio to `assets/` using the slot names documented in the asset READMEs. Each of these is designed as a registry or a data table, so new content does not require rewriting the game loop.
 

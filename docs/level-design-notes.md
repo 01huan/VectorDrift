@@ -578,3 +578,137 @@ Start (-8.1, 0), checkpoint (5.7, 4.7), limit 8 s.
 
 The answer without a Ramp is F = (8.7, -9.5 + 8.7((x + 4) + |x + 4|)), a Push plus a
 Switch. It makes the same two arms with a kink between them.
+
+### Section 2: rounds
+
+The natural solution is a Push with two Switches, F = (1, (x + 5) + |x + 5| - 4(x + |x|)).
+Up to x = -5 there is nothing but the small push, which carries the ship flat
+along the bottom edge and under the first wall. Then a lift comes on, and from
+x = 0 on a stronger pull down bends the climb into an arch over the second wall.
+
+The numbers were chosen before the rocks: 2,520 answers of this shape were flown
+over an empty screen. Three of them (one path at three speeds) rise furthest
+above the straight line from start to end with all of their neighbours still
+close to them; the one with the smallest numbers was taken.
+
+"Near" is out of 12, "no Switch" the number of 20,000 answers of two blocks without
+a Switch that arrive.
+
+1. **A wall hanging at x = -2.5, a wall standing at x = 4.5, the checkpoint at (8.2, 1.6):**
+   single 60, near 11, random 5, no Switch 3. The 60 bounce at least twice: zigzag
+   between the walls, then over the second one almost flat.
+2. **The checkpoint 2.6 m lower,** (8.6, -1): single 1, near 10, random 3, no Switch 3. The
+   arch comes down steeply, the flat lines fly past above it. The one left
+   bounces 5 times.
+3. **The second wall's rocks moved** so that the one in front of the ship throws it down:
+   single 19, near 10, no Switch 4. Taken back.
+4. **The checkpoint 0.4 m higher,** (8.6, -0.6), out of the way of that one: single 3, near
+   11, no Switch 3. Taken back.
+5. **A rock behind the top of the second wall,** (6, 2.6): single 0, near 10, random 2, no
+   Switch 2. It is the place that the one of round 2 needed; the answer stays
+   0.8 m away from it. *Final.*
+
+### Section 2: result
+
+Start (-8, -6.5), checkpoint (8.6, -1), limit 8 s.
+
+| | Criterion | Result | |
+|---|---|---|---|
+| 1 | F = (1, (x + 5) + abs(x + 5) - 4(x + abs(x))) | arrives, no bounce | met |
+| 2 | constant forces | 0 of 1,681 | met |
+| 3 | two blocks without a Switch | 2 of 20,000 | met (5 allowed) |
+| 4 | single blocks | 0 of 13,267,701 | met |
+| 5 | neighbours | 10 of 12 | met |
+| 6 | random answers | 0 of 2,000 (2 of 199,998) | met |
+| 7 | time | 5.80 s of 8.00 s | met |
+
+The two without a Switch are F = (1.9 - 9.5(x - 0.3), 10), which bounces 3 times, and
+F = (-1.8(x - 9.5), -3.55(y + 6)), which bounces twice.
+
+**From one section to the next:** the camera pans by (13.7, 11.2), so the screens share
+x >= 3.7, y >= 3.7 of section 1, the corner with the checkpoint.
+
+### Section 3: rounds
+
+The natural solution is F = (2, -0.5y(x + 9)), a Push plus a Pull toward y = 0 that is
+multiplied by a Ramp in x. The Pull gets harder along the way: 1.3 per meter at
+x = -6.4, 6 per meter at x = 3. The wall goes from edge to edge, so the wormhole
+is the only way. On the left the ship swings up gently and meets the hole while
+it still rises. Behind the exit the same speed has to be turned down within 2 m.
+
+A Push plus a plain Pull on y, the obvious simpler try, is called "Push + Pull" here:
+how many of 223,300 such answers on a grid arrive. Near is 14 of 14 in every round.
+
+1. **The wall, the hole at (-2.2, 2.3), the exit at (2, 5), two rocks under it:** single
+   1,290, random 40, Push + Pull 1,045. The place of the exit was chosen from
+   three by looking where single blocks go behind it.
+2. **The rocks under the exit at (1.8, 3.2) and (3, 4):** single 1,058, Push + Pull 1,077.
+3. **Only the right one of them:** single 6,752, Push + Pull 1,425.
+4. **At (1.5, 3.2) and (2.9, 3.9):** single 980, Push + Pull 1,129. Rounds 2 to 4 ran
+   in one go, only with these two counts. Round 2 was taken on.
+5. **A small rock in the gap between them and the wall:** single 1,011, random 36,
+   Push + Pull 1,051.
+6. **A rock over the first swing,** (-6, 0.5): single 479, random 20, Push + Pull 571.
+7. **A rock under the entrance,** (-2, 0.5): single 513, random 12, Push + Pull 513.
+8. **A rock over the entrance,** (-3.1, 3.5): single 269, random 9, Push + Pull 290. The
+   answer enters at 49 degrees upward. Of the 479 of round 6 only 13 entered at
+   0 to 90 degrees, so the hole is open on that side only.
+9. **A small rock over the exit,** (3, 6.5): single 276, random 29, Push + Pull 293. Rocks
+   round the exit throw as many ships back on the way as they stop.
+10. **A new right half:** the exit at (3, 6.2), a shelf of two rocks under it and nothing
+    else, the planet at (8.7, -3.9): single 123, random 10, Push + Pull 145. Ships
+    that are too fast or too steep now leave the map instead of bouncing.
+11. **A closed roof over the first swing** up to the wall, three more rocks: single 28,
+    random 8, Push + Pull 90.
+12. **The exit and its shelf 0.8 m higher,** right under the top edge: single 12,
+    random 5, Push + Pull 57. *Final,* because it is the last round allowed.
+
+### Section 3: result
+
+Start (-8.6, -6), planet (8.7, -3.9), wormhole (-2.2, 2.3) to (3, 7), limit 8 s.
+
+| | Criterion | Result | |
+|---|---|---|---|
+| 1 | F = (2, -0.5y * (x + 9)) | arrives, no bounce, one jump | met |
+| 2 | constant forces | 0 of 1,681 | met |
+| 3 | without the wormhole | 0 of 7,000 (188 with it); no way past the rocks | met |
+| 4 | single blocks | 12 of 13,267,701 | **not met** |
+| 5 | neighbours | 14 of 14 | met |
+| 6 | random answers | 0 of 2,000 (5 of 199,998) | met |
+| 7 | time | 3.32 s of 8.00 s | met |
+
+**Why criterion 3 is a proof:** the rocks of the wall overlap from edge to edge and
+the flood fill finds no way past them. Without the wormhole nothing gets across.
+
+**How far criterion 4 is missed:** it allows five single blocks with 10 bounces or more
+each. There are twelve, all Swirls. Six have 10 to 24 bounces, six have fewer:
+
+| Bounces | Swirl |
+|---|---|
+| 6 | (-5.65(y + 0.8), 0.45(x - 0.8)) |
+| 6 | (-9.05(y + 0.4), 0.85(x - 0.4)) |
+| 6 | (0.85(y + 9.2), -4.65(x + 6.8)) |
+| 7 | (-9.05y, 0.05(x + 8.4)) |
+| 9 | (1.25(y + 9.2), -6.85(x + 6.8)) |
+| 9 | (-7.45(y + 0.8), 0.05(x + 5.6)) |
+
+All of them rattle about between the roof, the rock under the entrance and the wall
+until one bounce happens to point into the hole. A next round would have made the
+roof one rock longer at its lower end, (-6.2, -1.2). Flown only against the 28 of
+round 11, that rock together with round 12's change left 2.
+
+**What else passes:** a Push plus a plain Pull never does without a bounce, nor does it
+with a Ramp added instead of multiplied (29 of 79,380, all bounce). A Push, a Pull
+and a Switch can, on 20 of 40,824 tries, F = (4, 1 - y - 5((x + 2) + |x + 2|)) for one: a
+Switch turns the pull down on where the Ramp turns it up. So the operator is the
+natural way through this screen, not the only one.
+
+**From one section to the next:** the camera pans by (17.2, 5), so the screens share
+x >= 7.2, y >= -2.5 of section 2, with nothing but the checkpoint in it.
+
+### Tried and dropped
+
+- *One Ramp in section 1,* as in First Ramp: a Swirl is always right next to the path.
+- *A wall without a foot in section 1:* the ships that drop round its end turn up at once.
+- *An exit in the lower half in section 3:* more than ten times as many Swirls find the planet
+  from there, because the hard Pull throws everything across y = 0 again.

@@ -177,6 +177,21 @@ ZH_TW: dict[str, str] = {
     "A swirl turns the ship, but its path keeps getting wider and never comes back. As in {level:18}, a pull toward the same center on each axis holds it back, so that the path closes into a loop.": "漩渦能讓飛船轉彎，但路徑會越來越寬，再也回不來。像{level:18}那樣，在每個軸上都加一個朝同一中心的拉力把它拉住，路徑就會收成一個圈。",
     "Now choose the center. It is not the middle of the map, and the planet is not straight across from the ship: it lies on the way back. Around (3, -2) the loop goes out through the Unbound and comes home over the planet.": "接著選中心。中心不在地圖正中央，星球也不在飛船的正對面，而是在回程的路上。以 (3, -2) 為中心時，這個圈會穿過解除邊界飛出去，回程正好經過星球。",
     "A swirl around (3, -2) and a pull toward it on each axis:": "繞著 (3, -2) 的漩渦，每個軸再加上一個朝它的拉力：",
+    # hints.toml — level 21, section 1
+    "A wall hangs from the top edge, so the ship has to dive under it first, as in {level:19}, and turn up right behind it. The bottom edge is close and a rock sits right below the ship, so the dive has to run diagonally.": "有一面牆從上緣垂下來，所以飛船要像{level:19}那樣先俯衝到牆的下方，再在牆後馬上往上轉。下緣很近，而且飛船正下方就有一塊岩石，所以俯衝要斜著走。",
+    "One Ramp turns the ship from down to up: Fy = 3(x + 4.5) is negative left of x = -4.5 and positive right of it. Add a second Ramp on the other axis: with Fx = p + k*y the push to the right gets weaker the lower the ship is.": "一個斜坡負責把往下變成往上：Fy = 3(x + 4.5) 在 x = -4.5 左側是負的，右側是正的。再在另一個軸上加第二個斜坡：Fx = p + k*y 時，飛船越低，往右的推力就越弱。",
+    "With Fx = 10 + 2y the ship starts off fast to the right. Below y = -5 the force even points to the left and slows the ship at its lowest point, so it turns up close behind the wall. Higher up the push grows again and leads it to the checkpoint.": "Fx = 10 + 2y 時，飛船一開始會快速往右。在 y = -5 以下，這個力甚至指向左邊，讓飛船在最低點慢下來，所以它會貼著牆後往上轉。升高之後推力又會變強，把它帶到檢查點。",
+    "A push right that grows with y, and an Fy that turns from down to up at x = -4.5:": "隨 y 增強的向右推力，加上在 x = -4.5 從往下變成往上的 Fy：",
+    # hints.toml — level 21, section 2
+    "Fly under the first wall, over the second one, and come down behind it to the checkpoint. The ship needs three things one after the other: straight on, up, and down again.": "從第一面牆的下方飛過，再越過第二面牆，然後在牆後往下到檢查點。飛船需要依序做三件事：直飛、往上，再往下。",
+    "A force that only comes on after a line does this, as in {level:12}: (x - c) + abs(x - c) is 0 left of x = c and 2(x - c) right of it. On the Blocks tab this is the Switch.": "像{level:12}那樣，用越過一條線之後才起作用的力就能做到：(x - c) + abs(x - c) 在 x = c 左側是 0，右側是 2(x - c)。在積木（Blocks）分頁裡，這就是開關。",
+    "Fx = 1 carries the ship to the right all the way. A Switch at x = -5 starts to lift it just before the first wall. A second one at x = 0 pulls down four times as hard, so the climb bends into an arch over the second wall.": "Fx = 1 從頭到尾把飛船往右帶。x = -5 的開關在第一面牆前不遠處開始把它往上抬。x = 0 的第二個開關以四倍的強度往下拉，所以上升的路徑會彎成一道弧，越過第二面牆。",
+    "A steady push right, a lift from x = -5 on, and a stronger pull down from x = 0 on:": "固定的向右推力，從 x = -5 起往上抬，從 x = 0 起以更強的力往下拉：",
+    # hints.toml — level 21, section 3
+    "The wall goes from edge to edge, so the wormhole is the only way across, as in {level:17}. The ship keeps its speed when it jumps: it goes into the hole while it is still rising and comes out right under the top edge, where it has to turn down at once.": "牆從上緣延伸到下緣，所以和{level:17}一樣，蟲洞是唯一的通路。飛船穿越時會保持原來的速度：它進洞時還在往上飛，出來時就在上緣的正下方，必須馬上往下轉。",
+    "A pull toward y = 0 swings the ship up from below and turns it down again above. But it has to be soft on the left, so that the ship meets the hole on its way up, and hard on the right. One fixed strength cannot do both.": "朝 y = 0 的拉力會讓飛船從下方盪上去，到了上方再往下轉。但左邊的拉力要弱，飛船才會在上升途中碰到洞口；右邊則要強。固定的強度沒辦法兩者兼顧。",
+    "So multiply the pull by a Ramp: Fy = -0.5y * (x + 9) is almost nothing near the left edge and gets harder the farther right the ship is. On the Blocks tab, set the chip in front of the Ramp to *. A steady Fx = 2 moves the ship along.": "所以把拉力乘上一個斜坡：Fy = -0.5y * (x + 9) 在左緣附近幾乎是零，飛船越往右就越強。在積木（Blocks）分頁裡，把斜坡前面的小按鈕設成 *。固定的 Fx = 2 讓飛船往前走。",
+    "A pull toward y = 0 times a Ramp, plus a steady push right:": "朝 y = 0 的拉力乘上斜坡，再加上固定的向右推力：",
 
     # tutorial.toml — basics (multi-line strings keep their newlines)
     "Your ship has no engine. You can't push it - but you can shape the space around it.\nFx and Fy are the two parts of the force at every point of the map. The arrows show that force. The ship starts at rest and follows the arrows. Your ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.\nType **5** in the Fx box. Press **Tab** (or click the Fy box) and type **0**. The green **Play** button at the top right of the Fx/Fy box lights up once both lines have a formula.": "你的飛船沒有引擎，無法自己推進——但你可以塑造它周圍的空間。\nFx 與 Fy 是地圖上每一點的力分量，箭頭顯示的就是這個力。飛船一開始是靜止的，會順著箭頭移動。飛船質量為 1 kg，所以 1 N 的力會產生 1 m/s² 的加速度。\n在 **Fx** 方框輸入 **5**。按 **Tab**（或點一下 Fy 方框）輸入 **0**。兩行都有公式後，右上角的綠色 **開始遊玩** 按鈕才會亮起。",
@@ -310,6 +325,7 @@ ZH_TW: dict[str, str] = {
     "Winding Road": "蜿蜒之路",
     "Off the Map": "地圖之外",
     "Back Door": "後門",
+    "Grand Tour": "壯遊",
     "Turning Point": "轉折點",
     "Change of Course": "改變航向",
     "Boomerang": "迴力鏢",

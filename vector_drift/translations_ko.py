@@ -183,6 +183,21 @@ KO: dict[str, str] = {
     "A swirl turns the ship, but its path keeps getting wider and never comes back. As in {level:18}, a pull toward the same center on each axis holds it back, so that the path closes into a loop.": "소용돌이는 우주선의 방향을 돌리지만, 경로가 점점 넓어져 돌아오지 못합니다. {level:18}에서처럼 각 축에 같은 중심으로 당기는 힘을 더해 붙잡으면 경로가 고리 모양으로 닫힙니다.",
     "Now choose the center. It is not the middle of the map, and the planet is not straight across from the ship: it lies on the way back. Around (3, -2) the loop goes out through the Unbound and comes home over the planet.": "이제 중심을 고르세요. 중심은 지도 한가운데가 아니고, 행성도 우주선의 맞은편이 아니라 돌아오는 길 위에 있습니다. (3, -2)를 중심으로 하면 고리는 경계 해제를 지나 밖으로 나갔다가 돌아오는 길에 행성을 지납니다.",
     "A swirl around (3, -2) and a pull toward it on each axis:": "(3, -2)를 중심으로 하는 소용돌이와, 각 축에서 그곳으로 당기는 힘:",
+    # hints.toml — level 21, section 1
+    "A wall hangs from the top edge, so the ship has to dive under it first, as in {level:19}, and turn up right behind it. The bottom edge is close and a rock sits right below the ship, so the dive has to run diagonally.": "벽이 위쪽 가장자리에서 내려와 있으므로, {level:19}에서처럼 우주선은 먼저 그 아래로 내려갔다가 벽 바로 뒤에서 위로 돌아야 합니다. 아래쪽 가장자리가 가깝고 우주선 바로 아래에 바위가 있으니, 비스듬히 내려가야 합니다.",
+    "One Ramp turns the ship from down to up: Fy = 3(x + 4.5) is negative left of x = -4.5 and positive right of it. Add a second Ramp on the other axis: with Fx = p + k*y the push to the right gets weaker the lower the ship is.": "경사 하나가 우주선을 아래에서 위로 돌립니다. Fy = 3(x + 4.5)는 x = -4.5 왼쪽에서 음수, 오른쪽에서 양수입니다. 다른 축에 두 번째 경사를 더하세요. Fx = p + k*y이면 우주선이 낮을수록 오른쪽으로 미는 힘이 약해집니다.",
+    "With Fx = 10 + 2y the ship starts off fast to the right. Below y = -5 the force even points to the left and slows the ship at its lowest point, so it turns up close behind the wall. Higher up the push grows again and leads it to the checkpoint.": "Fx = 10 + 2y이면 우주선은 처음에 오른쪽으로 빠르게 나아갑니다. y = -5 아래에서는 힘이 왼쪽을 향해 가장 낮은 곳에서 우주선을 늦추므로, 벽 바로 뒤에서 위로 돕니다. 높아지면 미는 힘이 다시 커져 체크포인트로 이끕니다.",
+    "A push right that grows with y, and an Fy that turns from down to up at x = -4.5:": "y와 함께 커지는 오른쪽으로 미는 힘과, x = -4.5에서 아래에서 위로 바뀌는 Fy:",
+    # hints.toml — level 21, section 2
+    "Fly under the first wall, over the second one, and come down behind it to the checkpoint. The ship needs three things one after the other: straight on, up, and down again.": "첫 번째 벽 아래로 지나고, 두 번째 벽을 넘은 다음, 그 뒤에서 체크포인트로 내려오세요. 우주선에는 세 가지가 차례로 필요합니다. 곧장 나아가기, 올라가기, 다시 내려가기.",
+    "A force that only comes on after a line does this, as in {level:12}: (x - c) + abs(x - c) is 0 left of x = c and 2(x - c) right of it. On the Blocks tab this is the Switch.": "{level:12}에서처럼, 어떤 선을 넘은 뒤에야 켜지는 힘이면 됩니다. (x - c) + abs(x - c)는 x = c 왼쪽에서 0이고, 오른쪽에서 2(x - c)입니다. 블록(Blocks) 탭에서는 이것이 스위치입니다.",
+    "Fx = 1 carries the ship to the right all the way. A Switch at x = -5 starts to lift it just before the first wall. A second one at x = 0 pulls down four times as hard, so the climb bends into an arch over the second wall.": "Fx = 1이 우주선을 끝까지 오른쪽으로 옮깁니다. x = -5의 스위치가 첫 번째 벽 조금 앞에서 우주선을 들어 올리기 시작합니다. x = 0의 두 번째 스위치는 네 배 세게 아래로 당기므로, 올라가던 길이 휘어 두 번째 벽을 넘는 호가 됩니다.",
+    "A steady push right, a lift from x = -5 on, and a stronger pull down from x = 0 on:": "일정하게 오른쪽으로 미는 힘, x = -5부터 들어 올리는 힘, x = 0부터 더 세게 아래로 당기는 힘:",
+    # hints.toml — level 21, section 3
+    "The wall goes from edge to edge, so the wormhole is the only way across, as in {level:17}. The ship keeps its speed when it jumps: it goes into the hole while it is still rising and comes out right under the top edge, where it has to turn down at once.": "벽이 끝에서 끝까지 이어져 있으므로, {level:17}에서처럼 웜홀이 유일한 길입니다. 우주선은 건너뛸 때 속도를 그대로 유지합니다. 올라가는 중에 구멍으로 들어가 위쪽 가장자리 바로 아래로 나오므로, 곧바로 아래로 돌아야 합니다.",
+    "A pull toward y = 0 swings the ship up from below and turns it down again above. But it has to be soft on the left, so that the ship meets the hole on its way up, and hard on the right. One fixed strength cannot do both.": "y = 0으로 당기는 힘은 우주선을 아래에서 위로 흔들고, 위에서는 다시 아래로 돌립니다. 하지만 올라가는 길에 구멍을 만나도록 왼쪽에서는 약하고, 오른쪽에서는 세야 합니다. 일정한 세기로는 둘 다 할 수 없습니다.",
+    "So multiply the pull by a Ramp: Fy = -0.5y * (x + 9) is almost nothing near the left edge and gets harder the farther right the ship is. On the Blocks tab, set the chip in front of the Ramp to *. A steady Fx = 2 moves the ship along.": "그래서 당기는 힘에 경사를 곱합니다. Fy = -0.5y * (x + 9)는 왼쪽 가장자리 근처에서 거의 0이고, 우주선이 오른쪽으로 갈수록 세집니다. 블록(Blocks) 탭에서 경사 앞의 작은 버튼을 *로 바꾸세요. 일정한 Fx = 2가 우주선을 앞으로 보냅니다.",
+    "A pull toward y = 0 times a Ramp, plus a steady push right:": "y = 0으로 당기는 힘에 경사를 곱하고, 일정하게 오른쪽으로 미는 힘을 더합니다:",
 
     # tutorial.toml — the vector field lesson
     "Story": "스토리", "Basics": "기초",
@@ -302,6 +317,7 @@ KO: dict[str, str] = {
     "Winding Road": "구불구불한 길",
     "Off the Map": "지도 밖",
     "Back Door": "뒷문",
+    "Grand Tour": "그랜드 투어",
     "Turning Point": "전환점",
     "Change of Course": "항로 변경",
     "Boomerang": "부메랑",
