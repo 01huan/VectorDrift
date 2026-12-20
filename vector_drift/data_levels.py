@@ -49,6 +49,26 @@ _LEVEL_20_SECTION_1 = SectionSpec(
     ),
     pickups=(PickupSpec(center=(4.6, -2.8), radius=0.45, kind="shockwave"),),
 )
+# Section 2: the planet can only be reached from outside the map.
+# F = (-(y + 2) + 2(3 - x), (x - 3) - 3(y + 2)), a swirl and two pulls around
+# (3, -2), takes the Unbound, leaves the map on the right, turns round out there
+# and comes in over the top edge.
+_LEVEL_20_SECTION_2 = SectionSpec(
+    start=(-9.0, -6.5), target_center=(-4.5, 4.2), target_radius=1.0, time_limit=8.0,
+    obstacles=tuple(
+        # The row that closes the lower half, from edge to edge.
+        ObstacleSpec(center=(x, 0.0), radius=0.8)
+        for x in (-9.9, -8.35, -6.8, -5.25, -3.7, -2.15, -0.6, 0.95, 2.5, 4.05, 5.6, 7.15, 8.7, 10.25)
+    ) + tuple(
+        # The column right of the planet, up to the top edge.
+        ObstacleSpec(center=(7.0, y), radius=0.8)
+        for y in (1.5, 3.1, 4.7, 6.3)
+    ) + (
+        # On the straight way to the Unbound.
+        ObstacleSpec(center=(0.0, -4.2), radius=0.8),
+    ),
+    pickups=(PickupSpec(center=(8.5, -3.2), radius=0.45, kind="unbound"),),
+)
 
 LEVELS = [
     LevelSpec(

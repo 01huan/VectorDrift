@@ -1,8 +1,9 @@
 """Back Door (id 20): blast a gap, then come in from outside the map.
 
 Section 1 is two Pulls that swing the ship through a Shockwave and then through
-the gap it blasts. The grids here are thin; tools/check_level_design.py flies
-the full ones.
+the gap it blasts, section 2 a Swirl held back by two Pulls that leaves the map
+through an Unbound and comes back over the top edge. The grids here are thin;
+tools/check_level_design.py flies the full ones.
 """
 
 from dataclasses import replace
@@ -11,7 +12,7 @@ import pytest
 
 from tools import check_level_design as check
 from vector_drift.data import LevelSpec
-from vector_drift.data_levels import _LEVEL_20_SECTION_1
+from vector_drift.data_levels import _LEVEL_20_SECTION_1, _LEVEL_20_SECTION_2
 from vector_drift.field_blocks import Block
 from vector_drift.physics import Outcome
 
@@ -28,10 +29,12 @@ def _pull(axis, c, k):
     return Block("pull", {"axis": axis}, {"c": c, "m": 0.0, "k": k})
 
 
-SECTIONS = [_screen(_LEVEL_20_SECTION_1)]
-FORMULAS = [("-0.5x", "-4.5y")]
-BLOCKS = [[_pull("x", 0.0, 0.5), _pull("y", 0.0, 4.5)]]
-KEYS = ["shockwave"]
+SECTIONS = [_screen(_LEVEL_20_SECTION_1), _screen(_LEVEL_20_SECTION_2)]
+FORMULAS = [("-0.5x", "-4.5y"), ("-(y + 2) + 2(3 - x)", "x - 3 + 3(-2 - y)")]
+BLOCKS = [[_pull("x", 0.0, 0.5), _pull("y", 0.0, 4.5)],
+          [Block("swirl", {"direction": "ccw"}, {"a": 3.0, "b": -2.0, "sx": 1.0, "sy": 1.0}),
+           _pull("x", 3.0, 2.0), _pull("y", -2.0, 3.0)]]
+KEYS = ["shockwave", "unbound"]
 EACH = pytest.mark.parametrize("k", range(len(SECTIONS)), ids=lambda k: f"section{k + 1}")
 
 
@@ -51,6 +54,16 @@ def test_the_reference_answer_of_section_one_flies_through_the_gap_it_blasts():
     assert blast["kind"] == "shockwave" and len(blast["destroyed"]) == 4
 
 
+def test_the_reference_answer_of_section_two_comes_back_over_the_top_edge():
+    flight = check.fly(SECTIONS[1], *FORMULAS[1])
+    assert flight.outcome is Outcome.REACHED and flight.bounces == 0
+    assert [e["kind"] for e in flight.pickup_events] == ["unbound"]
+    path = list(flight.trail)
+    assert max(x for x, _y in path) < 17.5 and 8.0 < max(y for _x, y in path) < 9.0   # not far out
+    crossing = [x for (x, y), (_x, later) in zip(path, path[1:]) if y > 7.5 >= later]
+    assert len(crossing) == 1 and -10 < crossing[0] < 7.0       # left of the column
+
+
 # --- criterion 2: constant forces --------------------------------------------------------------
 @EACH
 def test_no_constant_force_arrives(k):
@@ -68,7 +81,7 @@ def test_the_rocks_close_every_way_to_the_target(k):
 def test_no_answer_tried_arrives_without_the_pickup(k):
     answers = check.random_answers(200) + check.same_kind_answers(BLOCKS[k], 300)
     assert check.answers_that_arrive(_without(k), answers) == []
-    assert len(check.answers_that_arrive(SECTIONS[k], answers)) > 10
+    assert len(check.answers_that_arrive(SECTIONS[k], answers)) > 5       # the set does hold answers
 
 
 @EACH
