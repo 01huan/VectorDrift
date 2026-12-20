@@ -360,6 +360,15 @@ JA: dict[str, str] = {
     "Put that line a little to the right of the ship. The ship is pushed down first and dives under the wall. Past the line the push turns upward and keeps growing, so behind the wall the ship climbs steeper and steeper.": "その直線を宇宙船の少し右に置きましょう。宇宙船はまず下へ押され、壁の下へもぐります。直線を越えると力は上向きに変わって強くなり続けるので、壁の向こうでは、ますます急に上っていきます。",
     "A steady Fx = 2 carries the ship to the right. With c = -5.5 and k = 2 the dive is just deep enough: the ship passes under the wall, stays above the bottom edge and comes up at the planet.": "一定の Fx = 2 が宇宙船を右へ運びます。c = -5.5、k = 2 なら、もぐる深さがちょうどよくなります。宇宙船は壁の下を通り、下の端には届かず、惑星へ上っていきます。",
     "Push right, with an Fy that turns from down to up at x = -5.5:": "右へ押しながら、Fy を x = -5.5 で下向きから上向きに変えます：",
+    # hints.toml — level 20, section 1
+    "The checkpoint sits in a corner that rocks close completely. The Shockwave below it is the door: it blasts the rocks around it and leaves a gap in the floor of the corner. Fly through the Shockwave first, then up through the gap.": "チェックポイントは、岩で完全に閉ざされた角の中にあります。その下にある衝撃波が扉です。まわりの岩を爆破して、角の床に隙間を作ります。まず衝撃波を通り、それから隙間を抜けて上へ向かいましょう。",
+    "Two pulls, as in {level:17}, do both. The quick one, Fy = -k*y, swings the ship over the column, down to the Shockwave and up again. The slow one, Fx = -k*x, carries it to the right in the meantime.": "{level:17}のように 2 つの引力を使えば、両方できます。速いほうの Fy = -k*y は、宇宙船を岩の柱の上へ、衝撃波へ下へ、そしてまた上へと揺らします。遅いほうの Fx = -k*x は、その間に宇宙船を右へ運びます。",
+    "The two have to fit together: the ship must be at its lowest point when it reaches the Shockwave. With Fy = -4.5y one full swing takes 3 seconds, and with Fx = -0.5x the ship is at x = 4 by then, right at the Shockwave. The next way up goes through the gap.": "2 つを合わせる必要があります。衝撃波に着くとき、宇宙船はちょうど最も低い所にいなければなりません。Fy = -4.5y なら 1 往復に 3 秒かかり、Fx = -0.5x なら宇宙船はそのとき x = 4、ちょうど衝撃波の所にいます。次に上がるときに隙間を通り抜けます。",
+    # hints.toml — level 20, section 2
+    "A row of rocks closes the lower half of the map from edge to edge, so no way inside the map leads to the planet. Take the Unbound, leave the map on the right, turn around out there and come back in over the top edge.": "岩の列がマップの下半分を端から端まで閉ざしているので、マップの中に惑星への道はありません。境界解除を取り、右からマップの外へ出て、外で向きを変え、上の端を越えて戻ってきましょう。",
+    "A swirl turns the ship, but its path keeps getting wider and never comes back. As in {level:18}, a pull toward the same center on each axis holds it back, so that the path closes into a loop.": "渦は宇宙船の向きを変えますが、軌道はどんどん広がり、戻ってきません。{level:18}のように、同じ中心へ向かう引力を各軸に加えて引き止めると、軌道は輪になります。",
+    "Now choose the center. It is not the middle of the map, and the planet is not straight across from the ship: it lies on the way back. Around (3, -2) the loop goes out through the Unbound and comes home over the planet.": "次に中心を選びます。中心はマップの真ん中ではなく、惑星は宇宙船の真向かいでもありません。帰り道の途中にあります。(3, -2) を中心にすると、輪は境界解除を通って外へ出て、帰りに惑星の上を通ります。",
+    "A swirl around (3, -2) and a pull toward it on each axis:": "(3, -2) の周りの渦と、各軸でそこへ向かう引力：",
 
     # tutorial.toml — basics
     "Your ship has no engine. You can't push it - but you can shape the space around it.\nFx and Fy are the two parts of the force at every point of the map. The arrows show that force. The ship starts at rest and follows the arrows. Your ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.\nType **5** in the Fx box. Press **Tab** (or click the Fy box) and type **0**. The green **Play** button at the top right of the Fx/Fy box lights up once both lines have a formula.": "あなたの宇宙船にはエンジンがありません。自分で押すことはできませんが、周囲の空間を形づくることができます。\nFx と Fy はマップ上の各地点における力の 2 つの成分です。矢印がその力を示します。宇宙船は静止状態から始まり、矢印に従って動きます。宇宙船の質量は 1 kg なので、1 N の力で 1 m/s² の加速度が生じます。\n**Fx** ボックスに **5** を入力します。**Tab** を押して（または Fy ボックスをクリックして）**0** を入力します。両方の行に式が入ると、右上の緑色の **プレイ** ボタンが点灯します。",
@@ -492,6 +501,7 @@ JA: dict[str, str] = {
     "Shortcut": "近道",
     "Winding Road": "曲がりくねった道",
     "Off the Map": "マップの外へ",
+    "Back Door": "裏口",
     "Turning Point": "転換点",
     "Change of Course": "航路変更",
     "Boomerang": "ブーメラン",

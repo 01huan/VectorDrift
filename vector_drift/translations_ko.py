@@ -174,6 +174,15 @@ KO: dict[str, str] = {
     "Put that line a little to the right of the ship. The ship is pushed down first and dives under the wall. Past the line the push turns upward and keeps growing, so behind the wall the ship climbs steeper and steeper.": "그 직선을 우주선보다 조금 오른쪽에 두세요. 우주선은 먼저 아래로 밀려 벽 밑으로 내려갑니다. 직선을 지나면 힘이 위쪽으로 바뀌어 계속 커지므로, 벽 뒤에서는 점점 더 가파르게 올라갑니다.",
     "A steady Fx = 2 carries the ship to the right. With c = -5.5 and k = 2 the dive is just deep enough: the ship passes under the wall, stays above the bottom edge and comes up at the planet.": "일정한 Fx = 2가 우주선을 오른쪽으로 옮깁니다. c = -5.5, k = 2이면 내려가는 깊이가 알맞습니다. 우주선은 벽 밑을 지나고, 아래쪽 가장자리에는 닿지 않으며, 행성으로 올라갑니다.",
     "Push right, with an Fy that turns from down to up at x = -5.5:": "오른쪽으로 밀면서, Fy가 x = -5.5에서 아래쪽에서 위쪽으로 바뀌게 합니다:",
+    # hints.toml — level 20, section 1
+    "The checkpoint sits in a corner that rocks close completely. The Shockwave below it is the door: it blasts the rocks around it and leaves a gap in the floor of the corner. Fly through the Shockwave first, then up through the gap.": "체크포인트는 바위로 완전히 막힌 구석에 있습니다. 그 아래의 충격파가 문입니다. 주변 바위를 폭발시켜 구석의 바닥에 틈을 냅니다. 먼저 충격파를 지나고, 그다음 틈을 통해 위로 올라가세요.",
+    "Two pulls, as in {level:17}, do both. The quick one, Fy = -k*y, swings the ship over the column, down to the Shockwave and up again. The slow one, Fx = -k*x, carries it to the right in the meantime.": "{level:17}에서처럼 당기는 힘 두 개로 둘 다 할 수 있습니다. 빠른 Fy = -k*y는 우주선을 바위 기둥 너머로, 충격파로 아래로, 다시 위로 흔듭니다. 느린 Fx = -k*x는 그동안 우주선을 오른쪽으로 옮깁니다.",
+    "The two have to fit together: the ship must be at its lowest point when it reaches the Shockwave. With Fy = -4.5y one full swing takes 3 seconds, and with Fx = -0.5x the ship is at x = 4 by then, right at the Shockwave. The next way up goes through the gap.": "둘이 맞아야 합니다. 충격파에 도착할 때 우주선이 가장 낮은 곳에 있어야 합니다. Fy = -4.5y이면 한 번 왕복하는 데 3초가 걸리고, Fx = -0.5x이면 그때 우주선은 x = 4, 바로 충격파가 있는 곳에 있습니다. 다음에 올라갈 때 틈을 지나갑니다.",
+    # hints.toml — level 20, section 2
+    "A row of rocks closes the lower half of the map from edge to edge, so no way inside the map leads to the planet. Take the Unbound, leave the map on the right, turn around out there and come back in over the top edge.": "바위 줄이 지도의 아래쪽 절반을 끝에서 끝까지 막고 있어, 지도 안에는 행성으로 가는 길이 없습니다. 경계 해제를 획득하고, 오른쪽으로 지도를 벗어나 밖에서 방향을 돌린 다음, 위쪽 가장자리를 넘어 들어오세요.",
+    "A swirl turns the ship, but its path keeps getting wider and never comes back. As in {level:18}, a pull toward the same center on each axis holds it back, so that the path closes into a loop.": "소용돌이는 우주선의 방향을 돌리지만, 경로가 점점 넓어져 돌아오지 못합니다. {level:18}에서처럼 각 축에 같은 중심으로 당기는 힘을 더해 붙잡으면 경로가 고리 모양으로 닫힙니다.",
+    "Now choose the center. It is not the middle of the map, and the planet is not straight across from the ship: it lies on the way back. Around (3, -2) the loop goes out through the Unbound and comes home over the planet.": "이제 중심을 고르세요. 중심은 지도 한가운데가 아니고, 행성도 우주선의 맞은편이 아니라 돌아오는 길 위에 있습니다. (3, -2)를 중심으로 하면 고리는 경계 해제를 지나 밖으로 나갔다가 돌아오는 길에 행성을 지납니다.",
+    "A swirl around (3, -2) and a pull toward it on each axis:": "(3, -2)를 중심으로 하는 소용돌이와, 각 축에서 그곳으로 당기는 힘:",
 
     # tutorial.toml — the vector field lesson
     "Story": "스토리", "Basics": "기초",
@@ -292,6 +301,7 @@ KO: dict[str, str] = {
     "Shortcut": "지름길",
     "Winding Road": "구불구불한 길",
     "Off the Map": "지도 밖",
+    "Back Door": "뒷문",
     "Turning Point": "전환점",
     "Change of Course": "항로 변경",
     "Boomerang": "부메랑",

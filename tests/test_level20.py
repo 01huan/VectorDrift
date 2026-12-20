@@ -218,3 +218,10 @@ def test_back_door_gives_level_seventeen_xp():
 
 def test_back_door_flies_the_first_ship_again():
     assert default_ship_id(20) == "ship01"              # there are 15 ships for the first 15 levels
+
+
+# --- translations -----------------------------------------------------------------------------------------
+@pytest.mark.parametrize("language", ["zh-TW", "ja", "ko"])
+def test_back_door_is_translated(language):
+    from vector_drift import i18n
+    assert "Back Door" in i18n._CATALOGS[language]
