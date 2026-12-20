@@ -43,9 +43,9 @@ _LEVEL_20_SECTION_1 = SectionSpec(
         ObstacleSpec(center=(5.4, y), radius=0.8)
         for y in (1.55, 3.1, 4.65, 6.2, 7.75)
     ) + tuple(
-        # A second column, hanging from the top edge.
-        ObstacleSpec(center=(1.0, y), radius=0.8)
-        for y in (1.5, 3.0, 4.5, 6.0, 7.5)
+        # A roof over the Shockwave, so that nothing drops onto it from above.
+        ObstacleSpec(center=(x, 0.0), radius=0.8)
+        for x in (3.85, 2.3)
     ),
     pickups=(PickupSpec(center=(4.6, -2.8), radius=0.45, kind="shockwave"),),
 )

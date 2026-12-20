@@ -42,7 +42,7 @@ def test_the_reference_answer_of_section_one_flies_through_the_gap_it_blasts():
     flight = check.fly(SECTIONS[0], *FORMULAS[0])
     assert flight.outcome is Outcome.REACHED and flight.bounces == 0
     (blast,) = flight.pickup_events
-    assert blast["kind"] == "shockwave" and blast["destroyed"]
+    assert blast["kind"] == "shockwave" and len(blast["destroyed"]) == 4
 
 
 # --- criterion 2: constant forces --------------------------------------------------------------
