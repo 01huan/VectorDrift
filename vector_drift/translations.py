@@ -497,7 +497,7 @@ ZH_TW: dict[str, str] = {
     "The dots are the next 1.5 s of flight. Turn them off in Settings > Display.": "點狀路徑是飛船接下來 1.5 秒的飛行軌跡。可在 設定 > 顯示 中關閉。",
     "Abilities are used in flight: press the key on the slot.": "能力要在飛行中使用：按下槽位上的按鍵。",
     "Coins buy ability charges here.": "金幣可以在這裡購買能力充能。",
-    "Block Workshop: type any Fx/Fy and fly it - no level, no lives.": "積木工作坊：輸入任意 Fx/Fy 就能試飛——沒有關卡，也沒有生命。",
+    "Block Workshop: build Fx/Fy from blocks or text, preview and save - no level, no lives.": "積木工作坊：用積木或直接輸入 Fx/Fy，即時預覽力場並儲存——沒有關卡，也沒有生命。",
     "Level Editor: build a map, save it, then play it.": "關卡編輯器：建立地圖、儲存，然後玩自己設計的關卡。",
     "LAN Match: race another player on the same network.": "區網對戰：在同一區網內和另一位玩家競速。",
     "Replays: your recent launches are kept here - pick one.": "重播紀錄：你最近的發射都保存在這裡，選一筆就能重看。",
@@ -595,7 +595,7 @@ ZH_TW: dict[str, str] = {
     "Update": "更新",
     "Probe: a 1 kg particle released at ({x}, {y}) m.": "探測：質量 1 kg 的質點從 ({x}, {y}) m 釋放。",
     "  It ended at ({x}, {y}) m.": "  最終位置為 ({x}, {y}) m。",
-    "The probe's start point is yours to choose: write it in the two coordinate fields or click the preview. Saved functions are blocks too: the add menu of this tab and of the game's Blocks tab offers them.": "探測起點由你決定：填入兩個座標欄位，或直接在預覽中點選。已儲存的函數也是積木：本分頁與遊戲「積木」分頁的新增選單都會列出它們。",
+    "The probe's start point is yours to choose: write it in the two coordinate fields or click the preview. On the Blocks tab, + Add block builds Fx/Fy from blocks: click a row to adjust it, drag it to reorder or nest, and the functions you saved are blocks too.": "探測起點由你決定：填入兩個座標欄位，或直接在預覽中點選。在「積木」分頁，+ 新增積木 會用積木組出 Fx/Fy：點一列可調整，拖曳可重新排序或巢狀組合；已儲存的函數也是積木。",
 
     # level_editor.py / level_editor_menu.py
     "Leave": "離開",

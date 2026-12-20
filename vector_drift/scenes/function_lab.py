@@ -103,6 +103,12 @@ PROBE_LIMIT_M = 30.0                   # stop when it is this far out
 START_MARGIN_M = 0.25                  # the start marker stays inside the preview
 MAX_COORD_LEN = 12                     # characters in a coordinate field
 
+# The hint under the editor on the Text tab (the Blocks tab shows the formulas there).
+HINT_TEXT = ("The probe's start point is yours to choose: write it in the two coordinate "
+             "fields or click the preview. On the Blocks tab, + Add block builds Fx/Fy "
+             "from blocks: click a row to adjust it, drag it to reorder or nest, and the "
+             "functions you saved are blocks too.")
+
 
 def _parse_coordinate(text):
     """The number written in a coordinate field, or None when it is not one.
@@ -949,11 +955,7 @@ class FunctionLabScene(LabBlocksMixin, Scene):
             self._draw_blocks_formulas(
                 surface, pygame.Rect(px(LEFT_X), px(HINT_Y), px(LEFT_W), px(64)))
         else:
-            hint = ("The probe's start point is yours to choose: write it in the two "
-                    "coordinate fields or click the preview. "
-                    "Saved functions are blocks too: the add menu of this tab and "
-                    "of the game's Blocks tab offers them.")
-            hint_lines = wrap_text(hint, 13, px(LEFT_W))
+            hint_lines = wrap_text(HINT_TEXT, 13, px(LEFT_W))
             # Only the lines that stay above the back button are drawn: a longer
             # translation must not run under it.
             max_lines = max(1, (self.back_button.rect.top - px(4) - px(HINT_Y)) // px(18))

@@ -570,7 +570,7 @@ KO: dict[str, str] = {
     "Update": "업데이트",
     "Probe: a 1 kg particle released at ({x}, {y}) m.": "탐사체: ({x}, {y}) m에서 출발하는 질량 1 kg의 입자입니다.",
     "  It ended at ({x}, {y}) m.": "  최종 위치는 ({x}, {y}) m입니다.",
-    "The probe's start point is yours to choose: write it in the two coordinate fields or click the preview. Saved functions are blocks too: the add menu of this tab and of the game's Blocks tab offers them.": "탐사체 시작점은 직접 정할 수 있습니다. 두 좌표 칸에 입력하거나 미리보기를 클릭하세요. 저장한 함수도 블록입니다. 이 탭과 게임의 블록 탭 추가 메뉴에 표시됩니다.",
+    "The probe's start point is yours to choose: write it in the two coordinate fields or click the preview. On the Blocks tab, + Add block builds Fx/Fy from blocks: click a row to adjust it, drag it to reorder or nest, and the functions you saved are blocks too.": "탐사체 시작점은 직접 정할 수 있습니다. 두 좌표 칸에 입력하거나 미리보기를 클릭하세요. 블록 탭에서는 + 블록 추가로 블록을 조립해 Fx/Fy를 만듭니다. 행을 클릭해 조정하고, 끌어서 순서를 바꾸거나 중첩할 수 있으며, 저장한 함수도 블록입니다.",
     # level_editor.py / level_editor_menu.py
     "Leave": "나가기",
     "Add Checkpoint": "체크포인트 추가",
@@ -891,7 +891,7 @@ KO: dict[str, str] = {
     "The dots are the next 1.5 s of flight. Turn them off in Settings > Display.": "점선 점들은 우주선이 앞으로 1.5초 동안 날아갈 길입니다. 설정 > 화면에서 끌 수 있습니다.",
     "Abilities are used in flight: press the key on the slot.": "능력은 비행 중에 사용합니다. 슬롯에 표시된 키를 누르세요.",
     "Coins buy ability charges here.": "여기서는 코인으로 능력 충전을 살 수 있습니다.",
-    "Block Workshop: type any Fx/Fy and fly it - no level, no lives.": "블록 공방: 원하는 Fx/Fy를 입력해 바로 날려 보세요. 레벨도 목숨도 없습니다.",
+    "Block Workshop: build Fx/Fy from blocks or text, preview and save - no level, no lives.": "블록 공방: 블록 또는 입력으로 Fx/Fy를 만들고 미리보기·저장하세요. 레벨도 목숨도 없습니다.",
     "Level Editor: build a map, save it, then play it.": "단계 편집기: 지도를 만들고 저장한 뒤 직접 플레이하세요.",
     "LAN Match: race another player on the same network.": "LAN 매치: 같은 네트워크의 다른 플레이어와 겨룹니다.",
     "Replays: your recent launches are kept here - pick one.": "리플레이: 최근 발사가 여기에 저장됩니다. 하나를 골라 다시 보세요.",

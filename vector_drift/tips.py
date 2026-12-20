@@ -22,7 +22,7 @@ TEXTS = {
     PREVIEW: "The dots are the next 1.5 s of flight. Turn them off in Settings > Display.",
     ABILITY_USE: "Abilities are used in flight: press the key on the slot.",
     SHOP: "Coins buy ability charges here.",
-    LAB: "Block Workshop: type any Fx/Fy and fly it - no level, no lives.",
+    LAB: "Block Workshop: build Fx/Fy from blocks or text, preview and save - no level, no lives.",
     EDITOR: "Level Editor: build a map, save it, then play it.",
     VERSUS: "LAN Match: race another player on the same network.",
     REPLAYS: "Replays: your recent launches are kept here - pick one.",

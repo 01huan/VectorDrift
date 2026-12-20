@@ -83,6 +83,30 @@ def test_every_tip_draws_in_every_language(language, monkeypatch, tmp_path):
         assert not lines[-1].endswith("…")        # the shipped texts are not cut
 
 
+@pytest.mark.parametrize("scale", [1.0, 1.25, 1.5])
+def test_every_tip_fits_at_every_ui_scale(scale, monkeypatch, tmp_path):
+    """The toast's room shrinks (in font terms) as the UI scale rounds sizes."""
+    from vector_drift import i18n, ui_fonts
+    from vector_drift.config import px
+    from vector_drift.scenes.achievement_ui import _tip_lines
+
+    prefs = i18n.LanguagePreferences(tmp_path / "settings.json", system_locale=lambda: "ja")
+    prefs.set_language("ja")
+    monkeypatch.setattr(i18n, "_preferences", prefs)
+    monkeypatch.setattr(config, "UI_SCALE", scale)
+    saved_fonts = dict(ui_fonts._font_cache)
+    ui_fonts._font_cache.clear()
+    try:
+        room = px(252)
+        for text in tips.TEXTS.values():
+            _size, lines = _tip_lines(i18n.translate(text), room)
+            assert len(lines) <= 2
+            assert not lines[-1].endswith("…")
+    finally:
+        ui_fonts._font_cache.clear()
+        ui_fonts._font_cache.update(saved_fonts)
+
+
 def test_a_very_long_tip_is_cut_with_an_ellipsis():
     from vector_drift.scenes.achievement_ui import _tip_lines
 

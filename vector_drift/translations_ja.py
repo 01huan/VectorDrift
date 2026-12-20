@@ -112,7 +112,7 @@ JA: dict[str, str] = {
     "The dots are the next 1.5 s of flight. Turn them off in Settings > Display.": "点線の点は宇宙船が次の 1.5 秒に飛ぶ軌跡です。設定 > 表示 でオフにできます。",
     "Abilities are used in flight: press the key on the slot.": "アビリティは飛行中に使います。スロットのキーを押してください。",
     "Coins buy ability charges here.": "ここではコインでアビリティの回数を購入できます。",
-    "Block Workshop: type any Fx/Fy and fly it - no level, no lives.": "ブロック工房：好きな Fx/Fy を入力して飛ばせます。ステージもライフもありません。",
+    "Block Workshop: build Fx/Fy from blocks or text, preview and save - no level, no lives.": "ブロック工房：ブロックか入力で Fx/Fy を作り、プレビュー・保存。レベルもライフもなし。",
     "Level Editor: build a map, save it, then play it.": "レベルエディター：マップを作って保存し、自分で遊べます。",
     "LAN Match: race another player on the same network.": "LANマッチ：同じネットワークの相手と競います。",
     "Replays: your recent launches are kept here - pick one.": "リプレイ：最近の発射がここに保存されます。選ぶと再生できます。",
@@ -785,7 +785,7 @@ JA: dict[str, str] = {
     "Update": "更新",
     "Probe: a 1 kg particle released at ({x}, {y}) m.": "プローブ：質量 1 kg の質点を ({x}, {y}) m の位置から放ちます。",
     "  It ended at ({x}, {y}) m.": "  最終位置は ({x}, {y}) m です。",
-    "The probe's start point is yours to choose: write it in the two coordinate fields or click the preview. Saved functions are blocks too: the add menu of this tab and of the game's Blocks tab offers them.": "プローブの起点は自由に選べます。2 つの座標欄に入力するか、プレビューをクリックしてください。保存済みの関数も積み木です。このタブとゲームの「積み木」タブの追加メニューに並びます。",
+    "The probe's start point is yours to choose: write it in the two coordinate fields or click the preview. On the Blocks tab, + Add block builds Fx/Fy from blocks: click a row to adjust it, drag it to reorder or nest, and the functions you saved are blocks too.": "プローブの起点は自由に選べます。2 つの座標欄に入力するか、プレビューをクリックしてください。「ブロック」タブでは + ブロックを追加 で Fx/Fy を組み立てられます。行をクリックすると調整、ドラッグで並べ替えや入れ子ができ、保存済みの関数もブロックとして使えます。",
 
     # level_editor.py / level_editor_menu.py
     "Leave": "退出",

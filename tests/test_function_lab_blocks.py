@@ -121,6 +121,14 @@ def test_the_tabs_switch_the_editor():
     assert scene.on_blocks_tab
 
 
+def test_the_text_tab_hint_points_to_the_blocks():
+    from vector_drift.scenes.function_lab import HINT_TEXT
+
+    assert "Blocks tab" in HINT_TEXT
+    assert "+ Add block" in HINT_TEXT
+    assert "saved are blocks too" in HINT_TEXT
+
+
 def test_formulas_out_of_nowhere_open_the_text_tab():
     manager = _manager()
     scene = FunctionLabScene(manager, fx_text="x - y", fy_text="sin(x)")
