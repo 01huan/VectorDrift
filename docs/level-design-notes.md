@@ -825,3 +825,64 @@ Only on an empty map, before the first round:
   back path is nice to watch, but a Swirl stays within 1.1 m of it all the way.
 - *A Pull plus a Switch:* three things to set at once, too much for the first Switch.
 - *The Switch's line away from 0:* the paths were no better, and x = 0 needs no number.
+
+## Breakthrough (id 23, level 14, two screens)
+
+**Teaches:** what First Ramp and First Wormhole showed, now together: a force that
+grows with the place turns round when a wormhole changes the place. Then a Shield
+that has to be saved for the one thin spot of a box.
+
+### Section 1: rounds
+
+The natural solution is F = (y + 3, 1.5(x + 1)), two Ramps. The wall stands at x = -1, on the
+line of the Ramp in x. Left of it the Ramp pushes the ship down, so it dives into the
+black hole. The exit lies right of the wall. There the same Ramp pushes up: the
+ship dives on under the roof, is turned round, and climbs to the checkpoint.
+
+**The path came first.** The plan was a Push and one Ramp. 2,600 paths drawn at random
+with a wormhole in them were compared on an empty map by how far the nearest single
+block stays from them all the way. On a rough grid the best looked 3.5 m
+away. On a finer one a Swirl with its middle at the edge of its sliders copied every one of
+them within 0.3 m: far from its middle a Swirl's other force hardly changes, so it is
+a Push. Two Ramps that grow the same way are something a Swirl cannot be, since its
+two forces always have opposite signs. Their best paths stay about 2 m away from
+every single block. Of those this one was taken: whole and half numbers, and the dive
+shows why the force turns round.
+
+"Near" is out of 8. No round had an answer that got home without the wormhole.
+
+| Round | Change | Single | No bounce | Near | Constants | Random |
+|---|---|---|---|---|---|---|
+| 1 | The wall, the hole at (-4.1, -3.1), the exit at (2.5, -2), one rock over it, the checkpoint at (6.9, 5.2) | 29,877 | 5,700 | 8 | 3 | 2 |
+| 2 | The rock becomes a roof of four that reaches down to the right | 1,812 | 96 | 8 | 0 | 0 |
+| 3 | The roof one rock longer, (4.3, -2.7) | 164 | 0 | 8 | 0 | 0 |
+| 4 | A rock under the checkpoint, (7.5, 0.5) | 256 | 0 | 8 | 0 | 0 |
+| 5 | That rock moved to (7.2, -0.4) | 247 | 0 | 7 | 0 | 0 |
+| 6 | That rock taken out, the checkpoint 0.7 m to the left, (6.2, 5.2) | 26 | 0 | 8 | 0 | 0 |
+| 7 | The wall 0.25 m higher, so a rock's middle is as high as the start | 8 | 0 | 8 | 0 | 1 |
+| 8 | A rock below the exit, (1.2, -3.6) | 1 | 0 | 8 | 0 | 0 |
+| 9 | The checkpoint 0.1 m further to the left, (6.1, 5.2) | **0** | 0 | 7 | 0 | 0 |
+
+**Why a rock in the way made it worse (rounds 4 and 5):** nearly all of the Swirls of
+round 3 flew past the place, but what it threw back met the roof's end 2 m away
+and got home in two or three more bounces. Moving the checkpoint (round 6) did what
+the rock could not: the answer climbs straight up first, the Swirls rise
+slantwise, so at the height of the checkpoint they are further to the right.
+
+**Round 7** came from reading the paths: 13 of the 26 were Pulls toward the right.
+They flew level into the wall, hit a rock just above its middle and were thrown up.
+Now they come straight back and never leave the line y = 1.
+
+### Section 1: result
+
+Start (-6, 1), checkpoint (6.1, 5.2), wormhole (-4.1, -3.1) to (2.5, -2), limit 8 s.
+
+| | Criterion | Result | |
+|---|---|---|---|
+| 1 | F = (y + 3, 1.5(x + 1)) | arrives, no bounce, one jump | met |
+| 2 | constant forces | 0 of 1,681 | met |
+| 3 | without the wormhole | 0 of 7,000 (533 with it); no way past the wall | met |
+| 4 | single blocks | 0 of 13,267,701 | met |
+| 5 | neighbours | 7 of 8 | met |
+| 6 | random answers | 0 of 2,000 | met |
+| 7 | time | 3.31 s of 8.00 s | met |
