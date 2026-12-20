@@ -140,6 +140,12 @@ ZH_TW: dict[str, str] = {
     "Left of the wall you need no sideways force; right of it, a push to the right. That is a switch at x = -2: (x + 2) + abs(x + 2) is 0 left of x = -2 and 2(x + 2) right of it.": "牆左側不需要側向力，右側則要往右推。這正是 x = -2 處的開關：(x + 2) + abs(x + 2) 在 x = -2 左側為 0，右側為 2(x + 2)。",
     "Fy = 3 pushes up everywhere, so the ship rises straight into the black hole and leaves the white hole still moving up at about 6.9 m/s. Fx = (x + 2) + abs(x + 2) then bends it right through the Shield and the corner wall into the planet.": "Fy = 3 在所有地方都往上推，因此飛船會筆直升進黑洞，並以約 6.9 m/s 的速率從白洞繼續向上。接著 Fx = (x + 2) + abs(x + 2) 會讓它向右彎，穿過護盾與角落的牆壁，抵達星球。",
     "A switch at x = -2 with a steady push up:": "在 x = -2 設開關，搭配穩定的向上推力：",
+    # hints.toml — level 16
+    "The clock gives you only 3 seconds here, too little to get around both walls. Extratime adds 3 seconds, so this time you have to fly through it. It sits in the only gap of the first wall.": "這裡只有 3 秒，來不及繞過兩面牆。延長時間會增加 3 秒，所以這次一定要飛過去拿它。它就在第一面牆唯一的缺口裡。",
+    "The way is a zigzag: over the rock in front of you, down through the gap, up over the second wall and down to the planet. Use the pull from {level:15}: Fy = -k*y swings the ship around the line y = 0. It starts 3 m below the line, so it swings to 3 m above it and back down to y = -3, the height of the gap and of the planet.": "路線是之字形：越過前方的岩石，往下穿過缺口，往上越過第二面牆，再往下到星球。使用{level:15}的拉力：Fy = -k*y 會讓飛船在 y = 0 這條線的上下擺盪。飛船從這條線下方 3 m 出發，所以會盪到上方 3 m，再回到 y = -3，也就是缺口和星球的高度。",
+    "Fx decides how fast the ship crosses the map, and k how fast it swings. The two have to match: after one full swing the ship must be at the gap, 4 m to the right.": "Fx 決定飛船橫越地圖有多快，k 決定擺盪有多快。兩者要互相配合：擺盪完整一次之後，飛船必須剛好在右邊 4 m 的缺口。",
+    "With Fx = 1.5 the ship gets there in 2.3 seconds, and k = 7.5 makes one full swing in that time. The second swing then ends at the planet by itself: a steady push carries the ship 4 times as far in twice the time.": "Fx = 1.5 時，飛船 2.3 秒就會到缺口，而 k = 7.5 在這段時間內剛好擺盪完整一次。第二次擺盪會自己停在星球：固定的推力在兩倍的時間內，會把飛船帶到 4 倍遠的地方。",
+    "Push right while swinging around the line y = 0:": "一邊往右推，一邊在 y = 0 這條線的上下擺盪：",
 
     # tutorial.toml — basics (multi-line strings keep their newlines)
     "Your ship has no engine. You can't push it - but you can shape the space around it.\nFx and Fy are the two parts of the force at every point of the map. The arrows show that force. The ship starts at rest and follows the arrows. Your ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.\nType **5** in the Fx box. Press **Tab** (or click the Fy box) and type **0**. The green **Play** button at the top right of the Fx/Fy box lights up once both lines have a formula.": "你的飛船沒有引擎，無法自己推進——但你可以塑造它周圍的空間。\nFx 與 Fy 是地圖上每一點的力分量，箭頭顯示的就是這個力。飛船一開始是靜止的，會順著箭頭移動。飛船質量為 1 kg，所以 1 N 的力會產生 1 m/s² 的加速度。\n在 **Fx** 方框輸入 **5**。按 **Tab**（或點一下 Fy 方框）輸入 **0**。兩行都有公式後，右上角的綠色 **開始遊玩** 按鈕才會亮起。",
@@ -262,6 +268,7 @@ ZH_TW: dict[str, str] = {
     "First Extratime": "初次延長時間",
     "First Unbound": "初次解除邊界",
     "First Shield": "初次護盾",
+    "Borrowed Time": "借來的時間",
     "New Horizon": "新地平線",
     "Ascent": "攀升",
     "Shortcut": "捷徑",

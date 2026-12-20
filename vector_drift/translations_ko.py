@@ -144,6 +144,12 @@ KO: dict[str, str] = {
     "The planet is straight to your right, on the same line as the ship (y = 0).": "행성은 우주선과 같은 선(y = 0) 위, 바로 오른쪽에 있습니다.",
     "Push only to the right: type 5 in Fx and keep Fy = 0.": "오른쪽으로만 밀어 보세요. Fx에 5를 입력하고 Fy는 0으로 두세요.",
     "Any positive Fx reaches the planet, as long as it is not too small. On a real level the last page shows the full answer (free on levels 1 and 2).": "너무 작지만 않으면 양수 Fx면 행성에 도착합니다. 실제 레벨에서는 마지막 페이지에 전체 정답이 나옵니다(레벨 1·2는 무료).",
+    # hints.toml — level 16
+    "The clock gives you only 3 seconds here, too little to get around both walls. Extratime adds 3 seconds, so this time you have to fly through it. It sits in the only gap of the first wall.": "여기서는 시간이 3초뿐이라 두 벽을 돌아가기에 부족합니다. 시간 연장은 3초를 더해 주므로, 이번에는 반드시 그곳을 지나가며 획득해야 합니다. 첫 번째 벽의 하나뿐인 틈에 있습니다.",
+    "The way is a zigzag: over the rock in front of you, down through the gap, up over the second wall and down to the planet. Use the pull from {level:15}: Fy = -k*y swings the ship around the line y = 0. It starts 3 m below the line, so it swings to 3 m above it and back down to y = -3, the height of the gap and of the planet.": "경로는 지그재그입니다. 앞에 있는 바위를 넘고, 틈을 지나 내려가고, 두 번째 벽을 넘은 뒤 행성으로 내려갑니다. {level:15}의 당기는 힘을 쓰세요. Fy = -k*y는 우주선을 y = 0 선 위아래로 흔듭니다. 선보다 3 m 아래에서 출발하므로 3 m 위까지 갔다가 y = -3으로 돌아옵니다. 틈과 행성의 높이입니다.",
+    "Fx decides how fast the ship crosses the map, and k how fast it swings. The two have to match: after one full swing the ship must be at the gap, 4 m to the right.": "Fx는 우주선이 지도를 가로지르는 빠르기를, k는 흔들리는 빠르기를 정합니다. 둘이 맞아야 합니다. 한 번 왕복했을 때 우주선이 오른쪽으로 4 m 떨어진 틈에 있어야 합니다.",
+    "With Fx = 1.5 the ship gets there in 2.3 seconds, and k = 7.5 makes one full swing in that time. The second swing then ends at the planet by itself: a steady push carries the ship 4 times as far in twice the time.": "Fx = 1.5이면 우주선은 2.3초 만에 틈에 도착하고, k = 7.5이면 그동안 정확히 한 번 왕복합니다. 두 번째 왕복은 저절로 행성에서 끝납니다. 일정한 추력은 두 배의 시간에 우주선을 4배 멀리 보내기 때문입니다.",
+    "Push right while swinging around the line y = 0:": "오른쪽으로 밀면서 y = 0 선 위아래로 흔들립니다:",
 
     # tutorial.toml — the vector field lesson
     "Story": "스토리", "Basics": "기초",
@@ -254,6 +260,7 @@ KO: dict[str, str] = {
     "First Extratime": "첫 시간 연장",
     "First Unbound": "첫 경계 해제",
     "First Shield": "첫 보호막",
+    "Borrowed Time": "빌린 시간",
     "New Horizon": "새로운 지평선",
     "Ascent": "상승",
     "Shortcut": "지름길",
