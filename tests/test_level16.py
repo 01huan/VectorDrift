@@ -1,4 +1,4 @@
-"""Borrowed Time (id 16, right after First Shield): the Extratime is a must.
+"""Borrowed Time (id 16, right after First Ramp): the Extratime is a must.
 
 The reference answer F = (1.5, -7.5y) swings the ship over a rock, down
 through the gap that holds the Extratime, over the second wall and down into
@@ -32,12 +32,12 @@ def _swirl(direction, a, b, sx, sy):
 
 
 # --- the level ------------------------------------------------------------------------
-def test_borrowed_time_is_a_fixed_level_right_after_first_shield():
+def test_borrowed_time_is_a_fixed_level_right_after_first_ramp():
     assert isinstance(LEVEL, LevelSpec) and LEVEL.name == "Borrowed Time"
     assert not is_dynamic_level(16)
     ids = [level.id for level in data.LEVELS]
-    assert ids.index(16) == ids.index(7) + 1
-    assert level_number(16) == 9
+    assert ids.index(16) == ids.index(19) + 1
+    assert level_number(16) == 10
 
 
 def test_start_planet_clock_and_pickup():
@@ -137,13 +137,13 @@ def test_random_answers_hardly_ever_arrive():
 
 
 # --- rewards ------------------------------------------------------------------------------------------
-def test_borrowed_time_gives_level_nine_xp():
+def test_borrowed_time_gives_level_ten_xp():
     from vector_drift.progression import fixed_level_base_xp
-    assert fixed_level_base_xp(16) == 260
+    assert fixed_level_base_xp(16) == 280
 
 
-def test_borrowed_time_flies_the_level_nine_ship():
-    assert default_ship_id(16) == "ship09"
+def test_borrowed_time_flies_the_level_ten_ship():
+    assert default_ship_id(16) == "ship10"
 
 
 # --- translations -----------------------------------------------------------------------------------------

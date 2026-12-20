@@ -1,6 +1,6 @@
-"""A save from before Borrowed Time, U-Turn and Winding Road still plays everything.
+"""A save from before the levels with ids 16 and up still plays everything.
 
-The three levels sit in the middle of the campaign, so a player who was past
+Those levels sit in the middle of the campaign, so a player who was past
 that place has never cleared them. Levels are never locked, and a level's id
 never changes, so nothing the player had may be lost or closed.
 """
@@ -17,7 +17,7 @@ from vector_drift.scenes.levels import LevelSelectScene
 
 pytestmark = pytest.mark.usefixtures("pygame_display")
 
-NEW = (16, 17, 18)
+NEW = (19, 16, 17, 18)                                       # in the order of play
 OLD_ORDER = (1, 15, 3, 4, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14)     # the 15 levels before them
 
 
@@ -46,7 +46,7 @@ def _playable(scene):
     return started
 
 
-def test_the_three_new_levels_are_the_only_change_to_the_old_order():
+def test_the_new_levels_are_the_only_change_to_the_old_order():
     ids = [level.id for level in data.LEVELS]
     assert [level_id for level_id in ids if level_id not in NEW] == list(OLD_ORDER)
     assert set(ids) - set(OLD_ORDER) == set(NEW)
@@ -61,7 +61,7 @@ def test_every_level_stays_open_for_an_old_save(cleared):
 def test_continue_offers_the_new_levels_and_then_the_next_old_one():
     # Cleared through old level 14: only the last level and the new ones are left.
     cleared = list(OLD_ORDER[:14])
-    for expected in (16, 17, 18, 14):
+    for expected in (*NEW, 14):
         scene = _select(_manager(cleared))
         assert scene.continue_id == expected and scene.continue_button.enabled
         cleared.append(expected)
@@ -80,9 +80,9 @@ def test_an_unlocked_clear_every_level_achievement_stays_unlocked():
     for key in everything:
         achievements.unlock(manager, key)
     _select(manager)
-    achievements.check_state(manager)               # what loading a profile runs: 15 of 18 cleared
+    achievements.check_state(manager)               # what loading a profile runs: only 15 cleared
     assert all(achievements.is_unlocked(manager.session, key) for key in everything)
 
 
 def test_the_new_levels_still_pay_their_first_clear_xp():
-    assert [fixed_level_base_xp(level_id) for level_id in NEW] == [260, 280, 360]
+    assert [fixed_level_base_xp(level_id) for level_id in NEW] == [260, 280, 300, 380]

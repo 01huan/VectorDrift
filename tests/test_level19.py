@@ -1,19 +1,52 @@
-"""First Ramp (id 19): a force that grows with the position.
+"""First Ramp (id 19, between First Shield and Borrowed Time): a force that grows with the position.
 
 The reference answer F = (2, 2(x + 5.5)) dives under a hanging wall and climbs
-steeply behind it. The grids here are thin; tools/check_level_design.py flies
-the full ones.
+steeply behind it. The grids here are thin; tools/check_level_design.py
+--level 19 --without ramp flies the full ones.
 """
 
 import pytest
 
 from tools import check_level_design as check
-from vector_drift.data_levels import _LEVEL_19 as LEVEL
+from vector_drift import data
+from vector_drift.data import SHIPS, LevelSpec, default_ship_id, get_level, level_number
 from vector_drift.field_blocks import Block
+from vector_drift.level_presets import is_dynamic_level
 from vector_drift.physics import Outcome
+from vector_drift.pickups import discs_overlap
 
+LEVEL = get_level(19)
+HULL = SHIPS[LEVEL.ship_id].hull_radius
 ANSWER = [Block("push", {}, {"fx": 2.0, "fy": 0.0}),
           Block("ramp", {"target": "fy", "var": "x"}, {"c": -5.5, "k": 2.0})]
+
+
+# --- the level ------------------------------------------------------------------------
+def test_first_ramp_is_a_fixed_level_between_first_shield_and_borrowed_time():
+    assert isinstance(LEVEL, LevelSpec) and LEVEL.name == "First Ramp"
+    assert not is_dynamic_level(19)
+    ids = [level.id for level in data.LEVELS]
+    place = ids.index(19)
+    assert ids[place - 1:place + 2] == [7, 19, 16]
+    assert level_number(19) == 9
+
+
+def test_start_planet_and_clock():
+    assert LEVEL.start == (-8.0, 2.7)
+    assert LEVEL.target_center == (7.9, 5.3) and LEVEL.target_radius == 1.0
+    assert LEVEL.time_limit == 9.0 and LEVEL.lives == 5
+    assert LEVEL.pickups == LEVEL.holes == LEVEL.sections == ()
+
+
+def test_the_rocks():
+    wall = [((round(1.5 + 0.4 * i, 1), round(-4.6 + 1.5 * i, 1)), 0.8) for i in range(9)]
+    assert [(o.center, o.radius) for o in LEVEL.obstacles] == wall + [((-5.7, -4.0), 0.5)]
+
+
+def test_no_rock_overlaps_the_planet_or_the_ship():
+    for rock in LEVEL.obstacles:
+        assert not discs_overlap(rock.center, rock.radius, LEVEL.target_center, LEVEL.target_radius)
+        assert not discs_overlap(rock.center, rock.radius, LEVEL.start, HULL)
 
 
 # --- criterion 1: the reference answer ---------------------------------------------------
@@ -73,3 +106,13 @@ def test_half_of_the_neighbours_of_the_reference_answer_arrive():
 def test_the_reference_answer_has_a_second_to_spare():
     assert LEVEL.time_limit == 9.0
     assert check.fly(LEVEL, "2", "2(x + 5.5)").time <= LEVEL.time_limit - check.SPARE_SECONDS
+
+
+# --- rewards --------------------------------------------------------------------------------------------
+def test_first_ramp_gives_level_nine_xp():
+    from vector_drift.progression import fixed_level_base_xp
+    assert fixed_level_base_xp(19) == 260
+
+
+def test_first_ramp_flies_the_level_nine_ship():
+    assert default_ship_id(19) == "ship09"
