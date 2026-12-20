@@ -92,6 +92,7 @@ _LEVEL_23_SECTION_2 = SectionSpec(
         ObstacleSpec(center=(-4.0, -5.55), radius=0.8),
         ObstacleSpec(center=(-4.0, -4.0), radius=0.8),
         ObstacleSpec(center=(-4.0, -2.45), radius=0.8),
+        ObstacleSpec(center=(-4.8, -0.8), radius=0.8),
         # The thin corner of the box.
         ObstacleSpec(center=(6.5, 0.1), radius=0.8),
         # The box: below, left, above.
