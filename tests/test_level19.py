@@ -5,6 +5,8 @@ steeply behind it. The grids here are thin; tools/check_level_design.py flies
 the full ones.
 """
 
+import pytest
+
 from tools import check_level_design as check
 from vector_drift.data_levels import _LEVEL_19 as LEVEL
 from vector_drift.field_blocks import Block
@@ -39,3 +41,24 @@ def test_two_blocks_without_a_ramp_do_not_arrive():
 def test_the_push_alone_or_the_ramp_alone_does_not_arrive():
     for block in ANSWER:
         assert check.fly(LEVEL, *check.compose([block])).outcome is not Outcome.REACHED
+
+
+# --- criterion 4: one block -------------------------------------------------------------------
+def test_one_block_of_a_thin_grid_does_not_arrive():
+    size, found = check.single_blocks(LEVEL, every=32)
+    assert size > 3000 and found == []
+
+
+@pytest.mark.parametrize("a, b, sx, sy, bounces", [(-6.8, 3.2, 1.25, 6.65, 1), (-4.8, 9.6, 0.25, 2.05, 2)])
+def test_the_two_known_swirls_arrive_after_a_bounce(a, b, sx, sy, bounces):
+    # Criterion 4 is not fully met: of the 13,267,701 single blocks on the full
+    # grid these 2 arrive. A Swirl's Fy = sy(x - a) grows with x just like the Ramp's.
+    swirl = [Block("swirl", {"direction": "ccw"}, {"a": a, "b": b, "sx": sx, "sy": sy})]
+    flight = check.fly(LEVEL, *check.compose(swirl))
+    assert flight.outcome is Outcome.REACHED
+    assert flight.bounces == bounces
+
+
+# --- criterion 6: random answers ------------------------------------------------------------------
+def test_random_answers_hardly_ever_arrive():
+    assert len(check.answers_that_arrive(LEVEL, check.random_answers(200))) < check.RANDOM_LIMIT * 200
