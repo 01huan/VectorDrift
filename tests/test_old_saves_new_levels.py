@@ -20,6 +20,7 @@ pytestmark = pytest.mark.usefixtures("pygame_display")
 NEW = (19, 16, 17, 23, 18, 22, 24, 20, 21)                   # in the order of play
 ERA_18 = (1, 15, 3, 4, 2, 5, 6, 7, 16, 17, 8, 9, 10, 18, 11, 12, 13, 14)     # the 18 levels before 19 to 21
 FIRST_21 = (1, 15, 3, 4, 2, 5, 6, 7, 19, 16, 17, 8, 9, 10, 18, 11, 20, 12, 13, 21, 14)     # before 20 and 21 moved back
+ERA_21 = (1, 15, 3, 4, 2, 5, 6, 7, 19, 16, 17, 8, 9, 10, 18, 11, 12, 13, 20, 14, 21)     # the 21 levels before 22 to 24
 OLD_ORDER = (1, 15, 3, 4, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14)     # the 15 levels before them
 
 
@@ -167,3 +168,42 @@ def test_next_level_leads_through_the_whole_campaign():
     while (following := data.next_campaign_level_id(route[-1])) is not None:
         route.append(following)
     assert route == _left(()) and route[-3:] == [20, 14, 21]
+
+
+# --- a save of the game with 21 levels, before First Switch, Breakthrough and Rush Hour (ids 22 to 24) ------
+def test_the_levels_after_21_only_slot_in():
+    assert [level.id for level in data.LEVELS if level.id < 22] == list(ERA_21)
+
+
+@pytest.mark.parametrize("cleared", [0, 9, 13, 14, 16, 17, 18, 20, 21], ids="cleared{}".format)
+def test_a_save_of_the_21_level_game_loads_and_continues_through_what_is_left(cleared):
+    done = ERA_21[:cleared]
+    manager = _guest_save(done)
+    session = manager.session
+    assert session.records == {level_id: pytest.approx(2.0 + level_id / 10) for level_id in done}
+    assert session.xp_total == 5000 and session.money.amount == 77     # nothing paid twice, nothing lost
+    assert not {22, 23, 24} & (set(session.records) | set(session.clear_rewarded_levels))
+    left = _left(done)
+    assert {22, 23, 24} <= set(left)
+    for expected in left:                           # each once, in the new order
+        scene = _select(manager)
+        assert scene.continue_id == expected and scene.continue_button.enabled
+        session.records[expected] = 3.0
+    assert set(session.records) == {level.id for level in data.LEVELS}
+
+
+def test_a_finished_21_level_save_is_led_to_the_three_new_levels():
+    assert _left(ERA_21) == [23, 22, 24]            # Breakthrough, First Switch, Rush Hour
+
+
+@pytest.mark.parametrize("cleared", [0, 14, 21], ids="cleared{}".format)
+def test_every_level_stays_open_for_a_21_level_save(cleared):
+    scene = _select(_guest_save(ERA_21[:cleared]))
+    assert set(_playable(scene)) >= {level.id for level in data.LEVELS}
+
+
+def test_a_finished_21_level_save_keeps_its_clear_every_level_achievement():
+    manager = _guest_save(ERA_21)
+    achievements.unlock(manager, "home_sweet_home.4")
+    achievements.check_state(manager)               # what loading a profile runs
+    assert achievements.is_unlocked(manager.session, "home_sweet_home.4")
