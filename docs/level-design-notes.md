@@ -199,3 +199,103 @@ its rocks overlap, so the flood fill finds no way across without the wormhole.
 - *A search over random layouts* was prepared for this level and stopped before
   it gave a result. A layout that a person can explain is easier to fix: each of
   the two changes above answers one thing that the round before had shown.
+
+## Winding Road (id 18, level 14, two screens)
+
+**Teaches:** choosing the kind of field. Both screens have a closed wall and one
+Shield, which passes one rock, but the first needs a swing and the second a turn.
+
+**The natural solutions:**
+
+- *Section 1:* a pull toward x = 0 with a small push up, F = (-4x, 1.2). The ship
+  climbs in three sweeps, like a road up a mountain: right under the lower row,
+  back left above it and through the Shield, up through the wall, and right again
+  to the checkpoint.
+- *Section 2:* a swirl held back by a pull toward the same point,
+  F = (-0.5y - 2x, 0.5x - 2y). A pull alone goes straight up through the center
+  and back down. The weak swirl opens that line into a loop: up on the right,
+  round at the top, down on the left.
+
+Two facts carried the design. One Swirl always turns the same way, so it cannot
+fly the S of section 1. And from rest its path grows about 2.7 times wider for
+every radian it turns, so it cannot go 12 m up and come back down beside its own
+path, as section 2 asks, before it leaves the map.
+
+### Rounds
+
+Every round is one layout, checked with all seven criteria. The two sections
+took 6 + 2 = 8 rounds. Sketches in which the reference answer itself did not
+arrive were corrected before the checks were run and are not counted, except the
+first one.
+
+**Section 1**
+
+1. **Three sweeps through a wall at y = 2.5.** F = (-5x, 1.5). The ship crosses the
+   wall at a flat angle in the middle of a sweep and touches several rocks at once,
+   but a Shield passes only one. The reference answer did not arrive. Lesson:
+   cross the wall at the end of a sweep, where the ship moves straight up.
+2. **Two sweeps,** a lower row, the Shield at the left end, the wall at y = 2, the
+   checkpoint at (-1, 6). F = (-4x, 1.7). 923 single blocks arrive; the ones
+   printed were vertical Pulls that hit the seam between two rocks above the start.
+3. **Lower row shifted** so that a rock's center is right above the start, the
+   trick from U-Turn: 415. The rest are Swirls with their center at the left
+   edge, which slide along the underside of both rows until they reach the Shield.
+4. **Two more rocks** to stop that sliding: 312. It treated the symptom.
+5. **Three sweeps again, with the wall in between the second and the third.** The wall is lowered to y = -0.9 and the checkpoint moved to
+   (6, 6), so that after the wall the ship still has to cross the whole map.
+   F = (-4x, 1.2). A ship that slides along the wall is pushed up and to the left,
+   away from the checkpoint now: 16. The four looked at took the Shield, bounced
+   back to the right and broke through the wall there.
+6. **A second layer of rocks on the wall** from x = -1.25 to the right edge. A
+   Shield passes one rock, so only the left end can be crossed: 0. *Final.*
+
+**Section 2**
+
+1. **The planet in a closed box,** the Shield above it: 49 single blocks arrive.
+   The ones printed are very flat Swirls (sx below 0.3, sy from 3 to 10) that go
+   up almost along x = 0 and so stay narrow enough to come back.
+2. **One rock at (0, 2.3):** the ship has to be at x > 1 to get past it, so the
+   path must be wide from the start: 0. *Final.*
+
+### Result
+
+Section 1: start (-6, -7), checkpoint (6, 6), Shield (-4.4, -2.4), limit 8 s.
+
+| | Criterion | Result | |
+|---|---|---|---|
+| 1 | F = (-4x, 1.2) | arrives | met |
+| 2 | constant forces | 0 of 1,681 | met |
+| 3 | without the Shield | 0 of 7,000 (572 with it); no way past it | met |
+| 4 | single blocks | 0 of 13,267,701 | met |
+| 5 | neighbours | 9 of 10 | met |
+| 6 | random answers | 0 of 2,000 | met |
+| 7 | time | 4.47 s of 8.00 s | met |
+
+Section 2: start (0, -6), planet (-4.6, -1.2), Shield (-2.2, 4.9), limit 8 s.
+
+| | Criterion | Result | |
+|---|---|---|---|
+| 1 | F = (-0.5y - 2x, 0.5x - 2y) | arrives | met |
+| 2 | constant forces | 0 of 1,681 | met |
+| 3 | without the Shield | 0 of 7,000 (213 with it); no way past it | met |
+| 4 | single blocks | 0 of 13,267,701 | met |
+| 5 | neighbours | 18 of 20 | met |
+| 6 | random answers | 0 of 2,000 | met |
+| 7 | time | 3.34 s of 8.00 s | met |
+
+**Why criterion 3 is a proof:** the flood fill finds no way to the target without
+passing a rock, and only a Shield passes a rock.
+
+**From one section to the next:** the new section starts at rest at its own
+(0, -6), without the first section's Shield. tests/test_level18.py plays both
+sections in the real game scene and checks that position and speed stay finite
+and that neither section gets stuck.
+
+### Tried and dropped
+
+- *A Swirl with a Pull on only one axis,* or with its pulls toward other points,
+  for section 2. Formulas that turned the ship all the way round existed, but only
+  with numbers like a = 6, b = 1, sx = 0.3, sy = 1.5 and two more centers. Nobody
+  would find them, and no Hint could explain them.
+- *Walls in the strip that both screens share:* a rule of the game keeps it empty
+  apart from the checkpoint, so both walls end below or above it.
