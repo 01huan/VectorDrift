@@ -537,3 +537,31 @@ answers = [
     { kind = "switch", options = { target = "fy", var = "x", side = "above" }, params = { c = 0, k = -4 } },
   ] },
 ]
+
+[level.23.section.1]
+steps = [
+  "The wall goes from edge to edge, so the wormhole is the only way across. The ship dives into the black hole and comes out low behind the wall, still falling and under a roof of rocks. From there it has to climb to the checkpoint.",
+  "Down on the left of the wall, up on the right of it: the Ramp from {level:19} does both. Put its line at the wall. Fy = k*(x + 1) is negative left of x = -1 and positive right of it, and the wormhole takes the ship across that line in one jump.",
+  "Use a second Ramp for Fx: y + 3 pushes right while the ship is above y = -3, so it drifts over to the black hole. Behind the wall the ship first sinks below that line, where the push is to the left and holds it back. On the way up it points right again and leads around the end of the roof.",
+]
+answer_note = "Two Ramps, one with its line at y = -3 and one with its line at the wall:"
+answers = [
+  { fx = "y + 3", fy = "1.5(x + 1)", blocks = [
+    { kind = "ramp", options = { target = "fx", var = "y" }, params = { c = -3, k = 1 } },
+    { kind = "ramp", options = { target = "fy", var = "x" }, params = { c = -1, k = 1.5 } },
+  ] },
+]
+
+[level.23.section.2]
+steps = [
+  "The planet sits in a box of rocks. The box is two rocks thick everywhere but at its lower left corner, and a Shield passes only one. So take the Shield behind the first wall and fly up through that corner before its 3 seconds are over.",
+  "The Shield lies at the height the ship starts from, so the pull from {level:15} fits: Fy = -k*y swings the ship from 4 m below the line y = 0 to 4 m above it, over the wall, and back down to y = -4.",
+  "Fx has to bring the ship to the Shield in exactly that time. With k = 4 one full swing takes about 3.1 seconds, and with Fx = 2 the ship is then 10 m farther to the right, at the Shield. The next swing up goes through the corner, about a second later.",
+]
+answer_note = "Push right while swinging around the line y = 0:"
+answers = [
+  { fx = "2", fy = "-4y", blocks = [
+    { kind = "push", options = {}, params = { fx = 2, fy = 0 } },
+    { kind = "pull", options = { axis = "y" }, params = { c = 0, m = 0, k = 4 } },
+  ] },
+]

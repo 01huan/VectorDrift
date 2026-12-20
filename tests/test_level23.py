@@ -17,6 +17,7 @@ from vector_drift import config, data
 from vector_drift.data import (SHIPS, LevelSpec, default_ship_id, get_level, level_number,
                                section_count, section_level, section_shift)
 from vector_drift.field_blocks import Block
+from vector_drift.hints import get_hint
 from vector_drift.level_presets import is_dynamic_level
 from vector_drift.physics import Outcome
 from vector_drift.pickups import discs_overlap
@@ -58,6 +59,13 @@ def test_no_rock_overlaps_the_key_element_the_target_or_the_ship(k):
 @EACH
 def test_the_blocks_of_the_reference_answer_write_its_formula(k):
     assert check.compose(BLOCKS[k]) == FORMULAS[k]
+
+
+@EACH
+def test_the_hint_answer_is_the_reference_answer(k):
+    (answer,) = get_hint(23, k).answers
+    assert (answer.fx, answer.fy) == FORMULAS[k]
+    assert list(answer.blocks) == BLOCKS[k]
 
 
 def test_the_reference_answer_of_section_one_dives_through_the_wormhole_then_climbs():
@@ -193,3 +201,14 @@ def test_breakthrough_gives_the_xp_of_its_number():
 
 def test_breakthrough_flies_the_level_fourteen_ship():
     assert default_ship_id(23) == "ship14"
+
+
+# --- translations -----------------------------------------------------------------------------------------
+@pytest.mark.parametrize("language", ["zh-TW", "ja", "ko"])
+def test_breakthrough_is_translated(language):
+    from vector_drift import i18n
+    catalog = i18n._CATALOGS[language]
+    texts = ["Breakthrough"]
+    for k in range(2):
+        texts += [*get_hint(23, k).steps, get_hint(23, k).answer_note]
+    assert [text for text in texts if text not in catalog] == []
