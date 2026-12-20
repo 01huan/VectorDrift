@@ -33,7 +33,10 @@ def _check_in_range(field, value, lo, hi, unit=""):
 def _public_number(value, field):
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError(f"{field} must be a number")
-    value = float(value)
+    try:
+        value = float(value)
+    except OverflowError:            # an integer too large for a float
+        raise ValueError(f"{field} is too large") from None
     if not math.isfinite(value):
         raise ValueError(f"{field} must be a finite number")
     return value

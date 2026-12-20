@@ -32,7 +32,10 @@ def _list_or_empty(value):
 def _number(value, field):
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError(f"{field} must be a number")
-    value = float(value)
+    try:
+        value = float(value)
+    except OverflowError:            # an integer too large for a float
+        raise ValueError(f"{field} is too large") from None
     if not math.isfinite(value):
         raise ValueError(f"{field} must be a finite number")
     return value
@@ -87,6 +90,8 @@ def _restitution(value, field):
     """Clamp a stored restitution: damaged bytes mean elastic, not a dead level."""
     try:
         value = float(value)
+    except OverflowError:            # a huge number clamps to elastic anyway
+        return 1.0
     except (TypeError, ValueError):
         raise ValueError(f"{field} must be a number") from None
     if not math.isfinite(value):
