@@ -740,6 +740,11 @@ x >= 7.2, y >= -2.5 of section 2, with nothing but the checkpoint in it.
 
 ## First Switch (id 22, level 18)
 
+From here on the notes are about the three levels that made the campaign 24 long, with
+ids 22 to 24. They were put in between the others too. All headings on this page,
+the older ones included, now give the numbers of the campaign of 24 levels; where the
+older text names another number, it is the one from the time of writing.
+
 **Teaches:** a force that comes on only after a line. First Ramp has shown a force
 that grows along the way, but it acts from the start. Here the pull down must not
 be there at all until the ship is over the wall.
