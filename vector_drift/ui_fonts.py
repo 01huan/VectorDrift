@@ -11,6 +11,7 @@ import pygame
 
 from . import config
 from .config import px
+from .text_safety import safe_text
 
 _font_cache = {}
 
@@ -504,6 +505,7 @@ def draw_text(surface, text, pos, size=16, color=config.TEXT, kind="ui", anchor=
     if translate:
         from .i18n import translate as _translate
         text = _translate(text)
+    text = safe_text(text)
     script = _cjk_script(text)
     img = get_font(size, kind, cjk=script is not None, script=script).render(text, True, color)
     rect = img.get_rect(**{anchor: pos})
@@ -526,8 +528,7 @@ def fit_text(text, max_width, size=16, kind="ui", translate=True):
     from .i18n import Verbatim, translate as _translate, verbatim
 
     is_raw = isinstance(text, Verbatim) or not translate
-    if not isinstance(text, str):
-        text = "" if text is None else str(text)
+    text = safe_text(text)
     if translate and not is_raw:
         text = _translate(text)
     if max_width <= 0:
@@ -562,6 +563,7 @@ def wrap_text(text, size, max_width, kind="ui", translate=True):
     from .i18n import Verbatim, translate as _translate, verbatim
 
     is_raw = isinstance(text, Verbatim) or not translate
+    text = safe_text(text)
     if translate and not is_raw:
         text = _translate(text)
     script = _cjk_script(text)

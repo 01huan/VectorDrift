@@ -571,7 +571,8 @@ def _point_list(value, limit=32):
 def _short_text(value):
     if not isinstance(value, str):
         return ""
-    return value[:config.MAX_EXPR_TEXT_LEN]
+    from .text_safety import safe_text
+    return safe_text(value[:config.MAX_EXPR_TEXT_LEN])
 
 
 def wire_preview(value):

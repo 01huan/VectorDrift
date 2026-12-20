@@ -24,7 +24,10 @@ def atomic_write_text(path: Path, text: str, private: bool = False) -> None:
     """
     tmp = path.with_name(f"{path.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp")
     try:
-        tmp.write_text(text, encoding="utf-8")
+        # errors="replace": a lone surrogate (from a damaged profile or a
+        # LAN peer) cannot be stored in UTF-8.  Losing that one character
+        # is far better than losing the whole save.
+        tmp.write_text(text, encoding="utf-8", errors="replace")
         try:
             fd = os.open(tmp, os.O_RDWR)
         except OSError:
@@ -53,7 +56,9 @@ def atomic_write_text(path: Path, text: str, private: bool = False) -> None:
                     pass
                 finally:
                     os.close(dir_fd)
-    except OSError:
+    except BaseException:
+        # Whatever failed (a write, a rename, even a Ctrl+C), the temporary
+        # file must not stay behind.
         try:
             tmp.unlink()
         except OSError:

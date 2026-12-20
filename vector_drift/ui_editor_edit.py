@@ -1,5 +1,7 @@
 """Cursor, selection and text edits of the code editor."""
 
+from .text_safety import safe_text
+
 
 class CodeEditTextMixin:
 
@@ -11,7 +13,9 @@ class CodeEditTextMixin:
         """
         old, old_state = list(self.lines), self._state()
         self._close_completions()
-        self.lines = [t[: self.max_len] for t in texts]
+        # Text from a save, a replay or a LAN peer: a lone surrogate cannot
+        # be measured or drawn, so it becomes the replacement character.
+        self.lines = [safe_text(t)[: self.max_len] for t in texts]
         self.line = 0
         self.col = len(self.lines[0])
         self.anchor = None
