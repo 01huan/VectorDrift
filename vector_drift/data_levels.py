@@ -65,8 +65,9 @@ _LEVEL_22 = LevelSpec(
 _LEVEL_23_SECTION_1 = SectionSpec(
     start=(-6.0, 1.0), target_center=(6.2, 5.2), target_radius=1.0, time_limit=8.0,
     obstacles=tuple(
-        # The wall, from edge to edge.
-        ObstacleSpec(center=(-1.0, round(-7.0 + 1.55 * i, 2)), radius=0.8) for i in range(10)
+        # The wall, from edge to edge. One rock is as high as the start: straight shots come
+        # straight back.
+        ObstacleSpec(center=(-1.0, round(-6.75 + 1.55 * i, 2)), radius=0.8) for i in range(10)
     ) + (
         # A roof over the exit: first down, then up.
         ObstacleSpec(center=(0.5, 0.1), radius=0.8),
