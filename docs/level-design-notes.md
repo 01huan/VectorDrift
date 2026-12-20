@@ -140,3 +140,62 @@ whose center is within 0.65 m of it, which covers the whole gap.
   not show it.
 - *Only a short limit, with the Extratime anywhere:* stronger forces beat it.
 - *Solid rock everywhere except the path:* more surfaces, more lucky bounces.
+
+## U-Turn (id 17, level 10)
+
+**Teaches:** a wormhole keeps the ship's speed and its direction, so the field
+has to work on both sides of it. First Wormhole could be passed with a plain
+swing; here the path bends before the wormhole and again after it.
+
+**The natural solution:** two pulls toward the middle of the map, a strong one on
+y and a weak one on x. The strong one swings the ship up over the left column
+and down into the black hole while the weak one carries it to the right. It
+comes out of the white hole moving down, and the same field turns it round under
+the right column and up to the planet. F = (-0.2x, -3y).
+
+### Rounds
+
+Each round is one layout, checked with all seven criteria.
+
+1. **A closed wall at x = 0, the wormhole, and one rock** (radius 1, at
+   (-4.7, -1.6)) on the straight line to the black hole. The planet is open from
+   all sides. 3 constant forces and 25,097 single blocks arrive, and 4 random
+   answers. The closed wall makes the wormhole necessary, but not the turns: the
+   ship gets past one rock on either side and falls to the planet from anywhere.
+2. **A column instead of the rock,** closed down to the map edge, so that the way
+   to the black hole is over the top; and a second column hanging from the top
+   edge in front of the planet, so that the way to the planet is from below. No
+   constant force arrives any more and 40 single blocks do. The ones looked at
+   were Pulls on x only: they push the ship level against the side of a rock,
+   which throws it upward by luck.
+3. **The left column rearranged** so that one of its rocks is exactly at the
+   ship's height, y = -3. A level push now hits it in the middle and comes
+   straight back. No single block arrives. *This is the final layout.*
+
+### Result
+
+Start (-7, -3), planet (7.7, 2.5) with radius 1, limit 8 s, wormhole from
+(-2.4, 0) to (3, 4) with radius 0.5.
+
+| | Criterion | Result | |
+|---|---|---|---|
+| 1 | F = (-0.2x, -3y) | arrives | met |
+| 2 | constant forces | 0 of 1,681 | met |
+| 3 | without the wormhole | 0 of 7,000 (476 with it); no way past it | met |
+| 4 | single blocks | 0 of 13,267,701 | met |
+| 5 | neighbours | 10 of 12 | met |
+| 6 | random answers | 0 of 2,000 | met |
+| 7 | time | 5.13 s of 8.00 s | met |
+
+**Why criterion 3 is a proof:** the wall at x = 0 reaches past both map edges and
+its rocks overlap, so the flood fill finds no way across without the wormhole.
+**Without a turn** means a constant force, criterion 2.
+
+### Tried and dropped
+
+- *Guarding the planet with a ring of rocks:* not needed. One column that hangs
+  from the top edge forces the turn and leaves the right side open, so ships that
+  bounce are lost instead of getting another chance.
+- *A search over random layouts* was prepared for this level and stopped before
+  it gave a result. A layout that a person can explain is easier to fix: each of
+  the two changes above answers one thing that the round before had shown.
