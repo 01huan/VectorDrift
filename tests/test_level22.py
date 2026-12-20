@@ -5,10 +5,13 @@ drops behind it. The grids here are thin; tools/check_level_design.py --level 22
 flies the full ones.
 """
 
+import pytest
+
 from tools import check_level_design as check
 from vector_drift import data
 from vector_drift.data import LevelSpec, default_ship_id, get_level, level_number, section_count
 from vector_drift.field_blocks import Block
+from vector_drift.hints import get_hint
 from vector_drift.level_presets import is_dynamic_level
 from vector_drift.physics import Outcome
 
@@ -32,6 +35,12 @@ def test_first_switch_is_a_fixed_one_screen_level_between_off_the_map_and_turnin
 # --- criterion 1: the reference answer ---------------------------------------------------
 def test_the_reference_answer_is_a_push_with_a_switch():
     assert check.compose(ANSWER) == FORMULA
+
+
+def test_the_hint_answer_is_the_reference_answer():
+    (answer,) = get_hint(22).answers
+    assert (answer.fx, answer.fy) == FORMULA
+    assert list(answer.blocks) == ANSWER
 
 
 def test_the_reference_answer_flies_straight_over_the_wall_then_drops():
@@ -110,3 +119,13 @@ def test_first_switch_gives_the_xp_of_its_number():
 
 def test_first_switch_flies_the_first_ship_again():
     assert default_ship_id(22) == "ship01"              # there are 15 ships for the first 15 levels
+
+
+# --- translations -----------------------------------------------------------------------------------------
+@pytest.mark.parametrize("language", ["zh-TW", "ja", "ko"])
+def test_first_switch_is_translated(language):
+    from vector_drift import i18n
+    catalog = i18n._CATALOGS[language]
+    hint = get_hint(22)
+    texts = ["First Switch", *hint.steps, hint.answer_note]
+    assert [text for text in texts if text not in catalog] == []

@@ -522,3 +522,18 @@ answers = [
     { kind = "push", options = {}, params = { fx = 2, fy = 0 } },
   ] },
 ]
+
+[level.22]
+steps = [
+  "A wall stands between the ship and the planet, and the planet is low behind it. The ship has to go up first and far down afterwards. One steady push cannot do both.",
+  "For the first half a steady F = (2, 2) is just right: it carries the ship over the wall in a straight line. Behind the wall it would carry on up and off the map, so from there on something has to pull the ship down.",
+  "So use a force that only comes on after a line. x + abs(x) does that: on the left of x = 0, abs(x) is -x and the two cancel to 0; on the right the sum is 2x, so it grows the farther the ship is past the line. To move the line to x = c, write x - c for every x. On the Blocks tab this is the Switch.",
+  "The wall stands at x = 0, so let the Switch come on right there. Fy = 2 - 4(x + abs(x)) is still 2 up to the wall and then pulls down harder and harder, so the path bends over and drops onto the planet.",
+]
+answer_note = "A steady push up and right, with a Switch that pulls down from x = 0 on:"
+answers = [
+  { fx = "2", fy = "2 - 4(x + abs(x))", blocks = [
+    { kind = "push", options = {}, params = { fx = 2, fy = 2 } },
+    { kind = "switch", options = { target = "fy", var = "x", side = "above" }, params = { c = 0, k = -4 } },
+  ] },
+]
