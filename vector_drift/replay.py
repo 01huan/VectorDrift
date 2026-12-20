@@ -237,7 +237,9 @@ class ReplayRecord:
             frames_raw = []
         elif len(frames_raw) > MAX_RAW_FRAMES:
             stride = len(frames_raw) / MAX_RAW_FRAMES
-            frames_raw = [frames_raw[round(i * stride)] for i in range(MAX_RAW_FRAMES)]
+            # The last raw frame is the arrival: always keep it.
+            frames_raw = ([frames_raw[round(i * stride)] for i in range(MAX_RAW_FRAMES - 1)]
+                          + [frames_raw[-1]])
         frames = cap_frames([
             ReplayFrame.from_dict(f)
             for f in frames_raw
