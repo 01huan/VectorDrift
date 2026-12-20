@@ -1,4 +1,4 @@
-"""Level 14 Boomerang: chapter two's finale, the abs switch with everything before it.
+"""Boomerang (id 14, between Back Door and Grand Tour): the abs switch with everything before it.
 
 Three sections, two checkpoints; the pans go up (0, 13), then up and to the
 right (16, 13). Section 1 loops outside the map with Unbound and a switch

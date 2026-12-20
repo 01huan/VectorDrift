@@ -999,9 +999,10 @@ LEVELS = [
             ),
         ),
     ),
-    # Chapter two's finale: three sections, two checkpoints; pan (0, 13) up,
-    # then (16, 13) up and to the right, world (-8, -6.5) -> (-7, 6) (checkpoint)
-    # -> (8, 19.5) (checkpoint) -> (23, 32). The screens share y >= 5.5 of
+    # Boomerang, the last level but one of the campaign, right before Grand Tour:
+    # three sections, two checkpoints; pan (0, 13) up, then (16, 13) up and to the
+    # right, world (-8, -6.5) -> (-7, 6) (checkpoint) -> (8, 19.5) (checkpoint)
+    # -> (23, 32). The screens share y >= 5.5 of
     # section 1 (= y <= -5.5 of section 2) and x >= 6, y >= 5.5 of section 2
     # (= x <= -6, y <= -5.5 of section 3), where only the checkpoints sit. No
     # coins: the coin ids of a multi-section level do not carry the section
