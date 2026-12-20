@@ -95,7 +95,16 @@ def arrivals(level, batch):
     size = len(next(iter(batch[0][1].values())))
     for begin in range(0, size, CHUNK):
         part = fast_flight.select(batch, slice(begin, begin + CHUNK))
-        for row in np.flatnonzero(fast_flight.fly_batch(level, part).reached):
+        try:
+            result = fast_flight.fly_batch(level, part)
+        except NotImplementedError:
+            # The batch simulator cannot fly this level (a shockwave, an
+            # Unbound, a rock that is not perfectly elastic...): every answer
+            # goes through the game's own Flight instead.  Exact, just slower.
+            rows = range(len(next(iter(part[0][1].values()))))
+        else:
+            rows = np.flatnonzero(result.reached)
+        for row in rows:
             blocks = from_batch(part, row)
             if arrives(level, blocks):
                 found.append(blocks)
