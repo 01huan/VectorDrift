@@ -63,7 +63,7 @@ _LEVEL_22 = LevelSpec(
 # the exit lies right of it, so there the same Ramp pushes it up again, under the
 # rock and to the checkpoint.
 _LEVEL_23_SECTION_1 = SectionSpec(
-    start=(-6.0, 1.0), target_center=(6.2, 5.2), target_radius=1.0, time_limit=8.0,
+    start=(-6.0, 1.0), target_center=(6.1, 5.2), target_radius=1.0, time_limit=8.0,
     obstacles=tuple(
         # The wall, from edge to edge. One rock is as high as the start: straight shots come
         # straight back.
