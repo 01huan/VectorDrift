@@ -774,7 +774,7 @@ LEVELS = [
     #   most) and comes in over the top edge (3.24 s). The row goes from edge to
     #   edge, and the column right of the planet stops the ships that come back
     #   through the right edge, as one swirl alone can.
-    # Its id is 20, the next free one; its place in LEVELS makes it Level 17.
+    # Its id is 20, the next free one; its place in LEVELS makes it Level 19.
     multi_section_level(
         id=20,
         name="Back Door",
@@ -909,7 +909,7 @@ LEVELS = [
     #   the right, where it must turn down under the top edge (3.33 s). Twelve
     #   single swirls also get through, after 6 bounces or more.
     # Each section is cleared only by its own answer (tests/test_level21.py). Its
-    # id is 21, the next free one; its place in LEVELS makes it Level 20.
+    # id is 21, the next free one; its place in LEVELS makes it Level 21.
     multi_section_level(
         id=21,
         name="Grand Tour",
