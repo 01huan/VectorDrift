@@ -43,6 +43,8 @@ COARSE = 4                  # criterion 4: every 4th point of a block's slider g
 RANDOM_ANSWERS = 2000       # criterion 6
 RANDOM_LIMIT = 0.03         # ... fewer than this share may arrive
 SEED = 20261220
+WITHOUT_ANSWERS = 20000     # criterion 3 of a screen without a key element: two blocks, one kind left out
+WITHOUT_LIMIT = 5           # ... at most this many may arrive
 SPARE_SECONDS = 1.0         # criterion 7: time left on the clock at arrival
 KEY_PICKUPS = ("extratime", "shield", "shockwave", "unbound")      # criterion 3, without a wormhole
 CHUNK = 20000               # flights per batch
@@ -170,19 +172,27 @@ def single_blocks(level, every=COARSE, jobs=1):
                                               for _size, found in done for blocks in found]
 
 
-def random_answers(count=RANDOM_ANSWERS, seed=SEED):
-    """``count`` answers of one or two blocks, every slider and option drawn evenly."""
+def random_answers(count=RANDOM_ANSWERS, seed=SEED, kinds=BLOCK_IDS, sizes=(1, 2)):
+    """``count`` answers of one or two blocks, every slider and option drawn evenly.
+
+    ``kinds`` are the blocks to draw from, ``sizes`` the fewest and the most blocks of an answer.
+    """
     rng = random.Random(seed)
     answers = []
     for _ in range(count):
         blocks = []
-        for _block in range(rng.randint(1, 2)):
-            kind = rng.choice(BLOCK_IDS)
+        for _block in range(rng.randint(*sizes)):
+            kind = rng.choice(kinds)
             options = {name: rng.choice(values) for name, values in BLOCK_OPTIONS[kind].items()}
             params = {name: float(rng.choice(slider(kind, name))) for name in BLOCK_PARAMS[kind]}
             blocks.append(Block(kind, options, params))
         answers.append(blocks)
     return answers
+
+
+def answers_without(kind, count=WITHOUT_ANSWERS, seed=SEED):
+    """``count`` random answers of two blocks, none of them a ``kind`` block."""
+    return random_answers(count, seed, [k for k in BLOCK_IDS if k != kind], (2, 2))
 
 
 def answers_that_arrive(level, answers):
@@ -300,8 +310,12 @@ def reference_flights(level, answers):
     return flights
 
 
-def check_screen(level, answers, *, every=COARSE, count=RANDOM_ANSWERS, near=5000, jobs=1, out=print):
-    """Print criteria 1 to 7 for one screen; True if they all hold."""
+def check_screen(level, answers, *, every=COARSE, count=RANDOM_ANSWERS, near=5000, jobs=1, without=None, out=print):
+    """Print criteria 1 to 7 for one screen; True if they all hold.
+
+    ``without``: a block kind; a screen with no key element is then also flown
+    with random answers of two blocks that leave that kind out.
+    """
     checks = []
 
     def line(number, text, holds):
@@ -326,6 +340,13 @@ def check_screen(level, answers, *, every=COARSE, count=RANDOM_ANSWERS, near=500
         way = open_way(level)
         out(f"     a way past the rocks that touches no {'wormhole' if level.holes else 'pickup'}: "
             f"{'yes' if way else 'none'}")
+    elif without is not None:
+        tried = answers_without(without, WITHOUT_ANSWERS if count >= RANDOM_ANSWERS else 10 * count)
+        found = answers_that_arrive(level, tried)
+        line(3, f"two blocks without a {without.capitalize()}: {len(found)} of {len(tried)} answers arrive",
+             len(found) <= WITHOUT_LIMIT)
+        for blocks in found[:10]:
+            out("       F = ({}, {})".format(*compose(blocks)))
     size, found = single_blocks(level, every, jobs)
     line(4, f"single blocks that arrive: {len(found)} of {size}", not found)
     for blocks in found[:10]:
@@ -356,9 +377,11 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--level", type=int, required=True, help="the level's id (not its number)")
     parser.add_argument("--quick", action="store_true", help="thinner grids: seconds instead of minutes")
+    parser.add_argument("--without", choices=BLOCK_IDS, help="on a screen with no key pickup or wormhole, "
+                        "also fly 20,000 answers of two blocks without this kind")
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 1, help="worker processes")
     args = parser.parse_args(argv)
-    options = dict(jobs=max(1, args.jobs))
+    options = dict(jobs=max(1, args.jobs), without=args.without)
     if args.quick:
         options.update(every=40, count=200, near=200, jobs=1)
     return 0 if check_level(args.level, **options) else 1

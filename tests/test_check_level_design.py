@@ -113,6 +113,12 @@ def test_random_answers_are_the_same_every_time():
     assert {len(blocks) for blocks in first} == {1, 2}
 
 
+def test_answers_without_a_block_kind_are_two_other_blocks():
+    answers = check.answers_without("ramp", 200)
+    assert {len(blocks) for blocks in answers} == {2}
+    assert {b.kind for blocks in answers for b in blocks} == {"push", "pull", "swirl", "switch"}
+
+
 def test_neighbours_move_one_slider_by_one_step():
     assert sorted(b.params["fx"] + b.params["fy"] for (b,) in check.neighbours([push(1.0, 2.0)])) == \
         pytest.approx([2.9, 2.9, 3.1, 3.1])
@@ -158,6 +164,14 @@ def test_the_quick_report_names_all_seven_criteria(capsys):
     out = capsys.readouterr().out
     assert [line[2] for line in out.splitlines() if line[2:3].isdigit()] == list("1234567")
     assert "without the Shield" in out
+
+
+def test_a_screen_without_a_key_element_can_be_flown_without_a_block_kind(capsys):
+    def report(**options):
+        check.check_screen(get_level(15), get_hint(15).answers, every=80, count=20, near=20, **options)
+        return capsys.readouterr().out
+    assert "  3. " not in report()                              # First Pull has no key element
+    assert "  3. two blocks without a Pull: " in report(without="pull")
 
 
 def test_the_script_wants_a_level():
