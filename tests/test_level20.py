@@ -117,3 +117,15 @@ def test_half_of_the_neighbours_of_the_reference_answer_arrive(k):
 def test_the_reference_answer_has_a_second_to_spare(k):
     assert SECTIONS[k].time_limit == 8.0
     assert check.fly(SECTIONS[k], *FORMULAS[k]).time <= SECTIONS[k].time_limit - check.SPARE_SECONDS
+
+
+# --- what the parts do alone ---------------------------------------------------------------------------------------
+def test_each_section_needs_its_own_answer():
+    assert check.fly(SECTIONS[0], *FORMULAS[1]).outcome is not Outcome.REACHED
+    assert check.fly(SECTIONS[1], *FORMULAS[0]).outcome is not Outcome.REACHED
+
+
+def test_section_two_needs_both_the_swirl_and_the_pulls():
+    swirl, *pulls = BLOCKS[1]
+    assert check.fly(SECTIONS[1], *check.compose([swirl])).outcome is not Outcome.REACHED
+    assert check.fly(SECTIONS[1], *check.compose(pulls)).outcome is not Outcome.REACHED
