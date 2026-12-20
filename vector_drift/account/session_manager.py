@@ -63,7 +63,7 @@ class SessionManager:
             return None
         try:
             data = json.loads(self._path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError, UnicodeDecodeError):
+        except (OSError, json.JSONDecodeError, UnicodeDecodeError, RecursionError):
             return None
         return data if isinstance(data, dict) else None
 

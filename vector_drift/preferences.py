@@ -45,7 +45,7 @@ class GamePreferences:
         if self.path is not None:
             try:
                 data = json.loads(self.path.read_text(encoding="utf-8"))
-            except (OSError, ValueError):
+            except (OSError, ValueError, RecursionError):
                 pass
         if not isinstance(data, dict):
             data = {}

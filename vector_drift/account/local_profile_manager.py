@@ -110,7 +110,7 @@ class LocalProfileManager:
         """
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
+        except (OSError, ValueError, RecursionError):
             return None
         return data if isinstance(data, dict) else None
 
@@ -142,7 +142,7 @@ class LocalProfileManager:
         _unsafe_to_overwrite.discard(self.path)
         try:
             data = json.loads(text)
-        except ValueError:              # bad JSON or bad UTF-8
+        except (ValueError, RecursionError):     # bad JSON or bad UTF-8, too deep
             self._keep_unreadable()
             return None
         if not isinstance(data, dict):

@@ -476,7 +476,7 @@ class LanguagePreferences:
     def _load_or_initialize(self) -> str:
         try:
             value = json.loads(self.path.read_text(encoding="utf-8")).get("language")
-        except (AttributeError, OSError, ValueError, json.JSONDecodeError):
+        except (AttributeError, OSError, ValueError, RecursionError, json.JSONDecodeError):
             value = None
         matched = _match_language(value)
         if matched is not None:
