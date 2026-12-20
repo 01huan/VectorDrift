@@ -550,6 +550,7 @@ The Settings screen offers separate music and sound sliders, toggles, display mo
 python tools/check_level_design.py --level 18          # the full check, some minutes
 python tools/check_level_design.py --level 18 --quick  # thinner grids, some seconds
 python tools/check_level_design.py --level 19 --without ramp  # no key element: can two blocks do without a Ramp?
+python tools/check_level_design.py --level 24 --timed  # an Extratime against the clock: can any single block do without it?
 ```
 
 ### Play log
