@@ -79,8 +79,12 @@ def parse_address(text, default_port=None):
             raise ValueError("bad address")
         host = text[1:end]
         rest = text[end + 1:]
-        if rest.startswith(":"):
-            port = rest[1:]
+        if not rest.startswith(":"):
+            # A bracketed IPv6 host comes with its port: [::1]:5000.  Without
+            # one the text is ambiguous, not an address (the tests hold this
+            # too).
+            raise ValueError("bad address")
+        port = rest[1:]
     elif text.count(":") == 1:
         host, port = text.split(":", 1)
     try:
@@ -235,6 +239,13 @@ class LineLink:
     def _shutdown(self):
         """Shut the socket down (idempotent): unblocks recv/send in every thread."""
         _close_socket(self._sock)
+        # Wake the writer if it is waiting for a message: it only checks
+        # _closed after get() returns, so it would wait forever otherwise (a
+        # peer that just closed its side, a protocol error).
+        try:
+            self._outbox.put_nowait(None)
+        except queue.Full:
+            pass
 
     def close(self):
         """Close now (idempotent): both threads exit on the shutdown."""

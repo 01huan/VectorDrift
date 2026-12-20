@@ -441,10 +441,13 @@ class LobbyNetMixin:
                 self.players = players
                 self.players.setdefault(self.seat, {"name": self._nickname(), "ready": False})
             self._begin_ready()
-        elif kind == "error":
+        elif kind == "error" and not self.is_host:
+            # Only the host hands out errors (full, protocol, started); a
+            # guest's text is not the host's word, and it is kept short so a
+            # peer cannot make the lobby draw a huge string every frame.
             self.error = ("The other player runs a different game version"
                           if message.get("error") == "protocol"
                           else "The match is full" if message.get("error") == "full"
                           else "The match has already started"
                           if message.get("error") == "started"
-                          else str(message.get("error")))
+                          else str(message.get("error"))[:200])

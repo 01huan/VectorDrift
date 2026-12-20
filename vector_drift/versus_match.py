@@ -498,7 +498,7 @@ class MatchState:
         before the deadline still counts if its message arrives a moment
         after it.
         """
-        if seat not in self.seats or seat in self.cleared or seat in self.left:
+        if seat not in self.seats or seat in self.cleared or seat in self.left or seat in self.eliminated:
             return False
         claimed = _finite_or_none(remaining)
         if claimed is not None:

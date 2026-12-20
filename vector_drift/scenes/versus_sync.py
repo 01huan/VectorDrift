@@ -7,7 +7,7 @@ from __future__ import annotations
 import logging
 
 from .. import config
-from ..versus_match import CLEAR, FLIGHT, HOST_SEAT, TIMEOUT, RankEntry, Snapshot
+from ..versus_match import CLEAR, FLIGHT, HOST_SEAT, MAX_PLAYERS, TIMEOUT, RankEntry, Snapshot
 from .versus_shared import UNCLAIMED_TIMEOUT_S, WATCHDOG_S, _is_server, _number
 
 log = logging.getLogger(__name__)
@@ -134,14 +134,16 @@ class VersusSyncMixin:
                 self.link.drop(from_seat)
         elif kind == "result" and not self.is_host:
             entries = []
-            for item in message.get("ranking") or ():
+            ranking = message.get("ranking")
+            for item in ranking if isinstance(ranking, (list, tuple)) else ():
                 try:
                     entries.append(RankEntry.from_dict(item))
                 except ValueError:
                     continue
             if entries:
                 self._apply_ranking(entries, str(message.get("reason") or ""), broadcast=False)
-        elif kind == "lobby":
+        elif kind == "lobby" and not self.is_host:
+            # Only a host sends it; a guest's message is not the host's word.
             if from_seat is None or self.finished:
                 players = None
                 raw = message.get("players")
@@ -158,6 +160,8 @@ class VersusSyncMixin:
             seat = message.get("seat")
         if isinstance(seat, bool) or not isinstance(seat, int):
             return
+        if not 0 <= seat < MAX_PLAYERS:
+            return                      # a peer cannot name an invented seat
         if seat == self.seat:
             return
         kind = message.get("kind")
