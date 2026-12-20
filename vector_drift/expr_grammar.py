@@ -324,6 +324,18 @@ def _param_cache_key(text, params):
 
 @lru_cache(maxsize=1024)
 def _parse_expression_cached(text: str, params: tuple = ()):
+    return _parse_expression(text, params)
+
+
+# Longer texts are parsed without being kept: the memo is bounded by count,
+# and one 5000-character entry holds a tree of megabytes (1024 of them would
+# be hundreds of MB).  Long formulas are rarely repeated verbatim anyway -
+# the solver's candidates are all different - while the short ones the HUD
+# and the editor re-parse every frame stay cached.
+_PARSE_CACHE_MAX_TEXT = 256
+
+
+def _parse_expression(text: str, params: tuple = ()):
     if len(text) > MAX_TEXT_LEN:
         raise ParseError("Expression too long", MAX_TEXT_LEN)
     return Expression(Parser(text, dict(params)).parse())
@@ -343,6 +355,8 @@ def parse_expression(text, params=None):
         raise ParseError("Expression must be text", 0)
     key = _param_cache_key(text, params)
     try:
+        if len(text) > _PARSE_CACHE_MAX_TEXT:
+            return _parse_expression(text, key)
         return _parse_expression_cached(text, key)
     except RecursionError as exc:
         raise ParseError("Expression is nested too deeply", 0) from exc
