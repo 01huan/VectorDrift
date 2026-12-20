@@ -247,14 +247,14 @@ def place_pickups(rng, segments, start, target, placed=(), groups=None, preset=N
                 count = rng.randint(int(count_spec[0]), int(count_spec[1]))
             else:
                 count = int(count_spec)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, IndexError):
             continue
         try:
             if isinstance(radius_spec, (tuple, list)):
                 radius = rng.uniform(float(radius_spec[0]), float(radius_spec[1]))
             else:
                 radius = float(radius_spec)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, IndexError):
             continue
         margin = radius + preset.edge_margin
         if margin >= config.WORLD_HALF_W or margin >= config.WORLD_HALF_H:
