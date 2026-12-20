@@ -64,7 +64,7 @@ _LEVEL_21_SECTION_2 = SectionSpec(
 # a Pull toward y = 0 times a Ramp: soft on the left, where the ship swings up into
 # the hole, hard on the right, where it has to turn down at once.
 _LEVEL_21_SECTION_3 = SectionSpec(
-    start=(-8.6, -6.0), target_center=(8.4, -3.5), target_radius=1.0, time_limit=8.0,
+    start=(-8.6, -6.0), target_center=(8.7, -3.9), target_radius=1.0, time_limit=8.0,
     obstacles=tuple(
         # The wall, from edge to edge.
         ObstacleSpec(center=(0.0, y), radius=0.8)
@@ -76,12 +76,10 @@ _LEVEL_21_SECTION_3 = SectionSpec(
         # Under the entrance.
         ObstacleSpec(center=(-2.0, 0.5), radius=0.8),
         # A shelf under the exit.
-        ObstacleSpec(center=(1.8, 3.2), radius=0.8),
-        ObstacleSpec(center=(3.0, 4.0), radius=0.8),
-        # The gap between the wall and that shelf.
-        ObstacleSpec(center=(1.0, 4.5), radius=0.5),
+        ObstacleSpec(center=(2.0, 4.0), radius=0.8),
+        ObstacleSpec(center=(3.5, 4.5), radius=0.8),
     ),
-    holes=(HoleSpec.from_centers((-2.2, 2.3), (2.0, 5.0), 0.5),),
+    holes=(HoleSpec.from_centers((-2.2, 2.3), (3.0, 6.2), 0.5),),
 )
 
 LEVELS = [
