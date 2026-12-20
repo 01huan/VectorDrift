@@ -404,3 +404,32 @@ answers = [
     { kind = "pull", options = { axis = "y" }, params = { c = 0, m = 0, k = 3 } },
   ] },
 ]
+
+[level.18.section.1]
+steps = [
+  "The wall across the map has no gap. Take the Shield first: for 3 seconds it lets you pass through one rock. Most of the wall is two rocks thick, so go through its left end, right above the Shield.",
+  "Pull toward the line x = 0 to swing from side to side: Fx = -4x carries the ship from x = -6 to x = 6 and back again. A small push up makes it climb a little on every sweep, like a road up a mountain.",
+  "Fy = 1.2 fits the rocks: the first sweep passes under the lower row, the second comes back above it through the Shield and goes up through the wall, and the third ends at the checkpoint.",
+]
+answer_note = "Swing around x = 0 while pushing up:"
+answers = [
+  { fx = "-4x", fy = "1.2", blocks = [
+    { kind = "pull", options = { axis = "x" }, params = { c = 0, m = 0, k = 4 } },
+    { kind = "push", options = {}, params = { fx = 0, fy = 1.2 } },
+  ] },
+]
+
+[level.18.section.2]
+steps = [
+  "The planet sits in a closed box of rocks, and the Shield floats above it. Fly up on the right side, turn around at the top, and come down on the left: through the Shield, then through the lid of the box.",
+  "A swirl turns the ship, but alone it flings the ship out of the map. A pull toward the same center holds it back. Put both around (0, 0): the pull is F = (-2x, -2y), the swirl F = (-0.5y, 0.5x).",
+  "The pull alone would carry the ship straight up through the center and back down. The weak swirl bends that line: a little to the right on the way up, and much farther to the left on the way down.",
+]
+answer_note = "A pull toward (0, 0) with a weak swirl around it:"
+answers = [
+  { fx = "-0.5y - 2x", fy = "0.5x - 2y", blocks = [
+    { kind = "swirl", options = { direction = "ccw" }, params = { a = 0, b = 0, sx = 0.5, sy = 0.5 } },
+    { kind = "pull", options = { axis = "x" }, params = { c = 0, m = 0, k = 2 } },
+    { kind = "pull", options = { axis = "y" }, params = { c = 0, m = 0, k = 2 } },
+  ] },
+]
