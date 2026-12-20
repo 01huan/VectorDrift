@@ -156,6 +156,16 @@ KO: dict[str, str] = {
     "To move right at the same time, add a weak pull toward x = 0. With Fx = -0.2x the ship is at x = -2.4 just when it comes back down to y = 0, and it drops into the black hole.": "동시에 오른쪽으로 움직이도록 x = 0 쪽으로 약하게 당기는 힘을 더하세요. Fx = -0.2x이면 우주선이 y = 0으로 돌아올 때 마침 x = -2.4에 있어서 블랙홀에 빠집니다.",
     "The same field keeps working after the teleport. The ship leaves the white hole (3, 4) moving down, dives far below y = 0 and gets pulled back up: a U-turn around the end of the rocks, up to the planet.": "순간이동한 뒤에도 같은 힘장이 계속 작용합니다. 우주선은 아래로 움직이며 화이트홀 (3, 4)을 나와 y = 0보다 훨씬 아래까지 내려갔다가 다시 위로 당겨집니다. 바위 기둥 끝을 도는 유턴을 한 뒤 행성으로 올라갑니다.",
     "A strong pull toward y = 0 and a weak pull toward x = 0:": "y = 0 쪽으로 강하게, x = 0 쪽으로 약하게 당깁니다:",
+    # hints.toml — level 18, section 1
+    "The wall across the map has no gap. Take the Shield first: for 3 seconds it lets you pass through one rock. Most of the wall is two rocks thick, so go through its left end, right above the Shield.": "지도를 가로지르는 벽에는 틈이 없습니다. 먼저 보호막을 획득하세요. 3초 동안 바위 한 개를 통과할 수 있습니다. 벽의 대부분은 바위 두 개 두께이므로, 보호막 바로 위에 있는 왼쪽 끝을 통과하세요.",
+    "Pull toward the line x = 0 to swing from side to side: Fx = -4x carries the ship from x = -6 to x = 6 and back again. A small push up makes it climb a little on every sweep, like a road up a mountain.": "x = 0 선 쪽으로 당기면 좌우로 흔들립니다. Fx = -4x는 우주선을 x = -6에서 x = 6까지 보냈다가 다시 데려옵니다. 위로 조금 밀어 주면 한 번 지나갈 때마다 조금씩 올라가서 산길처럼 됩니다.",
+    "Fy = 1.2 fits the rocks: the first sweep passes under the lower row, the second comes back above it through the Shield and goes up through the wall, and the third ends at the checkpoint.": "Fy = 1.2이면 바위에 꼭 맞습니다. 첫 번째는 아래쪽 바위 줄 밑을 지나고, 두 번째는 그 위로 돌아와 보호막을 지나 벽을 뚫고 올라가며, 세 번째는 체크포인트에서 끝납니다.",
+    "Swing around x = 0 while pushing up:": "x = 0 좌우로 흔들리면서 위로 밉니다:",
+    # hints.toml — level 18, section 2
+    "The planet sits in a closed box of rocks, and the Shield floats above it. Fly up on the right side, turn around at the top, and come down on the left: through the Shield, then through the lid of the box.": "행성은 닫힌 바위 상자 안에 있고, 보호막은 그 위에 떠 있습니다. 오른쪽으로 올라가 꼭대기에서 방향을 돌린 뒤 왼쪽으로 내려오세요. 보호막을 지나고 나서 상자의 뚜껑을 통과합니다.",
+    "A swirl turns the ship, but alone it flings the ship out of the map. A pull toward the same center holds it back. Put both around (0, 0): the pull is F = (-2x, -2y), the swirl F = (-0.5y, 0.5x).": "소용돌이는 우주선을 돌려 주지만, 그것만으로는 우주선이 지도 밖으로 튕겨 나갑니다. 같은 중심으로 당기는 힘이 우주선을 붙잡아 줍니다. 둘 다 (0, 0)을 중심으로 두세요. 당기는 힘은 F = (-2x, -2y), 소용돌이는 F = (-0.5y, 0.5x)입니다.",
+    "The pull alone would carry the ship straight up through the center and back down. The weak swirl bends that line: a little to the right on the way up, and much farther to the left on the way down.": "당기는 힘만 있으면 우주선은 중심을 지나 곧장 올라갔다가 그대로 내려옵니다. 약한 소용돌이가 그 직선을 휘게 합니다. 올라갈 때는 오른쪽으로 조금, 내려올 때는 왼쪽으로 훨씬 더 휩니다.",
+    "A pull toward (0, 0) with a weak swirl around it:": "(0, 0)으로 당기는 힘과 그 둘레의 약한 소용돌이:",
 
     # tutorial.toml — the vector field lesson
     "Story": "스토리", "Basics": "기초",
@@ -271,6 +281,7 @@ KO: dict[str, str] = {
     "New Horizon": "새로운 지평선",
     "Ascent": "상승",
     "Shortcut": "지름길",
+    "Winding Road": "구불구불한 길",
     "Off the Map": "지도 밖",
     "Turning Point": "전환점",
     "Change of Course": "항로 변경",

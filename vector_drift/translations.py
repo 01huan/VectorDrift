@@ -152,6 +152,16 @@ ZH_TW: dict[str, str] = {
     "To move right at the same time, add a weak pull toward x = 0. With Fx = -0.2x the ship is at x = -2.4 just when it comes back down to y = 0, and it drops into the black hole.": "為了同時往右移動，再加上朝 x = 0 的弱拉力。Fx = -0.2x 時，飛船回到 y = 0 的那一刻剛好在 x = -2.4，於是掉進黑洞。",
     "The same field keeps working after the teleport. The ship leaves the white hole (3, 4) moving down, dives far below y = 0 and gets pulled back up: a U-turn around the end of the rocks, up to the planet.": "傳送之後，同一個力場仍然有效。飛船離開白洞 (3, 4) 時正在往下飛，會衝到 y = 0 下方很遠的地方，再被拉回上方：繞過那排岩石的末端迴轉，往上飛到星球。",
     "A strong pull toward y = 0 and a weak pull toward x = 0:": "朝 y = 0 的強拉力，加上朝 x = 0 的弱拉力：",
+    # hints.toml — level 18, section 1
+    "The wall across the map has no gap. Take the Shield first: for 3 seconds it lets you pass through one rock. Most of the wall is two rocks thick, so go through its left end, right above the Shield.": "橫越地圖的牆沒有缺口。先拿護盾：3 秒內可讓你穿過一塊岩石。牆的大部分都有兩塊岩石那麼厚，所以要從左端穿過去，就在護盾的正上方。",
+    "Pull toward the line x = 0 to swing from side to side: Fx = -4x carries the ship from x = -6 to x = 6 and back again. A small push up makes it climb a little on every sweep, like a road up a mountain.": "朝 x = 0 這條線拉，就能左右擺盪：Fx = -4x 會把飛船從 x = -6 帶到 x = 6，再帶回來。加上一點向上的推力，飛船每擺過一趟就會升高一些，像山路一樣。",
+    "Fy = 1.2 fits the rocks: the first sweep passes under the lower row, the second comes back above it through the Shield and goes up through the wall, and the third ends at the checkpoint.": "Fy = 1.2 剛好配合這些岩石：第一趟從下排岩石的下方通過，第二趟從它的上方回來、穿過護盾再往上穿牆，第三趟在檢查點結束。",
+    "Swing around x = 0 while pushing up:": "在 x = 0 的左右擺盪，同時往上推：",
+    # hints.toml — level 18, section 2
+    "The planet sits in a closed box of rocks, and the Shield floats above it. Fly up on the right side, turn around at the top, and come down on the left: through the Shield, then through the lid of the box.": "星球在封閉的岩石箱裡，護盾飄在箱子上方。從右側往上飛，在頂端掉頭，再從左側下來：先穿過護盾，再穿過箱子的蓋子。",
+    "A swirl turns the ship, but alone it flings the ship out of the map. A pull toward the same center holds it back. Put both around (0, 0): the pull is F = (-2x, -2y), the swirl F = (-0.5y, 0.5x).": "漩渦會讓飛船轉彎，但只有漩渦的話，飛船會被甩出地圖。朝同一個中心的拉力可以把它拉住。兩者都放在 (0, 0)：拉力是 F = (-2x, -2y)，漩渦是 F = (-0.5y, 0.5x)。",
+    "The pull alone would carry the ship straight up through the center and back down. The weak swirl bends that line: a little to the right on the way up, and much farther to the left on the way down.": "只有拉力的話，飛船會筆直往上穿過中心再掉回來。微弱的漩渦把這條直線弄彎：往上時偏右一點，往下時往左偏得更多。",
+    "A pull toward (0, 0) with a weak swirl around it:": "朝 (0, 0) 的拉力，加上繞著它的弱漩渦：",
 
     # tutorial.toml — basics (multi-line strings keep their newlines)
     "Your ship has no engine. You can't push it - but you can shape the space around it.\nFx and Fy are the two parts of the force at every point of the map. The arrows show that force. The ship starts at rest and follows the arrows. Your ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.\nType **5** in the Fx box. Press **Tab** (or click the Fy box) and type **0**. The green **Play** button at the top right of the Fx/Fy box lights up once both lines have a formula.": "你的飛船沒有引擎，無法自己推進——但你可以塑造它周圍的空間。\nFx 與 Fy 是地圖上每一點的力分量，箭頭顯示的就是這個力。飛船一開始是靜止的，會順著箭頭移動。飛船質量為 1 kg，所以 1 N 的力會產生 1 m/s² 的加速度。\n在 **Fx** 方框輸入 **5**。按 **Tab**（或點一下 Fy 方框）輸入 **0**。兩行都有公式後，右上角的綠色 **開始遊玩** 按鈕才會亮起。",
@@ -279,6 +289,7 @@ ZH_TW: dict[str, str] = {
     "New Horizon": "新地平線",
     "Ascent": "攀升",
     "Shortcut": "捷徑",
+    "Winding Road": "蜿蜒之路",
     "Off the Map": "地圖之外",
     "Turning Point": "轉折點",
     "Change of Course": "改變航向",
