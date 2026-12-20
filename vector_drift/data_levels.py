@@ -32,24 +32,24 @@ from .data_models import (
 _LEVEL_19 = LevelSpec(
     id=19,
     name="First Ramp",
-    start=(-8.0, 3.0),
-    target_center=(7.9, 5.6),
+    start=(-8.0, 2.7),
+    target_center=(7.9, 5.3),
     target_radius=1.0,
     ship_id="ship01",
     time_limit=9.0,
     obstacles=(
         # The wall, hanging from the top edge.
-        ObstacleSpec(center=(1.5, -4.3), radius=0.8),
-        ObstacleSpec(center=(1.9, -2.8), radius=0.8),
-        ObstacleSpec(center=(2.3, -1.3), radius=0.8),
-        ObstacleSpec(center=(2.7, 0.2), radius=0.8),
-        ObstacleSpec(center=(3.1, 1.7), radius=0.8),
-        ObstacleSpec(center=(3.5, 3.2), radius=0.8),
-        ObstacleSpec(center=(3.9, 4.7), radius=0.8),
-        ObstacleSpec(center=(4.3, 6.2), radius=0.8),
-        ObstacleSpec(center=(4.7, 7.7), radius=0.8),
+        ObstacleSpec(center=(1.5, -4.6), radius=0.8),
+        ObstacleSpec(center=(1.9, -3.1), radius=0.8),
+        ObstacleSpec(center=(2.3, -1.6), radius=0.8),
+        ObstacleSpec(center=(2.7, -0.1), radius=0.8),
+        ObstacleSpec(center=(3.1, 1.4), radius=0.8),
+        ObstacleSpec(center=(3.5, 2.9), radius=0.8),
+        ObstacleSpec(center=(3.9, 4.4), radius=0.8),
+        ObstacleSpec(center=(4.3, 5.9), radius=0.8),
+        ObstacleSpec(center=(4.7, 7.4), radius=0.8),
         # One rock on the left, under the start.
-        ObstacleSpec(center=(-6.6, -2.9), radius=0.8),
+        ObstacleSpec(center=(-6.6, -3.2), radius=0.8),
     ),
 )
 
