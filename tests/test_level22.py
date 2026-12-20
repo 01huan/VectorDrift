@@ -1,18 +1,32 @@
-"""First Switch (id 22): a force that comes on only after a line.
+"""First Switch (id 22, between Off the Map and Turning Point): a force that comes on only after a line.
 
 The reference answer F = (2, 2 - 4(x + |x|)) flies straight over a wall, then
-drops behind it. The grids here are thin; tools/check_level_design.py flies the
-full ones.
+drops behind it. The grids here are thin; tools/check_level_design.py --level 22
+flies the full ones.
 """
 
 from tools import check_level_design as check
-from vector_drift.data_levels import _LEVEL_22 as LEVEL
+from vector_drift import data
+from vector_drift.data import LevelSpec, default_ship_id, get_level, level_number, section_count
 from vector_drift.field_blocks import Block
+from vector_drift.level_presets import is_dynamic_level
 from vector_drift.physics import Outcome
 
+LEVEL = get_level(22)
 FORMULA = ("2", "2 - 4(x + abs(x))")
 ANSWER = [Block("push", {}, {"fx": 2.0, "fy": 2.0}),
           Block("switch", {"target": "fy", "var": "x", "side": "above"}, {"c": 0.0, "k": -4.0})]
+
+
+# --- the level ------------------------------------------------------------------------
+def test_first_switch_is_a_fixed_one_screen_level_between_off_the_map_and_turning_point():
+    assert isinstance(LEVEL, LevelSpec) and LEVEL.name == "First Switch"
+    assert not is_dynamic_level(22) and section_count(LEVEL) == 1
+    ids = [level.id for level in data.LEVELS]
+    place = ids.index(22)
+    assert ids[place - 1:place + 2] == [11, 22, 12]
+    assert level_number(22) == 17
+    assert LEVEL.lives == 5
 
 
 # --- criterion 1: the reference answer ---------------------------------------------------
@@ -86,3 +100,13 @@ def test_every_neighbour_of_the_reference_answer_arrives():
 def test_the_reference_answer_has_a_second_to_spare():
     assert LEVEL.time_limit == 9.0
     assert check.fly(LEVEL, *FORMULA).time <= LEVEL.time_limit - check.SPARE_SECONDS
+
+
+# --- rewards --------------------------------------------------------------------------------------------
+def test_first_switch_gives_the_xp_of_its_number():
+    from vector_drift.progression import fixed_level_base_xp
+    assert fixed_level_base_xp(22) == 420
+
+
+def test_first_switch_flies_the_first_ship_again():
+    assert default_ship_id(22) == "ship01"              # there are 15 ships for the first 15 levels

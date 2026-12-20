@@ -188,7 +188,7 @@ def test_winding_road_plays_through_its_checkpoint_to_the_win():
 
 
 # --- rewards --------------------------------------------------------------------------------------------
-def test_winding_road_gives_level_fifteen_xp():
+def test_winding_road_gives_the_xp_of_its_number():
     from vector_drift.progression import fixed_level_base_xp
     assert fixed_level_base_xp(18) == 380
 

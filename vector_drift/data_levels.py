@@ -24,39 +24,6 @@ from .data_models import (
     multi_section_level,
 )
 
-# First Switch (id 22), a draft until it joins LEVELS below: the first force that
-# comes on only after a line. F = (2, 2 - 4(x + |x|)): a steady push up and right
-# carries the ship straight over the wall at x = 0; right of x = 0 the Switch
-# pulls it down, harder and harder, to the planet behind the wall.
-_LEVEL_22 = LevelSpec(
-    id=22,
-    name="First Switch",
-    start=(-9.0, -6.0),
-    target_center=(8.4, -4.0),
-    target_radius=1.0,
-    ship_id="ship01",
-    time_limit=9.0,
-    obstacles=tuple(
-        # The wall, from the bottom edge up.
-        ObstacleSpec(center=(0.0, y), radius=0.8)
-        for y in (-7.05, -5.5, -3.95, -2.4, -0.85, 0.7)
-    ) + (
-        # Above the start: no steep climb at first.
-        ObstacleSpec(center=(-8.9, -1.8), radius=0.8),
-        ObstacleSpec(center=(-7.7, -2.8), radius=0.8),
-        ObstacleSpec(center=(-7.2, -2.0), radius=0.8),
-        # Below the start: no second try after a bounce off those.
-        ObstacleSpec(center=(-6.6, -5.8), radius=0.8),
-        # On the wall's top, then inside the bend: no coming down too early.
-        ObstacleSpec(center=(1.2, 2.0), radius=0.8),
-        ObstacleSpec(center=(4.6, 2.8), radius=0.8),
-        ObstacleSpec(center=(6.2, -1.2), radius=0.8),
-    ) + tuple(
-        # A second wall under that one: the pit between the walls leads nowhere.
-        ObstacleSpec(center=(6.2, y), radius=0.8) for y in (-2.75, -4.3, -5.85, -7.4)
-    ),
-)
-
 # Breakthrough (id 23), a draft until it joins LEVELS below: a Ramp that a wormhole turns
 # round, then a Shield. Section 1: F = (y + 3, 1.5(x + 1)). The wall at x = -1 goes from
 # edge to edge. Left of it the Ramp in x pushes the ship down, into the black hole;
@@ -811,6 +778,40 @@ LEVELS = [
             ),
         ),
     ),
+    # First Switch: the first force that comes on only after a line. F = (2, 2 - 4(x + |x|)):
+    # a steady push up and right carries the ship straight over the wall at x = 0;
+    # right of x = 0 the Switch pulls it down, harder and harder, to the planet
+    # behind the wall (4.18 s). Five single swirls get through too, after 3 to 8
+    # bounces (docs/level-design-notes.md).
+    # Its id is 22, the next free one; its place in LEVELS makes it Level 17.
+    LevelSpec(
+        id=22,
+        name="First Switch",
+        start=(-9.0, -6.0),
+        target_center=(8.4, -4.0),
+        target_radius=1.0,
+        ship_id="ship01",
+        time_limit=9.0,
+        obstacles=tuple(
+            # The wall, from the bottom edge up.
+            ObstacleSpec(center=(0.0, y), radius=0.8)
+            for y in (-7.05, -5.5, -3.95, -2.4, -0.85, 0.7)
+        ) + (
+            # Above the start: no steep climb at first.
+            ObstacleSpec(center=(-8.9, -1.8), radius=0.8),
+            ObstacleSpec(center=(-7.7, -2.8), radius=0.8),
+            ObstacleSpec(center=(-7.2, -2.0), radius=0.8),
+            # Below the start: no second try after a bounce off those.
+            ObstacleSpec(center=(-6.6, -5.8), radius=0.8),
+            # On the wall's top, then inside the bend: no coming down too early.
+            ObstacleSpec(center=(1.2, 2.0), radius=0.8),
+            ObstacleSpec(center=(4.6, 2.8), radius=0.8),
+            ObstacleSpec(center=(6.2, -1.2), radius=0.8),
+        ) + tuple(
+            # A second wall under that one: the pit between the walls leads nowhere.
+            ObstacleSpec(center=(6.2, y), radius=0.8) for y in (-2.75, -4.3, -5.85, -7.4)
+        ),
+    ),
     # The first pan down and to the right: pan (13.9, -11), world (-7, 5.5) ->
     # (6.9, -5.5) (checkpoint) -> (22.9, -9). The screens share x >= 3.9,
     # y <= -3.5 of section 1 (= x <= -3.9, y >= 3.5 of section 2), where only
@@ -943,7 +944,7 @@ LEVELS = [
     #   most) and comes in over the top edge (3.24 s). The row goes from edge to
     #   edge, and the column right of the planet stops the ships that come back
     #   through the right edge, as one swirl alone can.
-    # Its id is 20, the next free one; its place in LEVELS makes it Level 19.
+    # Its id is 20, the next free one; its place in LEVELS makes it Level 20.
     multi_section_level(
         id=20,
         name="Back Door",
@@ -1078,7 +1079,7 @@ LEVELS = [
     #   the right, where it must turn down under the top edge (3.33 s). Twelve
     #   single swirls also get through, after 6 bounces or more.
     # Each section is cleared only by its own answer (tests/test_level21.py). Its
-    # id is 21, the next free one; its place in LEVELS makes it Level 21.
+    # id is 21, the next free one; its place in LEVELS makes it Level 22.
     multi_section_level(
         id=21,
         name="Grand Tour",
