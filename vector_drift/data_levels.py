@@ -63,7 +63,7 @@ _LEVEL_22 = LevelSpec(
 # the exit lies right of it, so there the same Ramp pushes it up again, under the
 # rock and to the checkpoint.
 _LEVEL_23_SECTION_1 = SectionSpec(
-    start=(-6.0, 1.0), target_center=(6.9, 5.2), target_radius=1.0, time_limit=8.0,
+    start=(-6.0, 1.0), target_center=(6.2, 5.2), target_radius=1.0, time_limit=8.0,
     obstacles=tuple(
         # The wall, from edge to edge.
         ObstacleSpec(center=(-1.0, round(-7.0 + 1.55 * i, 2)), radius=0.8) for i in range(10)
@@ -74,8 +74,6 @@ _LEVEL_23_SECTION_1 = SectionSpec(
         ObstacleSpec(center=(3.3, -0.6), radius=0.8),
         ObstacleSpec(center=(4.3, -1.6), radius=0.8),
         ObstacleSpec(center=(4.3, -2.7), radius=0.8),
-        # Under the checkpoint: not slantwise from below.
-        ObstacleSpec(center=(7.2, -0.4), radius=0.8),
     ),
     holes=(HoleSpec.from_centers((-4.1, -3.1), (2.5, -2.0), 0.5),),
 )
