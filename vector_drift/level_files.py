@@ -39,8 +39,11 @@ def safe_file_stem(name):
     stem = _INVALID_FILE_CHARS.sub("_", str(name or ""))
     stem = " ".join(stem.split()).strip(" .")
     stem = stem[:60].rstrip(" .") or "level"
-    if _RESERVED_NAMES.match(stem.split(".")[0]):
-        stem += "_"                 # CON, NUL, COM1... name a device, not a file
+    # Windows names a device from the part before the first dot (and ignores
+    # trailing spaces there): "CON.json" and "CON .txt" are still the console.
+    head, dot, rest = stem.partition(".")
+    if _RESERVED_NAMES.match(head.rstrip(" .")):
+        stem = head.rstrip(" .") + "_" + dot + rest
     return stem
 
 
