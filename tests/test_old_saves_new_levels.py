@@ -17,7 +17,7 @@ from vector_drift.scenes.levels import LevelSelectScene
 
 pytestmark = pytest.mark.usefixtures("pygame_display")
 
-NEW = (19, 16, 17, 18, 22, 20, 21)                           # in the order of play
+NEW = (19, 16, 17, 23, 18, 22, 20, 21)                       # in the order of play
 ERA_18 = (1, 15, 3, 4, 2, 5, 6, 7, 16, 17, 8, 9, 10, 18, 11, 12, 13, 14)     # the 18 levels before 19 to 21
 FIRST_21 = (1, 15, 3, 4, 2, 5, 6, 7, 19, 16, 17, 8, 9, 10, 18, 11, 20, 12, 13, 21, 14)     # before 20 and 21 moved back
 OLD_ORDER = (1, 15, 3, 4, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14)     # the 15 levels before them
@@ -93,7 +93,7 @@ def test_an_unlocked_clear_every_level_achievement_stays_unlocked():
 
 
 def test_the_new_levels_still_pay_their_first_clear_xp():
-    assert [fixed_level_base_xp(level_id) for level_id in NEW] == [260, 280, 300, 380, 420, 480, 520]
+    assert [fixed_level_base_xp(level_id) for level_id in NEW] == [260, 280, 300, 360, 400, 440, 500, 540]
 
 
 # --- a guest save of the game with 18 levels, read from its file ------------------------------------------

@@ -1,8 +1,8 @@
-"""Breakthrough (id 23): a Ramp that a wormhole turns round, then a Shield.
+"""Breakthrough (id 23, between Ascent and Shortcut): a Ramp that a wormhole turns round, then a Shield.
 
 Section 1 dives into a black hole and is pushed up again behind it by the same
 two Ramps, section 2 takes a Shield at the bottom of a swing to get into a box. The
-grids here are thin; tools/check_level_design.py flies the full
+grids here are thin; tools/check_level_design.py --level 23 flies the full
 ones.
 """
 
@@ -13,16 +13,15 @@ from types import SimpleNamespace
 import pytest
 
 from tools import check_level_design as check
-from test_level8 import overlap_problems
 from vector_drift import config, data
-from vector_drift.data import SHIPS, section_count, section_level, section_shift
-from vector_drift.data_levels import _LEVEL_23
+from vector_drift.data import (SHIPS, LevelSpec, default_ship_id, get_level, level_number,
+                               section_count, section_level, section_shift)
 from vector_drift.field_blocks import Block
+from vector_drift.level_presets import is_dynamic_level
 from vector_drift.physics import Outcome
 from vector_drift.pickups import discs_overlap
 
-
-LEVEL = _LEVEL_23
+LEVEL = get_level(23)
 SECTIONS = [section_level(LEVEL, 0), section_level(LEVEL, 1)]
 FORMULAS = [("y + 3", "1.5(x + 1)"), ("2", "-4y")]
 BLOCKS = [[Block("ramp", {"target": "fx", "var": "y"}, {"c": -3.0, "k": 1.0}),
@@ -34,11 +33,15 @@ EACH = pytest.mark.parametrize("k", range(len(SECTIONS)), ids=lambda k: f"sectio
 
 
 # --- the level ------------------------------------------------------------------------
-def test_breakthrough_has_two_sections_that_share_only_the_checkpoint():
-    assert LEVEL.id == 23 and LEVEL.name == "Breakthrough" and LEVEL.ship_id == "ship01"
-    assert section_count(LEVEL) == 2 and LEVEL.lives == 5
+def test_breakthrough_is_a_fixed_two_section_level_between_ascent_and_shortcut():
+    assert isinstance(LEVEL, LevelSpec) and LEVEL.name == "Breakthrough"
+    assert not is_dynamic_level(23) and section_count(LEVEL) == 2
+    ids = [level.id for level in data.LEVELS]
+    place = ids.index(23)
+    assert ids[place - 1:place + 2] == [9, 23, 10]
+    assert level_number(23) == 14
+    assert LEVEL.lives == 5
     assert section_shift(LEVEL, 0) == pytest.approx((15.1, 9.2))
-    assert overlap_problems(LEVEL) == []
 
 
 @EACH
@@ -145,14 +148,12 @@ def test_no_block_of_the_reference_answer_is_enough_alone(k):
 
 # --- the game: checkpoint, pan, win ------------------------------------------------------------------
 @pytest.mark.usefixtures("pygame_display")
-def test_breakthrough_plays_through_its_checkpoint_to_the_win(monkeypatch):
+def test_breakthrough_plays_through_its_checkpoint_to_the_win():
     import pygame
 
     from vector_drift.scenes.base import SceneManager
     from vector_drift.scenes.game import ARRIVED, FLIGHT, PANNING, GameScene
 
-    if LEVEL not in data.LEVELS:
-        monkeypatch.setattr(data, "LEVELS", [*data.LEVELS, LEVEL])
     audio = SimpleNamespace(play=lambda *a, **k: None, start_loop=lambda *a, **k: None,
                             stop_loop=lambda *a, **k: None)
     manager = SceneManager(audio)
@@ -182,3 +183,13 @@ def test_breakthrough_plays_through_its_checkpoint_to_the_win(monkeypatch):
             scene.draw(surface)
     assert scene.section_index == 1 and scene.lives == LEVEL.lives
     assert scene.total_time == pytest.approx(3.31 + 4.09, abs=0.15)
+
+
+# --- rewards --------------------------------------------------------------------------------------------
+def test_breakthrough_gives_the_xp_of_its_number():
+    from vector_drift.progression import fixed_level_base_xp
+    assert fixed_level_base_xp(23) == 360
+
+
+def test_breakthrough_flies_the_level_fourteen_ship():
+    assert default_ship_id(23) == "ship14"

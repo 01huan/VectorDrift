@@ -24,70 +24,6 @@ from .data_models import (
     multi_section_level,
 )
 
-# Breakthrough (id 23), a draft until it joins LEVELS below: a Ramp that a wormhole turns
-# round, then a Shield. Section 1: F = (y + 3, 1.5(x + 1)). The wall at x = -1 goes from
-# edge to edge. Left of it the Ramp in x pushes the ship down, into the black hole;
-# the exit lies right of it, so there the same Ramp pushes it up again, under the
-# rock and to the checkpoint.
-_LEVEL_23_SECTION_1 = SectionSpec(
-    start=(-6.0, 1.0), target_center=(6.1, 5.2), target_radius=1.0, time_limit=8.0,
-    obstacles=tuple(
-        # The wall, from edge to edge. One rock is as high as the start: straight shots come
-        # straight back.
-        ObstacleSpec(center=(-1.0, round(-6.75 + 1.55 * i, 2)), radius=0.8) for i in range(10)
-    ) + (
-        # A roof over the exit: first down, then up.
-        ObstacleSpec(center=(0.5, 0.1), radius=0.8),
-        ObstacleSpec(center=(2.0, 0.1), radius=0.8),
-        ObstacleSpec(center=(3.3, -0.6), radius=0.8),
-        ObstacleSpec(center=(4.3, -1.6), radius=0.8),
-        ObstacleSpec(center=(4.3, -2.7), radius=0.8),
-        # Below the exit: what bounces off the roof does not get under it.
-        ObstacleSpec(center=(1.2, -3.6), radius=0.8),
-    ),
-    holes=(HoleSpec.from_centers((-4.1, -3.1), (2.5, -2.0), 0.5),),
-)
-
-# Section 2: F = (2, -4y), a Push and a Pull toward y = 0. The ship swings over the wall,
-# takes the Shield at the bottom of the swing and goes up through the corner of the
-# box. The box is two rocks thick everywhere else, and a Shield passes one.
-_LEVEL_23_SECTION_2 = SectionSpec(
-    start=(-9.0, -4.0), target_center=(8.5, 2.2), target_radius=1.0, time_limit=8.0,
-    obstacles=(
-        # The wall in front of the start.
-        ObstacleSpec(center=(-4.0, -7.1), radius=0.8),
-        ObstacleSpec(center=(-4.0, -5.55), radius=0.8),
-        ObstacleSpec(center=(-4.0, -4.0), radius=0.8),
-        ObstacleSpec(center=(-4.0, -2.45), radius=0.8),
-        ObstacleSpec(center=(-4.8, -0.8), radius=0.8),
-        ObstacleSpec(center=(-6.3, 0.4), radius=0.8),
-        # The thin corner of the box.
-        ObstacleSpec(center=(6.5, 0.1), radius=0.8),
-        # The box: below, left, above.
-        ObstacleSpec(center=(8.1, -0.1), radius=0.8),
-        ObstacleSpec(center=(9.65, -0.1), radius=0.8),
-        ObstacleSpec(center=(7.7, -1.6), radius=0.8),
-        ObstacleSpec(center=(9.25, -1.6), radius=0.8),
-        ObstacleSpec(center=(6.2, 1.65), radius=0.8),
-        ObstacleSpec(center=(6.2, 3.2), radius=0.8),
-        ObstacleSpec(center=(4.65, 1.65), radius=0.8),
-        ObstacleSpec(center=(4.65, 3.2), radius=0.8),
-        ObstacleSpec(center=(6.2, 4.75), radius=0.8),
-        ObstacleSpec(center=(7.75, 4.75), radius=0.8),
-        ObstacleSpec(center=(9.3, 4.75), radius=0.8),
-        ObstacleSpec(center=(4.65, 4.75), radius=0.8),
-        ObstacleSpec(center=(6.95, 6.3), radius=0.8),
-        ObstacleSpec(center=(8.5, 6.3), radius=0.8),
-        ObstacleSpec(center=(10.05, 6.3), radius=0.8),
-    ),
-    pickups=(PickupSpec(center=(0.8, -4.0), radius=0.45, kind="shield"),),
-)
-
-# The pan is (15.1, 9.2): the screens share x >= 5.1, y >= 1.7 of section 1, where only
-# the checkpoint sits.
-_LEVEL_23 = multi_section_level(id=23, name="Breakthrough", ship_id="ship01",
-                                sections=(_LEVEL_23_SECTION_1, _LEVEL_23_SECTION_2))
-
 # Rush Hour (id 24), a draft until it joins LEVELS below: three screens against the clock,
 # each with an Extratime in the only gap of a wall. Section 1: F = (1.5(-(x + 5) + |x + 5|),
 # -5(y + 2)). The Switch pushes to the right only left of x = -5, from there on the ship
@@ -569,6 +505,74 @@ LEVELS = [
             ),
         ),
     ),
+    # Breakthrough: a Ramp that a wormhole turns round, then a Shield. The pan is
+    # (15.1, 9.2): world (6.1, 5.2) (checkpoint) is (-9, -4) of section 2. The screens
+    # share x >= 5.1, y >= 1.7 of section 1, where only the checkpoint sits. No
+    # coins: the coin ids of a multi-section level do not carry the section number yet.
+    # - Section 1: F = (y + 3, 1.5(x + 1)). The wall at x = -1 goes from edge to edge.
+    #   Left of it the Ramp in x pushes the ship down, into the black hole; the
+    #   exit lies right of it, so there the same Ramp pushes it up again, under
+    #   the rock and to the checkpoint (3.31 s).
+    # - Section 2: F = (2, -4y). The ship swings over the wall, takes the Shield at
+    #   the bottom of the swing and goes up through the corner of the box (4.09 s).
+    #   The box is two rocks thick everywhere else, and a Shield passes one.
+    # Its id is 23, the next free one; its place in LEVELS makes it Level 14.
+    multi_section_level(
+        id=23,
+        name="Breakthrough",
+        ship_id="ship01",
+        sections=(
+            SectionSpec(
+                start=(-6.0, 1.0), target_center=(6.1, 5.2), target_radius=1.0, time_limit=8.0,
+                obstacles=tuple(
+                    # The wall, from edge to edge. One rock is as high as the start: straight shots come
+                    # straight back.
+                    ObstacleSpec(center=(-1.0, round(-6.75 + 1.55 * i, 2)), radius=0.8) for i in range(10)
+                ) + (
+                    # A roof over the exit: first down, then up.
+                    ObstacleSpec(center=(0.5, 0.1), radius=0.8),
+                    ObstacleSpec(center=(2.0, 0.1), radius=0.8),
+                    ObstacleSpec(center=(3.3, -0.6), radius=0.8),
+                    ObstacleSpec(center=(4.3, -1.6), radius=0.8),
+                    ObstacleSpec(center=(4.3, -2.7), radius=0.8),
+                    # Below the exit: what bounces off the roof does not get under it.
+                    ObstacleSpec(center=(1.2, -3.6), radius=0.8),
+                ),
+                holes=(HoleSpec.from_centers((-4.1, -3.1), (2.5, -2.0), 0.5),),
+            ),
+            SectionSpec(
+                start=(-9.0, -4.0), target_center=(8.5, 2.2), target_radius=1.0, time_limit=8.0,
+                obstacles=(
+                    # The wall in front of the start.
+                    ObstacleSpec(center=(-4.0, -7.1), radius=0.8),
+                    ObstacleSpec(center=(-4.0, -5.55), radius=0.8),
+                    ObstacleSpec(center=(-4.0, -4.0), radius=0.8),
+                    ObstacleSpec(center=(-4.0, -2.45), radius=0.8),
+                    ObstacleSpec(center=(-4.8, -0.8), radius=0.8),
+                    ObstacleSpec(center=(-6.3, 0.4), radius=0.8),
+                    # The thin corner of the box.
+                    ObstacleSpec(center=(6.5, 0.1), radius=0.8),
+                    # The box: below, left, above.
+                    ObstacleSpec(center=(8.1, -0.1), radius=0.8),
+                    ObstacleSpec(center=(9.65, -0.1), radius=0.8),
+                    ObstacleSpec(center=(7.7, -1.6), radius=0.8),
+                    ObstacleSpec(center=(9.25, -1.6), radius=0.8),
+                    ObstacleSpec(center=(6.2, 1.65), radius=0.8),
+                    ObstacleSpec(center=(6.2, 3.2), radius=0.8),
+                    ObstacleSpec(center=(4.65, 1.65), radius=0.8),
+                    ObstacleSpec(center=(4.65, 3.2), radius=0.8),
+                    ObstacleSpec(center=(6.2, 4.75), radius=0.8),
+                    ObstacleSpec(center=(7.75, 4.75), radius=0.8),
+                    ObstacleSpec(center=(9.3, 4.75), radius=0.8),
+                    ObstacleSpec(center=(4.65, 4.75), radius=0.8),
+                    ObstacleSpec(center=(6.95, 6.3), radius=0.8),
+                    ObstacleSpec(center=(8.5, 6.3), radius=0.8),
+                    ObstacleSpec(center=(10.05, 6.3), radius=0.8),
+                ),
+                pickups=(PickupSpec(center=(0.8, -4.0), radius=0.45, kind="shield"),),
+            ),
+        ),
+    ),
     # The first diagonal pan: pan (14, 9), world (-7, -4.5) -> (7, 4.5)
     # (checkpoint) -> (13.5, 9). The screens share x in [4, 10], y in
     # [1.5, 7.5] of section 1, where only the checkpoint sits. No coins: the
@@ -646,7 +650,7 @@ LEVELS = [
     #   (0, 2.3) makes the ship go round on the right side.
     # One swirl alone cannot pass either of them: its path never bends back the
     # other way (section 1), and it grows too fast to come back (section 2).
-    # Its id is 18, the next free one; its place in LEVELS makes it Level 15.
+    # Its id is 18, the next free one; its place in LEVELS makes it Level 16.
     multi_section_level(
         id=18,
         name="Winding Road",
@@ -783,7 +787,7 @@ LEVELS = [
     # right of x = 0 the Switch pulls it down, harder and harder, to the planet
     # behind the wall (4.18 s). Five single swirls get through too, after 3 to 8
     # bounces (docs/level-design-notes.md).
-    # Its id is 22, the next free one; its place in LEVELS makes it Level 17.
+    # Its id is 22, the next free one; its place in LEVELS makes it Level 18.
     LevelSpec(
         id=22,
         name="First Switch",
@@ -944,7 +948,7 @@ LEVELS = [
     #   most) and comes in over the top edge (3.24 s). The row goes from edge to
     #   edge, and the column right of the planet stops the ships that come back
     #   through the right edge, as one swirl alone can.
-    # Its id is 20, the next free one; its place in LEVELS makes it Level 20.
+    # Its id is 20, the next free one; its place in LEVELS makes it Level 21.
     multi_section_level(
         id=20,
         name="Back Door",
@@ -1079,7 +1083,7 @@ LEVELS = [
     #   the right, where it must turn down under the top edge (3.33 s). Twelve
     #   single swirls also get through, after 6 bounces or more.
     # Each section is cleared only by its own answer (tests/test_level21.py). Its
-    # id is 21, the next free one; its place in LEVELS makes it Level 22.
+    # id is 21, the next free one; its place in LEVELS makes it Level 23.
     multi_section_level(
         id=21,
         name="Grand Tour",
