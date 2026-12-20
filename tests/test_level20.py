@@ -17,6 +17,7 @@ from vector_drift import config, data
 from vector_drift.data import (SHIPS, LevelSpec, default_ship_id, get_level, level_number,
                                section_count, section_level, section_shift)
 from vector_drift.field_blocks import Block
+from vector_drift.hints import get_hint
 from vector_drift.level_presets import is_dynamic_level
 from vector_drift.physics import Outcome
 from vector_drift.pickups import discs_overlap
@@ -85,6 +86,13 @@ def test_no_rock_overlaps_the_pickup_the_target_or_the_ship(k):
 # --- criterion 1: the reference answers ---------------------------------------------------
 def test_the_blocks_of_the_reference_answers_write_their_formulas():
     assert [check.compose(blocks) for blocks in BLOCKS] == FORMULAS
+
+
+@EACH
+def test_the_hint_answer_is_the_reference_answer(k):
+    (answer,) = get_hint(20, k).answers
+    assert (answer.fx, answer.fy) == FORMULAS[k]
+    assert list(answer.blocks) == BLOCKS[k]
 
 
 def test_the_reference_answer_of_section_one_flies_through_the_gap_it_blasts():
@@ -224,4 +232,8 @@ def test_back_door_flies_the_first_ship_again():
 @pytest.mark.parametrize("language", ["zh-TW", "ja", "ko"])
 def test_back_door_is_translated(language):
     from vector_drift import i18n
-    assert "Back Door" in i18n._CATALOGS[language]
+    catalog = i18n._CATALOGS[language]
+    texts = ["Back Door"]
+    for k in (0, 1):
+        texts += [*get_hint(20, k).steps, get_hint(20, k).answer_note]
+    assert [text for text in texts if text not in catalog] == []
