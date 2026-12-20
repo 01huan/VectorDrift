@@ -15,6 +15,7 @@ is flown again by the game's own Flight, and only those that arrive there too co
 """
 
 import argparse
+import math
 import os
 import random
 import sys
@@ -236,6 +237,40 @@ def without_key_element(level):
     return None
 
 
+def open_way(level, cell=0.05):
+    """Can the ship's center get from the start to the planet past rocks and pickups?
+
+    A flood fill over the map: rocks, black holes and the reach of every pickup
+    are closed, speed does not matter. Each circle is made smaller by half a
+    cell's diagonal, so a False is a proof: whatever the force, no flight gets
+    home without touching one of them. (Two things are left out: a ship that
+    flies off the map has lost, and coming out of a white hole.)
+    """
+    hull = SHIPS[level.ship_id].hull_radius
+    slack = cell * math.sqrt(0.5)
+    xs = np.arange(-config.WORLD_HALF_W, config.WORLD_HALF_W + cell / 2, cell)
+    ys = np.arange(-config.WORLD_HALF_H, config.WORLD_HALF_H + cell / 2, cell)
+    gx, gy = np.meshgrid(xs, ys, indexing="ij")
+    free = np.ones(gx.shape, bool)
+    circles = [(o.center, o.radius) for o in (*level.obstacles, *level.pickups)]
+    circles += [(h.black_center, h.radius) for h in level.holes]
+    for (cx, cy), radius in circles:
+        free &= np.hypot(gx - cx, gy - cy) >= radius + hull - slack
+    home = np.hypot(gx - level.target_center[0], gy - level.target_center[1]) <= level.target_radius + hull + slack
+    start = (int(round((level.start[0] - xs[0]) / cell)), int(round((level.start[1] - ys[0]) / cell)))
+    seen, todo = {start}, [start]
+    while todo:
+        i, j = todo.pop()
+        if home[i, j]:
+            return True
+        for a in (i - 1, i, i + 1):
+            for b in (j - 1, j, j + 1):
+                if 0 <= a < len(xs) and 0 <= b < len(ys) and free[a, b] and (a, b) not in seen:
+                    seen.add((a, b))
+                    todo.append((a, b))
+    return False
+
+
 @dataclass(frozen=True)
 class Arrival:
     """One reference answer's flight."""
@@ -284,6 +319,9 @@ def check_screen(level, answers, *, every=COARSE, count=RANDOM_ANSWERS, near=500
         whole = answers_that_arrive(level, tried)
         line(3, f"without the {name}: {len(found)} of {len(tried)} answers arrive "
                 f"({len(whole)} do with it)", not found)
+        way = open_way(level)
+        out(f"     a way past the rocks that touches no {'wormhole' if level.holes else 'pickup'}: "
+            f"{'yes' if way else 'none'}")
     size, found = single_blocks(level, every, jobs)
     line(4, f"single blocks that arrive: {len(found)} of {size}", not found)
     for blocks in found[:10]:

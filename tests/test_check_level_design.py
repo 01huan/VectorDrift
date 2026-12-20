@@ -85,6 +85,17 @@ def test_arrivals_finds_the_constant_answers_of_level_one():
     assert found and all(check.arrives(get_level(1), blocks) for blocks in found)
 
 
+# --- the ways through the rocks -------------------------------------------------------------
+def test_open_way_sees_what_closes_a_level():
+    from dataclasses import replace
+    assert check.open_way(get_level(1))                             # nothing in the way
+    assert not check.open_way(get_level(3))                         # the closed ring of First Blast
+    shield = get_level(7)                                           # two 0.3 m slits at the map's edges
+    assert check.open_way(shield)
+    assert not check.open_way(replace(shield, obstacles=shield.obstacles + (
+        replace(shield.obstacles[0], center=(0.0, 7.2)), replace(shield.obstacles[0], center=(0.0, -7.2)))))
+
+
 # --- the script ---------------------------------------------------------------------------
 def test_the_quick_report_names_all_seven_criteria(capsys):
     # Section 2 of Shortcut is an old level that was not made for these criteria:
