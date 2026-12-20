@@ -45,7 +45,7 @@ _LEVEL_21_SECTION_1 = SectionSpec(
 # nothing but a push to the right up to x = -5, then a lift, right of x = 0 a
 # stronger pull down.
 _LEVEL_21_SECTION_2 = SectionSpec(
-    start=(-8.0, -6.5), target_center=(8.2, 1.6), target_radius=1.0, time_limit=8.0,
+    start=(-8.0, -6.5), target_center=(8.6, -1.0), target_radius=1.0, time_limit=8.0,
     obstacles=tuple(
         # The wall to fly under, up to the top edge.
         ObstacleSpec(center=(-2.5, y), radius=0.8)
