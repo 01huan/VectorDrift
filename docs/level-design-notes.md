@@ -697,6 +697,31 @@ until one bounce happens to point into the hole. A next round would have made th
 roof one rock longer at its lower end, (-6.2, -1.2). Flown only against the 28 of
 round 11, that rock together with round 12's change left 2.
 
+**Round 13, an extra one past the limit of 12,** was run later with the user's
+consent, the only time this was done. It changed one thing: that rock, at
+(-6.2, -1.2) with radius 0.8. The gap between it and the next rock of the roof is
+0.11 m, too narrow for the ship. Measured on the full grids:
+
+| | Criterion | Round 12 | Round 13 |
+|---|---|---|---|
+| 1 | reference answer | arrives, no bounce | the same, 0.21 m clear of the new rock |
+| 2 | constant forces | 0 of 1,681 | 0 of 1,681 |
+| 3 | without the wormhole | 0 of 7,000 (188 with it) | 0 of 7,000 (167 with it); no way past the rocks |
+| 4 | single blocks | 12, six with fewer than 10 bounces | **11, five with fewer than 10 bounces: not met** |
+| 5 | neighbours | 14 of 14 | 14 of 14 |
+| 6 | random answers | 0 of 2,000 (5 of 199,998) | 0 of 2,000 (3 of 199,998) |
+| 7 | time | 3.32 s | 3.32 s |
+
+The rock stops three of the twelve Swirls and lets two new ones in,
+(-5.05(y + 1.6), 0.45(x + 10)) with 20 bounces and (-5.25y, 0.25(x - 6.8)) with 6: it
+is one more thing to bounce off. The guess of 2 was wrong because it was flown
+only against Swirls that were known from round 11, and those that round 12 had
+let in since were not among them.
+
+So the rock was not kept, and the level stays as round 12 left it. This is the
+final version: one rock more does not bring the number from twelve to five, and
+every Swirl that is left needs at least 6 bounces, so nobody finds one by thinking.
+
 **What else passes:** a Push plus a plain Pull never does without a bounce, nor does it
 with a Ramp added instead of multiplied (29 of 79,380, all bounce). A Push, a Pull
 and a Switch can, on 20 of 40,824 tries, F = (4, 1 - y - 5((x + 2) + |x + 2|)) for one: a
