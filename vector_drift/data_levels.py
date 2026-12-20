@@ -37,7 +37,7 @@ _LEVEL_21_SECTION_1 = SectionSpec(
         # The wall's foot: the way up starts only right of it.
         ObstacleSpec(center=(1.5, -4.5), radius=0.8),
         # Under the start: no falling down along the left edge.
-        ObstacleSpec(center=(-7.5, -2.0), radius=0.5),
+        ObstacleSpec(center=(-7.0, -3.0), radius=0.8),
     ),
 )
 
