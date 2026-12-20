@@ -1,7 +1,8 @@
 """Breakthrough (id 23): a Ramp that a wormhole turns round, then a Shield.
 
 Section 1 dives into a black hole and is pushed up again behind it by the same
-two Ramps. The grids here are thin; tools/check_level_design.py flies the full
+two Ramps, section 2 takes a Shield at the bottom of a swing to get into a box. The
+grids here are thin; tools/check_level_design.py flies the full
 ones.
 """
 
@@ -11,7 +12,7 @@ import pytest
 
 from tools import check_level_design as check
 from vector_drift.data import LevelSpec
-from vector_drift.data_levels import _LEVEL_23_SECTION_1
+from vector_drift.data_levels import _LEVEL_23_SECTION_1, _LEVEL_23_SECTION_2
 from vector_drift.field_blocks import Block
 from vector_drift.physics import Outcome
 
@@ -24,11 +25,13 @@ def _screen(section):
                      holes=section.holes)
 
 
-SECTIONS = [_screen(_LEVEL_23_SECTION_1)]
-FORMULAS = [("y + 3", "1.5(x + 1)")]
+SECTIONS = [_screen(_LEVEL_23_SECTION_1), _screen(_LEVEL_23_SECTION_2)]
+FORMULAS = [("y + 3", "1.5(x + 1)"), ("2", "-4y")]
 BLOCKS = [[Block("ramp", {"target": "fx", "var": "y"}, {"c": -3.0, "k": 1.0}),
-           Block("ramp", {"target": "fy", "var": "x"}, {"c": -1.0, "k": 1.5})]]
-KEYS = ["wormhole"]
+           Block("ramp", {"target": "fy", "var": "x"}, {"c": -1.0, "k": 1.5})],
+          [Block("push", {}, {"fx": 2.0, "fy": 0.0}),
+           Block("pull", {"axis": "y"}, {"c": 0.0, "m": 0.0, "k": 4.0})]]
+KEYS = ["wormhole", "Shield"]
 EACH = pytest.mark.parametrize("k", range(len(SECTIONS)), ids=lambda k: f"section{k + 1}")
 
 
@@ -44,6 +47,14 @@ def test_the_reference_answer_of_section_one_dives_through_the_wormhole_then_cli
     assert flight.bounces == 0 and flight.teleports == 1
     behind = [y for x, y in flight.trail if x > -1]
     assert min(behind) < -4.5 and behind[-1] > 4        # down under the exit, then up
+
+
+def test_the_reference_answer_of_section_two_swings_to_the_shield_then_into_the_box():
+    flight = check.fly(SECTIONS[1], *FORMULAS[1])
+    assert flight.outcome is Outcome.REACHED
+    assert flight.bounces == 0
+    assert [e["kind"] for e in flight.pickup_events] == ["shield", "shield_used"]
+    assert max(y for x, y in flight.trail if x < -5) > 3.9          # high over the wall first
 
 
 # --- criterion 2: constant forces --------------------------------------------------------------

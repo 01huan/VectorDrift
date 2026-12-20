@@ -81,6 +81,39 @@ _LEVEL_23_SECTION_1 = SectionSpec(
     holes=(HoleSpec.from_centers((-4.1, -3.1), (2.5, -2.0), 0.5),),
 )
 
+# Section 2: F = (2, -4y), a Push and a Pull toward y = 0. The ship swings over the wall,
+# takes the Shield at the bottom of the swing and goes up through the corner of the
+# box. The box is two rocks thick everywhere else, and a Shield passes one.
+_LEVEL_23_SECTION_2 = SectionSpec(
+    start=(-9.0, -4.0), target_center=(8.5, 2.2), target_radius=1.0, time_limit=8.0,
+    obstacles=(
+        # The wall in front of the start.
+        ObstacleSpec(center=(-4.0, -7.1), radius=0.8),
+        ObstacleSpec(center=(-4.0, -5.55), radius=0.8),
+        ObstacleSpec(center=(-4.0, -4.0), radius=0.8),
+        ObstacleSpec(center=(-4.0, -2.45), radius=0.8),
+        # The thin corner of the box.
+        ObstacleSpec(center=(6.5, 0.1), radius=0.8),
+        # The box: below, left, above.
+        ObstacleSpec(center=(8.1, -0.1), radius=0.8),
+        ObstacleSpec(center=(9.65, -0.1), radius=0.8),
+        ObstacleSpec(center=(7.7, -1.6), radius=0.8),
+        ObstacleSpec(center=(9.25, -1.6), radius=0.8),
+        ObstacleSpec(center=(6.2, 1.65), radius=0.8),
+        ObstacleSpec(center=(6.2, 3.2), radius=0.8),
+        ObstacleSpec(center=(4.65, 1.65), radius=0.8),
+        ObstacleSpec(center=(4.65, 3.2), radius=0.8),
+        ObstacleSpec(center=(6.2, 4.75), radius=0.8),
+        ObstacleSpec(center=(7.75, 4.75), radius=0.8),
+        ObstacleSpec(center=(9.3, 4.75), radius=0.8),
+        ObstacleSpec(center=(4.65, 4.75), radius=0.8),
+        ObstacleSpec(center=(6.95, 6.3), radius=0.8),
+        ObstacleSpec(center=(8.5, 6.3), radius=0.8),
+        ObstacleSpec(center=(10.05, 6.3), radius=0.8),
+    ),
+    pickups=(PickupSpec(center=(0.8, -4.0), radius=0.45, kind="shield"),),
+)
+
 LEVELS = [
     LevelSpec(
         id=1,
