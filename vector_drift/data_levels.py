@@ -40,14 +40,14 @@ _LEVEL_19 = LevelSpec(
     obstacles=(
         # The wall, hanging from the top edge.
         ObstacleSpec(center=(1.5, -4.3), radius=0.8),
-        ObstacleSpec(center=(1.5, -2.8), radius=0.8),
-        ObstacleSpec(center=(1.5, -1.3), radius=0.8),
-        ObstacleSpec(center=(1.5, 0.2), radius=0.8),
-        ObstacleSpec(center=(1.5, 1.7), radius=0.8),
-        ObstacleSpec(center=(1.5, 3.2), radius=0.8),
-        ObstacleSpec(center=(1.5, 4.7), radius=0.8),
-        ObstacleSpec(center=(1.5, 6.2), radius=0.8),
-        ObstacleSpec(center=(1.5, 7.7), radius=0.8),
+        ObstacleSpec(center=(1.9, -2.8), radius=0.8),
+        ObstacleSpec(center=(2.3, -1.3), radius=0.8),
+        ObstacleSpec(center=(2.7, 0.2), radius=0.8),
+        ObstacleSpec(center=(3.1, 1.7), radius=0.8),
+        ObstacleSpec(center=(3.5, 3.2), radius=0.8),
+        ObstacleSpec(center=(3.9, 4.7), radius=0.8),
+        ObstacleSpec(center=(4.3, 6.2), radius=0.8),
+        ObstacleSpec(center=(4.7, 7.7), radius=0.8),
         # One rock on the left, under the start.
         ObstacleSpec(center=(-6.6, -2.9), radius=0.8),
     ),
