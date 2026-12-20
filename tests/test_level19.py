@@ -23,3 +23,8 @@ def test_the_reference_answer_arrives_without_a_bounce():
     flight = check.fly(LEVEL, "2", "2(x + 5.5)")
     assert flight.outcome is Outcome.REACHED
     assert flight.bounces == 0
+
+
+# --- criterion 2: constant forces --------------------------------------------------------
+def test_no_constant_force_arrives():
+    assert check.arrivals(LEVEL, check.constant_pushes()) == []
