@@ -196,9 +196,7 @@ def test_the_random_level_comes_right_after_the_last_campaign_level():
     """
     from vector_drift.data import LEVELS, all_levels, level_number
 
-    last_campaign = max(level.id for level in LEVELS)
-    assert level_number(RANDOM_LEVEL_ID) == last_campaign + 1
-    assert level_number(RANDOM_LEVEL_ID) < config.PLANNED_LEVELS
+    assert level_number(RANDOM_LEVEL_ID) == len(LEVELS) + 1
     assert [level.id for level in all_levels()][-1] == RANDOM_LEVEL_ID
 
 

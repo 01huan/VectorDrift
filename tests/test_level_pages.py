@@ -84,8 +84,9 @@ def test_real_levels_show_up_to_the_planned_count():
     _assert_covers(pages, max(highest, config.PLANNED_LEVELS))
 
 
-def test_planned_count_of_24_gives_three_full_width_pages():
+def test_planned_count_of_24_gives_three_full_width_pages(monkeypatch):
     assert config.PLANNED_LEVELS == 24
+    _fake_levels(monkeypatch, 8, config.PLANNED_LEVELS)
     pages = _walk_pages(_scene())
     assert [p[0] for p in pages] == [1, 10, 19]
     assert [len(p) for p in pages] == [9, 9, 6]
@@ -109,7 +110,8 @@ def test_nine_levels_per_page(monkeypatch, highest, n_pages):
     _assert_covers(pages, highest)
 
 
-def test_level_seven_is_playable_and_later_ones_are_coming_soon():
+def test_level_seven_is_playable_and_later_ones_are_coming_soon(monkeypatch):
+    _fake_levels(monkeypatch, 12, 24)
     scene = _scene()
     played = scene.manager.played
     assert 7 in dict(scene.cards) and 7 in scene.levels
