@@ -62,3 +62,16 @@ def test_hardly_any_answer_without_the_block_of_the_section_arrives(k):
     answers = check.answers_without(WITHOUT[k], 400)
     assert all(block.kind != WITHOUT[k] for answer in answers for block in answer)
     assert len(check.answers_that_arrive(SECTIONS[k], answers)) <= 1      # the full 20,000: at most 5
+
+
+# --- criteria 4 and 6: simpler answers and random ones ------------------------------------------------------
+@EACH
+def test_one_block_of_a_thin_grid_does_not_arrive(k):
+    size, found = check.single_blocks(SECTIONS[k], every=32)
+    assert size > 3000 and found == []
+
+
+@EACH
+def test_random_answers_hardly_ever_arrive(k):
+    found = check.answers_that_arrive(SECTIONS[k], check.random_answers(200))
+    assert len(found) < check.RANDOM_LIMIT * 200
