@@ -127,7 +127,7 @@ _LEVEL_23 = multi_section_level(id=23, name="Breakthrough", ship_id="ship01",
 # coasts while the Pull swings it under the wall and over the column. At full slider
 # strength the same path takes 2.43 s, more than the limit.
 _LEVEL_24_SECTION_1 = SectionSpec(
-    start=(-8.0, 3.0), target_center=(8.7, -2.2), target_radius=1.0, time_limit=2.4,
+    start=(-8.0, 3.0), target_center=(8.8, -2.2), target_radius=1.0, time_limit=2.4,
     obstacles=tuple(
         # The wall: open only between its lower end and the bottom edge.
         ObstacleSpec(center=(-2.3, round(-5.4 + 1.55 * i, 2)), radius=0.8) for i in range(9)
