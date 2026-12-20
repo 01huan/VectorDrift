@@ -201,6 +201,9 @@ These are real, tested answers from the campaign, included to show how much vari
 | 2 — First Pull | `3` | `2 - y` | A pull toward the line `y = 2` swings the ship over a rock. |
 | 3 — First Blast | `3` | `-x - 2y` | A spring toward a slanted line, with a shockwave. |
 | 5 — First Swirl | `-y` | `x + 6` | A swirl that curls under the rocks. |
+| 9 — Borrowed Time | `1.5` | `-7.5y` | A fast swing around `y = 0` that has to pass through the Extratime. |
+| 10 — U-Turn | `-0.2x` | `-3y` | Two pulls that keep working after the wormhole. |
+| 14 — Winding Road, section 2 | `-0.5y - 2x` | `0.5x - 2y` | A weak swirl held back by a pull toward the same point. |
 | 16 — Turning Point | `-x + abs(x)` | `-10(x + abs(x))` | `abs(x)` acts as a switch at `x = 0`. |
 | 18 — Boomerang | `4 - x` | `0.25((x - 10) + abs(x - 10))` | Push upward only beyond the right edge. |
 
@@ -223,7 +226,7 @@ The tab is only an aid for writing the formulas. Flights, records, achievements,
 
 ## Hints and the AI Solver
 
-Learning is part of the design. On fixed campaign levels, **Hint** opens a step-by-step walkthrough: one idea per page, then a final page that explains the answer and offers one or more complete formulas. The walkthrough teaches *why* a field works, not just what to copy. Applying a revealed answer resets the current section to its start or checkpoint while keeping your lives, best time, coins and clear reward — **Reveal** (10 coins) is the only cost. The answer pages for levels 1 and 2, level 5 (First Swirl, the first swirl) and level 9 are free, so a complete beginner is never stuck behind a price tag.
+Learning is part of the design. On fixed campaign levels, **Hint** opens a step-by-step walkthrough: one idea per page, then a final page that explains the answer and offers one or more complete formulas. The walkthrough teaches *why* a field works, not just what to copy. Applying a revealed answer resets the current section to its start or checkpoint while keeping your lives, best time, coins and clear reward — **Reveal** (10 coins) is the only cost. The answer pages for levels 1 and 2, level 5 (First Swirl, the first swirl) and level 11 (New Horizon, the first checkpoint) are free, so a complete beginner is never stuck behind a price tag.
 
 Random and custom levels have no hand-written hint. Instead they get **Reveal (10 coins)**, an *offline AI Solver* that searches for a working field using **particle-swarm optimization**. It tries a family of parameterized force-field templates (seven of them, from simple attraction to a 37-parameter combined field), moves 150 candidate particles through the search space, simulates each candidate with the **same physics engine the game uses**, and keeps improving the best candidate until the target is reached or a budget of up to 100,000 simulations is spent. It uses all available CPU cores, is deterministic for a given seed, and never contacts a server — the "AI" runs entirely on your machine. The answer it finds is guaranteed to work because success is decided by the real flight simulation, not by a guess.
 
@@ -239,7 +242,7 @@ The same solver has a second job behind the scenes: the procedural level validat
 | Custom | `1000` and above | Levels you build in the editor and save to your profile. |
 | Community | negative ids | Levels downloaded from other players; kept in a separate registry so they can never overwrite your own work. |
 
-Campaign levels introduce one idea at a time — a pull toward a line (First Pull), shockwaves, wormholes, a swirl around a point (First Swirl), extratime, Unbound, shields, then multi-screen courses. The level selector shows "Coming soon" cards up to level 24, and a level's **id** is its permanent identity in saves while its **number** is just its position on the selector: the campaign is played in the order of `LEVELS` in `data_levels.py`, so First Pull (id 15) is level 2 and First Swirl (id 2) is level 5, after the three levels that pull toward a line. The Random Drift card comes right after the last campaign level, as level 19.
+Campaign levels introduce one idea at a time — a pull toward a line (First Pull), shockwaves, wormholes, a swirl around a point (First Swirl), extratime, Unbound, shields, a flight that needs the Extratime (Borrowed Time), a wormhole with a turn on either side (U-Turn), then multi-screen courses. The level selector shows "Coming soon" cards up to level 24, and a level's **id** is its permanent identity in saves while its **number** is just its position on the selector: the campaign is played in the order of `LEVELS` in `data_levels.py`, so First Pull (id 15) is level 2 and First Swirl (id 2) is level 5, after the three levels that pull toward a line. The Random Drift card comes right after the last campaign level, as level 19.
 
 Random levels are not hand-placed. `level_presets.py` holds all the difficulty knobs (targets, rocks, portals, pickups, time limits and five themes — corridor, dense, portal-network, maze and extreme-time), `random_level.py` lays out one or more screens from them, `level_merge.py` combines up to three screens, and `level_validator.py` checks the result **before you ever see it**. Validation has two layers: a fast geometric pass (occupancy grid plus A* reachability, required pickups, sealed wormholes, intended route clear) and a short deterministic solver probe. Difficulty warnings flag maps that may be too easy or too hard, but never reject one outright. Adding a new random difficulty is a data change, not a code change.
 
