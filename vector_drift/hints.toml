@@ -389,3 +389,18 @@ answers = [
     { kind = "pull", options = { axis = "y" }, params = { c = 0, m = 0, k = 7.5 } },
   ] },
 ]
+
+[level.17]
+steps = [
+  "The wall at x = 0 runs from edge to edge, so the wormhole is the only way across. Its black hole sits at (-2.4, 0), behind a column of rocks, and the planet sits behind a second one. The path has to bend on both sides.",
+  "Start with the pull from {level:15}: Fy = -3y swings the ship around the line y = 0. It starts 3 m below the line, so it swings up to 3 m above it, high enough to clear the rocks, and then comes back down to the height of the black hole.",
+  "To move right at the same time, add a weak pull toward x = 0. With Fx = -0.2x the ship is at x = -2.4 just when it comes back down to y = 0, and it drops into the black hole.",
+  "The same field keeps working after the teleport. The ship leaves the white hole (3, 4) moving down, dives far below y = 0 and gets pulled back up: a U-turn around the end of the rocks, up to the planet.",
+]
+answer_note = "A strong pull toward y = 0 and a weak pull toward x = 0:"
+answers = [
+  { fx = "-0.2x", fy = "-3y", blocks = [
+    { kind = "pull", options = { axis = "x" }, params = { c = 0, m = 0, k = 0.2 } },
+    { kind = "pull", options = { axis = "y" }, params = { c = 0, m = 0, k = 3 } },
+  ] },
+]

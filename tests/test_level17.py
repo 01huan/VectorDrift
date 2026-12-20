@@ -8,10 +8,13 @@ flies the full ones.
 
 from dataclasses import replace
 
+import pytest
+
 from tools import check_level_design as check
 from vector_drift import config, data
 from vector_drift.data import SHIPS, LevelSpec, default_ship_id, get_level, level_number
 from vector_drift.field_blocks import Block
+from vector_drift.hints import get_hint
 from vector_drift.level_presets import is_dynamic_level
 from vector_drift.physics import Outcome
 from vector_drift.pickups import discs_overlap
@@ -74,6 +77,12 @@ def test_the_reference_answer_arrives_through_the_wormhole_with_time_to_spare():
     assert flight.time <= LEVEL.time_limit - check.SPARE_SECONDS
 
 
+def test_the_hint_answer_is_the_reference_answer():
+    (answer,) = get_hint(17).answers
+    assert (answer.fx, answer.fy) == ("-0.2x", "-3y")
+    assert list(answer.blocks) == ANSWER
+
+
 def test_the_ship_turns_on_both_sides_of_the_wormhole():
     flight = check.fly(LEVEL, "-0.2x", "-3y")
     left = [(x, y) for x, y, *_ in flight.trail if x < 0]
@@ -119,3 +128,13 @@ def test_u_turn_gives_level_ten_xp():
 
 def test_u_turn_flies_the_level_ten_ship():
     assert default_ship_id(17) == "ship10"
+
+
+# --- translations -----------------------------------------------------------------------------------------
+@pytest.mark.parametrize("language", ["zh-TW", "ja", "ko"])
+def test_u_turn_is_translated(language):
+    from vector_drift import i18n
+    catalog = i18n._CATALOGS[language]
+    hint = get_hint(17)
+    texts = ["U-Turn", *hint.steps, hint.answer_note]
+    assert [text for text in texts if text not in catalog] == []
