@@ -54,6 +54,9 @@ _LEVEL_21_SECTION_2 = SectionSpec(
         # The wall to fly over, from the bottom edge up.
         ObstacleSpec(center=(4.5, y), radius=0.8)
         for y in (-6.5, -4.95, -3.4, -1.85, -0.3, 1.25, 2.8)
+    ) + (
+        # Behind its top: a flat way over the wall ends here.
+        ObstacleSpec(center=(6.0, 2.6), radius=0.8),
     ),
 )
 
