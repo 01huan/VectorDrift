@@ -1218,17 +1218,12 @@ _LEVEL_27_SECTION_1 = SectionSpec(
     obstacles=(
         # On the bottom edge, under the first top of the swing.
         ObstacleSpec(center=(-5.0, -5.4), radius=2.6),
-        ObstacleSpec(center=(-5.1, -1.4), radius=1.2),
+        ObstacleSpec(center=(-5.1, -1.2), radius=1.2),
         # In front of the middle of the wall, against ships thrown up at it.
         ObstacleSpec(center=(-2.0, 1.5), radius=0.8),
-        # The lower wall leans to the right, so ships run along it, not back.
-        ObstacleSpec(center=(2.0, -3.75), radius=0.8),
-        ObstacleSpec(center=(2.6, -5.2), radius=0.8),
-        ObstacleSpec(center=(3.2, -6.65), radius=0.8),
-        ObstacleSpec(center=(3.8, -8.1), radius=0.8),
     ) + tuple(
-        # The wall, up to the edge; the Shockwave opens its lower part.
-        ObstacleSpec(center=(1.4, y), radius=0.8) for y in (-2.3, -0.75, 0.8, 2.35, 3.9, 5.45, 7.0)
+        # The wall, from edge to edge; the Shockwave opens it below y = -1.6.
+        ObstacleSpec(center=(1.4, y), radius=0.8) for y in (-6.95, -5.4, -3.85, -2.3, -0.75, 0.8, 2.35, 3.9, 5.45, 7.0)
     ),
     pickups=(PickupSpec(center=(-0.4, -4.9), radius=0.45, kind="shockwave"),),
 )
