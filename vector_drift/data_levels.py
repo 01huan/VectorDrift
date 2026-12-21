@@ -1292,6 +1292,9 @@ _LEVEL_28_SECTION_2 = SectionSpec(
     ) + tuple(
         # The pillar, from the bottom edge up, under the next top of the swing.
         ObstacleSpec(center=(-0.2, round(-1.9 - 1.55 * i, 2)), radius=0.8) for i in range(4)
+    ) + (
+        # On the bottom edge, in the straight way from the start to the gap.
+        ObstacleSpec(center=(-6.2, -7.4), radius=0.5),
     ),
     pickups=(PickupSpec(center=(-4.8, -6.95), radius=0.45, kind="extratime"),),
 )
