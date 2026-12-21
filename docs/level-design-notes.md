@@ -1475,3 +1475,54 @@ First Unbound's, as it should be.
   bouncing about anywhere.
 - *A planet where the answer comes in flat (round 9):* the Swirls that were left
   were not choosing the planet but the black hole.
+
+## Leash (id 27, to go between Shortcut and Winding Road, two screens)
+
+Winding Road's second screen was the first to ask for three blocks at once: a Swirl
+held back by two Pulls. Leash comes before it and teaches the step with two blocks, a
+Swirl and one Pull, on its second screen. Its first screen is the easier one, with two
+blocks the player knows well and a Shockwave.
+
+### Section 2: rounds
+
+**Teaches:** a Swirl that a Pull holds back, with two blocks. One Swirl from rest
+spirals out, its radius growing about 2.7 times per radian turned; a Pull toward a line
+through its center keeps the ship near that line, so the path can turn one way and then
+the other. Winding Road's second screen asks for the same with two Pulls; this is the step
+before it.
+
+**The natural solution:** F = (-(y - 1), x - 2 + 4(1 - y)), a Swirl round (2, 1) and a
+Pull toward the line y = 1, four times as strong. Main block: the Swirl; there is no
+pickup or wormhole, so criterion 3 flies two-block answers without a Swirl.
+
+The path was picked from a sweep over Swirl + Pull fields with whole numbers on an
+empty map, started at rest at (-6, -6.5): it climbs to the upper left, turns sharply at
+the top, drops almost straight down at x = 0, turns at the bottom and rises to the
+upper right. A column on the bottom edge sits in the first bend and a column from the
+top edge in the second, so the ship has to go round the first one clockwise and the
+second anticlockwise.
+
+| Round | Change | Constants | No Swirl | Single | Near | Random | Score |
+|---|---|---|---|---|---|---|---|
+| 1 | The layout as it is now | **0** | **1** | **1** | **10/14** | **0** | **6.97** |
+
+The one single block is F = (5.25(1.2 - 0.4y - x), 0), a Pull on x that arrives after
+16 bounces between the two columns: within the exception of criterion 4 (`--lucky 5`).
+The one answer without a Swirl is F = (-7.35(x - 1.1), -7.55(y + 1.3)), two Pulls whose
+lines cross under the high column: within the 5 allowed.
+
+### Section 2: result
+
+Start (-6, -6.5), planet (6.4, 4.2) with radius 1, limit 9 s. The low column: (-2.2, -6.8)
+radius 1.6, (-2.2, -3.4) radius 2, (-1.9, -0.6) radius 1, (-1.5, 1.6) radius 0.9. The high
+column: (2.2, 0) radius 1.3, (2.6, 3.2) radius 1.6, (2.8, 6.4) radius 1.6.
+
+| | Criterion | Result | |
+|---|---|---|---|
+| 1 | F = (-(y - 1), x - 2 + 4(1 - y)) | arrives, no bounce | met |
+| 2 | constant forces | 0 of 1,681 | met |
+| 3 | two blocks without a Swirl | 1 of 20,000 (listed above) | met |
+| 4 | single blocks | 1 of 13,267,701, with 16 bounces | met (exception) |
+| 5 | neighbours | 10 of 14 | met |
+| 6 | random answers | 0 of 2,000 | met |
+| 7 | time | 4.17 s of 9.00 s | met |
