@@ -210,3 +210,79 @@ def test_open_all_button_clear_of_the_chest_and_its_text():
     screen = pygame.Rect(0, 0, config.WINDOW_W, config.WINDOW_H)
     assert screen.contains(card.open_all_button.rect)
     assert card.open_all_button.rect.top > card.chest_rect().bottom + config.px(60)
+
+
+# --- popping up on the level select ----------------------------------------------------------
+@pytest.fixture
+def popups(monkeypatch):
+    monkeypatch.setattr(levels, "AUTO_POPUPS", True)
+
+
+def _visit(manager):
+    scene = levels.LevelSelectScene(manager)
+    manager.switch(scene)
+    return scene
+
+
+@pytest.mark.usefixtures("popups")
+def test_check_in_card_first_then_the_chests(monkeypatch):
+    _force(monkeypatch, Reward("coins", 10), Reward("coins", 25))
+    manager = SceneManager(Audio())
+    manager.session.chests_ready = 1
+    scene = _visit(manager)
+    from vector_drift.scenes.reward_cards import CheckinCard
+    assert isinstance(scene.overlay, CheckinCard)
+    _key(scene, pygame.K_ESCAPE)
+    assert isinstance(scene.overlay, ChestCard)
+
+
+@pytest.mark.usefixtures("popups")
+def test_waiting_chest_pops_on_entry_when_checked_in():
+    manager = SceneManager(Audio())
+    checkin.check_in(manager.session, DAY)
+    manager.session.chests_ready = 2
+    scene = _visit(manager)
+    assert isinstance(scene.overlay, ChestCard) and scene.overlay.count == 2
+
+
+@pytest.mark.usefixtures("popups")
+def test_shards_from_the_check_in_open_their_chest_right_after(monkeypatch):
+    _force(monkeypatch, Reward("shards", 8), Reward("coins", 30))
+    manager = SceneManager(Audio())
+    manager.session.chest_shards = 5
+    scene = _visit(manager)
+    _click(scene, scene.overlay.check_button.rect.center)
+    assert scene.session.chests_ready == 1 and scene.session.chest_shards == 3
+    _click(scene, scene.overlay.claim_button.rect.center)
+    assert isinstance(scene.overlay, ChestCard)
+    assert scene.hud.shards.value() == 3                # shown after the chest took its ten
+
+
+@pytest.mark.usefixtures("popups")
+def test_a_chest_completed_elsewhere_waits_for_the_level_select():
+    """Shards from a level up or a daily clear only make the chest; it pops here, later."""
+    from vector_drift import chests
+    manager = SceneManager(Audio())
+    checkin.check_in(manager.session, DAY)
+    chests.add_shards(manager.session, 10)              # e.g. in a game: nothing pops there
+    assert manager.session.chests_ready == 1
+    scene = _visit(manager)
+    assert isinstance(scene.overlay, ChestCard)
+
+
+@pytest.mark.usefixtures("popups")
+def test_unopened_chests_survive_a_restart_and_pay_once(monkeypatch):
+    from vector_drift.account.integration import apply_profile_to_session, session_to_profile
+    _force(monkeypatch, Reward("xp", 50), Reward("coins", 30))
+    manager = SceneManager(Audio())
+    checkin.check_in(manager.session, DAY)
+    manager.session.chests_ready = 1
+    _visit(manager)                                     # quit with the chest unopened
+    again = SceneManager(Audio())
+    apply_profile_to_session(again.session, session_to_profile(manager.session, "u"), "u")
+    scene = _visit(again)
+    assert isinstance(scene.overlay, ChestCard)
+    _click(scene, scene.overlay.chest_rect().center)
+    _click(scene, scene.overlay.claim_button.rect.center)
+    assert int(again.session.money) == 30 and again.session.chests_ready == 0
+    assert _visit(again).overlay is None

@@ -277,7 +277,9 @@ class LevelSelectScene(Scene):
 
         "Today" is asked on every visit, so a game left open past midnight
         pops it again on the next visit. Closing it unclaimed leaves the red
-        dot on the Check-in button.
+        dot on the Check-in button. Waiting chests pop up after it (or at
+        once without it): shards completed anywhere else wait for the level
+        select, so a chest never interrupts a game.
         """
         if not AUTO_POPUPS:
             return
@@ -286,6 +288,8 @@ class LevelSelectScene(Scene):
                 and not checkin.checked_in(self.session, today)):
             self.session.checkin_prompted_day = today
             self.open_checkin_card()
+            return                      # the chests come once it is closed
+        self.open_chest_card()
 
     def open_checkin_card(self):
         self.overlay = CheckinCard(checkin.daily_today())
@@ -331,12 +335,16 @@ class LevelSelectScene(Scene):
         return True
 
     def _close_overlay(self):
-        """The card goes; the corner counts up to the new values and a level up pops."""
+        """The card goes; the corner counts up to the new values, a level up pops,
+        and any chest waiting comes next."""
         self.overlay = None
         self.hud.release()
+        self.hud.update(0.0, self.session)
         level_up, self._pending_level_up = self._pending_level_up, None
         from .. import progression
         progression.announce_level_up(self.manager, level_up)
+        if AUTO_POPUPS:
+            self.open_chest_card()      # a check-in that completed a chest opens it now
 
     def _save(self):
         from ..account.integration import save_progress
