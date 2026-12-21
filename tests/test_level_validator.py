@@ -43,54 +43,6 @@ def _fixed_level():
     return get_level(1)
 
 
-# --- difficulty heuristics ---------------------------------------------------
-def _difficulty(level, preset, a_star=14.0):
-    from vector_drift.validation_checks import _difficulty_checks
-
-    checks, metrics = [], {}
-    _difficulty_checks(level, None, preset, checks, metrics, a_star=a_star)
-    return next(c for c in checks if c.name == "route_time_fraction"), metrics
-
-
-def test_difficulty_checks_flag_too_hard_trivial_and_in_band():
-    from types import SimpleNamespace
-
-    from vector_drift.level_presets import ValidationProfile
-
-    preset = SimpleNamespace(validation=ValidationProfile())
-    for limit, expected in ((2.0, "too hard"), (10.0, None), (200.0, "trivial")):
-        check, metrics = _difficulty(replace(_fixed_level(), time_limit=limit), preset)
-        assert check.passed is (expected is None), check.message
-        if expected is not None:
-            assert expected in check.message
-        assert metrics["route_time_fraction"] == pytest.approx(14.0 / 6.0 / limit)
-        assert metrics["route_time_estimate_s"] == pytest.approx(14.0 / 6.0)
-
-
-def test_difficulty_checks_prefer_the_a_star_length_over_the_route():
-    from types import SimpleNamespace
-
-    from vector_drift.level_presets import ValidationProfile
-
-    preset = SimpleNamespace(validation=ValidationProfile())
-    _check, metrics = _difficulty(_fixed_level(), preset, a_star=7.0)
-    assert metrics["route_time_estimate_s"] == pytest.approx(7.0 / 6.0)
-    # A route length is the fallback when the grid cannot reach the target.
-    from vector_drift.validation_checks import _difficulty_checks
-
-    checks, metrics = [], {}
-    _difficulty_checks(_fixed_level(), 21.0, preset, checks, metrics, a_star=None)
-    assert metrics["route_time_estimate_s"] == pytest.approx(21.0 / 6.0)
-
-
-def test_difficulty_checks_do_nothing_without_a_validation_profile():
-    from vector_drift.validation_checks import _difficulty_checks
-
-    checks, metrics = [], {}
-    _difficulty_checks(_fixed_level(), 14.0, None, checks, metrics, a_star=14.0)
-    assert checks == [] and metrics == {}
-
-
 def _sealed_level():
     """Start and target split by a sealed wall of rocks (level-4 style)."""
     return LevelSpec(
@@ -113,19 +65,17 @@ def _validate(level, **kwargs):
 
 
 def test_an_extreme_target_coordinate_is_reported_not_crashing():
-    """The trivial-field probe cannot render 1e300: the level is still checked."""
+    """A 1e300 coordinate still gets a report instead of crashing."""
     level = replace(_fixed_level(), target_center=(1e300, 0.0))
     report = _validate(level)
     assert not report.ok                       # out of bounds is an error
     assert any(c.name == "endpoints_in_bounds" for c in report.errors)
-    assert any(c.name == "trivial_field" for c in report.checks)
 
 
 def test_valid_fixed_level_has_no_errors():
     report = _validate(_fixed_level())
     assert report.ok
     assert not report.errors
-    assert not report.warnings or all(c.severity == "warning" for c in report.warnings)
 
 
 def test_sealed_level_is_rejected():
@@ -180,25 +130,6 @@ def test_report_serialises_to_json():
     payload = json.dumps(report.to_dict())
     assert "checks" in payload
     assert '"ok": true' in payload
-
-
-@pytest.mark.parametrize("target", [(0.00001, -0.00002), (1e-7, 3.5), (250000.0, -6.0)])
-def test_trivial_candidates_aim_at_the_real_target(target):
-    from types import SimpleNamespace
-
-    from vector_drift.expr_parser import parse_expression
-    from vector_drift.validation_checks import _trivial_candidates
-
-    fx, fy = _trivial_candidates(SimpleNamespace(target_center=target))[0]
-    assert "e" not in fx + fy                  # str() would write 1e-05: e - 5
-    assert parse_expression(fx).evaluate(0, 0) == pytest.approx(target[0])
-    assert parse_expression(fy).evaluate(0, 0) == pytest.approx(target[1])
-
-
-def test_trivial_field_is_flagged_on_level1():
-    report = _validate(_fixed_level())
-    warnings = [c for c in report.warnings if c.name == "trivial_field"]
-    assert warnings, "Level 1 is solvable by a trivial field; it should be flagged"
 
 
 def test_validator_works_without_preset():

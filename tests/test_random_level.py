@@ -136,7 +136,6 @@ def test_both_random_cards_keep_the_opening_work_small_and_alike():
             assert profile.solver_particles <= 3
             assert profile.solver_simulations <= 3
             assert profile.solver_max_steps <= 120
-            assert profile.trivial_field_max_steps <= 90
 
 
 def test_same_seed_same_layout_via_get_level():

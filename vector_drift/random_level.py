@@ -203,8 +203,7 @@ def generate_random_level(level_id=RANDOM_LEVEL_ID, seed=None, preset=None, *,
 
         def _rank(item):
             r = item[1]
-            return (r.ok, r.solver_confirmed is True, -len(r.errors),
-                    -len(r.warnings))
+            return (r.ok, r.solver_confirmed is True, -len(r.errors))
 
         if best is None or _rank((merged, report)) > _rank(best):
             best = (merged, report)
