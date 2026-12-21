@@ -31,6 +31,7 @@ CATEGORIES = (PROGRESS, SKILL, MECHANICS, CREATION, FAILURE)
 
 TIERS = 4
 ROMAN = ("I", "II", "III", "IV")
+_TIER_NUMBERS = {str(tier): tier for tier in range(1, TIERS + 1)}
 ALL = "all"                      # a threshold meaning "every one there is"
 
 # Session.achievement_progress keys
@@ -135,7 +136,8 @@ def split_key(key):
         return None, 0
     if not achievement.tiered:
         return (achievement, 0) if not tier else (None, 0)
-    return (achievement, int(tier)) if tier in {str(t) for t in range(1, TIERS + 1)} else (None, 0)
+    number = _TIER_NUMBERS.get(tier)
+    return (achievement, number) if number is not None else (None, 0)
 
 
 def display_name(achievement, tier=0):
