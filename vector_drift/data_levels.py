@@ -1253,4 +1253,26 @@ _LEVEL_27_SECTION_2 = SectionSpec(
     ),
 )
 
+# Second Wind (id 28), to go between Change of Course and Rush Hour: the Switch's
+# kick, first without a clock, then an Extratime that the clock needs.
+# Section 1: F = (-(x + 6) + |x + 6|, -3y), a Switch that pushes right only left of
+# x = -6 and a Pull toward y = 0. One kick, then the ship coasts at a steady speed
+# while it swings over a pillar on the bottom edge and under a column from the top
+# edge, to the checkpoint (4.94 s). A steady push makes each swing longer than the
+# one before, so it cannot be at the top over the pillar and at the bottom under
+# the column.
+_LEVEL_28_SECTION_1 = SectionSpec(
+    start=(-8.5, -4.0), target_center=(8.4, 3.4), target_radius=1.0, time_limit=9.0,
+    obstacles=(
+        # The pillar, from the bottom edge up, under the top of the first swing.
+        ObstacleSpec(center=(-3.5, -6.2), radius=1.8),
+        ObstacleSpec(center=(-3.5, -2.8), radius=1.8),
+        ObstacleSpec(center=(-3.5, 0.4), radius=2.0),
+        # The column, from the top edge down, over the bottom of the next one.
+        ObstacleSpec(center=(2.9, 6.0), radius=1.8),
+        ObstacleSpec(center=(2.9, 2.6), radius=1.8),
+        ObstacleSpec(center=(2.9, -0.4), radius=1.8),
+    ),
+)
+
 __all__ = ["LEVELS"]
