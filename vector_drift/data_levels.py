@@ -1199,8 +1199,8 @@ _LEVEL_26 = LevelSpec(
         # A column from the top edge down: under it, then up to the planet.
         ObstacleSpec(center=(1.0, y), radius=1.6) for y in (0.4, 3.6, 6.8)
     ) + (
-        # Under the black hole: it is entered only from above.
-        ObstacleSpec(center=(-6.3, 0.1), radius=0.9),
+        # Under the black hole, closing the gap to the wall: it is entered only from above.
+        ObstacleSpec(center=(-7.0, 0.2), radius=1.0),
         # Under the column: a ship skimming its foot meets this; the answer swings deeper.
         ObstacleSpec(center=(1.0, -1.6), radius=0.75),
     ),
