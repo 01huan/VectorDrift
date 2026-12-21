@@ -49,7 +49,7 @@ def test_hole_spec_parsing():
     assert h2.white_center == (7.0, 8.0)
     assert h2.radius == 0.9
 
-    h3 = HoleSpec(black=(1.0, 1.0), white=(2.0, 2.0))
+    h3 = HoleSpec(black_center=(1.0, 1.0), white_center=(2.0, 2.0))
     assert h3.black_center == (1.0, 1.0)
     assert h3.white_center == (2.0, 2.0)
 
