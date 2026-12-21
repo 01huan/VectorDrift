@@ -65,6 +65,7 @@ class LevelEditorScene(EditorFilesMixin, EditorObjectsMixin, EditorSectionsMixin
                                     "Import .json", style="plain", font_size=13)
         self.upload_button = Button((panel_x, px(558), panel_w, px(36)),
                                     "Upload", style="primary", font_size=13)
+        self.checkpoint_button = self.add_checkpoint_button
         self.dragging = None
         self.moving = None
         self.move_offset = (0.0, 0.0)

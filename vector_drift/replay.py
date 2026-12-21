@@ -358,6 +358,12 @@ class ReplayBuffer:
     def to_list(self):
         return [r.to_dict() for r in self.records]
 
+    @classmethod
+    def from_list(cls, data, capacity=MAX_REPLAYS):
+        buf = cls(capacity=capacity)
+        buf.extend(data or [])
+        return buf
+
 
 
 
@@ -416,6 +422,19 @@ def normalize_records(data, capacity=MAX_REPLAYS):
 
 
 
+
+
+def record_launch(frames, level_id=0, ship_id=None, fx_text="", fy_text="",
+                 outcome="", seed=None, capacity=MAX_REPLAYS, existing=None):
+    rec = ReplayRecord(level_id=level_id, ship_id=ship_id, fx_text=fx_text,
+                       fy_text=fy_text, outcome=str(outcome),
+                       frames=cap_frames(frames), seed=seed)
+    if isinstance(existing, ReplayBuffer):
+        existing.add(rec)
+        return existing
+    records = list(existing or [])
+    records.append(rec.to_dict())
+    return normalize_records(records, capacity)
 
 
 class ReplayPlayer:

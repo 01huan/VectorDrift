@@ -43,6 +43,7 @@ class AssetSpec:
     display_w: float | None = None   # logical px; None = keep source size
     display_h: float | None = None
     anchor: str = "center"
+    scale_mode: str = "fit"          # "fit" | "stretch" | "tile"
     trim: bool = False               # crop see-through margins on load
 
 
@@ -130,7 +131,7 @@ for _n in range(1, STORY_PANEL_COUNT + 1):
 
 
 # Background (tiled full-screen backdrop)
-register(AssetSpec("background.space", Path("background/space.png")))
+register(AssetSpec("background.space", Path("background/space.png"), scale_mode="tile"))
 
 
 # ---------------------------------------------------------------------------

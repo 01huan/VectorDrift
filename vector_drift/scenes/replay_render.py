@@ -494,6 +494,15 @@ class ReplayRenderMixin:
         except (pygame.error, TypeError, ValueError, OverflowError):
             pass
 
+    def _draw_money_fx(self, surface, frame):
+        """The "+N" of taken coins, rebuilt from the playback position.
+
+        The record's coins vanish without any feedback, so the replay shows the
+        same floating "+N" the live game shows (the coin count itself never
+        jumps in a replay: presentation only, no coins are awarded here).
+        """
+        self._draw_fly_texts(surface, frame, kinds=("money",))
+
     def _draw_shockwave_fx(self, surface, frame):
         """Rebuild the shockwave's explosion at the current playback position.
 

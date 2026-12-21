@@ -17,10 +17,14 @@ checks come in two flavours:
   by itself -- unless ``require_solver_confirmed`` is set in the preset (see
   ``ValidationProfile``) or forced with ``require_solver=True``.
 
+Difficulty heuristics (route length vs time limit, obstacle density) are
+warnings: they flag levels that are likely too easy or too hard, but they are
+never a hard error because players -- and the AI Solver -- still get to try.
+
 The implementation is split into ``validation_report`` (result objects),
-``validation_grid`` (A* reachability), ``validation_checks`` (geometry) and
-``validation_probe`` (AI Solver). This module keeps the public
-``validate_level`` entry point and re-exports the old names.
+``validation_grid`` (A* reachability), ``validation_checks`` (geometry and
+heuristics) and ``validation_probe`` (AI Solver). This module keeps the
+public ``validate_level`` entry point and re-exports the old names.
 """
 
 from __future__ import annotations
@@ -30,10 +34,13 @@ import math
 
 from .validation_checks import (
     _bomb_checks,
+    _difficulty_checks,
+    _direct_blocker_checks,
     _endpoint_checks,
     _grid_checks,
     _required_pickup_checks,
     _route_checks,
+    _trivial_field_checks,
     _wormhole_checks,
 )
 from .validation_grid import (
@@ -132,16 +139,22 @@ def validate_level(level, *, preset=None, route=None, segments=None,
     _endpoint_checks(level, preset, checks)
     if module == "wormhole_network":
         _wormhole_checks(level, walls, teleports, checks)
-        _grid_checks(level, level.obstacles, checks, expect_blocked=True)
+        _grid_checks(level, level.obstacles, checks, metrics, expect_blocked=True)
     elif module == "bomb":
-        _grid_checks(level, level.obstacles, checks, expect_blocked=True)
+        _grid_checks(level, level.obstacles, checks, metrics, expect_blocked=True)
     else:
-        _grid_checks(level, level.obstacles, checks)
+        _grid_checks(level, level.obstacles, checks, metrics)
     if segments:
-        _route_checks(level, route, segments, checks, module)
+        _route_checks(level, route, segments, checks, metrics, module)
+    _difficulty_checks(level, metrics.get("route_length"), preset, checks,
+                       metrics, a_star=metrics.get("a_star_length_m"),
+                       module=module)
+    _direct_blocker_checks(level, preset, checks)
     _required_pickup_checks(level, preset, checks)
     if module == "bomb":
         _bomb_checks(level, checks)
+    _trivial_field_checks(level, checks,
+                          getattr(profile, "trivial_field_max_steps", 600))
     try:
         solver_confirmed, solver_result = _solver_probe(level, preset, checks,
                                                         profile, seed)
@@ -197,6 +210,7 @@ __all__ = [
     "_RESOLUTION", "_as_discs", "_inflated", "_build_grid", "_cell",
     "_nearest_free", "_astar", "_reachable",
     "_check", "_endpoint_checks", "_grid_checks", "_route_checks",
-    "_required_pickup_checks", "_bomb_checks", "_wormhole_checks",
+    "_difficulty_checks", "_direct_blocker_checks", "_required_pickup_checks",
+    "_bomb_checks", "_wormhole_checks", "_trivial_field_checks",
     "_solver_probe",
 ]

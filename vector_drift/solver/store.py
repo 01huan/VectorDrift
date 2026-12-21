@@ -51,6 +51,7 @@ class JSONLStore:
         self.path = Path(self.config.path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
+        self._written_this_session: int = 0
         # A non-empty file already carries its header: a new session appends
         # records only, never a second header line mid-file.
         self._header_written = self.path.exists() and self.path.stat().st_size > 0
@@ -73,6 +74,7 @@ class JSONLStore:
                         }, ensure_ascii=False) + "\n")
                     self._header_written = True
                 fh.write(line + "\n")
+            self._written_this_session += 1
 
     def add_many(self, records: list[SimulationRecord],
                  include_trajectory: bool = True) -> None:
@@ -119,8 +121,16 @@ class JSONLStore:
         return [r for r in self.iter_records(include_trajectory=include_trajectory)
                 if not r.success and r.outcome != "running"]
 
+    def near_success(self, threshold: float = 0.5,
+                     include_trajectory: bool = False) -> list[SimulationRecord]:
+        return [r for r in self.iter_records(include_trajectory=include_trajectory)
+                if not r.success and 0 < r.min_dist_to_target <= threshold]
+
     def count(self) -> int:
         return sum(1 for _ in self.iter_records())
+
+    def success_count(self) -> int:
+        return sum(1 for r in self.iter_records() if r.success)
 
     def schema_info(self) -> dict | None:
         if not self.path.exists():

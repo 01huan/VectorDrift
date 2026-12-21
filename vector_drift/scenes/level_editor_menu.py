@@ -191,3 +191,9 @@ class LevelEditorMenuScene(Scene):
             # each other in any language.
             draw_text(surface, fit_text(self.message, config.WINDOW_W - px(80), 15),
                       (config.WINDOW_W // 2, px(74)), 15, config.SUCCESS, anchor="center")
+
+
+# aliases
+LevelEditorSelectScene = LevelEditorMenuScene
+EditorMenuScene = LevelEditorMenuScene
+CustomLevelMenuScene = LevelEditorMenuScene

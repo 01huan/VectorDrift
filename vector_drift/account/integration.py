@@ -231,6 +231,12 @@ def _page_ids(raw):
     return {value.strip() for value in values if isinstance(value, str) and value.strip()}
 
 
+def _session_class():
+    from vector_drift.scenes.base import Session
+
+    return Session
+
+
 def _apply_profile_stats(session: Any, stats: dict | None) -> None:
     # Every value here comes from a stored profile (local file or cloud row),
     # which may be damaged: each one is type-checked before use and a broken
@@ -823,6 +829,11 @@ def save_progress(account: Any, session: Any) -> None:
         _save_cloud_profile(account, session, local_error)
     except Exception as exc:
         _mark_sync_error(session, exc)
+
+
+def save_profile_if_authenticated(account: Any, session: Any) -> None:
+    """Persist locally for everyone and sync to cloud when signed in."""
+    save_progress(account, session)
 
 
 def clear_guest_profile(session=None):
