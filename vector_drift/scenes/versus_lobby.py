@@ -27,8 +27,8 @@ the refresh fails, the levels already downloaded stay selectable).
 
 Messages in the lobby (see versus_match for the shared wire helpers)::
 
-    guest -> host  {"type": "join", "protocol": 4, "name": "..."}
-    host  -> guest {"type": "welcome", "protocol": 4, "seat": 1, "name": "...",
+    guest -> host  {"type": "join", "protocol": 5, "name": "..."}
+    host  -> guest {"type": "welcome", "protocol": 5, "seat": 1, "name": "...",
                     "map": {...}, "duration": 300.0, "preview": false,
                     "players": [...]}
     host  -> all   {"type": "players", "players": [...]}
@@ -56,6 +56,7 @@ import pygame
 from .. import config, render
 from ..config import px
 from ..i18n import t, verbatim
+from ..level_presets import RANDOM_LEVEL_ID
 from ..ui import Button, TextInput, draw_text, fit_text
 from ..versus_match import (HOST_SEAT, MAP_CATEGORIES, MAX_PLAYERS, fmt_match_clock, map_label,
                             map_with_level, selectable_maps)
@@ -95,6 +96,8 @@ class VersusLobbyScene(LobbyNetMixin, LobbyPickerMixin, Scene):
         self.map_category = "fixed"
         self.category_index = {}
         self.random_settings = None   # tuned generated-map settings
+        self.random_level_id = RANDOM_LEVEL_ID   # the generated map they belong to
+        self._random_settings_by_level = {}       # each card's tuning, kept in the lobby
         self._random_seed = None
         self.picker_open = False
         self._picker_page = 0
@@ -183,10 +186,7 @@ class VersusLobbyScene(LobbyNetMixin, LobbyPickerMixin, Scene):
             self.players.setdefault(self.seat, {"name": player_name(self.session), "ready": False})
             self.nick_input.set_text(self.players[self.seat]["name"])
             if map_choice is not None:
-                self.map_choice = map_choice
-                if map_choice.random_settings is not None:
-                    self.random_settings = dict(map_choice.random_settings)
-                    self._random_seed = map_choice.seed
+                self._adopt_map_choice(map_choice)
             self.mode = "ready"
             self._join_sent = True
             self._rebuild_maps()

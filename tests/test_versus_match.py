@@ -12,6 +12,8 @@ from vector_drift import versus_match as vm
 def test_map_choice_round_trip_through_the_wire():
     choice = vm.MapChoice(999, seed=1234)
     assert vm.MapChoice.from_dict(choice.to_dict()) == choice
+    hard = vm.MapChoice(998, seed=7, random_settings={"time_limit": 9.0, "templates": [0, 2]})
+    assert vm.MapChoice.from_dict(hard.to_dict()) == hard
     daily = vm.MapChoice(900, daily_day="2026-01-02")
     assert vm.MapChoice.from_dict(daily.to_dict()) == daily
 
@@ -65,7 +67,8 @@ def test_map_with_level_keeps_a_generated_seed_and_adds_the_daily_day():
 
 def test_map_label_names_the_map_without_generating_it():
     assert vm.map_label(vm.MapChoice(1)) == "First Drift"
-    assert vm.map_label(vm.MapChoice(999)) == "Random Drift"
+    assert vm.map_label(vm.MapChoice(999)) == "Random Drift: Easy"
+    assert vm.map_label(vm.MapChoice(998)) == "Random Drift: Hard"
     assert vm.map_label(vm.MapChoice(900, daily_day="2026-01-02")) == "Daily 2026-01-02"
 
 
@@ -256,7 +259,7 @@ def test_the_preview_choice_from_the_wire_is_a_strict_yes_or_no(value, expected)
 def test_protocol_constants_match_the_config():
     assert vm.MATCH_DURATION == config.VERSUS_MATCH_SECONDS == 300.0
     assert vm.MAX_PLAYERS == config.VERSUS_MAX_PLAYERS
-    assert vm.PROTOCOL_VERSION == 4
+    assert vm.PROTOCOL_VERSION == 5
     assert json.loads(vm.encode_message({"type": "x"}))["type"] == "x"
 
 

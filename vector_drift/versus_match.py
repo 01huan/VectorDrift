@@ -28,7 +28,8 @@ from dataclasses import dataclass
 
 from . import config
 
-PROTOCOL_VERSION = 4             # 4: the host's trajectory preview choice travels with the match
+PROTOCOL_VERSION = 5             # 5: two Random Drift cards (999 Easy, 998 Hard)
+# 4: the host's trajectory preview choice travels with the match.
 MAX_PLAYERS = config.VERSUS_MAX_PLAYERS
 MATCH_DURATION = config.VERSUS_MATCH_SECONDS
 MAX_MESSAGE_BYTES = config.VERSUS_MAX_MESSAGE

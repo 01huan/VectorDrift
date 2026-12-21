@@ -9,8 +9,9 @@ import pygame
 from .. import config
 from ..config import px
 from ..i18n import t, translate
-from ..level_presets import (RANDOM_LEVEL_ID, RANDOM_SETTING_BOUNDS, get_preset,
-                             random_settings_defaults, sanitize_random_settings)
+from ..level_presets import (RANDOM_SETTING_BOUNDS, get_preset,
+                             is_dynamic_level, random_settings_defaults,
+                             sanitize_random_settings)
 from ..ui import draw_text, fit_text
 from ..versus_match import MAP_CATEGORIES, MapChoice, map_label, selectable_map_categories
 from .versus_lobby_shared import (DURATION_MAX, DURATION_MIN, DURATION_STEP, PICKER_CARD_H,
@@ -32,7 +33,7 @@ class LobbyPickerMixin:
             self._random_seed = _random.SystemRandom().randint(0, 2 ** 31 - 1)
         settings = (sanitize_random_settings(self.random_settings)
                     if self.random_settings is not None else None)
-        return MapChoice(RANDOM_LEVEL_ID, seed=self._random_seed, random_settings=settings)
+        return MapChoice(self.random_level_id, seed=self._random_seed, random_settings=settings)
 
     def _rebuild_maps(self):
         """Group the selectable maps by category (keeping the current tuning)."""
@@ -41,22 +42,59 @@ class LobbyPickerMixin:
                                                         previous=self.map_choice)
         if self.random_settings is not None:
             choices = self.map_categories.setdefault("random", [])
+            index = next((i for i, choice in enumerate(choices)
+                          if choice.level_id == self.random_level_id), None)
             fresh = self._tuned_random_choice(
-                seed=choices[0].seed
-                if choices and choices[0].level_id == RANDOM_LEVEL_ID else None)
-            if choices:
-                choices[0] = fresh
+                seed=choices[index].seed if index is not None else None)
+            if index is not None:
+                choices[index] = fresh
             else:
                 choices.append(fresh)
         self.map_choices = list(self.map_categories.get(self.map_category, ()))
         self.map_index = (self.map_choices.index(self.map_choice)
                           if self.map_choice in self.map_choices else -1)
 
+    def _adopt_map_choice(self, choice):
+        """Follow a map chosen elsewhere (the host's message, a finished match).
+
+        The tuning panel describes the generated map that is current, so the
+        card id (and the tuning, when the choice carries it) moves with it.
+        """
+        if is_dynamic_level(choice.level_id):
+            if (choice.level_id != self.random_level_id
+                    and self.random_settings is not None):
+                # Keep the tuning of the card being left ...
+                self._random_settings_by_level[self.random_level_id] = dict(
+                    self.random_settings)
+                self.random_settings = None
+            self.random_level_id = choice.level_id
+            if choice.random_settings is not None:
+                self.random_settings = dict(choice.random_settings)
+            else:
+                # No tuning on the wire: the panel shows the card's own
+                # stored tuning (or its defaults), never another card's.
+                stored = self._random_settings_by_level.get(choice.level_id)
+                self.random_settings = (dict(stored) if stored is not None
+                                        else random_settings_defaults(
+                                            get_preset(choice.level_id)))
+            if choice.seed is not None:
+                self._random_seed = choice.seed
+            self._map_card_cache.clear()   # a card may already be cached for this id
+        self.map_choice = choice
+
     def _select_map_choice(self, choice):
         if not self._map_fits(choice):
             self.error = "This map is too big to send"
             self.audio.play("error")
             return False
+        if is_dynamic_level(choice.level_id):
+            self._adopt_map_choice(choice)
+            tuned = self._tuned_random_choice(seed=choice.seed)
+            choices = self.map_categories.setdefault(self.map_category, [])
+            if choice in choices:
+                choices[choices.index(choice)] = tuned
+            choice = tuned
+            self._map_card_cache.clear()   # the card label carries the new tuning
         self.map_choice = choice
         choices = self.map_categories.setdefault(self.map_category, [])
         if choice not in choices:
@@ -72,7 +110,7 @@ class LobbyPickerMixin:
             return
         self.map_category = category
         if category == "random" and self.random_settings is None:
-            self.random_settings = random_settings_defaults(get_preset(RANDOM_LEVEL_ID))
+            self.random_settings = random_settings_defaults(get_preset(self.random_level_id))
         self._rebuild_maps()
         choices = self.map_categories.get(category) or []
         if category == "community":
@@ -311,7 +349,7 @@ class LobbyPickerMixin:
             self.audio.play("click")
 
     def _toggle_template(self, index):
-        base = get_preset(RANDOM_LEVEL_ID)
+        base = get_preset(self.random_level_id)
         count = len(base.templates)
         enabled = set(self.random_settings.get("templates")
                       or range(count))
@@ -342,7 +380,13 @@ class LobbyPickerMixin:
 
     def _apply_random_settings(self):
         choice = self._tuned_random_choice()
-        self.map_categories["random"] = [choice]
+        choices = self.map_categories.setdefault("random", [])
+        for i, existing in enumerate(choices):
+            if existing.level_id == choice.level_id:
+                choices[i] = choice
+                break
+        else:
+            choices.append(choice)
         self.map_category = "random"
         self._map_card_cache.clear()    # the label carries the new tuning
         self._select_map_choice(choice)
@@ -458,7 +502,7 @@ class LobbyPickerMixin:
         """The uploader line of a map without a public row (translated UI labels)."""
         if choice.snapshot is not None:
             return t("Shared") if self.map_category == "community" else t("Custom level")
-        if choice.level_id == RANDOM_LEVEL_ID:
+        if is_dynamic_level(choice.level_id):
             return t("Generated")
         return t("Built-in")
 
@@ -501,7 +545,7 @@ class LobbyPickerMixin:
 
     def _draw_random_panel(self, surface, y):
         card = self.picker_card
-        base = get_preset(RANDOM_LEVEL_ID)
+        base = get_preset(self.random_level_id)
         draw_text(surface, "Templates", (card.x + px(32), y), 14, config.TEXT_FAINT,
                   kind="bold")
         enabled = set(self.random_settings.get("templates", range(len(base.templates))))

@@ -190,6 +190,22 @@ def test_the_host_map_changes_and_is_announced():
     assert scene.peer.sent[-1][1]["type"] == "map"
 
 
+def test_a_guest_panel_follows_the_hosts_generated_map():
+    from vector_drift.level_presets import RANDOM_HARD_LEVEL_ID, RANDOM_LEVEL_ID
+
+    scene = make_lobby("join")
+    hard = {"level_id": RANDOM_HARD_LEVEL_ID, "seed": 7, "daily_day": None,
+            "random": {"templates": [0], "sections": 2, "time_limit": 9.0}}
+    scene._on_message({"type": "welcome", "protocol": PROTOCOL_VERSION, "seat": 2,
+                       "name": "Alice", "map": hard, "players": []})
+    assert scene.random_level_id == RANDOM_HARD_LEVEL_ID
+    assert scene.random_settings["time_limit"] == 9.0
+    scene._on_message({"type": "map", "map": {"level_id": RANDOM_LEVEL_ID,
+                                             "seed": 8, "daily_day": None}})
+    assert scene.random_level_id == RANDOM_LEVEL_ID
+    assert scene.map_choice.level_id == RANDOM_LEVEL_ID
+
+
 def test_everyone_ready_starts_the_match():
     scene = make_lobby("host")
     scene.players = {0: {"name": "Alice", "ready": True},
@@ -621,7 +637,7 @@ def test_a_bad_match_time_from_the_wire_is_ignored(value):
 
 
 def test_the_host_can_switch_to_random_and_tune_it():
-    from vector_drift.level_presets import RANDOM_LEVEL_ID
+    from vector_drift.level_presets import RANDOM_LEVEL_ID, get_preset
 
     scene = make_lobby("host")
     scene.players = {0: {"name": "Alice", "ready": False}}
@@ -631,7 +647,7 @@ def test_the_host_can_switch_to_random_and_tune_it():
     before = scene.map_choice.random_settings["time_limit"]
     scene._step_random_param("time_limit", 1)
     assert scene.map_choice.random_settings["time_limit"] == before + 1
-    for index in range(1, 5):
+    for index in range(1, len(get_preset(scene.random_level_id).templates)):
         scene._toggle_template(index)
     assert scene.map_choice.random_settings["templates"] == [0]
     scene._toggle_template(0)             # the last template cannot be removed
@@ -640,6 +656,31 @@ def test_the_host_can_switch_to_random_and_tune_it():
     last_map = [m for target, m in scene.peer.sent if m.get("type") == "map"][-1]
     assert last_map["map"]["random"] == scene.map_choice.random_settings
     assert MapChoice.from_dict(last_map["map"]) == scene.map_choice
+
+
+def test_each_random_card_keeps_its_own_tuning():
+    """Switching cards loads the other card's tuning; it does not leak or reset."""
+    from vector_drift.level_presets import RANDOM_HARD_LEVEL_ID, RANDOM_LEVEL_ID
+
+    def card(level_id):
+        return next(c for c in scene.map_categories["random"] if c.level_id == level_id)
+
+    scene = make_lobby("host")
+    scene.players = {}
+    scene._select_category("random")
+    assert scene.random_level_id == RANDOM_LEVEL_ID
+    scene._step_random_param("time_limit", 1)
+    easy_limit = scene.random_settings["time_limit"]
+    scene._select_map_choice(card(RANDOM_HARD_LEVEL_ID))
+    assert scene.random_level_id == RANDOM_HARD_LEVEL_ID
+    assert scene.random_settings["time_limit"] != easy_limit   # its own defaults
+    hard_limit = scene.random_settings["time_limit"]
+    scene._step_random_param("time_limit", 1)
+    scene._select_map_choice(card(RANDOM_LEVEL_ID))
+    assert scene.random_level_id == RANDOM_LEVEL_ID
+    assert scene.random_settings["time_limit"] == easy_limit   # restored
+    scene._select_map_choice(card(RANDOM_HARD_LEVEL_ID))
+    assert scene.random_settings["time_limit"] == hard_limit + 1
 
 
 def test_the_map_categories_group_every_source(monkeypatch):
@@ -658,6 +699,7 @@ def test_the_map_categories_group_every_source(monkeypatch):
     assert any(choice.level_id == 1000 for choice in scene.map_categories["custom"])
     assert any(choice.level_id == -77 for choice in scene.map_categories["community"])
     assert any(choice.level_id == 999 for choice in scene.map_categories["random"])
+    assert any(choice.level_id == 998 for choice in scene.map_categories["random"])
 
 
 def test_a_community_level_can_be_selected_as_the_map(monkeypatch):
@@ -919,14 +961,20 @@ def test_tuning_a_random_map_refreshes_its_card(monkeypatch):
     scene.players = {}
     _open_picker_offline(scene, monkeypatch)
     surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
+
+    def card_name():
+        # The card of the generated map the tuning belongs to (there are two).
+        return next(info.name for info, _spec, _kwargs in captured
+                    if info.row_id == str(scene.random_level_id))
+
     scene._select_category("random")
     scene.draw(surface)
-    before = captured[-1][0].name
+    before = card_name()
     value = float(scene.random_settings["time_limit"])
     captured.clear()
     scene._step_random_param("time_limit", 1)
     scene.draw(surface)
-    after = captured[-1][0].name
+    after = card_name()
     assert before != after
     assert f"{value:.0f}" in before and f"{value + 1:.0f}" in after
 

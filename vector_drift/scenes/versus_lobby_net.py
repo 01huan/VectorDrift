@@ -384,7 +384,7 @@ class LobbyNetMixin:
             if choice is None:
                 self._refuse_map()
                 return
-            self.map_choice = choice
+            self._adopt_map_choice(choice)
             duration = wire_duration(message.get("duration"))
             if duration is not None:
                 self.duration = duration
@@ -406,7 +406,7 @@ class LobbyNetMixin:
         elif kind == "map" and not self.is_host:
             choice = self._accept_map(message.get("map"))
             if choice is not None:
-                self.map_choice = choice
+                self._adopt_map_choice(choice)
         elif kind == "ready" and self.is_host and seat is not None:
             identity = self._identity_of(seat)
             if identity is not None and identity in self.players:
@@ -420,7 +420,7 @@ class LobbyNetMixin:
             if choice is None:
                 self._refuse_map()
                 return
-            self.map_choice = choice
+            self._adopt_map_choice(choice)
             duration = wire_duration(message.get("duration"))
             if duration is not None:
                 self.duration = duration
