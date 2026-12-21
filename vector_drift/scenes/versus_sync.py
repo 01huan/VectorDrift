@@ -321,7 +321,6 @@ class VersusSyncMixin:
         if self.finished:
             return
         self.ranking = tuple(ranking)
-        self.result_reason = reason
         self._frozen_remaining = self._remaining()
         self._pause = False
         self._connection_lost = False    # a late ranking still replaces the lost card

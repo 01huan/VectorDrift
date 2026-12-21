@@ -81,7 +81,6 @@ class VersusScene(VersusDrawMixin, VersusMigrationMixin, VersusSyncMixin,
         self.clock.start()
         self.match = MatchState(self.clock, self.seats) if self.is_host else None
         self.ranking = None               # the final ranking, once the match ended
-        self.result_reason = ""
         self._frozen_remaining = None
         self._clock_sync = None           # (local time, host remaining)
         self._t = 0.0
