@@ -192,11 +192,6 @@ def test_upload_inserts_only_content_columns(fake_client, sync_async):
 
 
 def test_upload_with_own_community_id_updates_the_row_in_place(fake_client, sync_async):
-    fake_client_calls_before = len(fake_client.calls)
-
-    class _OwnTable(_FakeTable):
-        pass
-
     original_table = fake_client.table
 
     def table(name):
@@ -228,7 +223,6 @@ def test_upload_with_own_community_id_updates_the_row_in_place(fake_client, sync
     assert ("eq", "id", "mine") in updates[0]["filters"]
     assert ("eq", "user_id", "u1") in updates[0]["filters"]
     assert "user_id" not in updates[0]["payload"]      # ownership is the server's decision
-    assert fake_client_calls_before >= 0
 
 
 def test_upload_duplicate_formulas_match_existing_row(fake_client, sync_async):
