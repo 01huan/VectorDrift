@@ -204,8 +204,6 @@ class Flight:
                                   (float(wc[0]), float(wc[1])), float(r)))
             except (TypeError, ValueError, IndexError, AttributeError):
                 continue
-        self.portals = self.holes
-        self.wormholes = self.holes
 
     @property
     def time(self):

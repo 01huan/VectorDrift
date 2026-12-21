@@ -119,7 +119,6 @@ ACHIEVEMENTS = (
 del A
 BY_ID = {a.id: a for a in ACHIEVEMENTS}
 
-_TRIG = re.compile(r"\b(sin|cos|tan)\s*\(")
 _XY = re.compile(r"(?<![a-z])[xy](?![a-z])")
 
 
@@ -246,10 +245,6 @@ def ability_count():
 
 def formula_uses_xy(*formulas):
     return any(_XY.search(f.lower()) for f in formulas)
-
-
-def formula_uses_trig(*formulas):
-    return any(_TRIG.search(f.lower()) for f in formulas)
 
 
 def formula_chars(*formulas):
