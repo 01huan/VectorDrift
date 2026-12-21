@@ -50,20 +50,8 @@ def register_item(item: ShopItem) -> ShopItem:
     return item
 
 
-def unregister_item(item_id: str) -> None:
-    ITEMS.pop(item_id, None)
-
-
-def get_item(item_id: str) -> ShopItem | None:
-    return ITEMS.get(item_id)
-
-
 def all_items() -> list[ShopItem]:
     return list(ITEMS.values())
-
-
-def items_for(session) -> list[ShopItem]:
-    return [it for it in all_items() if it.available(session)]
 
 
 def can_purchase(item: ShopItem, session) -> bool:
@@ -142,32 +130,6 @@ def purchase_item(item: ShopItem, session) -> bool:
         except Exception:
             pass
     return True
-
-
-
-
-
-class Shop:
-    def __init__(self, items=None):
-        self.items = list(items) if items is not None else all_items()
-
-    def all(self):
-        return list(self.items)
-
-    def get(self, item_id):
-        """This shop's item with that id, or None (the global registry is not a fallback)."""
-        for it in self.items:
-            if it.id == item_id:
-                return it
-        return None
-
-    def can_buy(self, item_id, session):
-        it = self.get(item_id)
-        return it is not None and can_purchase(it, session)
-
-    def buy(self, item_id, session):
-        it = self.get(item_id)
-        return it is not None and purchase_item(it, session)
 
 
 def _register_abilities() -> None:

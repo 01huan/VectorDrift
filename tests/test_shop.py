@@ -1,14 +1,9 @@
-import pytest
-
 from vector_drift import shop as shop_module
 from vector_drift.shop import (
+    ITEMS,
     ShopItem,
-    Shop,
     register_item,
-    unregister_item,
-    get_item,
     all_items,
-    items_for,
     can_purchase,
     purchase_item,
     _coerce_money,
@@ -72,25 +67,15 @@ def test_shop_item_defaults():
     assert item.purchase(s) is None
 
 
-def test_register_unregister_and_lookup():
+def test_register_item_puts_it_in_the_registry():
     item = ShopItem(id="__test_item__", name="T", price=1)
     register_item(item)
     try:
-        assert get_item("__test_item__") is item
+        assert ITEMS["__test_item__"] is item
         assert item in all_items()
     finally:
-        unregister_item("__test_item__")
-    assert get_item("__test_item__") is None
-
-
-def test_items_for_filters_available():
-    item = ShopItem(id="__avail__", name="A", price=1, available=lambda s: False)
-    register_item(item)
-    try:
-        s = FakeSession(money=10)
-        assert item not in items_for(s)
-    finally:
-        unregister_item("__avail__")
+        ITEMS.pop("__test_item__", None)
+    assert "__test_item__" not in ITEMS
 
 
 def test_can_purchase():
@@ -101,6 +86,8 @@ def test_can_purchase():
     assert can_purchase(item, s2) is False
     item2 = ShopItem(id="__cp2__", name="C2", price=1, owned=lambda s: True)
     assert can_purchase(item2, s) is False
+    item3 = ShopItem(id="__cp3__", name="C3", price=1, available=lambda s: False)
+    assert can_purchase(item3, s) is False
 
 
 def test_purchase_item_success_and_purchased_set():
@@ -144,37 +131,13 @@ def test_purchase_item_failure_paths():
     assert s2.money.amount == 3
 
 
-def test_shop_class():
-    item = ShopItem(id="__shopitem__", name="S", price=1)
-    shop = Shop([item])
-    assert shop.all() == [item]
-    assert shop.get("__shopitem__") is item
-    assert shop.get("__nope__") is None
-    s = FakeSession(money=1)
-    assert shop.can_buy("__shopitem__", s) is True
-    assert shop.buy("__shopitem__", s) is True
-    assert shop.buy("__missing__", s) is False
-
-
-
-
-
-def test_a_shop_only_knows_its_own_items():
-    item = ShopItem(id="__only__", name="Only", price=1)
-    shop = Shop([item])
-    other = next(it for it in shop_module.all_items() if it.id != "__only__")
-    assert shop.get(other.id) is None
-    assert shop.can_buy(other.id, FakeSession(money=999)) is False
-    assert shop.buy(other.id, FakeSession(money=999)) is False
-
-
 def test_shop_sells_only_the_abilities_in_registry_order():
     from vector_drift.abilities import ABILITIES
     from vector_drift.data import SHIPS
 
     ids = [item.id for item in shop_module.all_items() if not item.id.startswith("__")]
     assert ids == list(ABILITIES)
-    assert all(get_item(sid) is None for sid in SHIPS)
+    assert all(sid not in ITEMS for sid in SHIPS)
 
 
 def test_ability_descriptions_leave_the_key_to_the_card():
