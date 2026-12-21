@@ -53,3 +53,18 @@ def open_chest(session, rng=None, save=None):
     if save is not None:
         save()
     return reward
+
+
+def open_all(session, rng=None, save=None):
+    """Open every waiting chest, one draw each, and save once at the end.
+
+    Returns (the rewards.Reward of each chest, their rewards.RewardTotal);
+    with no chest waiting, ([], an empty total) and nothing is saved.
+    """
+    from .rewards import total_of
+    draws = []
+    while _count(getattr(session, "chests_ready", 0)) > 0:
+        draws.append(open_chest(session, rng))
+    if draws and save is not None:
+        save()
+    return draws, total_of(draws)

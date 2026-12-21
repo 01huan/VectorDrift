@@ -44,6 +44,34 @@ def pick_entry(table, rng=None):
     raise AssertionError("unreachable: the roll is below the total weight")
 
 
+@dataclass(frozen=True)
+class RewardTotal:
+    """Rewards added up: what several draws (or one) pay out, shown as one card.
+
+    ``abilities`` holds (ability id, count) pairs, one per kind of ability,
+    in registry order (ids no longer registered come last).
+    """
+    coins: int = 0
+    shards: int = 0
+    xp: int = 0
+    abilities: tuple = ()
+
+
+def total_of(draws):
+    """The RewardTotal of ``draws`` (Reward objects): amounts added, abilities merged by kind."""
+    sums = {"coins": 0, "shards": 0, "xp": 0}
+    counts = {}
+    for reward in draws:
+        if reward.kind == "abilities":
+            for aid in reward.abilities:
+                counts[aid] = counts.get(aid, 0) + 1
+        elif reward.kind in sums:
+            sums[reward.kind] += reward.amount
+    order = {aid: i for i, aid in enumerate(ability_pool())}
+    merged = tuple(sorted(counts.items(), key=lambda item: order.get(item[0], len(order))))
+    return RewardTotal(sums["coins"], sums["shards"], sums["xp"], merged)
+
+
 def ability_pool():
     """Ids of every consumable ability, in registry order.
 

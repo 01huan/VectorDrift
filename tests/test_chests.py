@@ -106,3 +106,42 @@ def test_each_chest_draws_when_opened():
     charges = sum(r.amount for r in drawn if r.kind == "abilities")
     assert int(session.money) == coins
     assert sum(session.ability_charges.values()) == charges
+
+
+# --- opening them all ---------------------------------------------------------------------
+from vector_drift.rewards import RewardTotal, total_of  # noqa: E402
+
+
+def test_open_all_opens_every_chest_and_saves_once():
+    session = Session()
+    session.chests_ready = 4
+    calls = []
+    draws, total = chests.open_all(session, random.Random(2), lambda: calls.append(1))
+    assert len(draws) == 4
+    assert session.chests_ready == 0 and session.chests_opened == 4
+    assert calls == [1]
+    assert total.coins == int(session.money)
+    assert sum(count for _aid, count in total.abilities) == sum(session.ability_charges.values())
+
+
+def test_open_all_with_nothing_waiting():
+    session = Session()
+    calls = []
+    assert chests.open_all(session, random.Random(2), lambda: calls.append(1)) == ([], RewardTotal())
+    assert calls == []
+
+
+def test_total_adds_coins_and_merges_abilities_by_kind():
+    draws = [Reward("coins", 25), Reward("coins", 50),
+             Reward("abilities", 3, ("ability_blink", "ability_boost", "ability_blink")),
+             Reward("abilities", 1, ("ability_boost",))]
+    total = total_of(draws)
+    assert total.coins == 75
+    assert dict(total.abilities) == {"ability_blink": 2, "ability_boost": 2}
+    # Registry order: Boost is registered before Blink.
+    assert [aid for aid, _count in total.abilities] == ["ability_boost", "ability_blink"]
+
+
+def test_total_of_check_in_kinds():
+    total = total_of([Reward("shards", 5), Reward("xp", 50), Reward("xp", 100)])
+    assert (total.shards, total.xp, total.coins, total.abilities) == (5, 150, 0, ())
