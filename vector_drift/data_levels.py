@@ -1195,6 +1195,9 @@ _LEVEL_26 = LevelSpec(
     obstacles=tuple(
         # The wall, from edge to edge.
         ObstacleSpec(center=(-4.5, y), radius=1.6) for y in (-6.0, -3.0, 0.0, 3.0, 6.0)
+    ) + tuple(
+        # A column from the top edge down: under it, then up to the planet.
+        ObstacleSpec(center=(1.0, y), radius=1.6) for y in (0.4, 3.6, 6.8)
     ),
     holes=(HoleSpec.from_centers((-6.4, 1.6), (-2.0, 2.0), 0.5),),
 )

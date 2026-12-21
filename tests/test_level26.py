@@ -27,6 +27,6 @@ def test_the_reference_answer_arrives_through_the_wormhole():
 
 
 # --- criterion 2: constant forces -----------------------------------------------------------
-@pytest.mark.xfail(strict=True, reason="round 3: eight constant forces arrive")
+@pytest.mark.xfail(strict=True, reason="round 4: one constant force arrives")
 def test_no_constant_force_arrives():
     assert check.arrivals(LEVEL, check.constant_pushes()) == []
