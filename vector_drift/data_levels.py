@@ -1202,7 +1202,7 @@ _LEVEL_26 = LevelSpec(
         # Under the black hole: it is entered only from above.
         ObstacleSpec(center=(-6.3, 0.1), radius=0.9),
         # Under the column: a ship skimming its foot meets this; the answer swings deeper.
-        ObstacleSpec(center=(1.2, -1.7), radius=0.8),
+        ObstacleSpec(center=(1.0, -1.6), radius=0.75),
     ),
     holes=(HoleSpec.from_centers((-6.4, 1.6), (-2.0, 2.0), 0.5),),
 )
