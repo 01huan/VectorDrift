@@ -80,6 +80,8 @@ CHECKIN_GAP = 10                    # from the level row to the button
 CHECKIN_LABEL = "Check-in"
 CLAIMED_BG = (30, 36, 52)           # today's reward claimed: a darker, quieter button
 CLAIMED_TEXT = config.TEXT_FAINT
+DOT_R = 5                           # the red "not claimed yet" dot (logical px)
+DOT_COLOR = (235, 64, 64)
 
 
 class CheckinButton:
@@ -121,7 +123,17 @@ class CheckinButton:
                              border_radius=px(3))
         icon_row = draw_icon_row(surface, [CHECKIN_ICON, (CHECKIN_LABEL, text)], self.rect.center,
                                  15, anchor="center")
+        dot = self.dot_center()
+        if dot is not None:
+            pygame.draw.circle(surface, config.BG, dot, px(DOT_R) + max(1, px(2)))
+            pygame.draw.circle(surface, DOT_COLOR, dot, px(DOT_R))
         return icon_row
+
+    def dot_center(self):
+        """The red dot on the top-right corner while today is not claimed, else None."""
+        if self.claimed:
+            return None
+        return (self.rect.right - px(2), self.rect.top + px(2))
 
 
 def checkin_button_top(level_row_rect):

@@ -157,3 +157,17 @@ def test_first_guess_matches_the_drawn_place():
     guess = scene.checkin_button.rect.copy()
     scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
     assert scene.checkin_button.rect.topleft == guess.topleft
+
+
+def test_red_dot_until_checked_in(today):
+    manager = _manager()
+    scene = _drawn(manager)
+    dot = scene.checkin_button.dot_center()
+    assert dot is not None
+    assert scene.checkin_button.rect.collidepoint(dot[0] - 1, dot[1])
+    surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
+    scene.draw(surface)
+    assert tuple(surface.get_at(dot))[:3] == levels_hud.DOT_COLOR
+    checkin.check_in(manager.session, DAY)
+    scene.draw(surface)
+    assert scene.checkin_button.dot_center() is None
