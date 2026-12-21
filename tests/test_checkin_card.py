@@ -197,3 +197,74 @@ def test_the_icon_pops_in_quickly():
     assert reward_cards.pop_scale(0.1) < 1
     assert reward_cards.pop_scale(reward_cards.POP_S) == 1
     assert reward_cards.POP_S <= 0.2
+
+
+# --- popping up by itself -------------------------------------------------------------
+@pytest.fixture
+def popups(monkeypatch):
+    monkeypatch.setattr(levels, "AUTO_POPUPS", True)
+
+
+def _visit(manager):
+    scene = levels.LevelSelectScene(manager)
+    manager.switch(scene)
+    return scene
+
+
+@pytest.mark.usefixtures("popups")
+def test_first_visit_of_the_day_pops_the_card():
+    manager = SceneManager(Audio())
+    scene = _visit(manager)
+    assert isinstance(scene.overlay, CheckinCard)
+    assert scene.hud.held
+
+
+@pytest.mark.usefixtures("popups")
+def test_second_visit_the_same_day_does_not():
+    manager = SceneManager(Audio())
+    first = _visit(manager)
+    _key(first, pygame.K_ESCAPE)                    # closed without checking in
+    assert _visit(manager).overlay is None
+    second = _visit(manager)
+    second.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
+    assert second.checkin_button.dot_center() is not None
+    _click(second, second.checkin_button.rect.center)
+    assert isinstance(second.overlay, CheckinCard)  # the button opens the same card
+
+
+@pytest.mark.usefixtures("popups")
+def test_nothing_pops_once_checked_in():
+    manager = SceneManager(Audio())
+    checkin.check_in(manager.session, DAY)
+    assert _visit(manager).overlay is None
+
+
+@pytest.mark.usefixtures("popups")
+def test_after_midnight_the_next_visit_pops_again(monkeypatch):
+    manager = SceneManager(Audio())
+    _key(_visit(manager), pygame.K_ESCAPE)
+    tomorrow = date(2026, 12, 22)
+    monkeypatch.setattr(checkin, "daily_today", lambda: tomorrow)
+    scene = _visit(manager)
+    assert isinstance(scene.overlay, CheckinCard) and scene.overlay.day == tomorrow
+
+
+@pytest.mark.usefixtures("popups")
+def test_a_restart_pops_again_if_still_unclaimed():
+    from vector_drift.account.integration import apply_profile_to_session, session_to_profile
+    manager = SceneManager(Audio())
+    _key(_visit(manager), pygame.K_ESCAPE)
+    again = SceneManager(Audio())
+    apply_profile_to_session(again.session, session_to_profile(manager.session, "u"), "u")
+    assert isinstance(_visit(again).overlay, CheckinCard)
+
+
+@pytest.mark.usefixtures("popups")
+def test_checked_in_then_restarted_does_not_pop(monkeypatch):
+    from vector_drift.account.integration import apply_profile_to_session, session_to_profile
+    manager = SceneManager(Audio())
+    scene = _visit(manager)
+    _click(scene, scene.overlay.check_button.rect.center)
+    again = SceneManager(Audio())
+    apply_profile_to_session(again.session, session_to_profile(manager.session, "u"), "u")
+    assert _visit(again).overlay is None

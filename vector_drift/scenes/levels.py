@@ -25,6 +25,9 @@ COLS = 3
 CARD_W, CARD_H, GAP = 220, 150, 30
 GRID_TOP = 180               # base px; leaves room for the page dots below the grid
 TUTORIAL_LABEL = "Tutorial"  # opens the Tutorial menu (tutorial_menu.py)
+# The check-in card pops up by itself on the day's first visit. Tests turn
+# this off (tests/conftest.py) unless they test the pop-up itself.
+AUTO_POPUPS = True
 
 # Page arrows (base px). Each "<" / ">" is a drawn chevron at a screen side,
 # vertically centred on the grid; the click area is a tall strip around it.
@@ -199,6 +202,7 @@ class LevelSelectScene(Scene):
             if self.continue_id is not None else "Continue",
             style="primary", font_size=17)
         self.continue_button.enabled = self.continue_id is not None
+        self._pop_up_cards()
 
     def _continue_level_id(self):
         """The level Continue starts: the first campaign level not cleared yet.
@@ -268,6 +272,21 @@ class LevelSelectScene(Scene):
             self.open_checkin_card()
 
     # --- reward cards -------------------------------------------------------------------
+    def _pop_up_cards(self):
+        """On the day's first visit (this launch) the check-in card pops up by itself.
+
+        "Today" is asked on every visit, so a game left open past midnight
+        pops it again on the next visit. Closing it unclaimed leaves the red
+        dot on the Check-in button.
+        """
+        if not AUTO_POPUPS:
+            return
+        today = checkin.daily_today()
+        if (getattr(self.session, "checkin_prompted_day", None) != today
+                and not checkin.checked_in(self.session, today)):
+            self.session.checkin_prompted_day = today
+            self.open_checkin_card()
+
     def open_checkin_card(self):
         self.overlay = CheckinCard(checkin.daily_today())
         self.hud.hold()
