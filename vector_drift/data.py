@@ -33,7 +33,6 @@ from .data_models import (
     section_count,
     section_level,
     section_shift,
-    ship_unlocked,
 )
 from .data_levels import LEVELS
 from .data_public import level_spec_from_public
@@ -338,7 +337,7 @@ __all__ = [
     "level_ship_id", "DEFAULT_SHIP_ID",
     "community_remote_id", "COMMUNITY_ID_SPACE", "COMMUNITY_REMOTE_IDS",
     "section_count", "section_level", "section_shift", "multi_section_level",
-    "ship_unlocked", "default_ship_id", "level_holes",
+    "default_ship_id", "level_holes",
     "custom_level_to_snapshot", "custom_level_from_snapshot",
     "level_spec_from_public",
     "_owned_ship_ids",

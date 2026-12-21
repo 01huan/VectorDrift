@@ -10,8 +10,6 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, replace
 
-from .accessors import owned_ship_ids as _owned_ship_ids
-
 
 @dataclass(frozen=True)
 class ShipSpec:
@@ -178,26 +176,6 @@ SHIPS["daybreak"] = ShipSpec(id="daybreak", name="Daybreak", mass=1.0, hull_radi
 DEFAULT_SHIP_ID = "ship01"
 
 
-def ship_unlocked(ship, level_id=None, session=None, owned=None):
-    """True if ``ship`` is in the player's owned-ship list.
-
-    Kept for old saves and callers: ships are no longer bought or picked
-    (each level flies its own ship, see default_ship_id), so the game does
-    not check this any more.
-    """
-    ship_id = _ship_id(ship)
-    if isinstance(ship_id, (list, tuple, set)):
-        ship_id = list(ship_id)[0] if ship_id else None
-    if owned is not None:
-        try:
-            return ship_id in set(owned)
-        except TypeError:
-            return ship_id == owned
-    if session is not None:
-        return ship_id in _owned_ship_ids(session)
-    return ship_id in _owned_ship_ids(None)
-
-
 def default_ship_id(level_id=None, session=None):
     """The ship level ``level_id`` flies: level number N flies shipNN.
 
@@ -285,10 +263,6 @@ class HoleSpec:
         return cls(black_center=black_center, white_center=white_center, radius=radius)
 
 
-def _ship_id(ship):
-    return getattr(ship, "id", ship)
-
-
 def level_holes(level):
     """Return the canonical HoleSpec tuple of ``level`` (empty when none)."""
     if level is None:
@@ -300,5 +274,5 @@ def level_holes(level):
 __all__ = [
     "ShipSpec", "ObstacleSpec", "PickupSpec", "LevelSpec", "SectionSpec",
     "HoleSpec", "SHIPS", "DEFAULT_SHIP_ID", "section_count", "section_level", "section_shift",
-    "multi_section_level", "ship_unlocked", "default_ship_id", "level_holes",
+    "multi_section_level", "default_ship_id", "level_holes",
 ]

@@ -4,7 +4,6 @@ import pytest
 
 from vector_drift.data import (
     _owned_ship_ids,
-    ship_unlocked,
     default_ship_id,
     get_level,
     HoleSpec,
@@ -20,21 +19,6 @@ def test_owned_ship_ids_variants():
     assert owned == {"ship01"}
     assert s2.owned_ships == {"ship01"}
     assert _owned_ship_ids(None) == {"ship01"}
-
-
-def test_ship_unlocked_variants():
-    ship = SimpleNamespace(id="ship02")
-    assert ship_unlocked(ship, owned={"ship02"}) is True
-    assert ship_unlocked(ship, owned={"ship01"}) is False
-    assert ship_unlocked("ship02", owned={"ship02"}) is True
-    assert ship_unlocked("ship02", owned="ship02") is False
-    # list/tuple id
-    assert ship_unlocked(SimpleNamespace(id=["ship03"]), owned={"ship03"}) is True
-    # session path
-    s = SimpleNamespace(owned_ships={"ship02"})
-    assert ship_unlocked("ship02", session=s) is True
-    assert ship_unlocked("ship09", session=s) is False
-    assert ship_unlocked("ship01") is True
 
 
 def test_default_ship_id():
