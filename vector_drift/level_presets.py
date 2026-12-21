@@ -40,7 +40,7 @@ RANDOM_PRESET_VERSION = 3
 
 @dataclass(frozen=True)
 class ValidationProfile:
-    """Validator settings for one level template.
+    """Difficulty heuristics and validator settings for one level template.
 
     The validator runs fast geometric checks unconditionally, and optionally a
     short AI Solver probe that confirms a non-trivial solution exists under the
@@ -59,6 +59,12 @@ class ValidationProfile:
     solver_max_steps: int | None = 480       # 4 s of flight is plenty to confirm
     require_solver_confirmed: bool = False
     max_attempts: int = 6                    # generation attempts before accepting
+    # Difficulty heuristics (warnings/infos, never hard failures).
+    reference_speed: float = 6.0             # m/s used for the route-time estimate
+    max_route_time_fraction: float = 0.95    # estimated route time vs limit
+    min_route_time_fraction: float = 0.05
+    max_obstacle_density: float | None = None  # obstacles per m^2 (None = no check)
+    trivial_field_max_steps: int = 600       # flight cap of the "too easy" probe
 
 
 @dataclass(frozen=True)
@@ -272,12 +278,13 @@ _RANDOM_EXTREME_TIME = RandomPreset(
 #
 # The validation knobs are shared by every card template.  The AI Solver probe
 # is OFF on the cards: it is informational (require_solver_confirmed is False)
-# and changes no level, so it would only cost opening time.  A single
-# generation attempt bounds the worst case; this keeps an opening well under a
-# second.
+# and changes no level, so it would only cost opening time.  The trivial-field
+# probe (a warning) is capped short and a single generation attempt bounds the
+# worst case; together this keeps an opening well under a second.
 _CARD_PROBE = ValidationProfile(run_solver=False,
                                 solver_particles=3, solver_simulations=3,
-                                solver_max_steps=120, max_attempts=1)
+                                solver_max_steps=120, trivial_field_max_steps=90,
+                                max_attempts=1)
 _EASY_TEMPLATES = (replace(_RANDOM_TEMPLATE_1, validation=_CARD_PROBE),
                    replace(_RANDOM_TEMPLATE_2, validation=_CARD_PROBE),
                    replace(_RANDOM_EXTREME_TIME, validation=_CARD_PROBE))

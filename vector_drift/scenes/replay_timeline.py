@@ -101,6 +101,9 @@ class ReplayTimelineMixin:
     def seek_time(self, fraction):
         return self._seek_time(fraction)
 
+    def seek_to(self, fraction):
+        return self._seek_time(fraction)
+
     def _timeline_fraction(self):
         if not self._frame_times:
             return 0.0

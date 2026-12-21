@@ -742,3 +742,10 @@ def get_text_width(text, size):
 
     font = get_font(size)
     return font.size(str(text))[0]
+
+
+# Aliases (the scene is reachable under a few names in tests and scripts).
+CommunityFunctionScene = CommunityFunctionsScene
+CommunityFunctions = CommunityFunctionsScene
+PublicFunctionsScene = CommunityFunctionsScene
+CommunityFunctionBrowserScene = CommunityFunctionsScene

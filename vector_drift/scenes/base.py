@@ -85,6 +85,13 @@ class Session(ReplaysPropertiesMixin):
     # --- daily challenge (see daily_records.py) ----------------------------
     daily_records: dict = field(default_factory=dict)         # "YYYY-MM-DD" -> that day's record (saved)
     daily_day: date | None = None   # the day whose map this daily run plays; this launch only
+    # --- daily check-in and chests (see checkin.py, chests.py) --------------
+    chest_shards: int = 0                                     # shards toward the next chest (saved)
+    chests_ready: int = 0                                     # chests waiting to be opened (saved)
+    checkin_days: dict = field(default_factory=dict)          # "YYYY-MM-DD" -> that day's check-in reward (saved)
+    shards_rewarded_level: int = 1                            # highest player level whose shards were paid (saved)
+    chests_opened: int = 0                                    # chests opened so far (saved)
+    checkin_prompted_day: date | None = None  # day the check-in card last popped up by itself; this launch only
     # --- account (optional, Supabase) -------------------------------------
     user_id: str | None = None
     email: str | None = None
@@ -139,13 +146,13 @@ class Session(ReplaysPropertiesMixin):
 # Alias properties so callers can use any of these names for the launch origin.
 for _alias in ("play_source", "origin", "played_from", "level_origin",
                "source", "return_scene", "back_target"):
-    def _make():
+    def _make(alias):
         def getter(self):
             return self.level_source
         def setter(self, value):
             self.level_source = value
         return property(getter, setter)
-    setattr(Session, _alias, _make())
+    setattr(Session, _alias, _make(_alias))
 
 
 def back_scene_for_level(session, scene=None):

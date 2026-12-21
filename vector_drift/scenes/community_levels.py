@@ -444,3 +444,8 @@ class CommunityLevelsScene(CommunityBrowserScene):
         self._draw_favorite_button(surface, fav_rect,
                                    row_id in self._my_favorites if row_id else False)
         self._draw_import_button(surface, import_rect)
+
+
+# Aliases (the scene is reachable under a few names in tests and scripts).
+CommunityLevelScene = CommunityLevelsScene
+CommunityBrowserLevelsScene = CommunityLevelsScene

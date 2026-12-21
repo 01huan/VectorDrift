@@ -51,6 +51,16 @@ class SolveResult:
     pso_iterations: int = 0
     message: str = ""
 
+    @property
+    def best_outcome(self) -> str | None:
+        if self.best is None:
+            return None
+        for sim in self.simulations:
+            if (getattr(sim, "params", None) == self.best.params
+                    and getattr(sim, "template", None) == self.best.template):
+                return getattr(sim, "outcome", None)
+        return None
+
 
 class Solver(ABC):
     """Abstract base for all offline solvers."""

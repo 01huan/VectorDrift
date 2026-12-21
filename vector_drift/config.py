@@ -255,6 +255,36 @@ DAILY_LIVES = 5
 DAILY_MAX_ATTEMPTS = 200            # generation attempts before the fallback map is used
 DAILY_ANSWER_COST = 25              # coins to see a day's reference answer, once per day
 
+# --- Daily check-in and chests ------------------------------------------------
+# Reward pools as (kind, amount, weight). kind is "coins", "shards" (chest
+# shards), "abilities" (that many active abilities, each drawn on its own) or
+# "xp". Weights are whole percent: each pool adds up to 100. The odds are only
+# listed in the README, never shown in the game.
+CHECKIN_REWARDS = (
+    ("coins", 10, 18),
+    ("coins", 15, 14),
+    ("coins", 20, 11),
+    ("coins", 25, 7),
+    ("coins", 30, 5),
+    ("shards", 3, 12),
+    ("shards", 5, 7),
+    ("shards", 8, 3),
+    ("abilities", 1, 8),
+    ("xp", 50, 10),
+    ("xp", 100, 5),
+)
+CHEST_REWARDS = (
+    ("coins", 25, 28),
+    ("coins", 30, 20),
+    ("coins", 50, 8),
+    ("abilities", 1, 24),
+    ("abilities", 3, 14),
+    ("abilities", 5, 6),
+)
+SHARDS_PER_CHEST = 10               # chest shards that make one chest
+SHARDS_DAILY_FIRST_CLEAR = 3        # shards for a challenge day's first daily clear
+SHARDS_PER_LEVEL_UP = 2             # shards for every player level reached
+
 # --- LAN Match (versus) ----------------------------------------------------
 # Two to four players on the same map over the local network, one shared
 # clock. The clock is the TOTAL match time, thinking included (not just the
@@ -281,6 +311,7 @@ PANEL_BG = (16, 22, 42)
 PANEL_EDGE = (40, 52, 86)
 STAR = (200, 210, 235)
 
+GRID_MINOR = (20, 28, 50)
 GRID_MAJOR = (32, 44, 74)
 AXIS = (92, 112, 160)
 TICK_TEXT = (150, 168, 210)

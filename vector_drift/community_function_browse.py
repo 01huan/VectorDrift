@@ -159,6 +159,7 @@ class CommunityFunctionInfo(CommunityItemInfo):
     description: str = ""
     tags: tuple = ()
     updated_at: str = ""
+    updated_ts: float = 0.0
     usage_count: int = 0
     successful_usage_count: int = 0
     unique_user_count: int = 0
@@ -220,6 +221,7 @@ def function_info(row: Any) -> CommunityFunctionInfo:
         description=description,
         tags=tags,
         updated_at=updated_at,
+        updated_ts=timestamp_of(updated_at),
         usage_count=int_of(row.get("usage_count")),
         successful_usage_count=int_of(row.get("successful_usage_count")),
         unique_user_count=int_of(row.get("unique_user_count")),
