@@ -70,9 +70,6 @@ class Money:
         self.amount += _coerce(value)
         return self
 
-    def grant(self, value=1) -> "Money":
-        return self.add(value)
-
     def spend(self, value=1) -> "Money":
         self.amount -= _coerce(value)
         return self
