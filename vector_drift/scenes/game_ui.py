@@ -34,7 +34,9 @@ class GameUIMixin:
         if self.pause_lesson is not None:
             self.pause_lesson.draw(surface)
             return
-        surface.fill(config.BG)
+        # No full-window clear here: _draw_plot and _draw_panel repaint every
+        # pixel of the window (the plot base and the panel are opaque), so a
+        # surface.fill(BG) first only cost time (0.1 ms per frame at 1280x720).
         self._draw_plot(surface)
         self._draw_section_label(surface)
         self._draw_panel(surface)
@@ -756,8 +758,6 @@ class GameUIMixin:
 
 
 from ._delegation import _gm
-def PSOConfig(*a, **k):
-    return _gm().PSOConfig(*a, **k)
 def draw_coins(*a, **k):
     return _gm().draw_coins(*a, **k)
 def draw_icon_row(*a, **k):
@@ -766,8 +766,6 @@ def draw_text(*a, **k):
     return _gm().draw_text(*a, **k)
 def get_hint(*a, **k):
     return _gm().get_hint(*a, **k)
-def get_level(*a, **k):
-    return _gm().get_level(*a, **k)
 def run_solver_async(*a, **k):
     return _gm().run_solver_async(*a, **k)
 

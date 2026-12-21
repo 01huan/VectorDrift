@@ -37,7 +37,9 @@ def draw_start_marker(surface, center, radius, t):
 
     pad = _cached(("pad", round(radius)), lambda: _render_pad(round(radius)))
     try:
-        rotated = pygame.transform.rotozoom(pad, -math.degrees(t * 0.4), 1.0)
+        # The marker turns slowly: a rounded-angle cache skips most of the
+        # per-frame rotozooms (the same helper the picture path uses).
+        rotated = _rotated(pad, -math.degrees(t * 0.4), ("pad", round(radius)))
         surface.blit(rotated, rotated.get_rect(center=center))
     except (pygame.error, TypeError, ValueError, OverflowError, MemoryError):
         return

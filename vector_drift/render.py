@@ -13,6 +13,7 @@ import pygame
 from . import config
 from .config import px
 from .ui import get_font
+from .ui_fonts import _needs_cjk_font
 
 # Arrow layer is drawn at this multiple and smoothscaled down for anti-aliasing;
 # on high-DPI screens the real resolution is already high, so less is needed.
@@ -357,6 +358,30 @@ def make_plot_labels(viewport):
     return surf
 
 
+_text_images: dict = {}
+
+
+def _text_image(text, size=13, color=None, kind="ui"):
+    """Rendered text surface, cached: tick labels repeat frame after frame.
+
+    Keyed by the font's identity (the font is kept in the entry, so its id
+    cannot be reused) rather than the font object: a stub font from a test
+    may be unhashable.  A font cache reset makes a new font, so a stale
+    surface is never handed back.
+    """
+    color = config.TICK_TEXT if color is None else color
+    font = get_font(size, kind, cjk=_needs_cjk_font(text))
+    key = (id(font), text, color)
+    hit = _text_images.get(key)
+    if hit is not None and hit[0] is font:
+        return hit[1]
+    img = font.render(text, True, color)
+    if len(_text_images) >= 256:
+        _text_images.clear()
+    _text_images[key] = (font, img)
+    return img
+
+
 def draw_plot_labels(surf, viewport):
     """Tick labels onto ``surf`` (plot-sized, per-pixel alpha), plot-local pixels."""
     w = viewport.width
@@ -371,9 +396,7 @@ def draw_plot_labels(surf, viewport):
 
     def label(text, pos, anchor):
         from .i18n import translate
-        from .ui_fonts import _needs_cjk_font
-        text = translate(text)
-        img = get_font(13, cjk=_needs_cjk_font(text)).render(text, True, config.TICK_TEXT)
+        img = _text_image(translate(text))
         rect = img.get_rect(**{anchor: pos})
         pygame.draw.rect(surf, (*config.BG, 200), rect.inflate(px(6), 0), border_radius=px(4))
         surf.blit(img, rect)
@@ -478,18 +501,33 @@ def format_force(value):
     return f"{value:.3g} N"
 
 
+_legend_arrows: dict = {}
+
+
+def _legend_arrow(length, width, head, head_w, pad, img_h):
+    """The sample arrow bitmap, drawn once per geometry instead of every frame."""
+    key = (length, width, head, head_w, pad, img_h)
+    arrow = _legend_arrows.get(key)
+    if arrow is None:
+        k = 3
+        big = pygame.Surface(((round(length) + 2 * pad) * k, img_h * k), pygame.SRCALPHA)
+        draw_arrow(big, (pad * k, img_h * k / 2), ((pad + length) * k, img_h * k / 2),
+                   (*config.ARROW, 235), width * k, head * k, head_w * k)
+        arrow = pygame.transform.smoothscale(big, (round(length) + 2 * pad, img_h))
+        if len(_legend_arrows) >= 8:
+            _legend_arrows.clear()
+        _legend_arrows[key] = arrow
+    return arrow
+
+
 def draw_legend(surface, center, max_mag):
     """A full-length sample arrow followed by '= <largest |F| on screen>', centered on `center`."""
     length = config.ARROW_MAX_M * config.PIXELS_PER_METER
     width, head, head_w = field_arrow_shape(length)
-    k = 3
     pad, img_h = px(4), px(16)
-    big = pygame.Surface(((round(length) + 2 * pad) * k, img_h * k), pygame.SRCALPHA)
-    draw_arrow(big, (pad * k, img_h * k / 2), ((pad + length) * k, img_h * k / 2), (*config.ARROW, 235),
-               width * k, head * k, head_w * k)
-    arrow = pygame.transform.smoothscale(big, (round(length) + 2 * pad, img_h))
+    arrow = _legend_arrow(length, width, head, head_w, pad, img_h)
     value = format_force(max_mag) if max_mag > 0 else "0 N"
-    text = get_font(14, "mono").render(f"= {value}", True, config.TEXT)
+    text = _text_image(f"= {value}", 14, config.TEXT, kind="mono")
     gap = px(6)
     left = center[0] - (arrow.get_width() + gap + text.get_width()) // 2
     surface.blit(arrow, arrow.get_rect(midleft=(left, center[1])))
