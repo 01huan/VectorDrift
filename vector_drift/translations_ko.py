@@ -1324,4 +1324,11 @@ KO: dict[str, str] = {
     "Operator group": "연산 그룹",
     "Two slots combined with + - * / (click its operator to change it).":
         "두 슬롯을 + - * / 로 조합합니다 (연산자를 클릭해 바꾸세요).",
+    # levels_hud.py — the level select's chest shard counter, its tooltip, the Check-in button
+    "Check-in": "출석 체크",
+    "Today's reward claimed": "오늘의 보상을 이미 받았습니다",
+    "Every {count} Chest Shards make a chest.": "상자 조각 {count}개로 상자 1개가 만들어집니다.",
+    "Daily check-in: sometimes {a}, {b} or {c} shards": "일일 출석 체크: 가끔 조각 {a}, {b} 또는 {c}개",
+    "Daily challenge: {count} shards for each day's first clear": "일일 도전: 매일 첫 클리어마다 조각 {count}개",
+    "Level up: {count} shards per level": "레벨 업: 레벨마다 조각 {count}개",
 }
