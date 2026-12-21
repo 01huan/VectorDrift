@@ -271,8 +271,8 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
 
         fx_text = str(rec.get("fx_text", "") or "")
         fy_text = str(rec.get("fy_text", "") or "")
-        fx, fx_err, _fx_pos = diagnose_expression(fx_text)
-        fy, fy_err, _fy_pos = diagnose_expression(fy_text)
+        fx, _, _fx_pos = diagnose_expression(fx_text)
+        fy, _, _fy_pos = diagnose_expression(fy_text)
         self._field_layer = None
         # A record saved under older rules may no longer parse: the flight
         # still plays from its frames, but there is no field to draw.
