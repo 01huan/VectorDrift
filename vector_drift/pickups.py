@@ -253,8 +253,3 @@ def check_pickups_segment(pickups, p0, p1, hull_radius, ctx=None):
         events.append(event)
     return events
 
-
-def active_pickups(pickups):
-    """Pickups still in play (not consumed)."""
-    return [p for p in pickups or () if not p.consumed]
-

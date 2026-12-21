@@ -12,8 +12,6 @@ from vector_drift.pickups import (
     SHOCKWAVE_BLAST_RADIUS,
     SHIELD_DURATION,
     PickupState,
-    active_pickups,
-    shockwave_effect,
     extratime_effect,
     shield_effect,
     check_pickups_segment,
@@ -96,7 +94,6 @@ def test_shockwave_triggers_once():
     first = check_pickups_segment([pickup], (-1, 0), (1, 0), 0.2, ctx=None)
     second = check_pickups_segment([pickup], (-1, 0), (1, 0), 0.2, ctx=None)
     assert len(first) == 1 and second == []
-    assert active_pickups([pickup]) == []
 
 
 def test_shockwave_removes_obstacles_through_flight():
@@ -157,7 +154,7 @@ def test_fixed_levels_owned_by_data():
 
 
 def test_random_pickups_on_route_and_unstacked():
-    from vector_drift.level_presets import get_preset, RandomPreset
+    from vector_drift.level_presets import RandomPreset
     from vector_drift.physics import segment_hits_circle
     from vector_drift.random_level import generate_with_corridor, place_pickups
     import random as _random
