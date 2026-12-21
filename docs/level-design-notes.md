@@ -1366,3 +1366,112 @@ First Blast, as the index says; First Blast's slanted line is still the bigger i
 - *An arch (1:4):* it is First Unbound's shape, and one Swirl flies it.
 - *A planet that only a level ship can enter:* the ships that bounce back off its
   hood come in along the line of the answer itself.
+
+## Jump Start (id 26, to go between First Extratime and First Unbound)
+
+**Reviews:** First Pull's swing and First Wormhole's jump, together. It may use
+Push, Pull, Swirl, rocks, Shockwave, wormholes and Extratime, what the player has
+seen by then.
+
+**Why these two:** of the pairs on offer, these two need each other. A wormhole
+keeps the ship's velocity, so *when* the ship goes in decides how it comes out; a
+Pull's swing is the one block that makes "when" something the player sets with a
+slider. The other pairs fall apart into two lessons in a row: a Shockwave clears a
+rock wherever it is met, and an Extratime only adds seconds. A Swirl with a
+wormhole would have been the other candidate, but one Swirl is exactly what the
+single-block check flies, so it would have had to be beaten by its own answer.
+
+**Main block and key element:** the key element is the wormhole (criterion 3 takes
+it away); the main block is the Pull. A wall of rocks closes the map from edge to
+edge, so without the wormhole nothing gets through, whatever the force.
+
+**The natural solution:** F = (1, -4y). The ship swings up from (-9, -4) and, on its
+way down from the top of the swing, falls into the black hole at (-6.4, 1.6). It
+comes out of the white hole at (-2, 2) behind the wall, still moving down, dips
+under a column that hangs from the top edge, and swings up to the planet at the top
+of its next swing. F = (0.5, -2y) flies the very same path 1.41 times slower; the
+doubled one has no half on a slider.
+
+**Why one block cannot do it:** the ship has to enter the black hole moving down
+and to the right, then dip and rise again behind the wall. One Swirl that comes
+down to the right turns clockwise and keeps doing so after the jump, so it cannot
+dip and rise again; one that turns the other way cannot come down to the right.
+A constant force cannot rise and fall at all.
+
+### Rounds
+
+"Single" is criterion 4 (of 13,267,701), "random" criterion 6 (of 2,000). Without
+the wormhole no answer arrived in any round (0 of 7,000) and the flood fill found no
+way past the wall.
+
+| Round | Change | Constants | Single | Near | Random | Index |
+|---|---|---|---|---|---|---|
+| 1 | A wall at x = 0; F = (1, -y) swings up into a black hole at (-3, 4), out of a white hole at (2.5, -4), up to the planet at (8.5, 0) | 17 | 121,048 | 10/10 | 15 | 4.27 |
+| 2 | New start: in at the top of the swing moving level, out of a low white hole (0, -5) moving level; F = (1, 2(-1 - y)) | 0 | 13,527 | 9/10 | 3 | 5.38 |
+| 3 | New start: in on the way down at (-6.4, 1.6), out at (-2, 2) still moving down, planet (4.6, 2); F = (0.5, -2y) | 8 | 61,004 | 9/10 | 6 | 5.17 |
+| 4 | A column of three rocks hangs from the top edge at x = 1, between white hole and planet | 1 | 203 | 9/10 | 1 | 5.64 |
+| 5 | A rock under the black hole, (-6.3, 0.1) r 0.9 | 0 | 41 | 9/10 | 2 | 5.49 |
+| 6 | The answer doubled: F = (1, -4y), the same path | 0 | 41 | 10/10 | 2 | 4.89 |
+| 7 | A rock under the column's foot, (1.2, -1.7) r 0.8 | 0 | 7 | 9/10 | 0 | 5.50 |
+| 8 | That rock moved to (1.0, -1.6), r 0.75 | 0 | 14 | 10/10 | 0 | 5.30 |
+| 9 | The planet up to (6.6, 3.7), the top of the next swing | 0 | 19 | 10/10 | 0 | 5.30 |
+| 10 | The guard under the black hole moved to (-7.0, 0.2), r 1.0, closing the gap to the wall | **0** | **0** | **10/10** | **0** | **5.30** |
+
+**Rounds 1 to 3.** In round 1 whatever left the white hole up and to the right saw
+the planet. Round 2 made the jump level in, level out: Swirls bounced about left of
+the wall until they found the black hole from some side. Round 3 used what a Swirl
+cannot do: keep turning one way after the jump and still dip and rise. It failed
+only because the white hole and the planet were at one height. **Round 4** hung a
+column between them, and the singles fell to 203, all with bounces: they climbed
+into the black hole from below and rattled about in the pocket between wall and
+column. **Round 5** guarded the black hole from below (41). **Round 6** changed no
+rock: the index was over the range because of the halves on the sliders, and the
+doubled answer flies the same path. **Round 7** closed the lane along the foot of
+the column, which half of the rest used, but the neighbour F = (0.9, -4y) swung up
+into the new rock; **round 8** pulled the rock back from it. **Round 9** tried a
+planet where the answer comes in flat: no help, the same clockwise Swirls got there.
+Reading their entries into the black hole showed all 19 coming up from the lower left
+at about 65 degrees, past the left side of the guard, while the answer falls in from
+the upper left at -73 degrees. **Round 10** moved the guard to close that side too.
+
+The index needs a few lucky random answers to stay low: with none at all (rounds 8
+to 10) it is 5.30, the very top of the range, and only because every neighbour
+arrives.
+
+### Result
+
+Start (-9, -4), planet (6.6, 3.7) with radius 1, limit 9 s. Wall: rocks of radius
+1.6 at x = -4.5, y = -6, -3, 0, 3, 6. Column: radius 1.6 at x = 1, y = 0.4, 3.6,
+6.8, and (1, -1.6) radius 0.75 at its foot. Guard: (-7, 0.2) radius 1. Black hole
+(-6.4, 1.6), white hole (-2, 2), radius 0.5.
+
+| | Criterion | Result | |
+|---|---|---|---|
+| 1 | F = (1, -4y) | arrives through the wormhole, no bounce | met |
+| 2 | constant forces | 0 of 1,681 | met |
+| 3 | without the wormhole | 0 of 7,000, no way past the wall | met |
+| 4 | single blocks | 0 of 13,267,701 | met |
+| 5 | neighbours | 10 of 10 | met |
+| 6 | random answers | 0 of 2,000 | met |
+| 7 | time | 4.39 s of 9.00 s | met |
+| 8 | index | 5.30 (range 4.0 to 5.3) | met |
+
+**How forgiving it is:** of 1,500 tidy Push + Pull answers (Push 0.5 to 3 on x and
+-1 to 1 on y, a Pull on y with line -1 to 1 and strength 1 to 10), 178 arrive,
+nearly all with the strength about four times the push: 0.5 and 2, 1 and 4, 1.5 and
+6, 2 and 8, 2.5 and 10. Two Pulls, Seesaw's recipe, get through in 11 of 450. The
+idea is "a swing whose downstroke meets the black hole", and the ratio is what sets
+it.
+
+**How hard it is, in words:** easier than Seesaw: one Pull, a plain wall, and the
+wormhole's trick is the one First Wormhole taught. Its index is a little under
+First Unbound's, as it should be.
+
+### Tried and dropped
+
+- *Coming out moving up (round 1):* anything that leaves a white hole upward sees
+  an open planet.
+- *A level jump (round 2):* a ship can find a level way into the black hole after
+  bouncing about anywhere.
+- *A planet where the answer comes in flat (round 9):* the Swirls that were left
+  were not choosing the planet but the black hole.
