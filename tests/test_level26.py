@@ -4,8 +4,6 @@ The grids here are thin; the full ones are flown by hand with
 tools/check_level_design.py (see docs/level-design-notes.md).
 """
 
-import pytest
-
 from tools import check_level_design as check
 from vector_drift.data_levels import _LEVEL_26 as LEVEL
 from vector_drift.field_blocks import Block
@@ -27,6 +25,5 @@ def test_the_reference_answer_arrives_through_the_wormhole():
 
 
 # --- criterion 2: constant forces -----------------------------------------------------------
-@pytest.mark.xfail(strict=True, reason="round 4: one constant force arrives")
 def test_no_constant_force_arrives():
     assert check.arrivals(LEVEL, check.constant_pushes()) == []

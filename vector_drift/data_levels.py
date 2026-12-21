@@ -1198,6 +1198,9 @@ _LEVEL_26 = LevelSpec(
     ) + tuple(
         # A column from the top edge down: under it, then up to the planet.
         ObstacleSpec(center=(1.0, y), radius=1.6) for y in (0.4, 3.6, 6.8)
+    ) + (
+        # Under the black hole: it is entered only from above.
+        ObstacleSpec(center=(-6.3, 0.1), radius=0.9),
     ),
     holes=(HoleSpec.from_centers((-6.4, 1.6), (-2.0, 2.0), 0.5),),
 )
