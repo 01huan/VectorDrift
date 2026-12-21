@@ -22,7 +22,7 @@ from .. import config
 from ..achievements import ACHIEVEMENTS, FAILURE, MECHANICS, PROGRESS, SKILL, display_name
 from ..config import px
 from ..image_assets import AssetSpec, load_image, register
-from ..image_assets import COIN_TRADE
+from ..image_assets import CHEST_SHARD_ICON, COIN_TRADE
 from ..ui import draw_icon_row, draw_text, get_font, wrap_text
 
 SS = 4                                  # icons are drawn this many times larger, then smoothed
@@ -133,9 +133,10 @@ LEVEL_BADGE_BG = (28, 40, 66)
 
 @dataclass(frozen=True)
 class LevelUpToast:
-    """A level-up popup: the level reached and the coins paid for it."""
+    """A level-up popup: the level reached and the coins and chest shards paid for it."""
     level: int
     coins: int
+    shards: int = 0
 
 
 @dataclass(frozen=True)
@@ -153,24 +154,24 @@ class ToastStack:
         self.waiting.append((achievement, tier))
         self._fill()
 
-    def push_level_up(self, level, coins):
+    def push_level_up(self, level, coins, shards=0):
         """Pop up a level up. True if a new popup was queued.
 
         A level-up popup still waiting or not yet sliding out takes the new
-        level and adds the coins instead (False), so one clear or a burst of
+        level and adds the coins and shards instead (False), so one clear or a burst of
         unlocks shows one popup; a merged popup that is up stays a whole
         hold again.
         """
         for i, (item, _tier) in enumerate(self.waiting):
             if isinstance(item, LevelUpToast):
-                self.waiting[i] = (LevelUpToast(level, item.coins + coins), 0)
+                self.waiting[i] = (LevelUpToast(level, item.coins + coins, item.shards + shards), 0)
                 return False
         for toast in self.shown:
             if isinstance(toast[0], LevelUpToast) and toast[2] <= SLIDE_S + HOLD_S:
-                toast[0] = LevelUpToast(level, toast[0].coins + coins)
+                toast[0] = LevelUpToast(level, toast[0].coins + coins, toast[0].shards + shards)
                 toast[2] = min(toast[2], SLIDE_S)
                 return False
-        self.waiting.append((LevelUpToast(level, coins), 0))
+        self.waiting.append((LevelUpToast(level, coins, shards), 0))
         self._fill()
         return True
 
@@ -276,5 +277,7 @@ def _draw_level_up(surface, card, icon, toast):
     draw_text(surface, "LEVEL UP", (tx, card.y + px(12)), 11, config.TEXT_DIM, kind="bold")
     draw_text(surface, t("Level {level}", level=toast.level),
               (tx, card.y + px(27)), 17, config.TEXT, kind="bold")
-    draw_icon_row(surface, [COIN_TRADE, (t("+{coins} coins", coins=toast.coins), config.TEXT)],
-                  (tx, card.y + px(50)), 13)
+    paid = [COIN_TRADE, (t("+{coins} coins", coins=toast.coins), config.TEXT)]
+    if toast.shards > 0:
+        paid += [CHEST_SHARD_ICON, (t("+{count} Chest Shards", count=toast.shards), config.TEXT)]
+    draw_icon_row(surface, paid, (tx, card.y + px(50)), 13)

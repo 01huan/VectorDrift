@@ -227,7 +227,8 @@ def announce_level_up(manager, level_up):
     if level_up is None:
         return
     toasts = getattr(manager, "toasts", None)
-    if toasts is None or not toasts.push_level_up(level_up.to_level, level_up.coins):
+    if toasts is None or not toasts.push_level_up(level_up.to_level, level_up.coins,
+                                                   getattr(level_up, "shards", 0)):
         return
     try:
         manager.audio.play("achievement")
