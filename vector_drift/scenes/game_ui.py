@@ -595,6 +595,31 @@ class GameUIMixin:
         return (self.level.id, self.session.random_seed, self.launch_pos,
                 self.lives, getattr(self.session, "ship_id", None), obstacles, pickups)
 
+    def _solver_level(self):
+        """The level the AI Solver flies: this launch's start and remaining pickups.
+
+        Solve from the *current* launch point: after a TIMEOUT resume the ship
+        sits at the stopped position, not the level start, so the cached
+        formulas must be re-derived from here.
+
+        Leave out every pickup already consumed in this run. Flight starts
+        from the level's pickup specs, so a taken object would still be
+        flyable in the simulation while the real launch no longer has it:
+        the formula found for it then fails in the actual game.
+        """
+        level = self.level
+        if tuple(level.start) != tuple(self.launch_pos):
+            level = replace(level, start=tuple(self.launch_pos))
+        specs = tuple(getattr(level, "pickups", ()) or ())
+        taken = {tuple(p.center)
+                 for p in (getattr(self, "pickups", None) or ())
+                 if getattr(p, "consumed", False)}
+        if taken:
+            remaining = tuple(s for s in specs if tuple(s.center) not in taken)
+            if len(remaining) != len(specs):
+                level = replace(level, pickups=remaining)
+        return level
+
     def _kick_ai_for_state(self):
         key = self._state_key()
         self._last_state_key = key
@@ -615,15 +640,9 @@ class GameUIMixin:
         self.ai_result = None
         seed = self.session.random_seed
         self.ai_job_state_key = key
-        # Solve from the *current* launch point: after a TIMEOUT resume the
-        # ship sits at the stopped position, not the level start, so the
-        # cached formulas must be re-derived from here.
-        solve_level = self.level
-        if tuple(self.level.start) != tuple(self.launch_pos):
-            solve_level = replace(self.level, start=tuple(self.launch_pos))
         self.ai_job = run_solver_async(
             self.ai_solver,
-            solve_level,
+            self._solver_level(),
             rng_seed=seed,
             progress_callback=lambda r: setattr(self, "ai_result", r),
         )
