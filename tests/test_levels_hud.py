@@ -95,3 +95,65 @@ def test_tooltip_shows_only_while_hovering_the_counter(scale):
     assert pygame.Rect(0, 0, config.WINDOW_W, config.WINDOW_H).contains(tip)
     _hover(scene, (config.WINDOW_W // 2, config.WINDOW_H // 2))
     assert scene.shard_tooltip_rect is None
+
+
+# --- the Check-in button ---------------------------------------------------------------
+from datetime import date  # noqa: E402
+
+from vector_drift import checkin, daily_level  # noqa: E402
+
+DAY = date(2026, 12, 21)
+
+
+@pytest.fixture
+def today(monkeypatch):
+    monkeypatch.setattr(checkin, "daily_today", lambda: DAY)
+    monkeypatch.setattr(daily_level, "daily_today", lambda now=None: DAY)
+    return DAY
+
+
+@pytest.mark.parametrize("coins", [5, 5555, 9_999_999])
+def test_three_rows_never_overlap(scale, coins):
+    scene = _drawn(_manager(coins=coins, xp_total=2699))
+    rows = [scene.balance_rect.union(scene.shard_rect), scene.level_row_rect,
+            scene.checkin_button.rect]
+    for upper, lower in zip(rows, rows[1:]):
+        assert lower.top >= upper.bottom
+    button = scene.checkin_button.rect
+    assert button.left == scene.balance_rect.left
+    for other in _top_buttons(scene) + [scene.menu_button, scene.continue_button]:
+        for row in rows:
+            assert not row.colliderect(other.rect), other.label
+    assert not button.colliderect(scene.grid_rect())
+    assert not button.colliderect(scene.prev_arrow.rect)
+
+
+def test_button_is_bright_before_checking_in(today):
+    scene = _drawn(_manager())
+    assert scene.checkin_button.claimed is False
+    bg, _text = scene.checkin_button.colors()
+    assert bg in (config.BUTTON_PLAIN, config.BUTTON_PLAIN_HOVER)
+
+
+def test_button_dims_once_checked_in(today):
+    manager = _manager()
+    checkin.check_in(manager.session, DAY)
+    scene = _drawn(manager)
+    assert scene.checkin_button.claimed is True
+    assert scene.checkin_button.colors() == (levels_hud.CLAIMED_BG, levels_hud.CLAIMED_TEXT)
+
+
+def test_button_lights_up_again_the_next_day(monkeypatch, today):
+    manager = _manager()
+    checkin.check_in(manager.session, DAY)
+    scene = _drawn(manager)
+    monkeypatch.setattr(checkin, "daily_today", lambda: date(2026, 12, 22))
+    scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
+    assert scene.checkin_button.claimed is False
+
+
+def test_first_guess_matches_the_drawn_place():
+    scene = levels.LevelSelectScene(_manager())
+    guess = scene.checkin_button.rect.copy()
+    scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
+    assert scene.checkin_button.rect.topleft == guess.topleft

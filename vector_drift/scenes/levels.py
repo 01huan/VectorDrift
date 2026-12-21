@@ -4,7 +4,7 @@ import time
 
 import pygame
 
-from .. import config, daily_level, render
+from .. import checkin, config, daily_level, render
 from ..config import px
 from ..daily_records import get_record
 from ..data import all_levels, is_custom_level, level_number
@@ -14,7 +14,8 @@ from ..level_presets import get_preset, is_dynamic_level
 from ..image_assets import COIN_BALANCE
 from ..ui import Button, draw_coins, draw_text, icon_surface, wrap_text
 from .base import Scene
-from .levels_hud import draw_shard_counter, draw_tooltip, shard_tooltip_lines
+from .levels_hud import (CheckinButton, checkin_button_top, draw_shard_counter, draw_tooltip,
+                         first_checkin_button_top, shard_tooltip_lines)
 from .xp_ui import draw_level_row
 
 CARDS_PER_PAGE = PER_PAGE    # 3x3 grid, every slot a level card
@@ -179,6 +180,9 @@ class LevelSelectScene(Scene):
                                      style="plain", font_size=17)
         self.daily_button = Button((config.WINDOW_W - px(900), px(20), px(160), px(40)), "Daily",
                                    style="plain", font_size=17)
+        # Placed for real under the level row on every draw; this first guess
+        # is the same spot, so a click before the first frame still lands.
+        self.checkin_button = CheckinButton(first_checkin_button_top())
         self._rebuild_cards()
         # One click from here to the next thing to play (bottom right, clear
         # of the grid and of Main Menu on the other side).
@@ -281,6 +285,7 @@ class LevelSelectScene(Scene):
             self.lab_button.handle_event(event)
             self.tutorial_button.handle_event(event)
             self.daily_button.handle_event(event)
+            self.checkin_button.handle_event(event)
             self.continue_button.handle_event(event)
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             for lid, rect in self.cards:
@@ -346,6 +351,9 @@ class LevelSelectScene(Scene):
         self.shard_rect = draw_shard_counter(surface, self.session.chest_shards, self.balance_rect)
         self.level_row_rect = draw_level_row(surface, self.session.xp_total,
                                              (px(12), self.balance_rect.bottom + px(8)))
+        self.checkin_button.place(checkin_button_top(self.level_row_rect))
+        self.checkin_button.claimed = checkin.checked_in(self.session)
+        self.checkin_button.draw(surface)
         cx = config.WINDOW_W // 2
         draw_text(surface, "SELECT LEVEL", (cx, px(110)), 40, config.TEXT, kind="bold", anchor="center")
         draw_text(surface, "Choose a mission", (cx, px(152)), 16, config.TEXT_DIM, anchor="center")

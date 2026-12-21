@@ -13,7 +13,7 @@ import pygame
 from .. import config
 from ..config import px
 from ..i18n import t, verbatim
-from ..image_assets import CHEST_SHARD_ICON
+from ..image_assets import CHECKIN_ICON, CHEST_SHARD_ICON
 from ..ui import draw_icon_row, draw_text, get_font
 
 SHARD_GAP = 18          # from the end of the coin balance to the shard counter (logical px)
@@ -73,3 +73,63 @@ def draw_tooltip(surface, lines, anchor):
                   config.TEXT if i == 0 else config.TEXT_DIM, kind="bold" if i == 0 else "ui")
         y += px(TIP_LINE)
     return rect
+
+
+CHECKIN_W, CHECKIN_H = 132, 30      # the Check-in button (logical px)
+CHECKIN_GAP = 10                    # from the level row to the button
+CHECKIN_LABEL = "Check-in"
+CLAIMED_BG = (30, 36, 52)           # today's reward claimed: a darker, quieter button
+CLAIMED_TEXT = config.TEXT_FAINT
+
+
+class CheckinButton:
+    """The third row: a calendar icon and "Check-in".
+
+    ``claimed`` (today's reward taken) dims it; the level select asks
+    checkin.checked_in every frame, so it lights up again after midnight.
+    """
+
+    def __init__(self, top_left=(0, 0)):
+        self.rect = pygame.Rect(top_left, (px(CHECKIN_W), px(CHECKIN_H)))
+        self.hover = False
+        self.claimed = False
+
+    def place(self, top_left):
+        self.rect.topleft = top_left
+
+    def handle_event(self, event):
+        """"click" when clicked, else None."""
+        if event.type == pygame.MOUSEMOTION:
+            self.hover = self.rect.collidepoint(event.pos)
+        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if self.rect.collidepoint(event.pos):
+                return "click"
+        return None
+
+    def colors(self):
+        """(background, text) for the current state."""
+        if self.claimed:
+            return CLAIMED_BG, CLAIMED_TEXT
+        bg = config.BUTTON_PLAIN_HOVER if self.hover else config.BUTTON_PLAIN
+        return bg, (255, 255, 255)
+
+    def draw(self, surface):
+        bg, text = self.colors()
+        pygame.draw.rect(surface, bg, self.rect, border_radius=px(3))
+        if self.claimed:
+            pygame.draw.rect(surface, config.PANEL_EDGE, self.rect, width=max(1, px(1)),
+                             border_radius=px(3))
+        icon_row = draw_icon_row(surface, [CHECKIN_ICON, (CHECKIN_LABEL, text)], self.rect.center,
+                                 15, anchor="center")
+        return icon_row
+
+
+def checkin_button_top(level_row_rect):
+    """Where the Check-in button starts: under the level row, at the left margin."""
+    return (px(12), level_row_rect.bottom + px(CHECKIN_GAP))
+
+
+def first_checkin_button_top():
+    """checkin_button_top before anything is drawn: two rows of FONT_SIZE bold text above it."""
+    row = get_font(FONT_SIZE, "bold").get_height()
+    return (px(12), px(12) + row + px(8) + row + px(CHECKIN_GAP))
