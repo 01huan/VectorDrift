@@ -91,10 +91,8 @@ def _read_number(text, i):
     raw = match.group()
     if _significant_digits(raw) > MAX_NUMBER_DIGITS:
         raise ParseError("Number too large", i)
-    try:
-        value = float(raw)
-    except (ValueError, OverflowError) as exc:
-        raise ParseError("Number too large", i) from exc
+    # _NUMBER_RE only matches digits and one dot, which float() always reads.
+    value = float(raw)
     if not math.isfinite(value) or abs(value) > MAX_ABS_RESULT:
         raise ParseError("Number too large", i)
     return Token("num", value, i), end
@@ -175,10 +173,17 @@ def tokenize(text):
     1000 and ``2 x`` is ``2x``.  Positions (in tokens and in errors) still
     point into the text as typed, so the editor underlines the right place.
     """
-    kept = [i for i, ch in enumerate(text) if not ch.isspace()]
-    compact = "".join(text[i] for i in kept)
+    if any(ch.isspace() for ch in text):
+        kept = [i for i, ch in enumerate(text) if not ch.isspace()]
+        compact = "".join(text[i] for i in kept)
+    else:
+        # The common case: no mapping to build, positions are already right.
+        kept = None
+        compact = text
 
     def typed(pos):
+        if kept is None:
+            return pos
         return kept[pos] if pos < len(kept) else len(text)
 
     try:
