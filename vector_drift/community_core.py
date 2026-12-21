@@ -106,7 +106,7 @@ def float_of(value: Any, default: float = 0.0) -> float:
         number = float(value)
     except (TypeError, ValueError, OverflowError):
         return default
-    if number != number or number in (float("inf"), float("-inf")):
+    if not math.isfinite(number):       # NaN or an infinity
         return default
     return number
 
@@ -140,7 +140,7 @@ def round_half_up(value: Any) -> int:
         number = float(value)
     except (TypeError, ValueError, OverflowError):
         return 0
-    if number != number or number in (float("inf"), float("-inf")):
+    if not math.isfinite(number):       # NaN or an infinity
         return 0
     return int(number + 0.5) if number >= 0 else -int(-number + 0.5)
 
