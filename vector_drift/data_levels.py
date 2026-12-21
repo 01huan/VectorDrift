@@ -1157,23 +1157,23 @@ LEVELS = [
 
 # Seesaw (id 25), to go between First Pull and First Blast: two Pulls, one on x
 # and one on y. The pull on y is nine times as strong, so it swings three times
-# as fast: up, down and level again while x swings across once, an S that one
-# swirl cannot fly. Reference solution: F = (-x, 9(-1 - y)).
+# as fast: up, down and up again while x swings across once, an S that one
+# swirl cannot fly. Reference solution: F = (-1 - x, 9(-1 - y)).
 _LEVEL_25 = LevelSpec(
     id=25,
     name="Seesaw",
-    start=(-8.0, -5.0),
-    target_center=(4.6, -5.0),
+    start=(-9.0, -5.0),
+    target_center=(7.0, 3.0),
     target_radius=1.0,
     ship_id="ship01",
     time_limit=9.0,
     obstacles=(
         # The column in the middle, from the bottom edge up.
-        ObstacleSpec(center=(-2.5, -6.0), radius=1.8),
-        ObstacleSpec(center=(-2.5, -2.4), radius=1.8),
+        ObstacleSpec(center=(-3.5, -6.0), radius=1.8),
+        ObstacleSpec(center=(-3.5, -2.4), radius=1.8),
         # A hood over the planet.
-        ObstacleSpec(center=(3.4, -2.8), radius=0.9),
-        ObstacleSpec(center=(5.2, -3.0), radius=0.9),
+        ObstacleSpec(center=(6.0, 4.9), radius=0.9),
+        ObstacleSpec(center=(7.9, 5.0), radius=0.9),
     ),
 )
 
