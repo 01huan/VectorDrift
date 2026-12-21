@@ -34,15 +34,3 @@ def open_community(manager, category: str = "levels", back_to=None):
         scene = CommunityLevelsScene(manager, back_to=back_to)
     manager.switch(scene)
     return scene
-
-
-def community_scene(manager, category: str = "levels", back_to=None):
-    """A community scene for ``category`` without switching to it."""
-    category = category if category in COMMUNITY_SCENES else "levels"
-    if category == "functions":
-        from .community_functions import CommunityFunctionsScene
-
-        return CommunityFunctionsScene(manager, back_to=back_to)
-    from .community_levels import CommunityLevelsScene
-
-    return CommunityLevelsScene(manager, back_to=back_to)

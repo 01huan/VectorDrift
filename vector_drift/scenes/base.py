@@ -139,13 +139,13 @@ class Session(ReplaysPropertiesMixin):
 # Alias properties so callers can use any of these names for the launch origin.
 for _alias in ("play_source", "origin", "played_from", "level_origin",
                "source", "return_scene", "back_target"):
-    def _make(alias):
+    def _make():
         def getter(self):
             return self.level_source
         def setter(self, value):
             self.level_source = value
         return property(getter, setter)
-    setattr(Session, _alias, _make(_alias))
+    setattr(Session, _alias, _make())
 
 
 def back_scene_for_level(session, scene=None):

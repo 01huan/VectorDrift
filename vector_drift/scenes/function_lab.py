@@ -200,8 +200,6 @@ class FunctionLabScene(LabBlocksMixin, Scene):
                                   style="plain", font_size=17)
         self.community_button = Button((px(LEFT_X + 80), px(NEW_Y), px(160), px(30)), "Public Functions",
                                        style="plain", font_size=14)
-        self.public_button = self.community_button
-        self.public_functions_button = self.community_button
         self.prev_button = Button((px(PREV_X), px(LIST_HEADER_Y - 8), px(PREV_W), px(26)), "‹",
                                   style="plain", font_size=15)
         self.next_button = Button((px(NEXT_X), px(LIST_HEADER_Y - 8), px(NEXT_W), px(26)), "›",
@@ -997,8 +995,3 @@ class FunctionLabScene(LabBlocksMixin, Scene):
         for button in self.delete_confirm.values():
             if isinstance(button, Button):
                 button.draw(surface)
-
-
-# Aliases (the scene is reachable under a few names in tests and scripts).
-FunctionLab = FunctionLabScene
-LabScene = FunctionLabScene
