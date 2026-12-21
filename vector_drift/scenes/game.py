@@ -1,7 +1,5 @@
 """Game screen: set up the force field, launch, watch the flight."""
 
-import logging
-
 from ..daily_level import is_daily_level
 from ..data import get_level, is_custom_map, section_count
 from ..hints import get_hint
@@ -10,7 +8,6 @@ from ..ui import draw_coins, draw_icon_row, draw_text
 from ..solver import PSOConfig, run_solver_async
 from .base import Scene
 from .game_section_pan import SectionPan
-log = logging.getLogger(__name__)
 
 # Re-exported for callers/tests that historically imported these names from
 # this module. The scene implementation imports them from game_layout.

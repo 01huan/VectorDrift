@@ -127,26 +127,6 @@ class Session(ReplaysPropertiesMixin):
     def owned_ship_ids(self, value):
         self.owned_ships = set(value) if value is not None else {"ship01"}
 
-    @property
-    def unlocked_ship_ids(self):
-        return self.owned_ships
-
-    @unlocked_ship_ids.setter
-    def unlocked_ship_ids(self, value):
-        self.owned_ships = set(value) if value is not None else {"ship01"}
-
-
-# Alias properties so callers can use any of these names for the launch origin.
-for _alias in ("play_source", "origin", "played_from", "level_origin",
-               "source", "return_scene", "back_target"):
-    def _make():
-        def getter(self):
-            return self.level_source
-        def setter(self, value):
-            self.level_source = value
-        return property(getter, setter)
-    setattr(Session, _alias, _make())
-
 
 def back_scene_for_level(session, scene=None):
     """Return the scene class to go back to from a level (play screen or result screen)."""
@@ -156,23 +136,9 @@ def back_scene_for_level(session, scene=None):
     for obj in (scene, session):
         if obj is None:
             continue
-        for attr in ("level_source", "play_source", "origin", "played_from",
-                     "level_origin", "source", "return_scene", "back_target"):
-            val = getattr(obj, attr, None)
-            if val:
-                source = val
-                break
+        source = getattr(obj, "level_source", None)
         if source:
             break
-    # Also check the loaded level object for an origin tag.
-    if source is None:
-        level_obj = getattr(scene, "level", None) or getattr(scene, "full_level", None)
-        if level_obj is not None:
-            for attr in ("source", "origin", "level_source"):
-                val = getattr(level_obj, attr, None)
-                if val:
-                    source = val
-                    break
 
     s = str(source).lower() if source is not None else ""
 

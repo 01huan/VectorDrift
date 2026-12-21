@@ -35,13 +35,11 @@ class GameCoreMixin:
     # The tutorial and the lesson keep them as unknown symbols.
     allow_params = True
 
-    def __init__(self, manager, source=None, origin=None, level_source=None,
-                 play_source=None, **kwargs):
+    def __init__(self, manager, source=None, **kwargs):
         super().__init__(manager)
-        _src = source or origin or level_source or play_source
-        if _src is not None:
-            self.level_source = _src
-            self.session.level_source = _src
+        if source is not None:
+            self.level_source = source
+            self.session.level_source = source
         self.pause_menu = None          # Esc menu; while open the level is paused
         self.pause_settings = None
         self.pause_help = None          # formula reference over the pause menu
@@ -95,6 +93,7 @@ class GameCoreMixin:
         self.total_time = 0.0
         self.resumed = False            # a time-up leg was continued this run (Fashionably Late)
         self._replay_frames = []
+        self._replay_pickup_events = []   # pickup events of this launch (replay, game_pickups)
         self.state = SETUP
         self.flight = None
         self._load_section_props()
@@ -120,8 +119,6 @@ class GameCoreMixin:
                                  on_change=self._on_text_change)
         # Sliders for the formula parameters, in the editor's footer while
         # setting up (TELEMETRY only has values in flight).
-        if not isinstance(getattr(self.session, "param_values", None), dict):
-            self.session.param_values = {}
         self.param_panel = ParamPanel(self.session.param_values) if self.allow_params else None
         header = self.editor.header_rect
         self.run_button = IconButton((header.right - px(30), header.y + px(3), px(24), px(22)), "play",
@@ -193,23 +190,24 @@ class GameCoreMixin:
 
     def _load_level(self):
         """The level this scene plays (the session's level; tutorial scenes override it)."""
-        if is_daily_level(self.session.level_id):
+        level_id = self.session.level_id
+        if is_daily_level(level_id):
             # The day picked when the player pressed Daily: Restart and Retry
             # stay on that day's map even after midnight.
             if self.session.daily_day is None:
                 self.session.daily_day = daily_level.daily_today()
             return daily_level.daily_map(self.session.daily_day).level
-        if is_dynamic_level(self.session.level_id) or is_custom_map(self.session.level_id, self.session):
+        dynamic = is_dynamic_level(level_id)
+        if dynamic or is_custom_map(level_id, self.session):
             # Same seed for the whole run: random layout (random maps) and the
             # offline AI solver both key off it, so it stays stable across
             # retry/play again even for custom maps.
             if self.session.random_seed is None:
                 import random as _random
                 self.session.random_seed = _random.SystemRandom().randint(0, 2 ** 31 - 1)
-            if is_dynamic_level(self.session.level_id):
-                return get_level(self.session.level_id, seed=self.session.random_seed)
-            return get_level(self.session.level_id)
-        return get_level(self.session.level_id)
+        if dynamic:
+            return get_level(level_id, seed=self.session.random_seed)
+        return get_level(level_id)
 
     def _load_section_props(self):
         """Pickups and black/white holes of the current section (self.level).
@@ -375,19 +373,5 @@ class GameCoreMixin:
 from ._delegation import _gm
 def PSOConfig(*a, **k):
     return _gm().PSOConfig(*a, **k)
-def draw_coins(*a, **k):
-    return _gm().draw_coins(*a, **k)
-def draw_icon_row(*a, **k):
-    return _gm().draw_icon_row(*a, **k)
-def draw_text(*a, **k):
-    return _gm().draw_text(*a, **k)
-def get_hint(*a, **k):
-    return _gm().get_hint(*a, **k)
 def get_level(*a, **k):
     return _gm().get_level(*a, **k)
-def run_solver_async(*a, **k):
-    return _gm().run_solver_async(*a, **k)
-
-
-def GameScene(*a, **k):
-    return _gm().GameScene(*a, **k)

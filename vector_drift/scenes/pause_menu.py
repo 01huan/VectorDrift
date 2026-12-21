@@ -24,7 +24,6 @@ class PauseMenu:
     """
 
     def __init__(self, in_flight=False, music_on=True, sfx_on=True, back="Levels"):
-        self.in_flight = in_flight          # Abort flight is only offered mid-flight
         self.confirming_quit = False
         rows = [("Resume", "resume", "primary")]
         if in_flight:
