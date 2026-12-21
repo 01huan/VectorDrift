@@ -147,7 +147,8 @@ class LevelSelectScene(Scene):
             if not is_custom_level(lv.id) and lv.id not in custom_ids
         ]
         # Cards go by the number shown (data.level_number), not the id: the
-        # random level's id is 999, its card sits after the last fixed level.
+        # random levels' ids are 999 (Easy) and 998 (Hard), their cards sit
+        # after the last fixed level.
         # level_ids lists the card keys in that order: a level's id, or the
         # slot number itself for a "Coming soon" placeholder.
         by_number = {level_number(lid): lid for lid in base_level_ids}
@@ -200,7 +201,7 @@ class LevelSelectScene(Scene):
             if lid not in cleared:
                 return lid
         last = getattr(self.session, "level_id", None)
-        # Only a campaign level: a dynamic map (the random level) is not a
+        # Only a campaign level: a dynamic map (a random level) is not a
         # "continue" target, even when it was the last thing played.
         return last if last in campaign else (campaign[-1] if campaign else None)
 

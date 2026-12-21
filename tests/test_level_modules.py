@@ -14,17 +14,15 @@ from vector_drift.level_modules import (
     generate_layout,
     known_modules,
 )
-from vector_drift.level_presets import RANDOM_PRESET, RandomPreset
+from vector_drift.level_presets import RANDOM_HARD_PRESET, RANDOM_PRESET, RandomPreset
 from vector_drift.level_validator import validate_level
 from vector_drift.level_presets import RANDOM_LEVEL_ID
 from dataclasses import replace
 
-TEMPLATES = {t.generator: t for t in RANDOM_PRESET.templates}
+TEMPLATES = {t.generator: t
+             for t in (*RANDOM_PRESET.templates, *RANDOM_HARD_PRESET.templates)}
 
 ALL_MODULES = ("corridor", "extreme_time", "wormhole_network", "maze", "bomb")
-
-# The themes the random level rotation actually uses.
-ROTATION_MODULES = ("corridor", "extreme_time", "wormhole_network", "maze")
 
 # The bomb theme is not part of the rotation any more, but the module itself
 # still works: this preset keeps it covered.
@@ -162,18 +160,23 @@ def test_extreme_time_route_winds_more_than_the_direct_line():
 
 
 def test_random_level_offers_every_module():
-    seen = set()
-    for seed in range(40):
-        _, report = generate_random_level_seeded(seed)
-        # A merged level reports every screen's module.
-        seen.update(report.metrics["modules"])
-        assert report.ok
-    assert seen == set(ROTATION_MODULES)
+    from vector_drift.level_presets import (RANDOM_HARD_LEVEL_ID, RANDOM_HARD_PRESET,
+                                            RANDOM_PRESET)
+    for level_id, preset in ((RANDOM_LEVEL_ID, RANDOM_PRESET),
+                             (RANDOM_HARD_LEVEL_ID, RANDOM_HARD_PRESET)):
+        seen = set()
+        for seed in range(40):
+            _, report = generate_random_level_seeded(seed, level_id)
+            # A merged level reports every screen's module.
+            seen.update(report.metrics["modules"])
+            assert report.ok
+        # Each card offers exactly the themes of its own pool.
+        assert seen == {t.generator for t in preset.templates}
 
 
-def generate_random_level_seeded(seed):
+def generate_random_level_seeded(seed, level_id=RANDOM_LEVEL_ID):
     from vector_drift.random_level import generate_random_level
-    return generate_random_level(RANDOM_LEVEL_ID, seed=seed, run_solver=False,
+    return generate_random_level(level_id, seed=seed, run_solver=False,
                                  return_report=True)
 
 

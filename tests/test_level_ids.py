@@ -19,7 +19,7 @@ import pytest
 from vector_drift import achievements as ach
 from vector_drift import config, data
 from vector_drift.data import SHIPS, LevelSpec, all_levels, default_ship_id, get_level, level_number
-from vector_drift.level_presets import RANDOM_LEVEL_ID, is_dynamic_level
+from vector_drift.level_presets import RANDOM_LEVEL_ID, dynamic_ids, is_dynamic_level
 
 RANDOM_BEST = 3.21
 
@@ -77,7 +77,8 @@ def test_the_random_level_has_a_fixed_id_and_is_numbered_after_the_campaign():
     ship = f"ship{random_number:02d}"
     expected = ship if ship in SHIPS else "ship01"
     assert default_ship_id(RANDOM_LEVEL_ID) == expected
-    assert [level_number(level.id) for level in all_levels()] == list(range(1, random_number + 1))
+    cards = len(dynamic_ids())
+    assert [level_number(level.id) for level in all_levels()] == list(range(1, random_number + cards))
 
 
 def test_a_fixed_level_is_numbered_by_its_place_in_levels():
@@ -97,8 +98,9 @@ def test_a_reordered_campaign_numbers_levels_by_place(monkeypatch):
     _reorder(monkeypatch, (1, 5, 2))
     assert [level_number(level_id) for level_id in (1, 5, 2)] == [1, 2, 3]
     assert level_number(RANDOM_LEVEL_ID) == 4                 # right after the last fixed level
-    assert [level.id for level in all_levels()] == [1, 5, 2, RANDOM_LEVEL_ID]
-    assert [level_number(level.id) for level in all_levels()] == [1, 2, 3, 4]
+    dynamic = list(dynamic_ids())
+    assert [level.id for level in all_levels()] == [1, 5, 2, *dynamic]
+    assert [level_number(level.id) for level in all_levels()] == list(range(1, 4 + len(dynamic)))
     # The ship goes with the number, not the id.
     assert default_ship_id(5) == ("ship02" if "ship02" in SHIPS else "ship01")
     # A custom level keeps its own id as its number.

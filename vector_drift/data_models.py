@@ -202,7 +202,7 @@ def default_ship_id(level_id=None, session=None):
     """The ship level ``level_id`` flies: level number N flies shipNN.
 
     N is the number shown on the level select (data.level_number), not the
-    id: the random level (id 999) flies the ship of the slot it sits in.
+    id: the random levels (ids 998/999) fly the ship of the slot they sit in.
     A level whose ship is not made yet (shipNN not in SHIPS), and anything
     that is not a level number, flies ship01. ``session`` is unused (kept
     for callers). Community and custom levels: data.level_ship_id.

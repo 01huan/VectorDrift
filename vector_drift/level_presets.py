@@ -2,9 +2,10 @@
 
 A preset is one complete generation configuration (obstacles, pickups, time
 limit, ...).  A preset with ``templates`` is a *pool*: every random level
-picks one to three of them and merges one generated layout per template into
-a single multi-screen level (see level_merge.py); ``max_sections`` caps how
-many screens a level may have.
+picks templates from it (as many as ``max_sections`` allows, never the same
+theme twice) and merges one generated layout per template into a single
+multi-screen level (see level_merge.py); ``max_sections`` caps how many
+screens a level may have.
 """
 
 from __future__ import annotations
@@ -16,9 +17,23 @@ from dataclasses import dataclass, field, replace
 # replays) and never changes. Where it is shown is a separate number:
 # data.level_number puts it right after the last campaign level, so adding a
 # campaign level moves its card along without handing the new level its
-# saves. Fixed ids count up from 1 and editor ids start at 1000, so 999 is
-# free.
+# saves. Fixed ids count up from 1 and editor ids start at 1000, so 998 and
+# 999 are free.
 RANDOM_LEVEL_ID = 999
+# The second random card: same generators, a harder pool of templates. Its id
+# stays below the editor range (1000+), next to the original card.
+RANDOM_HARD_LEVEL_ID = 998
+# Card order on the level select: the easy card first, then the hard one.
+# dynamic_ids() returns this order, then any other registered dynamic id.
+RANDOM_LEVEL_IDS = (RANDOM_LEVEL_ID, RANDOM_HARD_LEVEL_ID)
+# Layout version of the generated random levels, saved with replays: 1 is the
+# original single pool (five themes, up to three screens), 2 the two cards
+# (999 Easy, 998 Hard).  Bump it whenever a change would make an old seed
+# build a different map (a new pool, a template edit, a screen cap).
+RANDOM_PRESET_VERSION = 2
+# Note: the base fields of a card preset (time_limit, lives, target_radius)
+# are only the lobby's starting tuning values -- the template chosen for a
+# screen overrides them during generation.
 
 
 @dataclass(frozen=True)
@@ -47,6 +62,7 @@ class ValidationProfile:
     max_route_time_fraction: float = 0.95    # estimated route time vs limit
     min_route_time_fraction: float = 0.05
     max_obstacle_density: float | None = None  # obstacles per m^2 (None = no check)
+    trivial_field_max_steps: int = 600       # flight cap of the "too easy" probe
 
 
 @dataclass(frozen=True)
@@ -96,7 +112,8 @@ class RandomPreset:
     num_portals: int = 0
     templates: tuple[RandomPreset, ...] = ()
     # How many screens (generated levels) one random level may be merged from.
-    # 1 = one screen (no checkpoint), 3 = up to three chained screens.
+    # 1 = one screen (no checkpoint); the shipped cards use 3 (the Hard card's
+    # two themes top it out at two).  level_merge samples distinct themes.
     max_sections: int = 3
     card_blurb: str = "New maze every visit"
     extra_rules: tuple = field(default=(), compare=False, repr=False)
@@ -239,16 +256,98 @@ _RANDOM_EXTREME_TIME = RandomPreset(
     card_blurb="Extreme time: a fast slalom against the clock",
 )
 
+# The two random cards split the template pool by measured difficulty.  The
+# fixed-level measurement (tools/check_level_design.py) counts how many simple
+# answers arrive on each theme; the pooled rates of the four-seed run
+# (docs/level-design-notes.md has the table) put extreme time at 0.00 %,
+# wormhole at 0.94 %, maze at 0.37 %, open corridor at 3.29 % and dense
+# corridor at 2.57 % of constant pushes.  Arrival alone would call extreme time
+# the hardest, but a short clock only filters weak answers: the attraction
+# family (1x-32x) reaches every extreme-time screen (5 of 5 seeds).  At the
+# cards' short probe cap no such field passes a maze or wormhole screen (a
+# wormhole screen can be passed at the campaign's longer cap, but needs
+# seconds of flight).  So Easy keeps the two corridors and the extreme clock,
+# and Hard keeps the two sealed themes.  The split is data: move a template
+# between the tuples to rebalance.
+#
+# The validation knobs are shared by every card template.  The AI Solver probe
+# is OFF on the cards: it is informational (require_solver_confirmed is False)
+# and changes no level, so it would only cost opening time.  The trivial-field
+# probe (a warning) is capped short and a single generation attempt bounds the
+# worst case; together this keeps an opening well under a second.
+_CARD_PROBE = ValidationProfile(run_solver=False,
+                                solver_particles=3, solver_simulations=3,
+                                solver_max_steps=120, trivial_field_max_steps=90,
+                                max_attempts=1)
+_EASY_TEMPLATES = (replace(_RANDOM_TEMPLATE_1, validation=_CARD_PROBE),
+                   replace(_RANDOM_TEMPLATE_2, validation=_CARD_PROBE),
+                   replace(_RANDOM_EXTREME_TIME, validation=_CARD_PROBE))
+_HARD_TEMPLATES = (replace(_RANDOM_MAZE, validation=_CARD_PROBE),
+                   replace(_RANDOM_WORMHOLE, validation=_CARD_PROBE))
+
 RANDOM_PRESET = replace(
+    _RANDOM_TEMPLATE_1,
+    level_id=RANDOM_LEVEL_ID,
+    name="Random Drift: Easy",  # the card name; templates carry their own flavour names
+    templates=_EASY_TEMPLATES,
+    max_sections=3,
+    validation=_CARD_PROBE,
+    card_blurb="Open corridors, fast clocks",
+)
+
+RANDOM_HARD_PRESET = replace(
     _RANDOM_TEMPLATE_2,
-    name="Random Drift",  # the card name; templates carry their own flavour names
+    level_id=RANDOM_HARD_LEVEL_ID,
+    name="Random Drift: Hard",
+    templates=_HARD_TEMPLATES,
+    max_sections=3,
+    validation=_CARD_PROBE,
+    card_blurb="Sealed maze, wormhole gates",
+)
+
+PRESETS = {RANDOM_LEVEL_ID: RANDOM_PRESET, RANDOM_HARD_LEVEL_ID: RANDOM_HARD_PRESET}
+
+# The pool version 1 generated from: kept ONLY to rebuild old replays (see
+# ReplayRecord.random_version).  It is not registered, so it never shows as a
+# card, and its five templates are the original objects, in the original order.
+LEGACY_RANDOM_PRESET = replace(
+    _RANDOM_TEMPLATE_2,
+    level_id=RANDOM_LEVEL_ID,
+    name="Random Drift",
     templates=(_RANDOM_TEMPLATE_1, _RANDOM_TEMPLATE_2, _RANDOM_WORMHOLE,
                _RANDOM_MAZE, _RANDOM_EXTREME_TIME),
     max_sections=3,
-    card_blurb="One to three merged screens per visit: wormhole gates, maze, extreme time",
 )
 
-PRESETS = {RANDOM_LEVEL_ID: RANDOM_PRESET}
+
+# Old pools, by the layout version that generated them.  A saved replay of an
+# old version is rebuilt from here, so a pool must be added BEFORE
+# RANDOM_PRESET_VERSION is bumped: the entry freezes how that version built its
+# maps (version 2 will need the two cards as they are today).
+_OLD_RANDOM_POOLS = {
+    1: lambda level_id: replace(LEGACY_RANDOM_PRESET, level_id=level_id),
+}
+
+
+def random_preset_for_version(version, level_id=RANDOM_LEVEL_ID):
+    """The pool a saved replay was built with, or None for the current cards.
+
+    A missing version only happens in old saves, which were all generated by
+    pool version 1.  A version that is newer than this build, or older but
+    missing from ``_OLD_RANDOM_POOLS``, or unreadable, raises ValueError: the
+    replay viewer then shows no map rather than a map that is not the recorded
+    one.
+    """
+    if version is None:
+        version = 1                   # only old saves lack the field
+    if isinstance(version, bool) or not isinstance(version, int):
+        raise ValueError(f"unreadable random pool version {version!r}")
+    if version == RANDOM_PRESET_VERSION:
+        return None
+    resolver = _OLD_RANDOM_POOLS.get(version)
+    if resolver is None:
+        raise ValueError(f"no saved random pool for replay version {version}")
+    return resolver(level_id)
 
 
 def get_preset(level_id):
@@ -349,6 +448,14 @@ def random_settings_defaults(preset):
 
 
 def dynamic_ids():
-    """Ids that get_level() can generate, in display order."""
-    return tuple(sorted(k for k, preset in PRESETS.items()
-                        if isinstance(k, int) and isinstance(preset, RandomPreset)))
+    """Ids that get_level() can generate, in display order.
+
+    The two Random Drift cards come first, easy before hard; any other
+    registered dynamic preset follows in ascending id order.
+    """
+    ordered = [k for k in RANDOM_LEVEL_IDS
+               if isinstance(PRESETS.get(k), RandomPreset)]
+    extra = sorted(k for k, preset in PRESETS.items()
+                   if isinstance(k, int) and isinstance(preset, RandomPreset)
+                   and k not in ordered)
+    return tuple(ordered + extra)

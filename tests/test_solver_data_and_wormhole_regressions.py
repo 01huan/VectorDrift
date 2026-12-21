@@ -22,7 +22,6 @@ import pytest
 from vector_drift import config
 from vector_drift.data import SHIPS, LevelSpec, ObstacleSpec, get_level
 from vector_drift.expr_parser import parse_expression
-from vector_drift.level_presets import RANDOM_PRESET
 from vector_drift.level_validator import validate_level
 from vector_drift.physics import Flight, ForceField, Outcome
 from vector_drift.random_level_rules import place_holes
@@ -169,7 +168,8 @@ def test_wormhole_checks_three_tuple_details_match_two_tuple_for_bad_hole():
 
 
 def test_validate_level_accepts_place_holes_three_tuples():
-    preset = next(t for t in RANDOM_PRESET.templates
+    from vector_drift.level_presets import RANDOM_HARD_PRESET
+    preset = next(t for t in RANDOM_HARD_PRESET.templates
                   if t.generator == "wormhole_network")
     rng = random.Random(7)
     segments = [((-7.0, 0.0), (7.0, 0.0))]

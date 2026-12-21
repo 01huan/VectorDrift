@@ -43,6 +43,54 @@ def _fixed_level():
     return get_level(1)
 
 
+# --- difficulty heuristics ---------------------------------------------------
+def _difficulty(level, preset, a_star=14.0):
+    from vector_drift.validation_checks import _difficulty_checks
+
+    checks, metrics = [], {}
+    _difficulty_checks(level, None, preset, checks, metrics, a_star=a_star)
+    return next(c for c in checks if c.name == "route_time_fraction"), metrics
+
+
+def test_difficulty_checks_flag_too_hard_trivial_and_in_band():
+    from types import SimpleNamespace
+
+    from vector_drift.level_presets import ValidationProfile
+
+    preset = SimpleNamespace(validation=ValidationProfile())
+    for limit, expected in ((2.0, "too hard"), (10.0, None), (200.0, "trivial")):
+        check, metrics = _difficulty(replace(_fixed_level(), time_limit=limit), preset)
+        assert check.passed is (expected is None), check.message
+        if expected is not None:
+            assert expected in check.message
+        assert metrics["route_time_fraction"] == pytest.approx(14.0 / 6.0 / limit)
+        assert metrics["route_time_estimate_s"] == pytest.approx(14.0 / 6.0)
+
+
+def test_difficulty_checks_prefer_the_a_star_length_over_the_route():
+    from types import SimpleNamespace
+
+    from vector_drift.level_presets import ValidationProfile
+
+    preset = SimpleNamespace(validation=ValidationProfile())
+    _check, metrics = _difficulty(_fixed_level(), preset, a_star=7.0)
+    assert metrics["route_time_estimate_s"] == pytest.approx(7.0 / 6.0)
+    # A route length is the fallback when the grid cannot reach the target.
+    from vector_drift.validation_checks import _difficulty_checks
+
+    checks, metrics = [], {}
+    _difficulty_checks(_fixed_level(), 21.0, preset, checks, metrics, a_star=None)
+    assert metrics["route_time_estimate_s"] == pytest.approx(21.0 / 6.0)
+
+
+def test_difficulty_checks_do_nothing_without_a_validation_profile():
+    from vector_drift.validation_checks import _difficulty_checks
+
+    checks, metrics = [], {}
+    _difficulty_checks(_fixed_level(), 14.0, None, checks, metrics, a_star=14.0)
+    assert checks == [] and metrics == {}
+
+
 def _sealed_level():
     """Start and target split by a sealed wall of rocks (level-4 style)."""
     return LevelSpec(
@@ -181,7 +229,11 @@ def test_validation_report_ranking_helpers():
 
 
 def test_generator_retries_after_validation_failure(monkeypatch):
-    """A hard validation error on the first candidate regenerates the map."""
+    """A hard validation error on the first candidate regenerates the map.
+
+    The shipped cards use one attempt (to keep an opening under a second), so
+    the retry mechanism is tested with a preset that asks for two.
+    """
     import vector_drift.level_validator as lv
     from vector_drift.random_level import generate_random_level
 
@@ -199,8 +251,10 @@ def test_generator_retries_after_validation_failure(monkeypatch):
         return report
 
     monkeypatch.setattr(lv, "validate_level", flaky)
-    level, report = generate_random_level(RANDOM_LEVEL_ID, seed=123, run_solver=False,
-                                          return_report=True)
+    preset = replace(RANDOM_PRESET,
+                     validation=replace(RANDOM_PRESET.validation, max_attempts=2))
+    level, report = generate_random_level(RANDOM_LEVEL_ID, seed=123, preset=preset,
+                                          run_solver=False, return_report=True)
     assert state["n"] >= 2
     assert report.ok
 
@@ -231,9 +285,11 @@ def test_generator_returns_best_candidate_when_validation_never_passes(monkeypat
 
 def test_broken_wormhole_wall_gap_is_rejected():
     from vector_drift.level_modules import generate_layout
+    from vector_drift.level_presets import RANDOM_HARD_PRESET
 
-    template = [t for t in RANDOM_PRESET.templates if t.generator == "wormhole_network"][0]
-    preset = replace(template, templates=(), name=RANDOM_PRESET.name)
+    template = [t for t in RANDOM_HARD_PRESET.templates
+                if t.generator == "wormhole_network"][0]
+    preset = replace(template, templates=(), name=RANDOM_HARD_PRESET.name)
     layout = generate_layout(5, preset)
     level = layout.level
     # Blow a gap in the first wall: drop every other wall rock.

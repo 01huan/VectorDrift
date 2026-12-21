@@ -1,4 +1,4 @@
-"""Random solvable level generator (dynamic levels: 999, ...).
+"""Random solvable level generator (dynamic levels: 999 Easy, 998 Hard, ...).
 
 Strategy (guaranteed solvable by construction):
 
@@ -47,7 +47,7 @@ How to extend (no core edits needed):
 Pure logic (no pygame); tunables live in level_presets.py.
 Pass ``seed`` for deterministic output in tests.
 Backward compat: all public functions accept ``preset=None`` (defaults to
-the random level, ``RANDOM_LEVEL_ID``) and ``generate_random_level(seed=...)`` keyword style still works.
+the Easy random level, ``RANDOM_LEVEL_ID``) and ``generate_random_level(seed=...)`` keyword style still works.
 """
 
 import logging

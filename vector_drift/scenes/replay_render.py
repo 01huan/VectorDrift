@@ -114,8 +114,8 @@ class ReplayRenderMixin:
 
         A daily replay shows its day ("Daily 2026-11-19"), never the id 900.
 
-        The number shown on the level select, not the saved id (the random
-        level is saved as 999).
+        The number shown on the level select, not the saved id (a random
+        level is saved under its own id, 998 or 999).
         """
         level_id = rec.get("level_id")
         if is_daily_level(level_id):

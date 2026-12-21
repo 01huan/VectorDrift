@@ -6,6 +6,8 @@ from dataclasses import replace
 from vector_drift import config
 from vector_drift.data import get_level
 from vector_drift.level_presets import (
+    RANDOM_HARD_LEVEL_ID,
+    RANDOM_HARD_PRESET,
     RANDOM_LEVEL_ID,
     RANDOM_PRESET,
     RandomPreset,
@@ -96,6 +98,47 @@ def test_counts_radii_and_world_bounds():
             assert abs(y) < config.WORLD_HALF_H + ob.radius
 
 
+def test_the_two_random_cards_are_labelled_and_numbered_easy_then_hard():
+    from vector_drift.data import level_number
+
+    assert RANDOM_PRESET.name == "Random Drift: Easy"
+    assert RANDOM_HARD_PRESET.name == "Random Drift: Hard"
+    assert level_number(RANDOM_LEVEL_ID) + 1 == level_number(RANDOM_HARD_LEVEL_ID)
+    for level_id, preset in ((RANDOM_LEVEL_ID, RANDOM_PRESET),
+                             (RANDOM_HARD_LEVEL_ID, RANDOM_HARD_PRESET)):
+        level = generate_random_level(level_id, seed=3, run_solver=False)
+        assert (level.id, level.name) == (level_id, preset.name)
+        # Every screen comes from the card's own pool.
+        pool = {(t.target_radius, t.time_limit) for t in preset.templates}
+        assert all((screen.target_radius, screen.time_limit) in pool
+                   for screen in _screens(level))
+
+
+def test_both_random_cards_keep_the_opening_work_small_and_alike():
+    """One opening must stay under a second: the work is capped and symmetric.
+
+    Wall-clock time is machine-dependent, so the test pins the work itself:
+    one small probe budget on every template, no solver probe (it is
+    informational), three screens at most and a single attempt. Measured over
+    1,000 seeds per card: Easy mean 0.08 s / max 0.32 s, Hard mean 0.17 s /
+    max 0.47 s (0.53 s under load); none over a second
+    (docs/level-design-notes.md).
+    """
+    assert RANDOM_PRESET.max_sections == RANDOM_HARD_PRESET.max_sections == 3
+    for preset in (RANDOM_PRESET, RANDOM_HARD_PRESET):
+        # One attempt: a retry would multiply the worst opening time.
+        assert preset.validation.max_attempts == 1
+        assert preset.validation.run_solver is False
+        for template in preset.templates:
+            profile = template.validation
+            assert profile.require_solver_confirmed is False
+            assert profile.run_solver is False
+            assert profile.solver_particles <= 3
+            assert profile.solver_simulations <= 3
+            assert profile.solver_max_steps <= 120
+            assert profile.trivial_field_max_steps <= 90
+
+
 def test_same_seed_same_layout_via_get_level():
     a = get_level(RANDOM_LEVEL_ID, seed=123)
     b = get_level(RANDOM_LEVEL_ID, seed=123)
@@ -183,31 +226,46 @@ def test_random_level_selects_one_complete_template_per_generation():
 
 # --- extensibility: presets / random level / custom rules -------------------
 
-def test_dynamic_registry_contains_the_merged_random_level_only():
-    assert dynamic_ids() == (RANDOM_LEVEL_ID,)
-    assert not is_dynamic_level(8) and is_dynamic_level(RANDOM_LEVEL_ID)
+def test_dynamic_registry_contains_the_two_random_cards():
+    assert dynamic_ids() == (RANDOM_LEVEL_ID, RANDOM_HARD_LEVEL_ID)
+    assert not is_dynamic_level(8)
+    assert is_dynamic_level(RANDOM_LEVEL_ID) and is_dynamic_level(RANDOM_HARD_LEVEL_ID)
     assert not is_dynamic_level(1)
 
 
-def test_the_random_level_comes_right_after_the_last_campaign_level():
-    """Not the last planned slot: the card right after the fixed levels.
+def test_the_random_cards_come_right_after_the_last_campaign_level():
+    """Not the last planned slot: the cards right after the fixed levels.
 
-    Its id stays RANDOM_LEVEL_ID; only the number shown moves along.
+    Their ids stay RANDOM_LEVEL_ID / RANDOM_HARD_LEVEL_ID; only the numbers
+    shown move along.
     """
     from vector_drift.data import LEVELS, all_levels, level_number
 
     last_campaign = max(level.id for level in LEVELS)
     assert level_number(RANDOM_LEVEL_ID) == last_campaign + 1
-    assert level_number(RANDOM_LEVEL_ID) < config.PLANNED_LEVELS
-    assert [level.id for level in all_levels()][-1] == RANDOM_LEVEL_ID
+    assert level_number(RANDOM_HARD_LEVEL_ID) == last_campaign + 2
+    assert level_number(RANDOM_HARD_LEVEL_ID) < config.PLANNED_LEVELS
+    assert [level.id for level in all_levels()][-2:] == [RANDOM_LEVEL_ID, RANDOM_HARD_LEVEL_ID]
+
+
+def _card_templates():
+    return [t for preset in (RANDOM_PRESET, RANDOM_HARD_PRESET) for t in preset.templates]
+
+
+def test_the_two_random_cards_split_the_template_pool():
+    """Every theme stays in the rotation, and no template sits on both cards."""
+    easy, hard = RANDOM_PRESET.templates, RANDOM_HARD_PRESET.templates
+    assert sorted(t.generator for t in easy + hard) == sorted(
+        ["corridor", "corridor", "wormhole_network", "maze", "extreme_time"])
+    assert not {id(t) for t in easy} & {id(t) for t in hard}
 
 
 def test_random_level_contains_the_original_corridor_templates():
-    generators = [t.generator for t in get_preset(RANDOM_LEVEL_ID).templates]
+    generators = [t.generator for t in _card_templates()]
     assert generators.count("corridor") == 2
     assert set(generators) == {"corridor", "wormhole_network", "maze",
                                "extreme_time"}
-    p7, p8 = [t for t in get_preset(RANDOM_LEVEL_ID).templates if t.generator == "corridor"]
+    p7, p8 = [t for t in _card_templates() if t.generator == "corridor"]
     assert (p8.num_obstacles, p8.target_radius) != (p7.num_obstacles, p7.target_radius)
     lv8 = generate_random_level(RANDOM_LEVEL_ID, seed=7)
     assert lv8.id == RANDOM_LEVEL_ID
@@ -215,7 +273,7 @@ def test_random_level_contains_the_original_corridor_templates():
 
 
 def test_random_level_ships_all_modules():
-    generators = {t.generator for t in get_preset(RANDOM_LEVEL_ID).templates}
+    generators = {t.generator for t in _card_templates()}
     assert generators == {"corridor", "wormhole_network", "maze",
                           "extreme_time"}
 
@@ -237,10 +295,11 @@ def test_the_bomb_theme_is_not_part_of_the_random_rotation():
 
 def test_random_levels_use_every_kind_of_pickup():
     kinds = set()
-    for seed in range(30):
-        level = generate_random_level(RANDOM_LEVEL_ID, seed=seed, run_solver=False)
-        for screen in _screens(level):
-            kinds.update(p.kind for p in screen.pickups)
+    for level_id in (RANDOM_LEVEL_ID, RANDOM_HARD_LEVEL_ID):
+        for seed in range(15):
+            level = generate_random_level(level_id, seed=seed, run_solver=False)
+            for screen in _screens(level):
+                kinds.update(p.kind for p in screen.pickups)
     assert kinds == {"shockwave", "extratime", "shield", "life", "money",
                      "unbound"}
 

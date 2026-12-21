@@ -6,9 +6,9 @@ The value objects live in :mod:`vector_drift.data_models`, fixed content in
 in :mod:`vector_drift.data_public`. This module keeps the mutable registries
 and the public lookup API, and re-exports the old names for compatibility.
 
-Dynamic levels (the random level, id 999) are NOT hard-coded here: their tunables and optional
+Dynamic levels (the random levels, ids 998/999) are NOT hard-coded here: their tunables and optional
 per-level templates live in level_presets.py; their layouts are generated
-fresh by random_level.py and merged into one to three screens by
+fresh by random_level.py and merged into a few screens by
 level_merge.py. get_level() routes any id in
 level_presets.dynamic_ids() to the generator, so gameplay always uses
 get_level() instead of reading LEVELS directly.
@@ -60,7 +60,7 @@ def level_number(level_id):
     achievements, replays, hints.toml) and never changes; its number is only
     its place and may move. A fixed level's number is its place in LEVELS
     (the first one is 1), so reordering LEVELS reorders the campaign.
-    Dynamic levels (the random level, id RANDOM_LEVEL_ID = 999) come right
+    Dynamic levels (the random levels, ids 998/999) come right
     after the last fixed level, in dynamic_ids() order. Any other id
     (custom, community) is its own number.
     """
@@ -269,7 +269,7 @@ def is_community_level(level_id):
 def level_ship_id(level_id, session=None):
     """The ship a level flies; the player does not pick it.
 
-    Campaign level N (the random level too) flies shipNN, or ship01 while
+    Campaign level N (the random levels too) flies shipNN, or ship01 while
     that ship is not in SHIPS yet. Community and custom levels fly ship01.
     The daily challenge flies its own ship (daily_level.DAILY_SHIP).
     """
