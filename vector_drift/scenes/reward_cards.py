@@ -1,0 +1,95 @@
+"""The level select's reward cards: the daily check-in and the chests.
+
+Each card dims the screen and shows one card in the middle, styled like the
+other dialogs (hint_popup, daily_answer_popup). handle_event only reports
+what the player asked for; the LevelSelectScene draws, pays and saves.
+No wheel, scrolling list or odds: a press shows the result straight away.
+"""
+
+import pygame
+
+from .. import config
+from ..config import px
+from ..image_assets import CHECKIN_ICON
+from ..reward_icons import reward_icon
+from ..ui import Button, draw_text
+
+SHADE = (5, 8, 18, 200)
+CHECKIN_W, CHECKIN_H = 440, 330
+CLOSE_SIZE = 30                     # the ✕ in the top-right corner
+
+
+def draw_shade(surface):
+    shade = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
+    shade.fill(SHADE)
+    surface.blit(shade, (0, 0))
+
+
+def draw_card_box(surface, card, edge=config.ACCENT):
+    pygame.draw.rect(surface, config.PANEL_BG, card, border_radius=px(6))
+    pygame.draw.rect(surface, edge, card, width=max(1, px(1)), border_radius=px(6))
+
+
+def draw_close_mark(surface, rect, hover):
+    """A ✕ drawn from two strokes (fonts differ in how they draw the glyph)."""
+    color = config.TEXT if hover else config.TEXT_DIM
+    inset = rect.w * 0.3
+    width = max(2, px(2))
+    pygame.draw.line(surface, color, (rect.x + inset, rect.y + inset),
+                     (rect.right - inset, rect.bottom - inset), width)
+    pygame.draw.line(surface, color, (rect.right - inset, rect.y + inset),
+                     (rect.x + inset, rect.bottom - inset), width)
+
+
+class CheckinCard:
+    """Daily Check-in: the day and a big Check in button; ✕ or Esc closes it unclaimed."""
+
+    TITLE = "Daily Check-in"
+
+    def __init__(self, day):
+        self.day = day
+        self.mode = "ask"
+        self.card = pygame.Rect(0, 0, px(CHECKIN_W), px(CHECKIN_H))
+        self.card.center = (config.WINDOW_W // 2, config.WINDOW_H // 2)
+        self.close_rect = pygame.Rect(0, 0, px(CLOSE_SIZE), px(CLOSE_SIZE))
+        self.close_rect.topright = (self.card.right - px(10), self.card.y + px(10))
+        self.close_hover = False
+        self.check_button = Button((0, 0, px(240), px(60)), "Check in", style="primary",
+                                   font_size=22)
+        self.check_button.rect.midbottom = (self.card.centerx, self.card.bottom - px(36))
+
+    def handle_event(self, event):
+        """"check_in", "close" or None."""
+        if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_ESCAPE:
+                return "close"
+            if event.key in (pygame.K_RETURN, pygame.K_KP_ENTER) and self.mode == "ask":
+                return "check_in"
+            return None
+        if event.type == pygame.MOUSEMOTION:
+            self.close_hover = self.close_rect.collidepoint(event.pos)
+        if (event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
+                and self.close_rect.collidepoint(event.pos)):
+            return "close"
+        if self.mode == "ask" and self.check_button.handle_event(event) == "click":
+            return "check_in"
+        return None
+
+    def update(self, dt):
+        pass
+
+    def draw(self, surface):
+        draw_shade(surface)
+        card = self.card
+        draw_card_box(surface, card)
+        draw_close_mark(surface, self.close_rect, self.close_hover)
+        icon = reward_icon(CHECKIN_ICON, px(30))
+        title = draw_text(surface, self.TITLE, (card.centerx + px(20), card.y + px(40)), 26,
+                          config.TEXT, kind="bold", anchor="center")
+        surface.blit(icon, icon.get_rect(midright=(title.x - px(10), title.centery)))
+        from ..i18n import verbatim
+        draw_text(surface, verbatim(self.day.isoformat()), (card.centerx, card.y + px(76)), 16,
+                  config.TEXT_DIM, anchor="center")
+        big = reward_icon(CHECKIN_ICON, px(96))
+        surface.blit(big, big.get_rect(center=(card.centerx, card.y + px(160))))
+        self.check_button.draw(surface)

@@ -14,8 +14,10 @@ from ..level_presets import get_preset, is_dynamic_level
 from ..image_assets import COIN_BALANCE
 from ..ui import Button, draw_coins, draw_text, icon_surface, wrap_text
 from .base import Scene
-from .levels_hud import (CheckinButton, ClaimedNotice, HudNumbers, checkin_button_top, draw_shard_counter, draw_tooltip,
-                         first_checkin_button_top, shard_tooltip_lines)
+from .levels_hud import (CheckinButton, ClaimedNotice, HudNumbers, checkin_button_top,
+                         draw_shard_counter, draw_tooltip, first_checkin_button_top,
+                         shard_tooltip_lines)
+from .reward_cards import CheckinCard
 from .xp_ui import draw_level_row
 
 CARDS_PER_PAGE = PER_PAGE    # 3x3 grid, every slot a level card
@@ -185,6 +187,7 @@ class LevelSelectScene(Scene):
         self.checkin_button = CheckinButton(first_checkin_button_top())
         self.claimed_notice = ClaimedNotice()
         self.hud = HudNumbers(self.session)
+        self.overlay = None         # the check-in or chest card over the level select, if any
         self._rebuild_cards()
         # One click from here to the next thing to play (bottom right, clear
         # of the grid and of Main Menu on the other side).
@@ -256,13 +259,48 @@ class LevelSelectScene(Scene):
             surface.blit(icon_surface("check", rect.w, config.SUCCESS), rect)
 
     def _checkin_clicked(self):
-        """The Check-in button: today already claimed only says so."""
+        """The Check-in button: the check-in card, or (today already claimed) a short note."""
         self.audio.play("click")
         if checkin.checked_in(self.session):
             self.claimed_notice.show()
+        else:
+            self.open_checkin_card()
+
+    # --- reward cards -------------------------------------------------------------------
+    def open_checkin_card(self):
+        self.overlay = CheckinCard(checkin.daily_today())
+        self.hud.hold()
+
+    def _close_overlay(self):
+        self.overlay = None
+        self.hud.release()
+
+    def _save(self):
+        from ..account.integration import save_progress
+        save_progress(self.manager.account, self.session)
+
+    def _overlay_event(self, event):
+        """Every event goes to the card while one is up."""
+        action = self.overlay.handle_event(event)
+        if action == "check_in":
+            self._check_in()
+        elif action == "close":
+            self.audio.play("click")
+            self._close_overlay()
+
+    def _check_in(self):
+        """Draw today's check-in now: paid and saved at once, whatever closes the card."""
+        result = checkin.check_in(self.session, self.overlay.day, save=self._save)
+        if result is None:              # already checked in (another window, a past midnight)
+            self._close_overlay()
+            return
+        self.audio.play("money")
+        self._close_overlay()
 
     def update(self, dt):
         self.claimed_notice.update(dt)
+        if self.overlay is not None:
+            self.overlay.update(dt)
         self.hud.update(dt, self.session)
 
     def _to_menu(self):
@@ -287,6 +325,9 @@ class LevelSelectScene(Scene):
         self.manager.switch(FunctionLabScene(self.manager))
 
     def handle_event(self, event):
+        if self.overlay is not None:
+            self._overlay_event(event)
+            return
         if event.type == pygame.MOUSEMOTION:
             self.mouse_pos = event.pos
             self.hover = next((lid for lid, r in self.cards if r.collidepoint(event.pos)), None)
@@ -388,8 +429,11 @@ class LevelSelectScene(Scene):
         self.continue_button.draw(surface)
         self.menu_button.draw(surface)
         self.shard_tooltip_rect = None
-        if self.mouse_pos is not None and self.shard_rect.collidepoint(self.mouse_pos):
+        if (self.overlay is None and self.mouse_pos is not None
+                and self.shard_rect.collidepoint(self.mouse_pos)):
             self.shard_tooltip_rect = draw_tooltip(surface, shard_tooltip_lines(), self.shard_rect)
+        if self.overlay is not None:
+            self.overlay.draw(surface)
 
     @property
     def page_count(self):
