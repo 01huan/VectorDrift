@@ -9,9 +9,9 @@ from vector_drift.data_levels import _LEVEL_26 as LEVEL
 from vector_drift.field_blocks import Block
 from vector_drift.physics import Outcome
 
-FORMULA = ("0.5", "-2y")
-BLOCKS = [Block("push", {}, {"fx": 0.5, "fy": 0.0}),
-          Block("pull", {"axis": "y"}, {"c": 0.0, "m": 0.0, "k": 2.0})]
+FORMULA = ("1", "-4y")
+BLOCKS = [Block("push", {}, {"fx": 1.0, "fy": 0.0}),
+          Block("pull", {"axis": "y"}, {"c": 0.0, "m": 0.0, "k": 4.0})]
 
 
 # --- criterion 1: the reference answer ------------------------------------------------------

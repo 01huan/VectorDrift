@@ -1181,7 +1181,7 @@ _LEVEL_25 = LevelSpec(
 
 # Jump Start (id 26), to go between First Extratime and First Unbound: a review of
 # First Pull's swing and First Wormhole's jump. The wall goes from edge to edge.
-# Reference solution: F = (0.5, -2y): the ship swings up and, on its way down,
+# Reference solution: F = (1, -4y): the ship swings up and, on its way down,
 # falls into the black hole. It comes out of the white hole behind the wall
 # still moving down, dips under the line y = 0 and swings up to the planet.
 _LEVEL_26 = LevelSpec(
