@@ -178,6 +178,19 @@ class LobbyNetMixin:
             self.peer.close()
         self.mode = "join" if not self.is_host else "choose"
 
+    def _apply_match_settings(self, message):
+        """Follow the host's map, match time and preview; False when the map is refused."""
+        choice = self._accept_map(message.get("map"))
+        if choice is None:
+            self._refuse_map()
+            return False
+        self._adopt_map_choice(choice)
+        duration = wire_duration(message.get("duration"))
+        if duration is not None:
+            self.duration = duration
+        self.preview_enabled = wire_preview(message.get("preview"))
+        return True
+
     def _leave_room(self):
         """Leave the room but stay in the LAN Match screens."""
         self.audio.play("click")
@@ -380,15 +393,8 @@ class LobbyNetMixin:
             self.seat = seat
             self.players = players_from_message(message.get("players"))
             self.players.setdefault(seat, {"name": self._nickname(), "ready": False})
-            choice = self._accept_map(message.get("map"))
-            if choice is None:
-                self._refuse_map()
+            if not self._apply_match_settings(message):
                 return
-            self._adopt_map_choice(choice)
-            duration = wire_duration(message.get("duration"))
-            if duration is not None:
-                self.duration = duration
-            self.preview_enabled = wire_preview(message.get("preview"))
             self._begin_ready()
         elif kind == "players" and not self.is_host:
             # The host owns the roster: a guest never rewrites the host's list.
@@ -416,15 +422,8 @@ class LobbyNetMixin:
         elif kind == "start" and not self.is_host:
             if self.seat is None:
                 return                  # not welcomed yet: never guess a seat
-            choice = self._accept_map(message.get("map"))
-            if choice is None:
-                self._refuse_map()
+            if not self._apply_match_settings(message):
                 return
-            self._adopt_map_choice(choice)
-            duration = wire_duration(message.get("duration"))
-            if duration is not None:
-                self.duration = duration
-            self.preview_enabled = wire_preview(message.get("preview"))
             players = players_from_message(message.get("players"))
             if players:
                 self.players = players

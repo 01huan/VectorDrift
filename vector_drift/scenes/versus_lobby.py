@@ -211,13 +211,15 @@ class VersusLobbyScene(LobbyNetMixin, LobbyPickerMixin, Scene):
     def _can_enter(self):
         return bool(self._nickname())
 
+    def _place_side_buttons(self, prev, nxt, y):
+        prev.rect = pygame.Rect(self.card.x + px(150), y, px(44), px(40))
+        nxt.rect = pygame.Rect(self.card.right - px(194), y, px(44), px(40))
+
     def _place_map_buttons(self, y):
-        self.prev_map_button.rect = pygame.Rect(self.card.x + px(150), y, px(44), px(40))
-        self.next_map_button.rect = pygame.Rect(self.card.right - px(194), y, px(44), px(40))
+        self._place_side_buttons(self.prev_map_button, self.next_map_button, y)
 
     def _place_time_buttons(self, y):
-        self.time_prev_button.rect = pygame.Rect(self.card.x + px(150), y, px(44), px(40))
-        self.time_next_button.rect = pygame.Rect(self.card.right - px(194), y, px(44), px(40))
+        self._place_side_buttons(self.time_prev_button, self.time_next_button, y)
 
     def _place_picker_widgets(self):
         card = self.picker_card
