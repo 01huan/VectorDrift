@@ -23,6 +23,10 @@ existing pygame code-drawn art, so the game is fully playable without any PNG.
 | `black_hole.black_hole01` … `black_hole.black_hole10`, `white_hole.white_hole01` … `white_hole.white_hole10` | `black_holes/black_hole01.png` … `black_hole10.png`, `white_holes/white_hole01.png` … `white_hole10.png` | Black / white hole sprites, drawn spinning at the hole's collision size. A level's hole pair uses its pair number (1, 2, ...), falling back to 01 |
 | `ui.coin_1` | `ui/coin_1.png` | Coin icon next to the player's balance, 256 x 256 |
 | `ui.coin_2` | `pickups/money.png` | Coin icon next to prices and coins earned (same picture as the map coin) |
+| `ui.chest` | `ui/chest.png` | The chest on the level select's chest card, 512 x 512 |
+| `ui.chest_shard` | `ui/chest_shard.png` | Chest shard icon (shard counter, reward cards, win screen, level-up popup), 256 x 256 |
+| `ui.checkin` | `ui/checkin.png` | Calendar icon on the Check-in button and the check-in card, 256 x 256 |
+| `ui.xp` | `ui/xp.png` | XP icon on the reward cards, 256 x 256 |
 | `ui.start_marker` | `ui/start_marker.png` | Launch pad / start marker ring |
 | `ui.logo` | `ui/logo.svg` | Game logo on the main menu and the level panel, an SVG (1980 x 800 canvas, about 50 KB) read by pygame itself; the empty canvas around the drawing is trimmed on load and the height follows the drawing's aspect. pygame's SVG reader (SDL_image's nanosvg) skips the blur filters, gradients and clip path, so in game the glow and shading are flatter than in a browser |
 | `background.space` | `background/space.png` | Tiled full-screen backdrop (optional) |
