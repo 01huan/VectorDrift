@@ -21,7 +21,6 @@ from vector_drift.random_level import (
     OBSTACLE_RULES,
     generate_random_level,
     generate_with_corridor,
-    rule_direct_blockers,
 )
 
 
@@ -52,12 +51,22 @@ def _screens(level):
 
 
 def test_endpoints_keep_distance_L():
-    for seed in range(20):
-        level = generate_random_level(seed=seed)
-        assert (
-            math.dist(level.start, level.target_center)
-            >= min(t.min_start_target_dist for t in RANDOM_PRESET.templates)
-        )
+    # Each theme against its own minimum, not the pool's lowest one: a card
+    # minimum would hide a corridor regression behind the ring's smaller L.
+    for template in RANDOM_PRESET.templates:
+        preset = replace(RANDOM_PRESET, templates=(template,), max_sections=1)
+        for seed in range(5):
+            level = generate_random_level(RANDOM_LEVEL_ID, seed=seed, preset=preset)
+            assert (math.dist(level.start, level.target_center)
+                    >= template.min_start_target_dist - 1e-9), (template.name, seed)
+
+
+def test_the_measured_split_is_pinned():
+    """The Easy/Hard assignment follows the measurements, not chance."""
+    easy = {t.generator for t in RANDOM_PRESET.templates}
+    hard = {t.generator for t in RANDOM_HARD_PRESET.templates}
+    assert "ring" in easy                       # the most open theme measured
+    assert {"switchback", "bomb"} <= hard       # Hard cluster, required shockwave
 
 
 def test_obstacles_avoid_segments_not_infinite_lines():
@@ -253,7 +262,7 @@ def test_random_level_contains_the_original_corridor_templates():
     generators = [t.generator for t in _card_templates()]
     assert generators.count("corridor") == 2
     assert set(generators) == {"corridor", "wormhole_network", "maze",
-                               "extreme_time"}
+                               "extreme_time", "switchback", "ring", "bomb"}
     p7, p8 = [t for t in _card_templates() if t.generator == "corridor"]
     assert (p8.num_obstacles, p8.target_radius) != (p7.num_obstacles, p7.target_radius)
     lv8 = generate_random_level(RANDOM_LEVEL_ID, seed=7)
@@ -264,20 +273,28 @@ def test_random_level_contains_the_original_corridor_templates():
 def test_random_level_ships_all_modules():
     generators = {t.generator for t in _card_templates()}
     assert generators == {"corridor", "wormhole_network", "maze",
-                          "extreme_time"}
+                          "extreme_time", "switchback", "ring", "bomb"}
 
 
-def test_the_bomb_theme_is_not_part_of_the_random_rotation():
-    """The bomb theme was removed: no template and no generated screen uses it."""
-    from vector_drift.level_presets import get_preset
+def test_the_blast_door_theme_sits_on_exactly_one_card():
+    """The bomb module is back in the rotation, as the blast-door theme."""
     from vector_drift.level_modules import GENERATORS
 
-    assert "bomb" not in {t.generator for t in get_preset(RANDOM_LEVEL_ID).templates}
-    # The module itself still exists (custom presets may use it).
     assert "bomb" in GENERATORS
-    for seed in range(20):
-        _, report = generate_random_level(RANDOM_LEVEL_ID, seed=seed, return_report=True)
-        assert "bomb" not in report.metrics["modules"]
+    holders = [template
+               for preset in (RANDOM_PRESET, RANDOM_HARD_PRESET)
+               for template in preset.templates
+               if template.generator == "bomb"]
+    assert len(holders) == 1, "the blast door must be on exactly one card"
+    assert holders[0].required_pickup_kinds == ("shockwave",)
+
+
+def test_the_cards_share_no_template_and_each_new_theme_has_one_card():
+    assert not set(RANDOM_PRESET.templates) & set(RANDOM_HARD_PRESET.templates)
+    templates = _card_templates()
+    for theme in ("switchback", "ring", "bomb"):
+        assert sum(t.generator == theme for t in templates) == 1, \
+            f"{theme} must exist exactly once across the two cards"
 
 
 # --- pickups: every kind is used, and their number stays balanced -----------

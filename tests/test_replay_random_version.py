@@ -12,6 +12,7 @@ import pytest
 from vector_drift.data import get_level, section_level
 from vector_drift.level_presets import (
     LEGACY_RANDOM_PRESET,
+    RANDOM_HARD_LEVEL_ID,
     RANDOM_LEVEL_ID,
     RANDOM_PRESET_VERSION,
     random_preset_for_version,
@@ -75,14 +76,8 @@ def test_a_random_record_keeps_its_pool_version():
     assert ReplayRecord.from_dict(damaged).random_version == -1
 
 
-@pytest.mark.parametrize("seed, screens, digest", [
-    # A one-screen map (no sections) and a three-screen one: both branches.
-    (1, 1, "0f6e1fe09624132a4d4a9878bd75efb35a647b708db728624b392b67f9dbd329"),
-    (5, 3, "5de01ebf824f3e682e607a5af5cb3ea934b60fe93715495b9adc767e0c4922e3"),
-])
-def test_the_legacy_pool_still_builds_its_original_map(seed, screens, digest):
-    """A golden layout: editing a live card template must not rewrite old replays."""
-    level = generate_random_level(RANDOM_LEVEL_ID, seed=seed, preset=LEGACY_RANDOM_PRESET)
+def _layout_signature(level):
+    """Everything that builds a map: endpoints, rocks, pickups and holes."""
     flown = list(level.sections) or [level]
     signature = [
         (s.start, s.target_center, s.target_radius, s.time_limit,
@@ -91,12 +86,52 @@ def test_the_legacy_pool_still_builds_its_original_map(seed, screens, digest):
          tuple((h.black_center, h.white_center, h.radius) for h in s.holes))
         for s in flown
     ]
+    return flown, signature
+
+
+@pytest.mark.parametrize("seed, screens, digest", [
+    # A one-screen map (no sections) and a three-screen one: both branches.
+    (1, 1, "0f6e1fe09624132a4d4a9878bd75efb35a647b708db728624b392b67f9dbd329"),
+    (5, 3, "5de01ebf824f3e682e607a5af5cb3ea934b60fe93715495b9adc767e0c4922e3"),
+])
+def test_the_legacy_pool_still_builds_its_original_map(seed, screens, digest):
+    """A golden layout: editing a live card template must not rewrite old replays."""
+    level = generate_random_level(RANDOM_LEVEL_ID, seed=seed, preset=LEGACY_RANDOM_PRESET)
+    flown, signature = _layout_signature(level)
     assert len(flown) == screens
-    # Everything that builds a map: endpoints, rocks (centres and radii),
-    # pickups and holes, screen by screen.
     assert hashlib.sha256(repr(signature).encode()).hexdigest() == digest, (
         "a template edit changes what old replays rebuild: bump "
         "RANDOM_PRESET_VERSION and register the outgoing pool first")
+
+
+def test_the_version_2_cards_keep_their_old_pools():
+    easy = random_preset_for_version(2, RANDOM_LEVEL_ID)
+    hard = random_preset_for_version(2, RANDOM_HARD_LEVEL_ID)
+    assert (len(easy.templates), len(hard.templates)) == (3, 2)
+    new_themes = {"switchback", "ring", "bomb"}
+    assert not new_themes & {t.generator
+                             for t in (*easy.templates, *hard.templates)}
+
+
+@pytest.mark.parametrize("level_id, seed, screens, digest", [
+    (RANDOM_LEVEL_ID, 1, 1,
+     "0f6e1fe09624132a4d4a9878bd75efb35a647b708db728624b392b67f9dbd329"),
+    (RANDOM_LEVEL_ID, 5, 3,
+     "0b3782543de7b53d443aa0a96cdc0496c15f8cf35d18d9f0e75b0e186bc6211a"),
+    (RANDOM_HARD_LEVEL_ID, 1, 1,
+     "3be624393bf1875e889e07b4d371d1ac54fda72de024941da81f9581c34a69d3"),
+    (RANDOM_HARD_LEVEL_ID, 5, 2,
+     "e470be491ed40a7e94d53c31e6e5ea0dc26329dafa68457b8a708f043262fb7b"),
+])
+def test_the_version_2_cards_still_build_their_original_maps(level_id, seed, screens, digest):
+    """The frozen version-2 pool: growing the live cards must not rewrite it."""
+    preset = random_preset_for_version(2, level_id)
+    level = generate_random_level(level_id, seed=seed, preset=preset)
+    flown, signature = _layout_signature(level)
+    assert len(flown) == screens
+    assert hashlib.sha256(repr(signature).encode()).hexdigest() == digest, (
+        "a template edit changes what version-2 replays rebuild: register "
+        "the outgoing pool before editing it")
 
 
 def test_an_old_random_replay_rebuilds_the_old_map():
@@ -107,6 +142,19 @@ def test_an_old_random_replay_rebuilds_the_old_map():
     scene = ReplayScene(manager)
     expected = section_level(
         generate_random_level(RANDOM_LEVEL_ID, seed=seed, preset=LEGACY_RANDOM_PRESET), 0)
+    assert scene._level == expected
+
+
+def test_a_version_2_random_replay_rebuilds_the_version_2_map():
+    seed = 5
+    manager = _manager()
+    manager.session.replays = [ReplayRecord(
+        level_id=RANDOM_LEVEL_ID, seed=seed,
+        random_version=2, created_at=1.0).to_dict()]
+    scene = ReplayScene(manager)
+    expected = section_level(
+        generate_random_level(RANDOM_LEVEL_ID, seed=seed,
+                              preset=random_preset_for_version(2)), 0)
     assert scene._level == expected
 
 
