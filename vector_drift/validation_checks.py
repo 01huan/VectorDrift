@@ -7,7 +7,7 @@ import math
 from . import config
 from .data import SHIPS
 from .physics import segment_hits_circle
-from .validation_grid import _inflated, _reachable
+from .validation_grid import _as_discs, _finite_point, _reachable
 from .validation_report import _check
 
 
@@ -46,7 +46,7 @@ def _route_checks(level, route, segments, checks, module=None):
     if not segments:
         return
     hull = SHIPS.get(level.ship_id, SHIPS["ship01"]).hull_radius
-    inflated = _inflated(level.obstacles, hull)
+    inflated = _as_discs(level.obstacles, hull)
     # The bomb module's final leg runs through the sealed ring by design; it
     # only clears after a shockwave blast, which the bomb checks verify.
     legs = list(segments)
@@ -123,13 +123,11 @@ def _bomb_checks(level, checks):
 
 def _finite_center(value):
     """A finite (x, y) float pair, or None when ``value`` is not one."""
+    # A string would index as two characters and float() them: reject it here,
+    # then share the rest of the parsing with the grid's point check.
     if isinstance(value, (str, bytes, bytearray)):
         return None
-    try:
-        x, y = float(value[0]), float(value[1])
-    except (TypeError, ValueError, OverflowError, IndexError, KeyError):
-        return None
-    return (x, y) if math.isfinite(x) and math.isfinite(y) else None
+    return _finite_point(value)
 
 
 def _wormhole_checks(level, walls, teleports, checks):

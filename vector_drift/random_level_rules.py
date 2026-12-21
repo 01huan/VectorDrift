@@ -222,26 +222,11 @@ def place_pickups(rng, segments, start, target, placed=(), groups=None, preset=N
     peers = list(placed)
     out = []
     for group in groups or ():
-        # Support count/radius as fixed values or (min, max) ranges.
-        if not isinstance(group, (tuple, list)) or len(group) < 3:
+        # A group is the documented (kind, count, radius); count and radius
+        # are each a fixed value or a (min, max) range.
+        if not isinstance(group, (tuple, list)) or len(group) != 3:
             continue
-        kind = group[0]
-        if len(group) == 3:
-            count_spec, radius_spec = group[1], group[2]
-        elif len(group) == 4:
-            # (kind, count_min, count_max, radius) OR (kind, count, radius_min, radius_max)
-            # Disambiguate by type of the middle fields.
-            if isinstance(group[1], (tuple, list)) or isinstance(group[2], (tuple, list)):
-                count_spec, radius_spec = group[1], (group[2], group[3]) if not isinstance(group[3], (tuple, list)) else group[3]
-            else:
-                # both ints: treat as count range
-                count_spec = (group[1], group[2])
-                radius_spec = group[3]
-        elif len(group) >= 5:
-            count_spec = (group[1], group[2])
-            radius_spec = (group[3], group[4])
-        else:
-            continue
+        kind, count_spec, radius_spec = group
         try:
             if isinstance(count_spec, (tuple, list)):
                 count = rng.randint(int(count_spec[0]), int(count_spec[1]))

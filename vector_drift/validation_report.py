@@ -39,10 +39,6 @@ class ValidationReport:
     def warnings(self):
         return [c for c in self.checks if c.severity == "warning" and not c.passed]
 
-    @property
-    def infos(self):
-        return [c for c in self.checks if c.severity == "info"]
-
     def summary(self):
         errors = len(self.errors)
         warnings = len(self.warnings)
