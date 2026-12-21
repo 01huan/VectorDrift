@@ -10,12 +10,14 @@ required pickups and any teleports).  Modules are selected by the preset's
   hole pair, so the level is only solvable by chaining the wormholes.
 * ``"maze"`` -- a perfect maze (plus a braid of extra loops) whose walls are
   bumper rocks; the entrance and exit are the start and the target.
+* ``"switchback"`` -- a snake corridor: alternating sealed bumper walls, each
+  with a single gap, so the route zig-zags through them.
+* ``"ring"`` -- the planet wrapped in a sealed bumper ring with one or two
+  gates; the route enters through a gate.
 * ``"extreme_time"`` -- a winding slalom against a very tight time limit, with
   extra-time pickups on the route.
 * ``"bomb"`` -- the target is sealed by a bumper ring that only a shockwave
-  pickup can open; the shockwave is a required pickup. Not part of the random
-  level rotation any more (see level_presets.py), but kept as a module for
-  custom presets.
+  pickup can open; the shockwave is a required pickup (the blast door theme).
 
 Pure logic (no pygame); everything runs off the seeded ``rng`` so a seed always
 reproduces the same layout.  Tunables live in ``level_presets.py``.
@@ -381,6 +383,163 @@ def generate_maze_layout(rng, preset):
     )
 
 
+# ----------------------------------------------------------- switchback
+_SWITCHBACK_GAP_HALF = 1.5    # free half-gap in a wall: the route's opening
+_SWITCHBACK_ROCK = 0.6        # radius of the wall rocks
+_SWITCHBACK_MARGIN = 0.3      # extra clearance between a wall end and the gap
+
+
+def _wall_line(wx, edge, end, preset, radius=0.6, spacing=1.3):
+    """Bumper rocks from the world ``edge`` to ``end``, sealed at both ends.
+
+    The first center sits exactly on the world edge (half the rock pokes out,
+    so nothing slips around it) and a final rock is added exactly at ``end``
+    when the regular spacing would leave a gap wider than 0.5 m.  The edge
+    itself is always in range, so the returned line is never empty.
+    """
+    step = 1.0 if end >= edge else -1.0
+    rocks = []
+    y = edge
+    while (y - end) * step <= 1e-9:
+        rocks.append(ObstacleSpec(center=(wx, y), radius=radius,
+                                  restitution=preset.restitution))
+        y += step * spacing
+    if abs(end - rocks[-1].center[1]) > 0.5:
+        rocks.append(ObstacleSpec(center=(wx, end), radius=radius,
+                                  restitution=preset.restitution))
+    return rocks
+
+
+def generate_switchback_layout(rng, preset):
+    """A snake of alternating sealed walls, each with one gap."""
+    from . import random_level as rl
+
+    direction = rng.choice((1.0, -1.0))
+    start = (-8.4 * direction, rng.uniform(-5.0, 5.0))
+    target = (8.4 * direction, rng.uniform(-5.0, 5.0))
+    for _ in range(preset.max_endpoint_attempts):
+        if math.dist(start, target) >= preset.min_start_target_dist:
+            break
+        start = (-8.4 * direction, rng.uniform(-5.0, 5.0))
+        target = (8.4 * direction, rng.uniform(-5.0, 5.0))
+    if math.dist(start, target) < preset.min_start_target_dist:
+        start, target = (-8.4 * direction, 0.0), (8.4 * direction, 0.0)
+
+    n_walls = rng.randint(2, 3)
+    wall_xs = [start[0] + (target[0] - start[0]) * (k + 1) / (n_walls + 1)
+               for k in range(n_walls)]
+    gap_ys = []
+    wall_obstacles = []
+    for k, wx in enumerate(wall_xs):
+        gap_y = _clamp(
+            rng.uniform(2.2, 4.6) * (1.0 if k % 2 == 0 else -1.0)
+            + rng.uniform(-0.4, 0.4), -5.2, 5.2)
+        gap_ys.append(gap_y)
+        # The free half-gap is _SWITCHBACK_GAP_HALF: the rocks themselves stay
+        # clear of it, and one more margin keeps the legs between two gaps off
+        # the far wall's end rock (a center exactly on the boundary clipped the
+        # route on steep gap-to-gap legs).
+        wall_end = _SWITCHBACK_GAP_HALF + _SWITCHBACK_ROCK + _SWITCHBACK_MARGIN
+        if gap_y > 0.0:
+            wall_obstacles.extend(_wall_line(wx, -config.WORLD_HALF_H,
+                                             gap_y - wall_end, preset,
+                                             radius=_SWITCHBACK_ROCK))
+        else:
+            wall_obstacles.extend(_wall_line(wx, config.WORLD_HALF_H,
+                                             gap_y + wall_end, preset,
+                                             radius=_SWITCHBACK_ROCK))
+
+    route = [start, *((wx, gy) for wx, gy in zip(wall_xs, gap_ys)), target]
+    segments = tuple(zip(route[:-1], route[1:]))
+    wall_peers = _peers(wall_obstacles)
+    free = rl.place_obstacles(rng, segments, start, target,
+                              preset=preset, placed=wall_peers)
+    pickups = rl.place_pickups(rng, segments, start, target,
+                               placed=wall_peers + _peers(free), preset=preset)
+    level = rl._make_spec(start, target, tuple(wall_obstacles) + free,
+                           preset, pickups, ())
+    return GeneratedLayout(
+        level=level,
+        module="switchback",
+        route=tuple(route),
+        segments=segments,
+    )
+
+
+# ----------------------------------------------------------------- ring
+def _angular_gap(a, b):
+    """Smallest absolute angle between two directions (radians)."""
+    return abs((a - b + math.pi) % (2.0 * math.pi) - math.pi)
+
+
+def generate_ring_layout(rng, preset):
+    """The planet surrounded by a sealed bumper ring with one or two gates."""
+    from . import random_level as rl
+
+    target = (rng.uniform(-1.5, 1.5), rng.uniform(-1.0, 1.0))
+    ring_r = rng.uniform(3.0, 4.0)
+    gap_count = rng.choice((1, 1, 2))
+    a0 = rng.uniform(0.0, 2.0 * math.pi)
+    gap_angles = [a0]
+    if gap_count == 2:
+        gap_angles.append(a0 + math.pi + rng.uniform(-0.6, 0.6))
+
+    margin = 0.8
+    start = None
+    for _ in range(preset.max_endpoint_attempts):
+        angle = a0 + rng.uniform(-0.5, 0.5)
+        distance = ring_r + rng.uniform(3.5, 5.5)
+        start = (
+            _clamp(target[0] + distance * math.cos(angle),
+                   -config.WORLD_HALF_W + margin, config.WORLD_HALF_W - margin),
+            _clamp(target[1] + distance * math.sin(angle),
+                   -config.WORLD_HALF_H + margin, config.WORLD_HALF_H - margin),
+        )
+        if math.dist(start, target) >= preset.min_start_target_dist:
+            break
+    if start is None or math.dist(start, target) < preset.min_start_target_dist:
+        target = (0.0, 0.0)
+        ring_r = 3.2
+        start = (-8.4, 0.0)
+        # Face the gate at the fallback start (the sampled direction is lost):
+        # rotate the gaps so the first one sits on the start side.
+        shift = math.pi - a0
+        a0 = math.pi
+        gap_angles = [angle + shift for angle in gap_angles]
+
+    gap_half_angle = math.asin(min(1.0, 1.5 / ring_r))
+    count = max(10, math.ceil(2.0 * math.pi * ring_r / 1.3))
+    rock_r = 0.65
+    ring_obstacles = []
+    for k in range(count):
+        angle = 2.0 * math.pi * k / count
+        if any(_angular_gap(angle, gap) < gap_half_angle
+               for gap in gap_angles):
+            continue
+        ring_obstacles.append(ObstacleSpec(
+            center=(target[0] + ring_r * math.cos(angle),
+                    target[1] + ring_r * math.sin(angle)),
+            radius=rock_r, restitution=preset.restitution))
+
+    gap_center = (target[0] + ring_r * math.cos(a0),
+                  target[1] + ring_r * math.sin(a0))
+    route = (start, gap_center, target)
+    segments = ((start, gap_center), (gap_center, target))
+    ring_peers = _peers(ring_obstacles)
+    free = rl.place_obstacles(rng, segments, start, target,
+                              preset=preset, placed=ring_peers)
+    pickups = rl.place_pickups(rng, segments, start, target,
+                               placed=ring_peers + _peers(free), preset=preset)
+    level = rl._make_spec(start, target, tuple(ring_obstacles) + free,
+                          preset, pickups, ())
+    return GeneratedLayout(
+        level=level,
+        module="ring",
+        route=route,
+        segments=segments,
+    )
+
+
 # ----------------------------------------------------------------- bomb
 def _sample_bomb_endpoints(rng, preset):
     """Sample (start, target) with the target central enough that the whole
@@ -458,6 +617,8 @@ GENERATORS = {
     "extreme_time": generate_extreme_time_layout,
     "wormhole_network": generate_wormhole_network_layout,
     "maze": generate_maze_layout,
+    "switchback": generate_switchback_layout,
+    "ring": generate_ring_layout,
     "bomb": generate_bomb_layout,
 }
 

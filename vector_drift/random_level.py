@@ -28,7 +28,11 @@ Modules (see level_modules.py) selected by ``RandomPreset.generator``:
 * ``wormhole_network`` -- sealed bumper walls; each gate is a black/white
   hole pair, chained along the route.
 * ``maze`` -- a braided perfect maze whose walls are bumper rocks.
+* ``switchback`` -- a snake corridor of alternating sealed walls, each with
+  one gap.
+* ``ring`` -- the planet surrounded by a bumper ring with one or two gates.
 * ``extreme_time`` -- a winding slalom against a very short time limit.
+* ``bomb`` -- the target sealed by a ring; a shockwave pickup is required.
 
 How to extend (no core edits needed):
 
