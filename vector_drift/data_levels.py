@@ -1221,8 +1221,8 @@ _LEVEL_27_SECTION_1 = SectionSpec(
         ObstacleSpec(center=(-5.0, -4.8), radius=1.0),
         ObstacleSpec(center=(-5.0, -3.0), radius=1.0),
     ) + tuple(
-        # The wall, from edge to edge; the Shockwave opens it below y = -1.6.
-        ObstacleSpec(center=(1.4, y), radius=0.8) for y in (-6.95, -5.4, -3.85, -2.3, -0.75, 0.8, 2.35, 3.9, 5.45, 7.0)
+        # The wall, from edge to edge; the Shockwave opens it below y = -1.1.
+        ObstacleSpec(center=(1.4, y), radius=0.8) for y in (-6.5, -4.95, -3.4, -1.85, -0.3, 1.25, 2.8, 4.35, 5.9, 7.45)
     ),
     pickups=(PickupSpec(center=(-0.4, -4.9), radius=0.45, kind="shockwave"),),
 )
