@@ -35,13 +35,11 @@ class GameCoreMixin:
     # The tutorial and the lesson keep them as unknown symbols.
     allow_params = True
 
-    def __init__(self, manager, source=None, origin=None, level_source=None,
-                 play_source=None, **kwargs):
+    def __init__(self, manager, source=None, **kwargs):
         super().__init__(manager)
-        _src = source or origin or level_source or play_source
-        if _src is not None:
-            self.level_source = _src
-            self.session.level_source = _src
+        if source is not None:
+            self.level_source = source
+            self.session.level_source = source
         self.pause_menu = None          # Esc menu; while open the level is paused
         self.pause_settings = None
         self.pause_help = None          # formula reference over the pause menu
@@ -120,8 +118,6 @@ class GameCoreMixin:
                                  on_change=self._on_text_change)
         # Sliders for the formula parameters, in the editor's footer while
         # setting up (TELEMETRY only has values in flight).
-        if not isinstance(getattr(self.session, "param_values", None), dict):
-            self.session.param_values = {}
         self.param_panel = ParamPanel(self.session.param_values) if self.allow_params else None
         header = self.editor.header_rect
         self.run_button = IconButton((header.right - px(30), header.y + px(3), px(24), px(22)), "play",
@@ -375,19 +371,5 @@ class GameCoreMixin:
 from ._delegation import _gm
 def PSOConfig(*a, **k):
     return _gm().PSOConfig(*a, **k)
-def draw_coins(*a, **k):
-    return _gm().draw_coins(*a, **k)
-def draw_icon_row(*a, **k):
-    return _gm().draw_icon_row(*a, **k)
-def draw_text(*a, **k):
-    return _gm().draw_text(*a, **k)
-def get_hint(*a, **k):
-    return _gm().get_hint(*a, **k)
 def get_level(*a, **k):
     return _gm().get_level(*a, **k)
-def run_solver_async(*a, **k):
-    return _gm().run_solver_async(*a, **k)
-
-
-def GameScene(*a, **k):
-    return _gm().GameScene(*a, **k)
