@@ -146,6 +146,14 @@ def apply_reward(session, reward):
     return None
 
 
+def reward_to_saved(reward):
+    """``reward`` as a plain dict for the save (rewards.clean_saved_reward reads it back)."""
+    saved = {"kind": reward.kind, "amount": reward.amount}
+    if reward.kind == "abilities":
+        saved["abilities"] = list(reward.abilities)
+    return saved
+
+
 def clean_saved_reward(raw):
     """A reward as saved (a dict), with every broken part dropped.
 
