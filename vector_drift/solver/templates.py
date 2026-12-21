@@ -40,7 +40,8 @@ def _num(value: float) -> str:
 
     ``f"{v:g}"`` switches to exponent form below 1e-4 ("1e-05"), which the
     language reads as ``1*e - 05`` (the constant e): a silently different
-    field.  Decimal keeps the shortest round-tripping digits, no exponent.
+    field.  ``repr`` is the shortest round-tripping text in plain notation;
+    Decimal expands it when it uses an exponent.
 
     Raises ``ValueError`` for a value no literal can represent: the lexer
     rejects non-finite numbers and magnitudes above MAX_EXPR_RESULT, so
