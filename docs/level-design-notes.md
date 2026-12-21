@@ -1193,3 +1193,84 @@ run uses `PSOSolver` with `PSOConfig(template_key="general_poly",
 n_particles=10, max_simulations=400, early_stop_on_success=True,
 n_workers=1)` and run seed `5000 + 131*seed + 17*section + run`, three runs per
 screen and ten seeds per card.)
+
+## Smoothing the difficulty curve
+
+The campaign of 24 levels did not get harder step by step: some neighbours
+jumped up by more than two points on the scale below, and some fell back. Four
+more levels, with ids 25 to 28, were put into the four places where it jumped
+the most. Each one was given a range of difficulty to land in.
+
+### The difficulty index
+
+`python tools/difficulty_index.py` measures every screen with the first reference
+answer of hints.toml and its blocks:
+
+    S = 1.0 blocks + 0.4 nz + 0.4 frac + 2 (1 - near) + 2 luck + 0.5 key + 0.7 timed
+
+- *blocks:* how many blocks the answer has;
+- *nz:* how many of their sliders are not zero;
+- *frac:* how many of their sliders are not whole numbers;
+- *near:* the share of the neighbours of criterion 5 that still arrive (1 when there
+  are none);
+- *luck:* 1 - log10(rand + 1) / log10(214), where *rand* is how many of the 2,000
+  random answers of criterion 6 arrive. First Drift lets 213 of them in, so its
+  luck is 0; a screen that none of them passes has luck 1;
+- *key:* 1 when the screen has a pickup (a coin does not count) or a wormhole;
+- *timed:* 1 when the answer flies longer than the time limit, so it lives on an
+  Extratime.
+
+A level scores its hardest screen, plus 0.4 for every screen after the first.
+
+The index sees how complex an answer is and how hard it is to hit by chance. It
+does not see how hard the idea is to have: New Horizon (1.80) and First Swirl
+(4.10) are both easy by it, but only the second asks for something new. So it is
+one measure among others, and every level below also says in words how hard it
+is thought to be.
+
+### The 24 levels
+
+| No. | id | Level | Index | Step |
+|---|---|---|---|---|
+| 1 | 1 | First Drift | 1.40 | |
+| 2 | 15 | First Pull | 4.27 | +2.87 |
+| 3 | 3 | First Blast | 6.84 | +2.57 |
+| 4 | 4 | First Wormhole | 6.04 | -0.80 |
+| 5 | 2 | First Swirl | 4.10 | -1.94 |
+| 6 | 5 | First Extratime | 3.59 | -0.51 |
+| 7 | 6 | First Unbound | 5.69 | +2.10 |
+| 8 | 7 | First Shield | 4.72 | -0.97 |
+| 9 | 19 | First Ramp | 6.60 | +1.88 |
+| 10 | 16 | Borrowed Time | 7.60 | +1.00 |
+| 11 | 17 | U-Turn | 6.03 | -1.57 |
+| 12 | 8 | New Horizon | 1.80 | -4.23 |
+| 13 | 9 | Ascent | 5.98 | +4.18 |
+| 14 | 23 | Breakthrough | 7.15 | +1.17 |
+| 15 | 10 | Shortcut | 6.14 | -1.01 |
+| 16 | 18 | Winding Road | 8.50 | +2.36 |
+| 17 | 11 | Off the Map | 7.14 | -1.36 |
+| 18 | 22 | First Switch | 5.20 | -1.94 |
+| 19 | 12 | Turning Point | 5.14 | -0.06 |
+| 20 | 13 | Change of Course | 6.39 | +1.25 |
+| 21 | 24 | Rush Hour | 9.49 | +3.10 |
+| 22 | 20 | Back Door | 9.30 | -0.19 |
+| 23 | 14 | Boomerang | 7.93 | -1.37 |
+| 24 | 21 | Grand Tour | 8.53 | +0.60 |
+
+### The four gaps
+
+New Horizon to Ascent (+4.18) is the largest step, but New Horizon is a breather
+on purpose: the first two-screen level, with nothing in it but the new screen.
+First Drift to First Pull (+2.87) is the very start. The four that were filled:
+
+| Between | Step | Why | New level | Range |
+|---|---|---|---|---|
+| First Pull and First Blast | 4.27 to 6.84 | the third level is harder than the fifth to the eighth, and new players get stuck there | id 25, practice with two Pulls | 5.0 to 6.3 |
+| First Extratime and First Unbound | 3.59 to 5.69 | two easy levels, then a jump | id 26, two known things together | 4.0 to 5.3 |
+| Shortcut and Winding Road | 6.14 to 8.50 | Winding Road's second screen asks for three blocks at once | id 27, its second screen with two | 6.6 to 7.9 |
+| Change of Course and Rush Hour | 6.39 to 9.49 | from no clock at all to limits of 2.3 s | id 28, a looser race | 7.3 to 8.7 |
+
+A new level may use only what the levels before it have shown: id 25 (third)
+Push, Pull and rocks; id 26 (eighth) those and Swirl, Shockwave, wormholes and
+Extratime; id 27 (eighteenth) everything but Switch and operators; id 28
+(twenty-fourth) everything but operators.
