@@ -40,7 +40,6 @@ class GeneratedLayout:
     module: str
     route: tuple                 # flight waypoints, in traversal order
     segments: tuple              # the individual flight legs ((a, b), ...)
-    required_pickups: tuple = ()  # pickup kinds the route must collect
     teleports: tuple = ()        # (black, white) hole pairs used by the route
     walls: tuple = ()            # (axis, fixed, lo, hi) wormhole gates
 
@@ -79,7 +78,6 @@ def generate_corridor_layout(rng, preset):
         module="corridor",
         route=tuple(ordered),
         segments=tuple((tuple(a), tuple(b)) for a, b in segments),
-        required_pickups=tuple(getattr(preset, "required_pickup_kinds", ())),
     )
 
 
@@ -129,7 +127,6 @@ def generate_extreme_time_layout(rng, preset):
         module="extreme_time",
         route=route,
         segments=segments,
-        required_pickups=tuple(getattr(preset, "required_pickup_kinds", ())),
     )
 
 
@@ -239,7 +236,6 @@ def generate_wormhole_network_layout(rng, preset):
         module="wormhole_network",
         route=tuple(route),
         segments=segments,
-        required_pickups=tuple(getattr(preset, "required_pickup_kinds", ())),
         teleports=tuple((h.black_center, h.white_center) for h in holes),
         walls=wall_specs,
     )
@@ -382,7 +378,6 @@ def generate_maze_layout(rng, preset):
         module="maze",
         route=route,
         segments=segments,
-        required_pickups=tuple(getattr(preset, "required_pickup_kinds", ())),
     )
 
 
@@ -454,7 +449,6 @@ def generate_bomb_layout(rng, preset):
         module="bomb",
         route=route,
         segments=segments,
-        required_pickups=("shockwave",),
     )
 
 
@@ -500,7 +494,6 @@ def generate_layout(seed, preset):
         module=module,
         route=(start, target),
         segments=((start, target),),
-        required_pickups=tuple(getattr(preset, "required_pickup_kinds", ())),
     )
 
 
