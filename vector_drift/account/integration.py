@@ -111,6 +111,16 @@ RANDOM_MAPS_CLEARED_KEY = "random_maps_cleared"
 # the achievements, applying a save replaces the session's with that copy's;
 # a save without the key (made before the daily challenge) has none.
 DAILY_RECORDS_KEY = "daily_records"
+# Daily check-in and chests (Session.chest_shards, ...), saved the same way.
+# Like the XP, applying a save replaces the session's with that copy's; a
+# save without the keys (made before check-in existed) loads the defaults.
+CHEST_SHARDS_KEY = "chest_shards"
+CHESTS_READY_KEY = "chests_ready"
+CHECKIN_DAYS_KEY = "checkin_days"
+SHARDS_REWARDED_LEVEL_KEY = "shards_rewarded_level"
+CHESTS_OPENED_KEY = "chests_opened"
+CHEST_KEYS = (CHEST_SHARDS_KEY, CHESTS_READY_KEY, CHECKIN_DAYS_KEY,
+              SHARDS_REWARDED_LEVEL_KEY, CHESTS_OPENED_KEY)
 # Application preferences that must travel with a user's cloud/guest profile.
 LANGUAGE_KEY = "language"
 
@@ -221,6 +231,53 @@ def _random_maps_cleared_from(stats: dict, records: Any) -> int:
     return 0
 
 
+# A damaged or edited save could ask for any number of chests; Open all opens
+# them one by one, so the count read back is kept to a sane size.
+MAX_SAVED_CHESTS = 999
+
+
+def _count_from(value: Any, default: int, least: int = 0, most: int | None = None) -> int:
+    """A saved count: a real int of at least ``least`` (capped at ``most``), else ``default``."""
+    count = _plain_int(value)
+    if count is None or count < least:
+        return default
+    return count if most is None else min(count, most)
+
+
+def _checkin_days_from(raw: Any) -> dict:
+    """Saved check-in days: ISO day keys only, each reward cleaned (see rewards.clean_saved_reward)."""
+    from ..daily_records import _is_day_key
+    from ..rewards import clean_saved_reward
+    if not isinstance(raw, dict):
+        return {}
+    return {day: clean_saved_reward(reward) for day, reward in raw.items() if _is_day_key(day)}
+
+
+def _chest_fields_from_stats(stats: dict) -> tuple[int, int, dict, int, int]:
+    """The check-in and chest fields saved in a profile's stats, as the Session holds them.
+
+    Returns (chest_shards, chests_ready, checkin_days, shards_rewarded_level,
+    chests_opened); a missing or broken field (negative, not a whole number,
+    the wrong type) gives its default, and a broken check-in day loses only
+    its reward, not the day.
+    """
+    return (_count_from(stats.get(CHEST_SHARDS_KEY), 0),
+            _count_from(stats.get(CHESTS_READY_KEY), 0, most=MAX_SAVED_CHESTS),
+            _checkin_days_from(stats.get(CHECKIN_DAYS_KEY)),
+            _count_from(stats.get(SHARDS_REWARDED_LEVEL_KEY), 1, least=1),
+            _count_from(stats.get(CHESTS_OPENED_KEY), 0))
+
+
+def _chest_fields_to_stats(session: Any) -> dict:
+    """The session's check-in and chest fields for the profile's stats."""
+    days = getattr(session, "checkin_days", None) or {}
+    return {CHEST_SHARDS_KEY: int(getattr(session, "chest_shards", 0) or 0),
+            CHESTS_READY_KEY: int(getattr(session, "chests_ready", 0) or 0),
+            CHECKIN_DAYS_KEY: {day: dict(reward) for day, reward in days.items()},
+            SHARDS_REWARDED_LEVEL_KEY: int(getattr(session, "shards_rewarded_level", 1) or 1),
+            CHESTS_OPENED_KEY: int(getattr(session, "chests_opened", 0) or 0)}
+
+
 def _page_ids(raw):
     """Saved page ids as a set of non-empty strings; anything else is dropped.
 
@@ -304,6 +361,14 @@ def _apply_profile_stats(session: Any, stats: dict | None) -> None:
     stats.pop(RANDOM_MAPS_CLEARED_KEY, None)
     from ..daily_records import records_from_saved
     session.daily_records = records_from_saved(stats.pop(DAILY_RECORDS_KEY, None))
+    (session.chest_shards, session.chests_ready, session.checkin_days,
+     session.shards_rewarded_level, session.chests_opened) = _chest_fields_from_stats(stats)
+    for key in CHEST_KEYS:
+        stats.pop(key, None)
+    # A save edited to hold a full set of shards gets its chests now, like any shards.
+    from ..chests import settle_shards
+    settle_shards(session)
+    session.chests_ready = min(session.chests_ready, MAX_SAVED_CHESTS)
     _restore_custom_levels(session, stats.pop(CUSTOM_LEVELS_KEY, None))
     _restore_function_library(session, stats.pop(FUNCTION_LIBRARY_KEY, None))
     imported_id = stats.pop(IMPORTED_FUNCTION_KEY, None)
@@ -479,6 +544,10 @@ def profiles_equal(a: Any, b: Any, *, include_preferences: bool = False) -> bool
         # Daily records compare as they would load: none saved means none.
         from ..daily_records import records_from_saved
         stats[DAILY_RECORDS_KEY] = records_from_saved(stats.get(DAILY_RECORDS_KEY))
+        # The check-in and chest fields are progress too (the chosen copy
+        # replaces the other, they are not merged), compared as they load.
+        (stats[CHEST_SHARDS_KEY], stats[CHESTS_READY_KEY], stats[CHECKIN_DAYS_KEY],
+         stats[SHARDS_REWARDED_LEVEL_KEY], stats[CHESTS_OPENED_KEY]) = _chest_fields_from_stats(stats)
         return stats
 
     return (
@@ -546,6 +615,7 @@ def session_to_profile(session: Any, user_id: str) -> PlayerProfile:
              XP_REWARDED_LEVEL_KEY: int(getattr(session, "xp_rewarded_level", 1) or 1),
              RANDOM_MAPS_CLEARED_KEY: int(getattr(session, "random_maps_cleared", 0) or 0),
              DAILY_RECORDS_KEY: records_to_saved(getattr(session, "daily_records", None) or {}),
+             **_chest_fields_to_stats(session),
              CUSTOM_LEVELS_KEY: _custom_levels_to_rows(getattr(session, "custom_levels", ())),
              FUNCTION_LIBRARY_KEY: library_to_rows(getattr(session, "function_library", ())),
              IMPORTED_FUNCTION_KEY: getattr(session, "imported_function_id", None),
@@ -605,6 +675,11 @@ def reset_session_to_guest(session: Any) -> None:
     session.xp_rewarded_level = 1
     session.random_maps_cleared = 0
     session.daily_records = {}
+    session.chest_shards = 0
+    session.chests_ready = 0
+    session.checkin_days = {}
+    session.shards_rewarded_level = 1
+    session.chests_opened = 0
     # Delete player-created (local custom) levels together with the rest of
     # local data, so "Delete local data" removes them from memory and the
     # data registry (the guest profile file is already cleared by the caller).
