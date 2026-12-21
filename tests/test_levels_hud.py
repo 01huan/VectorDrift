@@ -65,3 +65,33 @@ def test_more_coins_push_the_counter_right():
     narrow = _drawn(_manager(coins=5)).shard_rect
     wide = _drawn(_manager(coins=5555)).shard_rect
     assert wide.left > narrow.left
+
+
+# --- the shard counter's tooltip ---------------------------------------------------------
+def _hover(scene, pos):
+    scene.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=pos, rel=(0, 0), buttons=(0, 0, 0)))
+    scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
+
+
+def test_tooltip_lists_the_chest_and_every_source():
+    lines = levels_hud.shard_tooltip_lines()
+    assert lines == ["Every 10 Chest Shards make a chest.",
+                     "Daily check-in: sometimes 3, 5 or 8 shards",
+                     "Daily challenge: 3 shards for each day's first clear",
+                     "Level up: 2 shards per level"]
+
+
+def test_tooltip_never_shows_odds():
+    assert not any("%" in line for line in levels_hud.shard_tooltip_lines())
+
+
+def test_tooltip_shows_only_while_hovering_the_counter(scale):
+    scene = _drawn(_manager())
+    assert scene.shard_tooltip_rect is None
+    _hover(scene, scene.shard_rect.center)
+    tip = scene.shard_tooltip_rect
+    assert tip is not None
+    assert tip.top > scene.shard_rect.bottom
+    assert pygame.Rect(0, 0, config.WINDOW_W, config.WINDOW_H).contains(tip)
+    _hover(scene, (config.WINDOW_W // 2, config.WINDOW_H // 2))
+    assert scene.shard_tooltip_rect is None

@@ -14,7 +14,7 @@ from ..level_presets import get_preset, is_dynamic_level
 from ..image_assets import COIN_BALANCE
 from ..ui import Button, draw_coins, draw_text, icon_surface, wrap_text
 from .base import Scene
-from .levels_hud import draw_shard_counter
+from .levels_hud import draw_shard_counter, draw_tooltip, shard_tooltip_lines
 from .xp_ui import draw_level_row
 
 CARDS_PER_PAGE = PER_PAGE    # 3x3 grid, every slot a level card
@@ -161,6 +161,8 @@ class LevelSelectScene(Scene):
         self.page = restore_page(getattr(self.session, "level_select_page", None),
                                  getattr(self.session, "level_id", None), self.level_ids)
         self.hover = None
+        self.mouse_pos = None       # last pointer position (the shard counter's tooltip)
+        self.shard_tooltip_rect = None
         self.cards = []
         self.prev_arrow = PageArrow(-1, _arrow_rect(-1))
         self.next_arrow = PageArrow(1, _arrow_rect(1))
@@ -270,6 +272,7 @@ class LevelSelectScene(Scene):
 
     def handle_event(self, event):
         if event.type == pygame.MOUSEMOTION:
+            self.mouse_pos = event.pos
             self.hover = next((lid for lid, r in self.cards if r.collidepoint(event.pos)), None)
             self.prev_arrow.update_hover(event.pos)
             self.next_arrow.update_hover(event.pos)
@@ -359,6 +362,9 @@ class LevelSelectScene(Scene):
         self.shop_button.draw(surface)
         self.continue_button.draw(surface)
         self.menu_button.draw(surface)
+        self.shard_tooltip_rect = None
+        if self.mouse_pos is not None and self.shard_rect.collidepoint(self.mouse_pos):
+            self.shard_tooltip_rect = draw_tooltip(surface, shard_tooltip_lines(), self.shard_rect)
 
     @property
     def page_count(self):
