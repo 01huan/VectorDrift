@@ -4,8 +4,6 @@ The sections live in module constants until both are done. The grids here are
 thin; tools/check_level_design.py flies the full ones (see docs/level-design-notes.md).
 """
 
-import pytest
-
 from tools import check_level_design as check
 from tools import difficulty_index
 from vector_drift.data import LevelSpec
@@ -44,7 +42,6 @@ def test_no_constant_force_arrives_in_section_one():
     assert check.arrivals(SECTION_1, check.constant_pushes()) == []
 
 
-@pytest.mark.xfail(strict=True, reason="round 4: a slit at the bottom edge under the wall")
 def test_the_shockwave_is_the_key_element_of_section_one():
     what, without = check.without_key_element(SECTION_1)
     assert what == "Shockwave" and not check.open_way(without)
