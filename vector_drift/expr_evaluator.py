@@ -294,8 +294,4 @@ def evaluate_node(node, variables):
     raise EvaluationError(f"Unknown expression node: {kind}")
 
 
-# Backward-compatible private alias.
-_evaluate = evaluate_node
-
-
-__all__ = ["Expression", "compile_node", "evaluate_node", "_evaluate"]
+__all__ = ["Expression", "compile_node", "evaluate_node"]

@@ -141,10 +141,6 @@ class LineLink:
     def connected(self):
         return not self._closed.is_set()
 
-    @property
-    def closed(self):
-        return self._closed.is_set()
-
     def _fail(self, message):
         """Remember the first error; a later one is only a consequence."""
         if self.error is None:
@@ -250,10 +246,7 @@ class LineLink:
     def close(self):
         """Close now (idempotent): both threads exit on the shutdown."""
         self._closed.set()
-        try:
-            self._outbox.put_nowait(None)
-        except queue.Full:
-            pass
+        # _shutdown() also wakes the writer with its sentinel.
         self._shutdown()
         for thread in (self._reader, self._writer):
             if thread is not threading.current_thread():

@@ -42,6 +42,7 @@ class GeneratedLayout:
     module: str
     route: tuple                 # flight waypoints, in traversal order
     segments: tuple              # the individual flight legs ((a, b), ...)
+    required_pickups: tuple = ()  # pickup kinds the route must collect
     teleports: tuple = ()        # (black, white) hole pairs used by the route
     walls: tuple = ()            # (axis, fixed, lo, hi) wormhole gates
 
@@ -53,11 +54,6 @@ def _clamp(value, lo, hi):
 
 def _peers(obstacles):
     return [(o.center, o.radius) for o in obstacles]
-
-
-def _choose_template(preset, rng):
-    from .random_level import _choose_template as _pick
-    return _pick(preset, rng)
 
 
 # ------------------------------------------------------------- corridor
@@ -80,6 +76,7 @@ def generate_corridor_layout(rng, preset):
         module="corridor",
         route=tuple(ordered),
         segments=tuple((tuple(a), tuple(b)) for a, b in segments),
+        required_pickups=tuple(getattr(preset, "required_pickup_kinds", ())),
     )
 
 
@@ -129,6 +126,7 @@ def generate_extreme_time_layout(rng, preset):
         module="extreme_time",
         route=route,
         segments=segments,
+        required_pickups=tuple(getattr(preset, "required_pickup_kinds", ())),
     )
 
 
@@ -238,6 +236,7 @@ def generate_wormhole_network_layout(rng, preset):
         module="wormhole_network",
         route=tuple(route),
         segments=segments,
+        required_pickups=tuple(getattr(preset, "required_pickup_kinds", ())),
         teleports=tuple((h.black_center, h.white_center) for h in holes),
         walls=wall_specs,
     )
@@ -380,6 +379,7 @@ def generate_maze_layout(rng, preset):
         module="maze",
         route=route,
         segments=segments,
+        required_pickups=tuple(getattr(preset, "required_pickup_kinds", ())),
     )
 
 
@@ -463,6 +463,7 @@ def generate_switchback_layout(rng, preset):
         module="switchback",
         route=tuple(route),
         segments=segments,
+        required_pickups=tuple(getattr(preset, "required_pickup_kinds", ())),
     )
 
 
@@ -537,6 +538,7 @@ def generate_ring_layout(rng, preset):
         module="ring",
         route=route,
         segments=segments,
+        required_pickups=tuple(getattr(preset, "required_pickup_kinds", ())),
     )
 
 
@@ -611,6 +613,7 @@ def generate_bomb_layout(rng, preset):
         module="bomb",
         route=route,
         segments=segments,
+        required_pickups=("shockwave",),
     )
 
 
@@ -632,6 +635,8 @@ def generate_layout(seed, preset):
     Applies the module's own retry policy and falls back to an obstacle-free
     layout when the attempts are exhausted, so callers always get a level.
     """
+    from .random_level import _choose_template
+
     rng = random.Random(seed)
     preset = _choose_template(preset, rng)
     module = getattr(preset, "generator", "corridor")
@@ -658,8 +663,5 @@ def generate_layout(seed, preset):
         module=module,
         route=(start, target),
         segments=((start, target),),
+        required_pickups=tuple(getattr(preset, "required_pickup_kinds", ())),
     )
-
-
-def known_modules():
-    return tuple(GENERATORS)

@@ -439,7 +439,6 @@ class _DropdownButton:
         self.rect = pygame.Rect(rect)
         self.label = label
         self.font_size = font_size
-        self.enabled = True
         self.hover = False
 
     def handle_event(self, event):
@@ -447,7 +446,7 @@ class _DropdownButton:
             self.hover = self.rect.collidepoint(event.pos)
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             if self.rect.collidepoint(event.pos):
-                return "click" if self.enabled else "disabled"
+                return "click"
         return None
 
     def draw(self, surface, chevron_down: bool = True) -> None:

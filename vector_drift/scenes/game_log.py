@@ -35,17 +35,14 @@ class GamePlayLogMixin:
         return "blocks" if getattr(self, "on_blocks_tab", False) else "text"
 
     def _log_event(self, event, **fields):
-        """Write ``event`` for this visit; nothing on tutorial screens, never an error."""
+        """Write ``event`` for this visit; nothing on tutorial screens."""
         if self._log_visit is None or not self._logs_play():
             return
         record = getattr(getattr(self, "manager", None), "log", None)
         if record is None:
             return
-        try:
-            record(event, visit=self._log_visit, level=self.full_level.id, kind=self._level_kind(),
-                   section=self.section_index, **fields)
-        except Exception:       # noqa: BLE001 - the log must never stop the game
-            pass
+        record(event, visit=self._log_visit, level=self.full_level.id, kind=self._level_kind(),
+               section=self.section_index, **fields)
 
     def _log_launch(self):
         fx, fy = self._typed_formulas()

@@ -76,7 +76,6 @@ def test_map_label_names_the_map_without_generating_it():
 def test_match_clock_counts_thinking_time_too():
     now = [100.0]
     clock = vm.MatchClock(300.0, now=lambda: now[0])
-    assert not clock.started
     assert clock.remaining() == 300.0
     clock.start()
     now[0] += 1.0                     # one second of thinking...
@@ -91,8 +90,6 @@ def test_match_clock_can_resume_from_a_remaining_time():
     clock = vm.MatchClock(300.0, now=lambda: now[0])
     clock.start(remaining=42.0)
     assert clock.remaining() == 42.0
-    clock.reset()
-    assert not clock.started
 
 
 @pytest.mark.parametrize("seconds, text", [

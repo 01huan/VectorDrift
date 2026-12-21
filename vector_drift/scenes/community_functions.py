@@ -47,15 +47,12 @@ from .community_browser import (
     _EXTRA_W,
     _EXTRA_X,
     _FILTER_Y,
-    _THUMB_H,
-    _THUMB_W,
-    _THUMB_Y,
-    _TOOLBAR_Y,
+    _MIN_INPUT_W,
     _MIN_INPUT_X,
+    _TOOLBAR_Y,
     CommunityBrowserScene,
+    level_thumb_rect,
 )
-
-_MIN_INPUT_W = 92
 
 # The detail overlay (inspect a function before importing it).
 _OVERLAY_W = 940
@@ -130,12 +127,6 @@ class CommunityFunctionsScene(CommunityBrowserScene):
         self.tag_input.set_text(state.get("tag_query", ""))
         self.min_uses_input.set_text(state.get("min_uses", ""))
 
-    def _reset_extra_filters(self):
-        pass  # the extra inputs are cleared by the base reset already
-
-    def _filter_caption(self):
-        return "At least"
-
     def _draw_extra_toolbar(self, surface):
         self.tag_input.draw(surface)
 
@@ -163,13 +154,6 @@ class CommunityFunctionsScene(CommunityBrowserScene):
             sort_key=self.sort_key,
             descending=self.descending,
         )
-
-    def _favorite_rect(self, rect, row=None):
-        owner = self._is_owner(row) if row is not None else False
-        return self._card_button_rect(rect, 78 if owner else 26)
-
-    def _manage_rect(self, rect):
-        return self._card_button_rect(rect, 52)
 
     def _primary_action(self, row):
         """Clicking a card opens the detail (inspect) overlay."""
@@ -239,9 +223,7 @@ class CommunityFunctionsScene(CommunityBrowserScene):
         draw_text(surface, date, (rect.right - px(10), rect.y + px(27)), 11,
                   config.TEXT_FAINT, anchor="topright")
 
-        preview = pygame.Rect(rect.x + (rect.w - px(_THUMB_W)) // 2, rect.y + px(_THUMB_Y),
-                              px(_THUMB_W), px(_THUMB_H))
-        self._draw_field_preview(surface, fn, preview)
+        self._draw_field_preview(surface, fn, level_thumb_rect(rect))
 
         avg = info.average_rating
         usage = f"uses {info.usage_count} · users {info.unique_user_count}"
@@ -368,9 +350,6 @@ class CommunityFunctionsScene(CommunityBrowserScene):
                 self._close_detail()
                 return True
         row = self._detail_row
-        if row is None:
-            self._close_detail()
-            return True
         owner = self._is_owner(row)
 
         if self._edit_mode:
@@ -419,10 +398,6 @@ class CommunityFunctionsScene(CommunityBrowserScene):
             self.audio.play("click")
             self._close_detail()
             return True
-        for name, button in buttons.items():
-            if name in ("edit", "delete"):
-                continue   # disabled for non-owners: treated as absent
-            button.handle_event(event)
         return True
 
     def _edit_error(self, text):
@@ -511,7 +486,7 @@ class CommunityFunctionsScene(CommunityBrowserScene):
             if not panel.collidepoint(event.pos):
                 self._close_import()
                 return True
-        if self._import_input is not None and self._import_input.handle_event(event):
+        if self._import_input.handle_event(event):
             return True
         if self._import_buttons["import"].handle_event(event) == "click":
             self.audio.play("click")
@@ -528,7 +503,7 @@ class CommunityFunctionsScene(CommunityBrowserScene):
         if row is None:
             self._close_import()
             return
-        name = self._import_input.text if self._import_input is not None else ""
+        name = self._import_input.text
         fx = str(row.get("fx") or "")
         fy = str(row.get("fy") or "")
         field, errors = parse_formulas(fx, fy)
@@ -728,8 +703,7 @@ class CommunityFunctionsScene(CommunityBrowserScene):
                   (panel.centerx, panel.y + px(66)), 12, config.TEXT_DIM, anchor="center")
         draw_text(surface, "NAME", (panel.x + px(28), panel.y + px(88)), 10,
                   config.TEXT_FAINT, kind="bold")
-        if self._import_input is not None:
-            self._import_input.draw(surface)
+        self._import_input.draw(surface)
         if self._overlay_message:
             draw_text(surface, fit_text(self._overlay_message, panel.w - px(56), 12),
                       (panel.x + px(28), panel.y + px(150)), 12, self._overlay_message_color)
@@ -742,3 +716,10 @@ def get_text_width(text, size):
 
     font = get_font(size)
     return font.size(str(text))[0]
+
+
+# Aliases (the scene is reachable under a few names in tests and scripts).
+CommunityFunctionScene = CommunityFunctionsScene
+CommunityFunctions = CommunityFunctionsScene
+PublicFunctionsScene = CommunityFunctionsScene
+CommunityFunctionBrowserScene = CommunityFunctionsScene

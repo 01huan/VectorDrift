@@ -21,35 +21,17 @@ The implementation is split into small modules:
 * ``expr_analysis``  -- diagnostics + singularity analysis
 * ``config`` / ``expr_errors`` -- shared limits and exceptions
 
-This module keeps the historical public import path and re-exports every
-name callers used before the split.
+This module keeps the historical public import path: callers import the
+language from here.
 """
 
-from .expr_analysis import (
-    _collect_singular,
-    _zero_factors,
-    diagnose_expression,
-    singular_parts,
-)
+from .expr_analysis import diagnose_expression, singular_parts
 from .expr_errors import EvaluationError, ParseError
-from .expr_evaluator import Expression, _evaluate, evaluate_node
-from .expr_grammar import Parser, _Parser, parse_expression, try_parse_expression
-from .expr_lexer import (
-    Token,
-    _IDENT_RE,
-    _NUMBER_RE,
-    _Token,
-    _significant_digits,
-    _tokenize,
-    ends_atom,
-    starts_atom,
-    tokenize,
-)
-from .config import MAX_EXPR_RESULT as MAX_ABS_RESULT, MAX_NUMBER_DIGITS, MAX_EXPR_TEXT_LEN as MAX_TEXT_LEN
+from .expr_evaluator import Expression
+from .expr_grammar import Parser, parse_expression, try_parse_expression
 from .expr_registry import (
     CONSTANTS,
     FUNCTIONS,
-    expected_args,
     register_function,
 )
 
@@ -58,10 +40,5 @@ __all__ = [
     "Expression", "ParseError", "EvaluationError",
     "parse_expression", "try_parse_expression", "diagnose_expression",
     "register_function", "singular_parts",
-    "CONSTANTS", "FUNCTIONS", "expected_args",
-    "MAX_TEXT_LEN", "MAX_NUMBER_DIGITS", "MAX_ABS_RESULT",
-    "Token", "_Token", "tokenize", "_tokenize", "ends_atom", "starts_atom",
-    "Parser", "_Parser", "evaluate_node", "_evaluate",
-    "_collect_singular", "_zero_factors",
-    "_NUMBER_RE", "_IDENT_RE", "_significant_digits",
+    "CONSTANTS", "FUNCTIONS", "Parser",
 ]

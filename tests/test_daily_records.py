@@ -33,6 +33,7 @@ def test_a_new_record_has_every_field():
     assert new_record() == {
         "cleared": False, "first_clear_lives_used": None, "coins": 0, "best_time": None,
         "answer_used": False, "coins_taken": [], "clear_rewarded": False, "xp_clears": 0,
+        "shards_paid": False,
     }
 
 

@@ -345,7 +345,7 @@ def test_an_achievement_that_levels_up_pops_both_with_the_sound():
     manager = _toast_manager()
     manager.session.xp_total = 90
     ach.unlock(manager, "chain_reaction")                    # +40: Lv 2
-    assert _items(manager.toasts) == [ach.BY_ID["chain_reaction"], LevelUpToast(2, 4)]
+    assert _items(manager.toasts) == [ach.BY_ID["chain_reaction"], LevelUpToast(2, 4, 2)]
     assert manager.audio.played.count("achievement") == 2
 
 
@@ -362,9 +362,10 @@ def test_a_clear_that_levels_up_pops_one_level_up():
     manager = SceneManager(_Audio())
     manager.session.xp_total = 240                           # Lv 2; the clear and its
     manager.session.xp_rewarded_level = 2                    # achievements reach Lv 3
+    manager.session.shards_rewarded_level = 2
     _win(_scene(1, manager))
-    assert _level_ups(manager.toasts) == [LevelUpToast(3, 4)]
-    assert manager.session.stats["level_up"] == {"from": 2, "to": 3, "coins": 4}
+    assert _level_ups(manager.toasts) == [LevelUpToast(3, 4, 2)]
+    assert manager.session.stats["level_up"] == {"from": 2, "to": 3, "coins": 4, "shards": 2}
 
 
 def test_backfilled_levels_pop_nothing():
@@ -373,3 +374,63 @@ def test_backfilled_levels_pop_nothing():
     manager.update(0.016)
     assert manager.session.xp_rewarded_level >= 2                # levels were reached ...
     assert _level_ups(manager.toasts) == []
+
+
+def test_a_level_up_popup_shows_the_chest_shards_it_paid(monkeypatch):
+    rows = []
+    real_row = achievement_ui.draw_icon_row
+    monkeypatch.setattr(achievement_ui, "draw_icon_row",
+                        lambda surface, parts, *a, **k: rows.append(parts) or real_row(surface, parts, *a, **k))
+    stack = ToastStack()
+    assert stack.push_level_up(5, 15, 2)
+    stack.update(achievement_ui.SLIDE_S)
+    stack.draw(_screen())
+    from vector_drift.image_assets import CHEST_SHARD_ICON
+    row = next(parts for parts in rows if ("+15 coins", config.TEXT) in parts)
+    assert row[row.index(("+15 coins", config.TEXT)) + 1:] == [CHEST_SHARD_ICON,
+                                                              ("+2 Chest Shards", config.TEXT)]
+
+
+def test_a_level_up_that_paid_no_shards_shows_coins_only(monkeypatch):
+    rows = []
+    real_row = achievement_ui.draw_icon_row
+    monkeypatch.setattr(achievement_ui, "draw_icon_row",
+                        lambda surface, parts, *a, **k: rows.append(parts) or real_row(surface, parts, *a, **k))
+    stack = ToastStack()
+    stack.push_level_up(5, 15)
+    stack.update(achievement_ui.SLIDE_S)
+    stack.draw(_screen())
+    from vector_drift.image_assets import CHEST_SHARD_ICON
+    assert not any(CHEST_SHARD_ICON in parts for parts in rows)
+
+
+def test_merged_level_up_popups_add_their_shards():
+    stack = ToastStack()
+    stack.push_level_up(4, 5, 2)
+    assert not stack.push_level_up(5, 15, 2)
+    assert _level_ups(stack) == [LevelUpToast(5, 20, 4)]
+
+
+def test_a_shards_row_fits_inside_the_popup():
+    stack = ToastStack()
+    stack.push_level_up(123, 9999, 248)
+    stack.update(achievement_ui.SLIDE_S)
+    screen = _screen()
+    rects = []
+    real_row = achievement_ui.draw_icon_row
+    achievement_ui.draw_icon_row = lambda surface, parts, *a, **k: rects.append(
+        real_row(surface, parts, *a, **k)) or rects[-1]
+    try:
+        stack.draw(screen)
+    finally:
+        achievement_ui.draw_icon_row = real_row
+    card_right = config.WINDOW_W - config.px(achievement_ui.TOAST_MARGIN)
+    assert rects and rects[0].right <= card_right
+
+
+def test_announce_level_up_passes_the_shards_on():
+    from types import SimpleNamespace
+    from vector_drift import progression
+    manager = SimpleNamespace(toasts=ToastStack(), audio=SimpleNamespace(play=lambda *a: None))
+    progression.announce_level_up(manager, progression.LevelUp(1, 3, 10, 4))
+    assert _level_ups(manager.toasts) == [LevelUpToast(3, 10, 4)]

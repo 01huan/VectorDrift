@@ -157,3 +157,14 @@ def _collect_garbage_after_test():
     """Reclaim scenes/solvers promptly so background work cannot accumulate."""
     yield
     gc.collect()
+
+
+@pytest.fixture(autouse=True)
+def no_level_select_popups(monkeypatch):
+    """The level select pops its check-in card (and chests) up by itself in the game.
+
+    Tests that click the level select expect the level select itself, so the
+    pop-ups are off unless a test turns levels.AUTO_POPUPS back on.
+    """
+    from vector_drift.scenes import levels
+    monkeypatch.setattr(levels, "AUTO_POPUPS", False)

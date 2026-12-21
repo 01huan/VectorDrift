@@ -377,14 +377,8 @@ def _system_font(names, size, bold):
         return pygame.font.SysFont(names, size, bold=bold)
 
 
-def _cjk_script(text):
-    """The script actually present in ``text``: "ja", "ko", "zh" or None.
-
-    Used to pick a font by glyph rather than by the active language, so native
-    language names stay readable even while the interface is in English.
-    """
-    if not isinstance(text, str):
-        return None
+@lru_cache(maxsize=1024)
+def _cjk_script_cached(text):
     if any("\u3040" <= c <= "\u30ff" for c in text):          # kana
         return "ja"
     if any("\uac00" <= c <= "\ud7af" or "\u1100" <= c <= "\u11ff" for c in text):  # Hangul
@@ -392,6 +386,19 @@ def _cjk_script(text):
     if any("\u3400" <= c <= "\u9fff" for c in text):          # CJK ideographs
         return "zh"
     return None
+
+
+def _cjk_script(text):
+    """The script actually present in ``text``: "ja", "ko", "zh" or None.
+
+    Used to pick a font by glyph rather than by the active language, so native
+    language names stay readable even while the interface is in English.
+    Strings are immutable, so the per-character scan is memoized: the HUD asks
+    the same labels every frame.
+    """
+    if not isinstance(text, str):
+        return None
+    return _cjk_script_cached(text)
 
 
 def _needs_cjk_font(text):
@@ -494,6 +501,35 @@ def get_font(size, kind="ui", *, cjk=False, script=None):
     return font
 
 
+_TEXT_CACHE_MAX = 512
+
+
+def _render_text(raw_text, size, kind, color, translate):
+    """Translate, sanitize, pick the font and render one text surface."""
+    from .i18n import translate as _translate
+    text = _translate(raw_text) if translate else raw_text
+    text = safe_text(text)
+    script = _cjk_script(text)
+    return get_font(size, kind, cjk=script is not None, script=script).render(text, True, color)
+
+
+@lru_cache(maxsize=_TEXT_CACHE_MAX)
+def _text_surface(raw_text, size, kind, color, language, translate, scale):
+    """One rendered text surface; UI labels repeat unchanged every frame.
+
+    ``language`` and ``scale`` are part of the key (they choose the font)
+    though the body only needs ``raw_text``, ``size``, ``kind``, ``color`` and
+    ``translate``: a language switch or resize invalidates the entry.  A
+    bounded LRU keeps memory flat while dynamic strings churn through it.
+    """
+    return _render_text(raw_text, size, kind, color, translate)
+
+
+def clear_text_cache():
+    """Forget cached rendered text (tests that swap fonts or the UI scale)."""
+    _text_surface.cache_clear()
+
+
 def draw_text(surface, text, pos, size=16, color=config.TEXT, kind="ui", anchor="topleft",
               translate=True):
     """Draw ``text``; UI strings are translated, verbatim text is not.
@@ -502,12 +538,16 @@ def draw_text(surface, text, pos, size=16, color=config.TEXT, kind="ui", anchor=
     names): such a string may happen to equal a catalog key, and must be shown
     exactly as the player typed it.  Fixed UI labels keep the default.
     """
-    if translate:
-        from .i18n import translate as _translate
-        text = _translate(text)
-    text = safe_text(text)
-    script = _cjk_script(text)
-    img = get_font(size, kind, cjk=script is not None, script=script).render(text, True, color)
+    from .i18n import preferences
+    # Plain strings keep their raw form as the cache key, so a repeated label
+    # skips translation, font lookup and rendering in one dict hit.  Verbatim
+    # text (a str subclass with different font meaning) and non-string values
+    # take the direct path, as does an unhashable color.
+    if type(text) is str and isinstance(color, tuple):
+        img = _text_surface(text, size, kind, color, preferences().language,
+                            translate, config.UI_SCALE)
+    else:
+        img = _render_text(text, size, kind, color, translate)
     rect = img.get_rect(**{anchor: pos})
     surface.blit(img, rect)
     return rect
@@ -589,12 +629,39 @@ COIN_GOLD = (240, 190, 60)         # stand-in disc when a coin picture is missin
 
 
 def _icon(key, side):
-    """The picture for ``key`` at ``side`` x ``side`` real px, or a plain gold disc."""
+    """The picture for ``key`` at ``side`` x ``side`` real px.
+
+    Without it: the drawn icon of a check-in / chest slot, else a plain gold disc.
+    """
     from .image_assets import load_image
     img = load_image(key, size_px=(side, side))
     if img is None:
+        from .reward_icons import fallback_icon
+        img = fallback_icon(key, side)
+    if img is None:
         img = pygame.Surface((side, side), pygame.SRCALPHA)
         pygame.draw.circle(img, COIN_GOLD, (side / 2, side / 2), side / 2)
+    return img
+
+
+_ROW_TEXT_MAX = 192
+_row_text_cache: dict = {}
+
+
+def _text_piece(font, text, color):
+    """One rendered text piece of an icon row, cached: rows repeat every frame.
+
+    Keyed by the font's identity with the font kept in the entry (a stub font
+    may be unhashable, and keeping it alive keeps its id unique).
+    """
+    key = (id(font), text, color)
+    hit = _row_text_cache.get(key)
+    if hit is not None and hit[0] is font:
+        return hit[1]
+    img = font.render(text, True, color)
+    if len(_row_text_cache) >= _ROW_TEXT_MAX:
+        _row_text_cache.clear()
+    _row_text_cache[key] = (font, img)
     return img
 
 
@@ -619,8 +686,8 @@ def draw_icon_row(surface, parts, pos, size=16, kind="bold", anchor="topleft", g
                 break
     font = get_font(size, kind, cjk=script is not None, script=script)
     side = font.get_height()
-    pieces = [_icon(p, side) if isinstance(p, str) else font.render(str(_translate(p[0])), True, p[1])
-              for p in parts]
+    pieces = [_icon(p, side) if isinstance(p, str)
+              else _text_piece(font, str(_translate(p[0])), p[1]) for p in parts]
     space = px(gap)
     rect = pygame.Rect(0, 0, sum(s.get_width() for s in pieces) + space * (len(pieces) - 1),
                        max((s.get_height() for s in pieces), default=0))

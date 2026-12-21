@@ -5,7 +5,7 @@ import pygame
 from .. import config
 from ..config import px
 from ..image_assets import COIN_BALANCE
-from ..ui import draw_coins, draw_text
+from ..ui import draw_coins
 from .base import Scene, back_label, draw_overlay_card, result_buttons
 
 
@@ -46,8 +46,6 @@ class FailScene(Scene):
             b.draw(surface)
 
 
-# draw_text is not called here, but tests spy on it through this module.
 __all__ = [
     "FailScene",
-    "draw_text",
 ]

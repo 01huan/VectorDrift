@@ -19,8 +19,7 @@ def test_detect_ui_scale_ignores_a_broken_override(monkeypatch):
     # A typo in the environment must not stop the game from starting.
     monkeypatch.setenv("VECTOR_DRIFT_SCALE", "big")
     monkeypatch.setattr(config, "FULLSCREEN", True)
-    with pytest.warns(RuntimeWarning):
-        assert config._detect_ui_scale(1.0, 1920, 1080) == 1920 / 1280
+    assert config._detect_ui_scale(1.0, 1920, 1080) == 1920 / 1280
 
 
 def test_detect_ui_scale_no_screen():
@@ -197,8 +196,7 @@ def test_sdl_screen_size_survives_a_missing_display(monkeypatch):
 
     monkeypatch.setattr(pygame.display, "get_init", lambda: True)
     monkeypatch.setattr(pygame.display, "get_desktop_sizes", _no_display)
-    with pytest.warns(RuntimeWarning):
-        assert config._sdl_screen_size() == (None, None)
+    assert config._sdl_screen_size() == (None, None)
 
 
 def test_sdl_screen_size_ignores_an_empty_display_list(monkeypatch):

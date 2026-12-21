@@ -43,6 +43,7 @@ class AssetSpec:
     display_w: float | None = None   # logical px; None = keep source size
     display_h: float | None = None
     anchor: str = "center"
+    scale_mode: str = "fit"          # "fit" | "stretch" | "tile"
     trim: bool = False               # crop see-through margins on load
 
 
@@ -122,6 +123,16 @@ COIN_BALANCE = "ui.coin_1"
 COIN_TRADE = "ui.coin_2"
 register(AssetSpec(COIN_BALANCE, Path("ui/coin_1.png"), display_w=20, display_h=20))
 register(AssetSpec(COIN_TRADE, Path("pickups/money.png"), display_w=20, display_h=20))
+# Daily check-in and chests. Square pictures with a see-through background
+# (chest 512 px, the others 256 px); without one, reward_icons draws the icon.
+CHEST_ICON = "ui.chest"
+CHEST_SHARD_ICON = "ui.chest_shard"
+CHECKIN_ICON = "ui.checkin"
+XP_ICON = "ui.xp"
+register(AssetSpec(CHEST_ICON, Path("ui/chest.png"), display_w=160, display_h=160))
+register(AssetSpec(CHEST_SHARD_ICON, Path("ui/chest_shard.png"), display_w=20, display_h=20))
+register(AssetSpec(CHECKIN_ICON, Path("ui/checkin.png"), display_w=20, display_h=20))
+register(AssetSpec(XP_ICON, Path("ui/xp.png"), display_w=20, display_h=20))
 # Intro story panels (intro_story.toml). Fitted to the window keeping their
 # shape (scenes/story.py); without them the panel's scene text is shown.
 STORY_PANEL_COUNT = 6
@@ -130,7 +141,7 @@ for _n in range(1, STORY_PANEL_COUNT + 1):
 
 
 # Background (tiled full-screen backdrop)
-register(AssetSpec("background.space", Path("background/space.png")))
+register(AssetSpec("background.space", Path("background/space.png"), scale_mode="tile"))
 
 
 # ---------------------------------------------------------------------------

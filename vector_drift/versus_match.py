@@ -42,16 +42,11 @@ SETUP, FLIGHT, CLEARED, ELIMINATED = "setup", "flight", "cleared", "eliminated"
 WAITING = "waiting"
 
 # Why a match ended / how a player finished.
-CLEAR, TIMEOUT, NO_LIVES, LEFT = "clear", "timeout", "no_lives", "left"
+CLEAR, TIMEOUT, LEFT = "clear", "timeout", "left"
 PLAYING = "playing"
 # Latency slack for a clear reported just before the deadline (or a claim
 # that is a little ahead of the host's clock).
 CLEAR_GRACE_S = 0.5
-
-
-def other_seats(seat, seats):
-    """Every seat but ``seat``, in order."""
-    return tuple(s for s in seats if s != seat)
 
 
 # --------------------------------------------------------------------- maps
@@ -366,19 +361,12 @@ class MatchClock:
         self._now = now
         self._deadline = None
 
-    @property
-    def started(self):
-        return self._deadline is not None
-
     def start(self, remaining=None):
         """Start (or restart) with ``remaining`` seconds left (default: full)."""
         left = self.duration if remaining is None else _finite(remaining, 0.0)
         left = max(0.0, min(self.duration, left))
         self._deadline = self._now() + left
         return left
-
-    def reset(self):
-        self._deadline = None
 
     def remaining(self):
         if self._deadline is None:
@@ -682,7 +670,7 @@ def decode_message(line):
 __all__ = [
     "PROTOCOL_VERSION", "MAX_PLAYERS", "MATCH_DURATION", "MAX_MESSAGE_BYTES", "HOST_SEAT",
     "SETUP", "FLIGHT", "CLEARED", "ELIMINATED", "WAITING", "PLAYING",
-    "CLEAR", "TIMEOUT", "NO_LIVES", "LEFT", "other_seats",
+    "CLEAR", "TIMEOUT", "LEFT",
     "MapChoice", "load_level", "validate_shared_level", "selectable_maps", "map_label",
     "MAP_CATEGORIES", "selectable_map_categories", "selectable_map_choices",
     "map_with_level", "random_summary", "SHARED_LEVEL_ID",

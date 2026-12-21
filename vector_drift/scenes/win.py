@@ -6,9 +6,10 @@ from .. import config
 from ..config import px
 from ..daily_level import is_daily_level
 from ..data import is_custom_map, next_campaign_level_id
-from ..image_assets import COIN_BALANCE
+from ..i18n import t
+from ..image_assets import CHEST_SHARD_ICON, COIN_BALANCE
 from ..level_presets import is_dynamic_level
-from ..ui import Button, draw_coins, draw_text
+from ..ui import Button, draw_coins, draw_icon_row, draw_text
 from .base import Scene, back_label, draw_overlay_card, result_buttons
 from .function_save_popup import FunctionNamer
 from .xp_ui import draw_xp_bar_row, xp_bar_state
@@ -18,6 +19,7 @@ BUTTONS_UP = 70                 # the buttons' top, this far above the card's bo
 POPUP_W, POPUP_H = 480, 210     # the naming modal over the result card
 NEXT_BTN_W, NEXT_BTN_H = 180, 46   # the optional Next level button
 NEXT_BTN_BOTTOM = 20                # its distance from the screen bottom
+SHARDS_BELOW_BAR = 40               # the chest-shard line, this far under the XP bar row
 
 
 class WinScene(Scene):
@@ -37,6 +39,7 @@ class WinScene(Scene):
         self._place_next_button()
         self.xp_t = 0.0                 # seconds the XP bar has been growing
         self.xp_bar_rect = None
+        self.shard_rect = None          # the "+N Chest Shards" line, when drawn
         self.save_popup = False
         self.save_popup_card = None
         self.namer = FunctionNamer(*self._current_formulas(), blocks=self._flown_blocks())
@@ -159,6 +162,14 @@ class WinScene(Scene):
             return [(f"Streak bonus +{bonus['xp']} ({bonus['days']} days)", config.WARNING)]
         return []
 
+    def shard_text(self, s=None):
+        """"+N Chest Shards" when this clear paid chest shards (the day's first
+        daily clear), else ``None``."""
+        shards = (self.session.stats if s is None else s).get("daily_shards")
+        if isinstance(shards, bool) or not isinstance(shards, int) or shards <= 0:
+            return None
+        return t("+{count} Chest Shards", count=shards)
+
     def _open_save_popup(self):
         """Open the naming modal with the formulas of this clear."""
         self.namer.reset(*self._current_formulas())
@@ -210,6 +221,14 @@ class WinScene(Scene):
         bar_y = coins_y + px(30) + px(36) + 2 * px(26) + px(8)
         level, fraction = xp_bar_state(*self._xp_span(s), self.xp_t)
         self.xp_bar_rect = draw_xp_bar_row(surface, card, bar_y, level, fraction)
+        self.shard_rect = None
+        shard_text = self.shard_text(s)
+        if shard_text:
+            # Under the XP bar, above the buttons: what else this clear paid.
+            self.shard_rect = draw_icon_row(
+                surface, [CHEST_SHARD_ICON, (shard_text, config.WARNING)],
+                (card.centerx, bar_y + px(SHARDS_BELOW_BAR)), 16, anchor="center",
+                translate=False)
         for b in (self.play_again_button, self.levels_button, self.menu_button, self.save_function_button):
             b.draw(surface)
         if self.next_level_id is not None:

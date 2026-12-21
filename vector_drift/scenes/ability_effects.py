@@ -58,12 +58,9 @@ def ability_color(ability_id):
 
 def _fade(color, progress):
     """The colour dimmed towards the background: the text fades out with it."""
-    try:
-        p = max(0.0, min(1.0, float(progress)))
-        return tuple(max(0, min(255, round(c + (b - c) * p)))
-                     for c, b in zip(color, config.BG))
-    except (TypeError, ValueError, OverflowError):
-        return color
+    p = max(0.0, min(1.0, float(progress)))
+    return tuple(max(0, min(255, round(c + (b - c) * p)))
+                 for c, b in zip(color, config.BG))
 
 
 @dataclass
@@ -93,20 +90,13 @@ class AbilityEffects:
 
     def add(self, ability_id, name, center):
         """Start one effect at ``center`` (world m)."""
-        try:
-            spot = (float(center[0]), float(center[1]))
-        except (TypeError, ValueError, IndexError, OverflowError):
-            return
+        spot = (float(center[0]), float(center[1]))
         if not (math.isfinite(spot[0]) and math.isfinite(spot[1])):
             return
         self.effects.append(AbilityEffect(str(ability_id), str(name or ""), spot))
 
     def update(self, dt):
         """Age every effect by ``dt`` s and drop the ones that are over."""
-        try:
-            dt = float(dt)
-        except (TypeError, ValueError):
-            return
         for effect in self.effects:
             effect.age += dt
         self.effects = [e for e in self.effects if e.age < e.duration]
@@ -174,11 +164,7 @@ def _glow(surface, center, radius, color, alpha):
 
 def _pulse(t):
     """A slow 0..1 breathing value: the flash pulses while it shows."""
-    try:
-        value = blink_value(t, 6.0)
-    except (TypeError, ValueError, OverflowError):
-        return 0.5
-    return value if math.isfinite(value) else 0.5
+    return blink_value(t, 6.0)
 
 
 def draw_effects(surface, effects, to_screen, length, t):
@@ -216,10 +202,7 @@ def _draw_one(surface, effect, to_screen, length, t):
     label = effect.name
     if not label:
         return
-    try:
-        lx, ly = to_screen(effect.center[0], effect.center[1] + LABEL_OFFSET_M)
-    except (TypeError, ValueError, OverflowError):
-        return
+    lx, ly = to_screen(effect.center[0], effect.center[1] + LABEL_OFFSET_M)
     if not (math.isfinite(lx) and math.isfinite(ly)):
         return
     ly -= px(LABEL_LIFT_PX) * p

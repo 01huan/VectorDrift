@@ -263,6 +263,16 @@ class VersusDrawMixin:
             text = "Editing their field…"
         draw_text(surface, text, (left, y), 14, color)
 
+    def _status_detail(self, entry, else_text):
+        """One ranking row's detail line (shared by the pause and result cards)."""
+        if entry.status == CLEARED and entry.clear_time is not None:
+            return t("cleared at {time}", time=fmt_match_clock(entry.clear_time))
+        if entry.status == LEFT:
+            return "left the match"
+        if entry.status == ELIMINATED:
+            return "out of lives"
+        return else_text
+
     # --- overlays -----------------------------------------------------------
     def _draw_pause(self, surface):
         shade = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
@@ -290,16 +300,8 @@ class VersusDrawMixin:
                       kind="bold", anchor="midleft")
             draw_text(surface, fit_text(verbatim(entry.name), px(260), 15),
                       (card.x + px(72), y), 15, color, anchor="midleft")
-            if entry.status == CLEARED and entry.clear_time is not None:
-                detail = t("cleared at {time}", time=fmt_match_clock(entry.clear_time))
-            elif entry.status == LEFT:
-                detail = "left the match"
-            elif entry.status == ELIMINATED:
-                detail = "out of lives"
-            else:
-                detail = "playing"
-            draw_text(surface, detail, (card.right - px(40), y), 13, config.TEXT_DIM,
-                      anchor="midright")
+            draw_text(surface, self._status_detail(entry, "playing"),
+                      (card.right - px(40), y), 13, config.TEXT_DIM, anchor="midright")
             y += px(28)
         draw_text(surface, "Esc: resume", (card.centerx, card.y + px(250)), 14,
                   config.TEXT_DIM, anchor="center")
@@ -325,16 +327,8 @@ class VersusDrawMixin:
                       kind="bold", anchor="midleft")
             draw_text(surface, fit_text(verbatim(entry.name), px(300), 17),
                       (card.x + px(92), y), 17, color, anchor="midleft")
-            if entry.status == CLEARED and entry.clear_time is not None:
-                detail = t("cleared at {time}", time=fmt_match_clock(entry.clear_time))
-            elif entry.status == LEFT:
-                detail = "left the match"
-            elif entry.status == ELIMINATED:
-                detail = "out of lives"
-            else:
-                detail = "did not clear"
-            draw_text(surface, detail, (card.right - px(52), y), 15, config.TEXT_DIM,
-                      anchor="midright")
+            draw_text(surface, self._status_detail(entry, "did not clear"),
+                      (card.right - px(52), y), 15, config.TEXT_DIM, anchor="midright")
             y += px(40)
         draw_text(surface, t("Match clock: {clock}", clock=fmt_match_clock(self._remaining())),
                   (card.centerx, card.y + px(268)), 15, config.TEXT_DIM, anchor="center")

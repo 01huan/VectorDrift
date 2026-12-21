@@ -133,14 +133,13 @@ def evaluate_candidate(
         flight.max_steps = min(level_steps, cfg.max_steps)
 
     trajectory: list[TrajectoryPoint] = []
-    min_dist = math.inf
     tx, ty = level.target_center
 
     # Initial state.
     if cfg.record_trajectory:
         trajectory.append(TrajectoryPoint(
             x=flight.x, y=flight.y, vx=flight.vx, vy=flight.vy, step=0))
-    min_dist = min(min_dist, math.hypot(flight.x - tx, flight.y - ty))
+    min_dist = math.hypot(flight.x - tx, flight.y - ty)
 
     while flight.running:
         flight.step()               # applies pickup effects (extratime, shield) itself
@@ -148,10 +147,11 @@ def evaluate_candidate(
             trajectory.append(TrajectoryPoint(
                 x=flight.x, y=flight.y,
                 vx=flight.vx, vy=flight.vy, step=flight.steps))
-        min_dist = min(min_dist, math.hypot(flight.x - tx, flight.y - ty))
-        if flight.steps >= flight.max_steps:
-            # Defensive: Flight already caps via max_steps/time_limit, but be safe.
-            break
+        distance = math.hypot(flight.x - tx, flight.y - ty)
+        if distance < min_dist:
+            min_dist = distance
+        # No step cap is checked here: Flight.step() already sets TIMEOUT
+        # once steps >= max_steps, so running is False by then.
 
     money_collected = sum(
         int(e.get("amount", 1)) for e in getattr(flight, "pickup_events", ())

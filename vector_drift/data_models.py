@@ -10,8 +10,6 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, replace
 
-from .accessors import owned_ship_ids as _owned_ship_ids
-
 
 @dataclass(frozen=True)
 class ShipSpec:
@@ -178,26 +176,6 @@ SHIPS["daybreak"] = ShipSpec(id="daybreak", name="Daybreak", mass=1.0, hull_radi
 DEFAULT_SHIP_ID = "ship01"
 
 
-def ship_unlocked(ship, level_id=None, session=None, owned=None):
-    """True if ``ship`` is in the player's owned-ship list.
-
-    Kept for old saves and callers: ships are no longer bought or picked
-    (each level flies its own ship, see default_ship_id), so the game does
-    not check this any more.
-    """
-    ship_id = _ship_id(ship)
-    if isinstance(ship_id, (list, tuple, set)):
-        ship_id = list(ship_id)[0] if ship_id else None
-    if owned is not None:
-        try:
-            return ship_id in set(owned)
-        except TypeError:
-            return ship_id == owned
-    if session is not None:
-        return ship_id in _owned_ship_ids(session)
-    return ship_id in _owned_ship_ids(None)
-
-
 def default_ship_id(level_id=None, session=None):
     """The ship level ``level_id`` flies: level number N flies shipNN.
 
@@ -255,38 +233,20 @@ class HoleSpec:
     white_center: tuple = (0.0, 0.0)
     radius: float = 0.5
 
-    def __init__(self, *args, **kwargs):
-        # The field defaults above are the fallback: an omitted center is the
-        # origin, exactly like HoleSpec(black_center=(0.0, 0.0), ...).
-        bc = kwargs.pop("black_center", None)
-        wc = kwargs.pop("white_center", None)
-        if bc is None and "black" in kwargs:
-            bc = kwargs.pop("black")
-        if wc is None and "white" in kwargs:
-            wc = kwargs.pop("white")
-        if bc is None and args:
-            bc = args[0]; args = args[1:]
-        if wc is None and args:
-            wc = args[0]; args = args[1:]
-        radius = kwargs.pop("radius", 0.5)
-        if args:
-            radius = args[0]; args = args[1:]
-        if args or kwargs:
-            raise TypeError("HoleSpec() takes at most 3 positional arguments "
-                            "and black_center, white_center, black, white, radius")
-        bc = (0.0, 0.0) if bc is None else _hole_center(bc, "black_center")
-        wc = (0.0, 0.0) if wc is None else _hole_center(wc, "white_center")
-        object.__setattr__(self, "black_center", bc)
-        object.__setattr__(self, "white_center", wc)
-        object.__setattr__(self, "radius", _hole_radius(radius))
+    def __post_init__(self):
+        # Validate once on construction: every consumer (physics, the
+        # validator, serialization) may then trust the fields.
+        object.__setattr__(self, "black_center",
+                           (0.0, 0.0) if self.black_center is None
+                           else _hole_center(self.black_center, "black_center"))
+        object.__setattr__(self, "white_center",
+                           (0.0, 0.0) if self.white_center is None
+                           else _hole_center(self.white_center, "white_center"))
+        object.__setattr__(self, "radius", _hole_radius(self.radius))
 
     @classmethod
     def from_centers(cls, black_center, white_center, radius=0.5):
         return cls(black_center=black_center, white_center=white_center, radius=radius)
-
-
-def _ship_id(ship):
-    return getattr(ship, "id", ship)
 
 
 def level_holes(level):
@@ -300,5 +260,5 @@ def level_holes(level):
 __all__ = [
     "ShipSpec", "ObstacleSpec", "PickupSpec", "LevelSpec", "SectionSpec",
     "HoleSpec", "SHIPS", "DEFAULT_SHIP_ID", "section_count", "section_level", "section_shift",
-    "multi_section_level", "ship_unlocked", "default_ship_id", "level_holes",
+    "multi_section_level", "default_ship_id", "level_holes",
 ]

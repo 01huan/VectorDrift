@@ -77,7 +77,6 @@ class AccountManager:
         self.current_user: Optional[AccountUser] = None
         self.profile: Optional[PlayerProfile] = None
         self.status: str = "guest"
-        self.last_error: Optional[str] = None
         self.is_busy: bool = False
 
         # Bumped by every sign-out: a login/restore that was in flight then
@@ -106,7 +105,6 @@ class AccountManager:
         self.current_user = None
         self.profile = None
         self.status = "guest"
-        self.last_error = None
 
     def _run_async(
         self,
@@ -146,11 +144,9 @@ class AccountManager:
                 break
             self.is_busy = False
             if exc is not None:
-                self.last_error = str(exc)
                 if task.on_error:
                     task.on_error(exc)
             else:
-                self.last_error = None
                 if task.on_success:
                     task.on_success(result)
 
@@ -215,8 +211,8 @@ class AccountManager:
                     if display_name and profile.display_name != display_name:
                         profile.display_name = display_name
                         self.profile_manager.upsert(profile)
-                except Exception as exc:  # noqa: BLE001
-                    self.last_error = f"Profile unavailable: {exc}"
+                except Exception:  # noqa: BLE001
+                    pass  # a missing profiles table must not fail the sign-up
             return account_user, profile
 
         def success(result: Any) -> None:
@@ -235,7 +231,6 @@ class AccountManager:
                 on_success(account_user)
 
         def error(exc: Exception) -> None:
-            self.last_error = str(exc)
             if on_error:
                 on_error(exc)
 
@@ -281,9 +276,9 @@ class AccountManager:
                 profile = self.profile_manager.fetch(account_user.id)
                 if profile is None:
                     profile = self.profile_manager.ensure_exists(account_user.id, account_user.name)
-            except Exception as exc:  # noqa: BLE001
+            except Exception:  # noqa: BLE001
                 # Do not fail login if the profiles table is missing/misconfigured.
-                self.last_error = f"Profile unavailable: {exc}"
+                pass
             return account_user, profile
 
         def success(result: Any) -> None:
@@ -298,7 +293,6 @@ class AccountManager:
                 on_success(account_user)
 
         def error(exc: Exception) -> None:
-            self.last_error = str(exc)
             if on_error:
                 on_error(exc)
 
@@ -353,7 +347,6 @@ class AccountManager:
                 on_success()
 
         def error(exc: Exception) -> None:
-            self.last_error = str(exc)
             if on_error:
                 on_error(exc)
 
@@ -439,8 +432,8 @@ class AccountManager:
                     profile = self.profile_manager.fetch(account_user.id)
                     if profile is None:
                         profile = self.profile_manager.ensure_exists(account_user.id, account_user.name)
-                except Exception as exc:  # noqa: BLE001
-                    self.last_error = f"Profile unavailable: {exc}"
+                except Exception:  # noqa: BLE001
+                    pass  # a missing profiles table must not fail the restore
             return account_user, profile
 
         def success(result: Any) -> None:
@@ -490,7 +483,6 @@ class AccountManager:
                 on_success(result)
 
         def error(exc: Exception) -> None:
-            self.last_error = str(exc)
             if on_error:
                 on_error(exc)
 
@@ -527,7 +519,6 @@ class AccountManager:
                 on_skipped(winning)
 
         def error(exc: Exception) -> None:
-            self.last_error = str(exc)
             if on_error:
                 on_error(exc)
 
@@ -535,6 +526,9 @@ class AccountManager:
 
 
     # --------------------------------------------------------------- guest/local
+    def load_guest_profile(self):
+        return self.local_profile_manager.load()
+
     def save_guest_profile(self, profile_or_session=None):
         self.local_profile_manager.save(profile_or_session)
 
@@ -546,6 +540,9 @@ class AccountManager:
         if session is not None:
             from .integration import reset_session_to_guest
             reset_session_to_guest(session)
+
+    def delete_local_records(self, session=None):
+        self.delete_local_data(session)
 
     # --------------------------------------------------------------- display name
     def update_display_name_async(
@@ -585,12 +582,10 @@ class AccountManager:
             return new_name or ""
 
         def success(result: Any) -> None:
-            self.last_error = None
             if on_success:
                 on_success(result)
 
         def error(exc: Exception) -> None:
-            self.last_error = str(exc)
             if on_error:
                 on_error(exc)
 

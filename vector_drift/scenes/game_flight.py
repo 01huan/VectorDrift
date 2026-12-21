@@ -5,7 +5,7 @@ import pygame
 
 from .. import (config, daily_records, tips)
 from ..data import (custom_level_to_snapshot, is_custom_map, section_level, section_shift)
-from .. import achievements, progression, xp
+from .. import achievements, chests, progression, xp
 from ..daily_level import daily_generator_version, is_daily_level
 from ..desktop import canvas_mouse_position
 from ..level_presets import is_dynamic_level
@@ -180,10 +180,7 @@ class GameFlightMixin:
             self._save_progress()
         except Exception:
             pass
-        try:
-            self.audio.play(ability.sound)
-        except Exception:
-            pass
+        self.audio.play(ability.sound)
         return True
 
     def _show_ability_effect(self, ability, spot, when):
@@ -202,18 +199,12 @@ class GameFlightMixin:
             "x": spot[0],
             "y": spot[1],
         }
-        try:
-            events = getattr(self, "_replay_ability_events", None)
-            if isinstance(events, list):
-                events.append(event)
-        except Exception:
-            pass
-        try:
-            effects = getattr(self, "ability_fx", None)
-            if effects is not None:
-                effects.add(event["ability"], event["name"], spot)
-        except Exception:
-            pass
+        events = getattr(self, "_replay_ability_events", None)
+        if isinstance(events, list):
+            events.append(event)
+        effects = getattr(self, "ability_fx", None)
+        if effects is not None:
+            effects.add(event["ability"], event["name"], spot)
 
     # ------------------------------------------------------------------ flow
     def _build_flight(self, pickups):
@@ -241,14 +232,10 @@ class GameFlightMixin:
         # Snapshot the level state at launch so replays can reproduce it
         # (pickups already consumed in previous runs, obstacles already
         # destroyed by an earlier shockwave).
-        try:
-            self._replay_initial_consumed = [tuple(p.center) for p in (self.pickups or []) if getattr(p, "consumed", False)]
-        except Exception:
-            self._replay_initial_consumed = []
-        try:
-            self._replay_initial_obstacle_centers = [tuple(getattr(o, "center", ())) for o in (getattr(self.level, "obstacles", ()) or ())]
-        except Exception:
-            self._replay_initial_obstacle_centers = []
+        self._replay_initial_consumed = [tuple(p.center) for p in (self.pickups or [])
+                                         if p.consumed]
+        self._replay_initial_obstacle_centers = [tuple(o.center)
+                                                for o in (self.level.obstacles or ())]
         if not self.valid:
             self._log_launch_blocked()
             self.audio.play("error")
@@ -376,6 +363,7 @@ class GameFlightMixin:
         """
         xp_before = self._xp_before = self.session.xp_total
         paid_before = self.session.xp_rewarded_level
+        shards_paid_before = self.session.shards_rewarded_level
         self._pay_clear_reward()
         if is_daily_level(self.level.id):
             # The day's own record keeps the best time, not session.records.
@@ -383,6 +371,7 @@ class GameFlightMixin:
             daily_records.record_clear(self.session, self.session.daily_day,
                                        lives_used=self.level.lives - self.lives,
                                        total_time=self.total_time)
+            self._daily_shards = chests.daily_clear_shards(self.session, self.session.daily_day)
         progression.clear_xp(self.session, self.level.id, self._level_kind(),
                              seed=self.session.random_seed)
         self._streak_bonus = self._daily_streak_bonus()
@@ -399,8 +388,10 @@ class GameFlightMixin:
         self._report_clear()
         self._xp_gained = self.session.xp_total - xp_before
         paid_now = self.session.xp_rewarded_level
+        shards = config.SHARDS_PER_LEVEL_UP * max(
+            0, self.session.shards_rewarded_level - shards_paid_before)
         self._level_up = (progression.LevelUp(paid_before, paid_now,
-                                              xp.coins_for_levels(paid_before, paid_now))
+                                              xp.coins_for_levels(paid_before, paid_now), shards)
                           if paid_now > paid_before else None)
 
     def _daily_streak_bonus(self):
@@ -420,11 +411,12 @@ class GameFlightMixin:
         """Keep this launch in the session's replays."""
         try:
             from vector_drift.replay import MAX_REPLAYS, cap_frames, normalize_records
+            fx_text, fy_text = self._typed_formulas()
             rec = {
                 "level_id": self.level.id,
                 "ship_id": getattr(self.ship, "id", None),
-                "fx_text": self._typed_formulas()[0],
-                "fy_text": self._typed_formulas()[1],
+                "fx_text": fx_text,
+                "fy_text": fy_text,
                 "outcome": str(outcome),
                 "frames": cap_frames(self._replay_frames),
                 # 隨機關卡必須連同 seed 一起紀錄...
@@ -592,10 +584,7 @@ class GameFlightMixin:
     @staticmethod
     def _off_map(flight):
         """True if the ship stopped outside the map (only an unbound ship can)."""
-        try:
-            return abs(flight.x) > flight.bounds[0] or abs(flight.y) > flight.bounds[1]
-        except (AttributeError, TypeError, IndexError):
-            return False
+        return abs(flight.x) > flight.bounds[0] or abs(flight.y) > flight.bounds[1]
 
     def _reach_checkpoint(self):
         """Reached a checkpoint: +1 life (capped), then pan to the next section.
@@ -664,21 +653,5 @@ class GameFlightMixin:
 
 
 from ._delegation import _gm
-def PSOConfig(*a, **k):
-    return _gm().PSOConfig(*a, **k)
-def draw_coins(*a, **k):
-    return _gm().draw_coins(*a, **k)
-def draw_icon_row(*a, **k):
-    return _gm().draw_icon_row(*a, **k)
-def draw_text(*a, **k):
-    return _gm().draw_text(*a, **k)
-def get_hint(*a, **k):
-    return _gm().get_hint(*a, **k)
 def get_level(*a, **k):
     return _gm().get_level(*a, **k)
-def run_solver_async(*a, **k):
-    return _gm().run_solver_async(*a, **k)
-
-
-def GameScene(*a, **k):
-    return _gm().GameScene(*a, **k)

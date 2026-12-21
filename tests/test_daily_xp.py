@@ -107,7 +107,8 @@ def test_the_daily_xp_levels_up_like_any_clear():
     manager = _manager()
     stats = _clear(manager)
     assert manager.session.xp_rewarded_level == 3       # 300 XP: Lv 1 -> 3
-    assert stats["level_up"] == {"from": 1, "to": 3, "coins": 2 * config.LEVEL_UP_COINS}
+    assert stats["level_up"] == {"from": 1, "to": 3, "coins": 2 * config.LEVEL_UP_COINS,
+                                 "shards": 2 * config.SHARDS_PER_LEVEL_UP}
     assert stats["xp_before"] == 0
 
 

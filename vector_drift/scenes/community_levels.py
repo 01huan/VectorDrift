@@ -79,6 +79,15 @@ def _profile_level_ids(session) -> set:
     return ids
 
 
+def _id_in_use(candidate: int, taken: set) -> bool:
+    """Whether an editor id is already taken by a built-in or saved level."""
+    if candidate < _EDITOR_ID_SPACE:
+        return True
+    if candidate in data.CUSTOM_LEVELS or candidate in taken:
+        return True
+    return any(getattr(level, "id", None) == candidate for level in data.LEVELS)
+
+
 def _fresh_editor_id(session) -> int:
     """A fresh editor id for a local copy, unused by built-ins and the profile."""
     taken = _profile_level_ids(session)
@@ -90,15 +99,7 @@ def _fresh_editor_id(session) -> int:
         except (TypeError, ValueError, OverflowError):
             pass
     candidate = max(_EDITOR_ID_SPACE, high_water)
-
-    def in_use(candidate: int) -> bool:
-        if candidate < _EDITOR_ID_SPACE:
-            return True
-        if candidate in data.CUSTOM_LEVELS or candidate in taken:
-            return True
-        return any(getattr(level, "id", None) == candidate for level in data.LEVELS)
-
-    while in_use(candidate):
+    while _id_in_use(candidate, taken):
         candidate += 1
     return candidate
 
@@ -119,15 +120,7 @@ def _editable_local_id(level_data, session) -> int:
         rid = None
 
     taken = _profile_level_ids(session)
-
-    def in_use(candidate: int) -> bool:
-        if candidate < _EDITOR_ID_SPACE:
-            return True
-        if candidate in data.CUSTOM_LEVELS or candidate in taken:
-            return True
-        return any(getattr(level, "id", None) == candidate for level in data.LEVELS)
-
-    if rid is not None and not in_use(rid):
+    if rid is not None and not _id_in_use(rid, taken):
         return rid
     return _fresh_editor_id(session)
 
@@ -209,9 +202,6 @@ class CommunityLevelsScene(CommunityBrowserScene):
         self.min_clears_input.draw(surface)
         self.min_clearers_input.draw(surface)
 
-    def _filter_caption(self):
-        return "At least"
-
     # ---------------------------------------------------------------- data hooks
 
     def _fetch_rows(self, on_success, on_error):
@@ -253,20 +243,12 @@ class CommunityLevelsScene(CommunityBrowserScene):
             pickup_kind=self.pickup_kind,
         )
 
-    def _manage_rect(self, rect):
-        return self._card_button_rect(rect, 52)
-
     def _engagement_api(self):
         from ..account import community
 
         return (community.fetch_level_engagement,
                 community.set_level_favorite,
                 community.set_level_rating)
-
-    def _favorite_rect(self, rect, row=None):
-        """The ♥ (favorite) button: first on owned cards, next to the import."""
-        owner = self._is_owner(row) if row is not None else False
-        return self._card_button_rect(rect, 78 if owner else 26)
 
     def _import_rect(self, rect, row=None):
         """The ↓ (import) button: the slot before the favorite on owned cards."""
@@ -276,6 +258,30 @@ class CommunityLevelsScene(CommunityBrowserScene):
     def _card_star_rects(self, rect):
         """The five rating stars in the bottom-right corner of the card."""
         return level_star_rects(rect)
+
+    def _adopt_custom_level(self, spec) -> str:
+        """Register ``spec`` as one of the player's own levels and save it.
+
+        Shared by importing a community level and opening an editable copy
+        of one.  Returns "" on success, or why the registry refused the id.
+        """
+        try:
+            data.register_custom_level(spec)
+        except ValueError as exc:
+            return str(exc)
+        custom = list(getattr(self.session, "custom_levels", ()) or [])
+        if all(getattr(item, "id", None) != spec.id for item in custom):
+            custom.append(spec)
+            self.session.custom_levels = custom
+        ids = set(getattr(self.session, "custom_level_ids", set()) or set())
+        ids.add(spec.id)
+        self.session.custom_level_ids = ids
+        try:
+            from ..account.integration import save_progress
+            save_progress(self.manager.account, self.session)
+        except Exception:  # noqa: BLE001 - a failed save must not block the page
+            pass
+        return ""
 
     def _import_action(self, row):
         """The import action: save a private copy into your custom levels.
@@ -303,22 +309,10 @@ class CommunityLevelsScene(CommunityBrowserScene):
         final_name = data.unique_level_name(spec.name, custom)
         if final_name != spec.name:
             spec = data.level_spec_from_public({**level_data, "name": final_name}, local_id)
-        try:
-            data.register_custom_level(spec)
-        except ValueError as exc:
-            self.status = f"Cannot import: {exc}"
+        error = self._adopt_custom_level(spec)
+        if error:
+            self.status = f"Cannot import: {error}"
             return
-        if all(getattr(item, "id", None) != spec.id for item in custom):
-            custom.append(spec)
-            self.session.custom_levels = custom
-        ids = set(getattr(self.session, "custom_level_ids", set()) or set())
-        ids.add(spec.id)
-        self.session.custom_level_ids = ids
-        try:
-            from ..account.integration import save_progress
-            save_progress(self.manager.account, self.session)
-        except Exception:  # noqa: BLE001 - importing must not block the page
-            pass
         self.status = f"Imported “{spec.name}” into your custom levels."
         self._dirty = True
 
@@ -351,22 +345,10 @@ class CommunityLevelsScene(CommunityBrowserScene):
         except (ValueError, TypeError, OverflowError) as exc:
             self.status = f"Invalid level data: {exc}"
             return
-        try:
-            data.register_custom_level(spec)
-        except ValueError as exc:
-            self.status = f"Cannot edit: {exc}"
+        error = self._adopt_custom_level(spec)
+        if error:
+            self.status = f"Cannot edit: {error}"
             return
-        if all(getattr(item, "id", None) != spec.id for item in custom):
-            custom.append(spec)
-            self.session.custom_levels = custom
-        ids = set(getattr(self.session, "custom_level_ids", set()) or set())
-        ids.add(spec.id)
-        self.session.custom_level_ids = ids
-        try:
-            from ..account.integration import save_progress
-            save_progress(self.manager.account, self.session)
-        except Exception:  # noqa: BLE001 - saving the copy must not block the editor
-            pass
         self.status = f"Editing “{spec.name}” — a local copy. Save re-publishes your upload."
         from .level_editor import LevelEditorScene
         self.manager.switch(LevelEditorScene(self.manager, level=spec))
@@ -444,3 +426,8 @@ class CommunityLevelsScene(CommunityBrowserScene):
         self._draw_favorite_button(surface, fav_rect,
                                    row_id in self._my_favorites if row_id else False)
         self._draw_import_button(surface, import_rect)
+
+
+# Aliases (the scene is reachable under a few names in tests and scripts).
+CommunityLevelScene = CommunityLevelsScene
+CommunityBrowserLevelsScene = CommunityLevelsScene

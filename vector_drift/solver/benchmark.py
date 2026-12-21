@@ -50,6 +50,7 @@ class BenchmarkResult:
     mean_solve_time_s: float
     mean_simulations: int
     mean_params: float
+    success_times_s: list[float] = field(default_factory=list)
     per_case: list[dict] = field(default_factory=list)
     # Wall-clock budget handed to the solver, if any.  A time budget makes
     # the run depend on machine speed, so such results are not comparable
@@ -209,6 +210,7 @@ def run_benchmark(solver: Solver, cases: list[BenchmarkCase],
         mean_simulations=(int(round(total_sims / total_calls))
                           if total_calls else 0),
         mean_params=(total_params / total_calls) if total_calls else 0.0,
+        success_times_s=[c["solve_time_s"] for c in per_case if c["success"]],
         per_case=per_case,
         time_budget_s=time_budget_s,
     )

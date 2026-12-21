@@ -48,22 +48,19 @@ def test_property_aliases_roundtrip():
     assert m.amount == 1
 
 
-def test_add_grant_spend_and_chaining():
+def test_add_spend_and_chaining():
     m = Money(10)
     assert m.add(3) is m
     assert m.amount == 13
-    assert m.grant(2).amount == 15
-    assert m.spend(5).amount == 10
+    assert m.spend(5).amount == 8
 
 
 def test_add_defaults_to_one():
     m = Money(0)
     m.add()
     assert m.amount == 1
-    m.grant()
-    assert m.amount == 2
     m.spend()
-    assert m.amount == 1
+    assert m.amount == 0
 
 
 def test_int_float_eq_hash():

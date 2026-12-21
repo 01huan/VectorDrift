@@ -2,10 +2,10 @@
 
 A preset is one complete generation configuration (obstacles, pickups, time
 limit, ...).  A preset with ``templates`` is a *pool*: every random level
-picks templates from it (as many as ``max_sections`` allows, never the same
-theme twice) and merges one generated layout per template into a single
-multi-screen level (see level_merge.py); ``max_sections`` caps how many
-screens a level may have.
+picks templates from it (as many as ``max_sections`` allows; a theme repeats
+only when ``repeat_themes`` is set and the pool is smaller than the draw) and
+merges one generated layout per template into a single multi-screen level
+(see level_merge.py); ``max_sections`` caps how many screens a level may have.
 """
 
 from __future__ import annotations
@@ -28,10 +28,12 @@ RANDOM_HARD_LEVEL_ID = 998
 RANDOM_LEVEL_IDS = (RANDOM_LEVEL_ID, RANDOM_HARD_LEVEL_ID)
 # Layout version of the generated random levels, saved with replays: 1 is the
 # original single pool (five themes, up to three screens), 2 the two cards
-# (999 Easy, 998 Hard), 3 the expanded pools (switchback, ring and blast door
-# themes added).  Bump it whenever a change would make an old seed build a
-# different map (a new pool, a template edit, a screen cap).
-RANDOM_PRESET_VERSION = 3
+# (999 Easy, 998 Hard, distinct themes only), 3 the two cards with repeated
+# themes allowed (both can fill three screens), 4 the expanded pools
+# (switchback, ring and blast door themes added).  Bump it whenever a change
+# would make an old seed build a different map (a new pool, a template edit, a
+# screen cap).
+RANDOM_PRESET_VERSION = 4
 # Note: the base fields of a card preset (time_limit, lives, target_radius)
 # are only the lobby's starting tuning values -- the template chosen for a
 # screen overrides them during generation.
@@ -39,7 +41,7 @@ RANDOM_PRESET_VERSION = 3
 
 @dataclass(frozen=True)
 class ValidationProfile:
-    """Validator settings for one level template.
+    """Difficulty heuristics and validator settings for one level template.
 
     The validator runs fast geometric checks unconditionally, and optionally a
     short AI Solver probe that confirms a non-trivial solution exists under the
@@ -58,6 +60,12 @@ class ValidationProfile:
     solver_max_steps: int | None = 480       # 4 s of flight is plenty to confirm
     require_solver_confirmed: bool = False
     max_attempts: int = 6                    # generation attempts before accepting
+    # Difficulty heuristics (warnings/infos, never hard failures).
+    reference_speed: float = 6.0             # m/s used for the route-time estimate
+    max_route_time_fraction: float = 0.95    # estimated route time vs limit
+    min_route_time_fraction: float = 0.05
+    max_obstacle_density: float | None = None  # obstacles per m^2 (None = no check)
+    trivial_field_max_steps: int = 600       # flight cap of the "too easy" probe
 
 
 @dataclass(frozen=True)
@@ -107,10 +115,14 @@ class RandomPreset:
     num_portals: int = 0
     templates: tuple[RandomPreset, ...] = ()
     # How many screens (generated levels) one random level may be merged from.
-    # 1 = one screen (no checkpoint); the shipped cards use 3 (each card has
-    # four themes, so three distinct screens are possible).  level_merge
-    # samples distinct themes.
+    # 1 = one screen (no checkpoint); the shipped cards use 3 (four themes
+    # each, so three distinct screens are possible).  level_merge samples
+    # distinct themes unless repeat_themes lets it draw one twice.
     max_sections: int = 3
+    # Allow the same theme on two screens when max_sections asks for more
+    # screens than the pool has themes (a card with fewer themes than screens
+    # fills every screen).  False keeps the classic cap at the theme count.
+    repeat_themes: bool = False
     card_blurb: str = "New maze every visit"
     extra_rules: tuple = field(default=(), compare=False, repr=False)
     # Which generation module builds this template (see level_modules.py).
@@ -347,12 +359,13 @@ _RANDOM_BLAST_DOOR = RandomPreset(
 #
 # The validation knobs are shared by every card template.  The AI Solver probe
 # is OFF on the cards: it is informational (require_solver_confirmed is False)
-# and changes no level, so it would only cost opening time.  A single
-# generation attempt bounds the worst case; this keeps an opening well under a
-# second.
+# and changes no level, so it would only cost opening time.  The trivial-field
+# probe (a warning) is capped short and a single generation attempt bounds the
+# worst case; together this keeps an opening well under a second.
 _CARD_PROBE = ValidationProfile(run_solver=False,
                                 solver_particles=3, solver_simulations=3,
-                                solver_max_steps=120, max_attempts=1)
+                                solver_max_steps=120, trivial_field_max_steps=90,
+                                max_attempts=1)
 _EASY_TEMPLATES = (replace(_RANDOM_TEMPLATE_1, validation=_CARD_PROBE),
                    replace(_RANDOM_TEMPLATE_2, validation=_CARD_PROBE),
                    replace(_RANDOM_EXTREME_TIME, validation=_CARD_PROBE))
@@ -365,6 +378,7 @@ RANDOM_PRESET = replace(
     name="Random Drift: Easy",  # the card name; templates carry their own flavour names
     templates=_EASY_TEMPLATES,
     max_sections=3,
+    repeat_themes=True,
     validation=_CARD_PROBE,
     card_blurb="Open corridors, fast clocks",
 )
@@ -375,20 +389,27 @@ RANDOM_HARD_PRESET = replace(
     name="Random Drift: Hard",
     templates=_HARD_TEMPLATES,
     max_sections=3,
+    repeat_themes=True,
     validation=_CARD_PROBE,
     card_blurb="Sealed maze, wormhole gates",
 )
 
-# The version-2 cards, exactly as they shipped: frozen here BEFORE the pools
-# grow below, so a saved version-2 replay still rebuilds its original map.
+# The cards of the past layout versions, exactly as they shipped: frozen here
+# BEFORE the pools grow below, so a saved replay of that version still rebuilds
+# its original map.  Version 2 drew distinct themes only; version 3 allowed a
+# repeated theme to fill three screens.
 _VERSION_2_CARDS = {
+    RANDOM_LEVEL_ID: replace(RANDOM_PRESET, repeat_themes=False),
+    RANDOM_HARD_LEVEL_ID: replace(RANDOM_HARD_PRESET, repeat_themes=False),
+}
+_VERSION_3_CARDS = {
     RANDOM_LEVEL_ID: RANDOM_PRESET,
     RANDOM_HARD_LEVEL_ID: RANDOM_HARD_PRESET,
 }
 
-# Version 3: the measured split.  Ring joins Easy; switchback and the blast
+# Version 4: the measured split.  Ring joins Easy; switchback and the blast
 # door join Hard (the numbers and the reasons are in the comment above
-# _CARD_PROBE).  The blurbs are updated here, after the version-2 snapshot.
+# _CARD_PROBE).  The blurbs are updated here, after the frozen snapshots.
 _EASY_TEMPLATES += (replace(_RANDOM_RING, validation=_CARD_PROBE),)
 _HARD_TEMPLATES += (replace(_RANDOM_SWITCHBACK, validation=_CARD_PROBE),
                     replace(_RANDOM_BLAST_DOOR, validation=_CARD_PROBE))
@@ -413,25 +434,26 @@ LEGACY_RANDOM_PRESET = replace(
 )
 
 
-def _version_2_pool(level_id):
-    """The version-2 card for ``level_id``; only 999 and 998 existed.
+def _frozen_pool(cards, version, level_id):
+    """The card of an old layout version for ``level_id`` (only 999 and 998).
 
     An unknown id raises ValueError instead of silently returning another
     card: a replay must never be shown a map that is not the recorded one.
     """
-    preset = _VERSION_2_CARDS.get(level_id)
+    preset = cards.get(level_id)
     if preset is None:
-        raise ValueError(f"version 2 has no random card {level_id!r}")
+        raise ValueError(f"version {version} has no random card {level_id!r}")
     return replace(preset, level_id=level_id)
 
 
 # Old pools, by the layout version that generated them.  A saved replay of an
 # old version is rebuilt from here, so a pool must be added BEFORE
 # RANDOM_PRESET_VERSION is bumped: the entry freezes how that version built its
-# maps (version 3 keeps the two cards as they were in version 2).
+# maps (versions 2 and 3 keep the cards as they were before the pools grew).
 _OLD_RANDOM_POOLS = {
     1: lambda level_id: replace(LEGACY_RANDOM_PRESET, level_id=level_id),
-    2: _version_2_pool,
+    2: lambda level_id: _frozen_pool(_VERSION_2_CARDS, 2, level_id),
+    3: lambda level_id: _frozen_pool(_VERSION_3_CARDS, 3, level_id),
 }
 
 

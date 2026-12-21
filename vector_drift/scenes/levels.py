@@ -4,7 +4,7 @@ import time
 
 import pygame
 
-from .. import config, daily_level, render
+from .. import checkin, config, daily_level, render
 from ..config import px
 from ..daily_records import get_record
 from ..data import all_levels, is_custom_level, level_number
@@ -14,6 +14,10 @@ from ..level_presets import get_preset, is_dynamic_level
 from ..image_assets import COIN_BALANCE
 from ..ui import Button, draw_coins, draw_text, icon_surface, wrap_text
 from .base import Scene
+from .levels_hud import (CheckinButton, ClaimedNotice, HudNumbers, checkin_button_top,
+                         draw_shard_counter, draw_tooltip, first_checkin_button_top,
+                         shard_tooltip_lines)
+from .reward_cards import CheckinCard, ChestCard
 from .xp_ui import draw_level_row
 
 CARDS_PER_PAGE = PER_PAGE    # 3x3 grid, every slot a level card
@@ -21,6 +25,9 @@ COLS = 3
 CARD_W, CARD_H, GAP = 220, 150, 30
 GRID_TOP = 180               # base px; leaves room for the page dots below the grid
 TUTORIAL_LABEL = "Tutorial"  # opens the Tutorial menu (tutorial_menu.py)
+# The check-in card pops up by itself on the day's first visit. Tests turn
+# this off (tests/conftest.py) unless they test the pop-up itself.
+AUTO_POPUPS = True
 
 # Page arrows (base px). Each "<" / ">" is a drawn chevron at a screen side,
 # vertically centred on the grid; the click area is a tall strip around it.
@@ -160,6 +167,8 @@ class LevelSelectScene(Scene):
         self.page = restore_page(getattr(self.session, "level_select_page", None),
                                  getattr(self.session, "level_id", None), self.level_ids)
         self.hover = None
+        self.mouse_pos = None       # last pointer position (the shard counter's tooltip)
+        self.shard_tooltip_rect = None
         self.cards = []
         self.prev_arrow = PageArrow(-1, _arrow_rect(-1))
         self.next_arrow = PageArrow(1, _arrow_rect(1))
@@ -176,6 +185,13 @@ class LevelSelectScene(Scene):
                                      style="plain", font_size=17)
         self.daily_button = Button((config.WINDOW_W - px(900), px(20), px(160), px(40)), "Daily",
                                    style="plain", font_size=17)
+        # Placed for real under the level row on every draw; this first guess
+        # is the same spot, so a click before the first frame still lands.
+        self.checkin_button = CheckinButton(first_checkin_button_top())
+        self.claimed_notice = ClaimedNotice()
+        self.hud = HudNumbers(self.session)
+        self.overlay = None         # the check-in or chest card over the level select, if any
+        self._pending_level_up = None   # a check-in's level up, announced when its card closes
         self._rebuild_cards()
         # One click from here to the next thing to play (bottom right, clear
         # of the grid and of Main Menu on the other side).
@@ -186,6 +202,7 @@ class LevelSelectScene(Scene):
             if self.continue_id is not None else "Continue",
             style="primary", font_size=17)
         self.continue_button.enabled = self.continue_id is not None
+        self._pop_up_cards()
 
     def _continue_level_id(self):
         """The level Continue starts: the first campaign level not cleared yet.
@@ -246,6 +263,126 @@ class LevelSelectScene(Scene):
         if rect is not None:
             surface.blit(icon_surface("check", rect.w, config.SUCCESS), rect)
 
+    def _checkin_clicked(self):
+        """The Check-in button: the check-in card, or (today already claimed) a short note."""
+        self.audio.play("click")
+        if checkin.checked_in(self.session):
+            self.claimed_notice.show()
+        else:
+            self.open_checkin_card()
+
+    # --- reward cards -------------------------------------------------------------------
+    def _pop_up_cards(self):
+        """On the day's first visit (this launch) the check-in card pops up by itself.
+
+        "Today" is asked on every visit, so a game left open past midnight
+        pops it again on the next visit. Closing it unclaimed leaves the red
+        dot on the Check-in button. Waiting chests pop up after it (or at
+        once without it): shards completed anywhere else wait for the level
+        select, so a chest never interrupts a game.
+        """
+        if not AUTO_POPUPS:
+            return
+        today = checkin.daily_today()
+        if (getattr(self.session, "checkin_prompted_day", None) != today
+                and not checkin.checked_in(self.session, today)):
+            self.session.checkin_prompted_day = today
+            self.open_checkin_card()
+            return                      # the chests come once it is closed
+        self.open_chest_card()
+
+    def open_checkin_card(self):
+        self.overlay = CheckinCard(checkin.daily_today())
+        self.hud.hold()
+
+    def _open_chest(self):
+        """Open the chest on screen: drawn, paid and saved now."""
+        from .. import chests
+        from ..rewards import total_of
+        reward = chests.open_chest(self.session, save=self._save)
+        if reward is None:
+            self._close_overlay()
+            return
+        self.audio.play("achievement")
+        from ..i18n import translate
+        # The card draws its title verbatim (it may be a filled template), so translate it here.
+        self.overlay.show_reward(total_of([reward]), translate("Chest opened"))
+
+    def _open_all_chests(self):
+        """Open every waiting chest at once: one card with their rewards added up."""
+        from .. import chests
+        from ..i18n import t
+        draws, total = chests.open_all(self.session, save=self._save)
+        if not draws:
+            self._close_overlay()
+            return
+        self.audio.play("achievement")
+        self.overlay.show_reward(total, t("{count} chests opened", count=len(draws)))
+
+    def _claim_chest(self):
+        """Claim: the corner counts up, then the next chest, or back to the level select."""
+        self.audio.play("click")
+        self.hud.release()
+        self.hud.update(0.0, self.session)
+        if not self.open_chest_card():
+            self._close_overlay()
+
+    def open_chest_card(self):
+        """The next waiting chest, if any; True when one is up."""
+        count = int(getattr(self.session, "chests_ready", 0) or 0)
+        if count <= 0:
+            return False
+        self.overlay = ChestCard(count)
+        self.hud.hold()
+        return True
+
+    def _close_overlay(self):
+        """The card goes; the corner counts up to the new values, a level up pops,
+        and any chest waiting comes next."""
+        self.overlay = None
+        self.hud.release()
+        self.hud.update(0.0, self.session)
+        level_up, self._pending_level_up = self._pending_level_up, None
+        from .. import progression
+        progression.announce_level_up(self.manager, level_up)
+        if AUTO_POPUPS:
+            self.open_chest_card()      # a check-in that completed a chest opens it now
+
+    def _save(self):
+        from ..account.integration import save_progress
+        save_progress(self.manager.account, self.session)
+
+    def _overlay_event(self, event):
+        """Every event goes to the card while one is up."""
+        action = self.overlay.handle_event(event)
+        if action == "check_in":
+            self._check_in()
+        elif action == "open":
+            self._open_chest()
+        elif action == "open_all":
+            self._open_all_chests()
+        elif action == "claim":
+            self._claim_chest()
+        elif action == "close":
+            self.audio.play("click")
+            self._close_overlay()
+
+    def _check_in(self):
+        """Draw today's check-in now: paid and saved at once, whatever closes the card."""
+        result = checkin.check_in(self.session, self.overlay.day, save=self._save)
+        if result is None:              # already checked in (another window, a past midnight)
+            self._close_overlay()
+            return
+        self.audio.play("money")
+        self.overlay.show_reward(result)
+        self._pending_level_up = result.level_up
+
+    def update(self, dt):
+        self.claimed_notice.update(dt)
+        if self.overlay is not None:
+            self.overlay.update(dt)
+        self.hud.update(dt, self.session)
+
     def _to_menu(self):
         self.audio.play("click")
         from .menu import MenuScene
@@ -268,7 +405,11 @@ class LevelSelectScene(Scene):
         self.manager.switch(FunctionLabScene(self.manager))
 
     def handle_event(self, event):
+        if self.overlay is not None:
+            self._overlay_event(event)
+            return
         if event.type == pygame.MOUSEMOTION:
+            self.mouse_pos = event.pos
             self.hover = next((lid for lid, r in self.cards if r.collidepoint(event.pos)), None)
             self.prev_arrow.update_hover(event.pos)
             self.next_arrow.update_hover(event.pos)
@@ -277,8 +418,12 @@ class LevelSelectScene(Scene):
             self.lab_button.handle_event(event)
             self.tutorial_button.handle_event(event)
             self.daily_button.handle_event(event)
+            self.checkin_button.handle_event(event)
             self.continue_button.handle_event(event)
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if self.checkin_button.handle_event(event) == "click":
+                self._checkin_clicked()
+                return
             for lid, rect in self.cards:
                 if rect.collidepoint(event.pos):
                     if lid in self.levels:
@@ -337,10 +482,16 @@ class LevelSelectScene(Scene):
 
     def draw(self, surface):
         surface.blit(self.background, (0, 0))
-        self.balance_rect = draw_coins(surface, int(self.session.money), (px(12), px(12)), 16,
+        self.balance_rect = draw_coins(surface, self.hud.coins.value(), (px(12), px(12)), 16,
                                        config.TEXT, icon=COIN_BALANCE)
+        self.shard_rect = draw_shard_counter(surface, self.hud.shards.value(), self.balance_rect)
         self.level_row_rect = draw_level_row(surface, self.session.xp_total,
-                                             (px(12), self.balance_rect.bottom + px(8)))
+                                             (px(12), self.balance_rect.bottom + px(8)),
+                                             state=self.hud.xp_state())
+        self.checkin_button.place(checkin_button_top(self.level_row_rect))
+        self.checkin_button.claimed = checkin.checked_in(self.session)
+        self.checkin_button.draw(surface)
+        self.claimed_notice_rect = self.claimed_notice.draw(surface, self.checkin_button.rect)
         cx = config.WINDOW_W // 2
         draw_text(surface, "SELECT LEVEL", (cx, px(110)), 40, config.TEXT, kind="bold", anchor="center")
         draw_text(surface, "Choose a mission", (cx, px(152)), 16, config.TEXT_DIM, anchor="center")
@@ -357,6 +508,12 @@ class LevelSelectScene(Scene):
         self.shop_button.draw(surface)
         self.continue_button.draw(surface)
         self.menu_button.draw(surface)
+        self.shard_tooltip_rect = None
+        if (self.overlay is None and self.mouse_pos is not None
+                and self.shard_rect.collidepoint(self.mouse_pos)):
+            self.shard_tooltip_rect = draw_tooltip(surface, shard_tooltip_lines(), self.shard_rect)
+        if self.overlay is not None:
+            self.overlay.draw(surface)
 
     @property
     def page_count(self):
@@ -401,9 +558,6 @@ class LevelSelectScene(Scene):
         self.page += -1 if step < 0 else 1
         self._rebuild_cards()
         return True
-
-    def _next_page(self):
-        return self._turn(1)
 
     def page_dots(self):
         """((x, y), filled) per page: centred under the grid, filled for this page."""

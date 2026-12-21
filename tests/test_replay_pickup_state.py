@@ -78,7 +78,7 @@ def test_a_recorded_shockwave_removes_its_obstacles_even_when_the_frames_miss_it
     _seek(scene, 1)
     assert scene._obstacles == ()
     # Seeking back before the blast brings the pre-blast state back.
-    scene.seek_time(0.0)
+    scene._seek_time(0.0)
     assert scene._obstacles == (ObstacleSpec(center=(0.5, 0.0), radius=1.0),)
 
 

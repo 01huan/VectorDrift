@@ -11,6 +11,7 @@ dict, so it saves as JSON in the profile's stats unchanged):
 * ``coins_taken``            -- [x, y] of the coins already paid that day
 * ``clear_rewarded``         -- the day's clear reward was paid
 * ``xp_clears``              -- clears of the day that were given XP (k of the next one - 1)
+* ``shards_paid``            -- the day's first clear paid its chest shards
 
 Pure data helpers: no pygame, no scenes.
 """
@@ -30,6 +31,7 @@ def new_record():
         "coins_taken": [],
         "clear_rewarded": False,
         "xp_clears": 0,
+        "shards_paid": False,
     }
 
 
@@ -97,6 +99,7 @@ def _clean_record(raw):
     record["coins_taken"] = [p for p in points if p is not None]
     record["clear_rewarded"] = raw.get("clear_rewarded") is True
     record["xp_clears"] = _count(raw.get("xp_clears")) or 0
+    record["shards_paid"] = raw.get("shards_paid") is True
     return record
 
 

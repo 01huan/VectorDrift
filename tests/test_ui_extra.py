@@ -47,6 +47,27 @@ def test_ui_basic_functions():
     assert ui._dim(config.TEXT) is not None
 
 
+def test_repeated_text_is_rendered_once(monkeypatch):
+    """draw_text caches rendered labels: the HUD redraws the same strings every frame."""
+    from vector_drift import ui_fonts
+
+    ui_fonts.clear_text_cache()
+    fonts = []
+    real = ui_fonts.get_font
+
+    def counting_font(*args, **kwargs):
+        fonts.append(real(*args, **kwargs))
+        return fonts[-1]
+
+    monkeypatch.setattr(ui_fonts, "get_font", counting_font)
+    surface = pygame.Surface((200, 40))
+    ui_fonts.draw_text(surface, "Cached label", (4, 4), 16, config.TEXT)
+    drawn = len(fonts)
+    ui_fonts.draw_text(surface, "Cached label", (4, 4), 16, config.TEXT)
+    assert len(fonts) == drawn          # the second draw was a cache hit
+    ui_fonts.clear_text_cache()
+
+
 # --- clipboard fallbacks -----------------------------------------------------------
 
 def test_clipboard_wrappers_survive_an_unavailable_clipboard(monkeypatch):

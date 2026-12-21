@@ -116,7 +116,8 @@ def test_a_counter_unlocks_each_tier_once_with_its_own_popup():
     from vector_drift.scenes.achievement_ui import LevelUpToast
     popups = [item for item, _tier in manager.toasts.waiting] + [t[0] for t in manager.toasts.shown]
     assert [item for item in popups if not isinstance(item, LevelUpToast)] == [ach.BY_ID["bounce_house"]] * 4
-    assert [item for item in popups if isinstance(item, LevelUpToast)] == [LevelUpToast(2, config.LEVEL_UP_COINS)]
+    assert [item for item in popups if isinstance(item, LevelUpToast)] == [LevelUpToast(2, config.LEVEL_UP_COINS,
+                                                                                    config.SHARDS_PER_LEVEL_UP)]
     assert manager.audio.played.count("achievement") == 4 + 1
 
 

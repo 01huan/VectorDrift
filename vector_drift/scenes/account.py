@@ -24,6 +24,8 @@ class AccountScene(Scene):
         self.logout_button = Button((cx - px(110), px(520), px(220), px(46)), "Logout", style="danger", font_size=17)
         self.refresh_button = Button((cx - px(110), px(370), px(220), px(40)), "Refresh profile", style="plain", font_size=15)
         self.delete_local_button = Button((cx - px(110), px(600), px(220), px(40)), "Delete local data", style="danger", font_size=14)
+        self.clear_local_button = self.delete_local_button
+        self.delete_guest_data_button = self.delete_local_button
         # 修改名稱
         self.change_name_button = Button((cx - px(110), px(460), px(220), px(40)), "change name", style="plain", font_size=15)
         self.name_input = _TextInput((cx - px(180), px(260), px(360), px(40)), "new name")

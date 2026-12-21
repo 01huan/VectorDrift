@@ -4,7 +4,6 @@ import pytest
 
 from vector_drift.data import (
     _owned_ship_ids,
-    ship_unlocked,
     default_ship_id,
     get_level,
     HoleSpec,
@@ -20,21 +19,6 @@ def test_owned_ship_ids_variants():
     assert owned == {"ship01"}
     assert s2.owned_ships == {"ship01"}
     assert _owned_ship_ids(None) == {"ship01"}
-
-
-def test_ship_unlocked_variants():
-    ship = SimpleNamespace(id="ship02")
-    assert ship_unlocked(ship, owned={"ship02"}) is True
-    assert ship_unlocked(ship, owned={"ship01"}) is False
-    assert ship_unlocked("ship02", owned={"ship02"}) is True
-    assert ship_unlocked("ship02", owned="ship02") is False
-    # list/tuple id
-    assert ship_unlocked(SimpleNamespace(id=["ship03"]), owned={"ship03"}) is True
-    # session path
-    s = SimpleNamespace(owned_ships={"ship02"})
-    assert ship_unlocked("ship02", session=s) is True
-    assert ship_unlocked("ship09", session=s) is False
-    assert ship_unlocked("ship01") is True
 
 
 def test_default_ship_id():
@@ -65,7 +49,7 @@ def test_hole_spec_parsing():
     assert h2.white_center == (7.0, 8.0)
     assert h2.radius == 0.9
 
-    h3 = HoleSpec(black=(1.0, 1.0), white=(2.0, 2.0))
+    h3 = HoleSpec(black_center=(1.0, 1.0), white_center=(2.0, 2.0))
     assert h3.black_center == (1.0, 1.0)
     assert h3.white_center == (2.0, 2.0)
 

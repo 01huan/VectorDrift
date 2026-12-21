@@ -1172,4 +1172,24 @@ ZH_TW: dict[str, str] = {
     "Operator group": "運算群組",
     "Two slots combined with + - * / (click its operator to change it).":
         "兩個插槽以 + - * / 組合（點擊運算子可切換）。",
+    # levels_hud.py — the level select's chest shard counter, its tooltip, the Check-in button
+    "Check-in": "簽到",
+    "Today's reward claimed": "今日獎勵已領取",
+    "Every {count} Chest Shards make a chest.": "每 {count} 個寶箱碎片可合成一個寶箱。",
+    "Daily check-in: sometimes {a}, {b} or {c} shards": "每日簽到：有機會獲得 {a}、{b} 或 {c} 個碎片",
+    "Daily challenge: {count} shards for each day's first clear": "每日挑戰：每天首次通關得 {count} 個碎片",
+    "Level up: {count} shards per level": "升級：每升一級得 {count} 個碎片",
+    # reward_cards.py — the daily check-in card and the rewards it shows
+    "Daily Check-in": "每日簽到",
+    "Check in": "簽到",
+    "Claim": "領取",
+    "+{count} Chest Shards": "+{count} 寶箱碎片",
+    "+{amount} XP": "+{amount} XP",
+    "+{count} {ability}": "+{count} {ability}",
+    # reward_cards.py / levels.py — the chest card and what opening chests gives
+    "Tap to open!": "點擊開啟！",
+    "Open all": "全部開啟",
+    "Chest opened": "寶箱已開啟",
+    "{count} chests opened": "已開啟 {count} 個寶箱",
+    "{ability} ×{count}": "{ability} ×{count}",
 }

@@ -124,6 +124,10 @@ class EditorSectionsMixin:
     def section_count(self):
         return len(self.sections) if self.sections else 1
 
+    @property
+    def current_section(self):
+        return self.section_index
+
     def goto_section(self, index):
         if index < 0 or index >= len(self.sections):
             return False
@@ -167,6 +171,9 @@ class EditorSectionsMixin:
         self.section_index = insert_at
         self._apply_section(self.section_index)
         return True
+
+    def add_section(self):
+        return self.add_checkpoint()
 
     def _merge_section_states(self, first, second):
         """Merge ``second`` into ``first`` across the checkpoint between them.
@@ -213,3 +220,12 @@ class EditorSectionsMixin:
             self._apply_section(self.section_index)
             return True
         return False
+
+    def delete_section(self):
+        return self.delete_checkpoint()
+
+    def remove_checkpoint(self):
+        return self.delete_checkpoint()
+
+    def remove_section(self):
+        return self.delete_checkpoint()

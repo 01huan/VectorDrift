@@ -108,9 +108,19 @@ def test_the_version_2_cards_keep_their_old_pools():
     easy = random_preset_for_version(2, RANDOM_LEVEL_ID)
     hard = random_preset_for_version(2, RANDOM_HARD_LEVEL_ID)
     assert (len(easy.templates), len(hard.templates)) == (3, 2)
+    assert not easy.repeat_themes and not hard.repeat_themes
     new_themes = {"switchback", "ring", "bomb"}
     assert not new_themes & {t.generator
                              for t in (*easy.templates, *hard.templates)}
+
+
+def test_the_version_3_cards_keep_their_old_pools():
+    easy = random_preset_for_version(3, RANDOM_LEVEL_ID)
+    hard = random_preset_for_version(3, RANDOM_HARD_LEVEL_ID)
+    assert (len(easy.templates), len(hard.templates)) == (3, 2)
+    assert easy.repeat_themes and hard.repeat_themes
+    assert not {"switchback", "ring", "bomb"} & {
+        t.generator for t in (*easy.templates, *hard.templates)}
 
 
 @pytest.mark.parametrize("level_id, seed, screens, digest", [
@@ -132,6 +142,17 @@ def test_the_version_2_cards_still_build_their_original_maps(level_id, seed, scr
     assert hashlib.sha256(repr(signature).encode()).hexdigest() == digest, (
         "a template edit changes what version-2 replays rebuild: register "
         "the outgoing pool before editing it")
+
+
+def test_the_version_3_hard_card_still_fills_three_screens():
+    """Repeated themes let the two-template Hard card fill three screens."""
+    preset = random_preset_for_version(3, RANDOM_HARD_LEVEL_ID)
+    level = generate_random_level(RANDOM_HARD_LEVEL_ID, seed=5, preset=preset,
+                                  run_solver=False)
+    flown, signature = _layout_signature(level)
+    assert len(flown) == 3
+    assert hashlib.sha256(repr(signature).encode()).hexdigest() == (
+        "d7982c6e1efae22dbfccf941d6c16144bcf3978404bf521279a707c32217cf8e")
 
 
 def test_an_old_random_replay_rebuilds_the_old_map():

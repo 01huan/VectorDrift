@@ -1360,4 +1360,24 @@ JA: dict[str, str] = {
     "Operator group": "演算グループ",
     "Two slots combined with + - * / (click its operator to change it).":
         "2つのスロットを + - * / で組み合わせます（演算子をクリックで切り替え）。",
+    # levels_hud.py — the level select's chest shard counter, its tooltip, the Check-in button
+    "Check-in": "チェックイン",
+    "Today's reward claimed": "今日の報酬は受け取り済み",
+    "Every {count} Chest Shards make a chest.": "宝箱のかけら {count} 個で宝箱が 1 個できます。",
+    "Daily check-in: sometimes {a}, {b} or {c} shards": "デイリーチェックイン：{a}・{b}・{c} 個のかけらが出ることも",
+    "Daily challenge: {count} shards for each day's first clear": "デイリーチャレンジ：その日の初クリアごとに {count} 個",
+    "Level up: {count} shards per level": "レベルアップ：1 レベルごとに {count} 個",
+    # reward_cards.py — the daily check-in card and the rewards it shows
+    "Daily Check-in": "デイリーチェックイン",
+    "Check in": "チェックイン",
+    "Claim": "受け取る",
+    "+{count} Chest Shards": "+{count} 宝箱のかけら",
+    "+{amount} XP": "+{amount} XP",
+    "+{count} {ability}": "{ability} +{count}",
+    # reward_cards.py / levels.py — the chest card and what opening chests gives
+    "Tap to open!": "タップして開けよう！",
+    "Open all": "すべて開ける",
+    "Chest opened": "宝箱を開けました",
+    "{count} chests opened": "宝箱を {count} 個開けました",
+    "{ability} ×{count}": "{ability} ×{count}",
 }

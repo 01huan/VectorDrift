@@ -10,7 +10,6 @@ Adding a hoverable object stays small:
 
 * a new pickup kind: one ``PICKUP_GUIDES`` entry (pickups already expose
   ``center``, ``radius`` and ``kind``);
-* a new obstacle kind: one ``OBSTACLE_GUIDES`` entry;
 * a new object family: one candidate group in :func:`hover_candidates`.
 
 The strings are English source text.  ``ui.draw_text`` / ``ui.wrap_text``
@@ -73,10 +72,6 @@ PICKUP_GUIDES: dict[str, GuideEntry] = {
     ),
 }
 
-# Unknown obstacle kinds fall back to the classic bumper explanation, the
-# same way the sprite painter falls back to its bumper renderer.
-OBSTACLE_GUIDES: dict[str, GuideEntry] = {"bumper": ROCK_GUIDE}
-
 CHECKPOINT_GUIDE = GuideEntry(
     "Checkpoint",
     "Reaching it moves you to the next section and restores one life. "
@@ -132,9 +127,8 @@ def hover_candidates(level, pickups=(), holes=(), *, launch=None,
     """
     hits = []
     for obstacle in getattr(level, "obstacles", ()) or ():
-        kind = getattr(obstacle, "kind", "bumper")
         _add(hits, getattr(obstacle, "center", None), getattr(obstacle, "radius", 0.0),
-             OBSTACLE_GUIDES.get(kind, ROCK_GUIDE), 2)
+             ROCK_GUIDE, 2)
     for pickup in pickups or ():
         if getattr(pickup, "consumed", False):
             continue
@@ -197,7 +191,7 @@ def find_hover(point, candidates, tolerance=0.0):
 
 __all__ = [
     "HOVER_TOLERANCE_PX", "GuideEntry", "HoverCandidate",
-    "ROCK_GUIDE", "HOLE_GUIDE", "PICKUP_GUIDES", "OBSTACLE_GUIDES",
+    "ROCK_GUIDE", "HOLE_GUIDE", "PICKUP_GUIDES",
     "CHECKPOINT_GUIDE", "PLANET_GUIDE", "LAUNCH_GUIDE",
     "hover_candidates", "find_hover",
 ]

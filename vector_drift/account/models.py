@@ -75,7 +75,7 @@ class AccountUser:
 
 
 class ReplaysPropertiesMixin:
-    """Back-compat aliases for the launch/replay records stored in ``replays``."""
+    """Back-compat alias for the launch/replay records stored in ``replays``."""
 
     @property
     def launch_records(self):
@@ -83,22 +83,6 @@ class ReplaysPropertiesMixin:
 
     @launch_records.setter
     def launch_records(self, value):
-        self.replays = list(value or [])
-
-    @property
-    def replay_records(self):
-        return self.replays
-
-    @replay_records.setter
-    def replay_records(self, value):
-        self.replays = list(value or [])
-
-    @property
-    def launches(self):
-        return self.replays
-
-    @launches.setter
-    def launches(self, value):
         self.replays = list(value or [])
 
 

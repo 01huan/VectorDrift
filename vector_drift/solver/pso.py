@@ -59,14 +59,13 @@ class PSOConfig:
 
 
 class Particle:
-    __slots__ = ("pos", "vel", "best_pos", "best_score", "score")
+    __slots__ = ("pos", "vel", "best_pos", "best_score")
 
     def __init__(self, pos: list[float], vel: list[float]):
         self.pos = pos
         self.vel = vel
         self.best_pos = list(pos)
         self.best_score = -math.inf
-        self.score = -math.inf
 
 
 # Worker-global state, populated once per pool by the initializer so the level
@@ -142,7 +141,6 @@ def _init_worker(level, template_key, max_steps=None, record_trajectory=True):
     _WORKER_LEVEL = level
     _WORKER_MAX_STEPS = max_steps
     _WORKER_RECORD_TRAJECTORY = record_trajectory
-    from .templates import get_template
     _WORKER_TEMPLATE = get_template(template_key)
     # If the game is killed outright it cannot shut the pool down, so each
     # worker ends itself once its parent process is gone.
@@ -192,8 +190,7 @@ class PSOSolver(Solver):
         seed = rng_seed if rng_seed is not None else cfg.seed
         if seed is None:
             # Avoid None-typed seeds so restart bookkeeping can always advance.
-            import random as _rng_seed_helper
-            seed = _rng_seed_helper.randrange(1 << 32)
+            seed = random.randrange(1 << 32)
         run_seed = seed
         rng = random.Random(run_seed)
 
@@ -202,6 +199,9 @@ class PSOSolver(Solver):
         n_dim = len(bounds)
         if n_dim == 0:
             raise SolverError(f"Template {cfg.template_key} has no parameters")
+        # Per-dimension clamp of the velocity: loop invariants, so the swarm
+        # update below does not recompute them for every particle and step.
+        vmaxes = [(hi - lo) * cfg.velocity_scale for lo, hi in bounds]
 
         start = time.perf_counter()
         simulations: list = []
@@ -223,14 +223,18 @@ class PSOSolver(Solver):
             if getattr(_p, "kind", None) == "money":
                 total_money += int(getattr(_p, "amount", 1) or 1)
 
-        particles: list[Particle] = []
-        for _ in range(cfg.n_particles):
-            pos = [rng.uniform(lo, hi) for lo, hi in bounds]
-            vel = [
-                rng.uniform(-1.0, 1.0) * (hi - lo) * cfg.velocity_scale
-                for lo, hi in bounds
+        def _spawn_particles() -> list[Particle]:
+            """A fresh random swarm (the only place its draws are defined)."""
+            return [
+                Particle(
+                    [rng.uniform(lo, hi) for lo, hi in bounds],
+                    [rng.uniform(-1.0, 1.0) * (hi - lo) * cfg.velocity_scale
+                     for lo, hi in bounds],
+                )
+                for _ in range(cfg.n_particles)
             ]
-            particles.append(Particle(pos, vel))
+
+        particles: list[Particle] = _spawn_particles()
 
         global_best_pos: list[float] | None = None
         global_best_score = -math.inf
@@ -245,6 +249,10 @@ class PSOSolver(Solver):
                 simulations.sort(key=lambda rec: rec.score, reverse=True)
                 del simulations[_MAX_KEPT_SIMULATIONS:]
 
+        # Read-only and identical for every candidate: build it once.
+        eval_config = EvalConfig(record_trajectory=cfg.record_trajectory,
+                                 max_steps=cfg.max_steps)
+
         def _evaluate(particle: Particle, iteration: int):
             nonlocal total_simulations
 
@@ -255,8 +263,7 @@ class PSOSolver(Solver):
                 params=params,
                 iteration=iteration,
                 source="pso",
-                config=EvalConfig(record_trajectory=cfg.record_trajectory,
-                                  max_steps=cfg.max_steps),
+                config=eval_config,
             )
             simulations.append(result.record)
             total_simulations += 1
@@ -382,7 +389,6 @@ class PSOSolver(Solver):
             _trim_simulations()
 
             for p, (score, rec) in zip(initial_particles, initial_results):
-                p.score = score
                 p.best_score = score
                 p.best_pos = list(p.pos)
 
@@ -409,29 +415,26 @@ class PSOSolver(Solver):
                 ):
                     break
 
-                if (
-                    simulation_budget is not None
-                    and total_simulations >= simulation_budget
-                ):
-                    break
-
+                # The simulation cap already bounds the loop (max_sim is
+                # simulation_budget when one was given), so re-checking
+                # simulation_budget or a remaining budget here is redundant.
                 remaining = None if max_sim is None else (max_sim - total_simulations)
-                if remaining is not None and remaining <= 0:
-                    break
 
                 iterations += 1
 
                 r1 = [rng.random() for _ in range(n_dim)]
                 r2 = [rng.random() for _ in range(n_dim)]
 
+                gbest = global_best_pos
+                inertia, cognitive, social = cfg.inertia, cfg.cognitive, cfg.social
                 for p in particles:
                     vel, pos, best = p.vel, p.pos, p.best_pos
                     for i in range(n_dim):
                         lo, hi = bounds[i]
-                        vmax = (hi - lo) * cfg.velocity_scale
-                        v = (cfg.inertia * vel[i]
-                             + cfg.cognitive * r1[i] * (best[i] - pos[i])
-                             + cfg.social * r2[i] * (global_best_pos[i] - pos[i]))
+                        v = (inertia * vel[i]
+                             + cognitive * r1[i] * (best[i] - pos[i])
+                             + social * r2[i] * (gbest[i] - pos[i]))
+                        vmax = vmaxes[i]
                         vel[i] = max(-vmax, min(vmax, v))
                         pos[i] = max(lo, min(hi, pos[i] + vel[i]))
 
@@ -442,8 +445,6 @@ class PSOSolver(Solver):
                 _trim_simulations()
 
                 for p, (score, rec) in zip(batch_particles, batch_results):
-                    p.score = score
-
                     if score > p.best_score:
                         p.best_score = score
                         p.best_pos = list(p.pos)
@@ -484,14 +485,7 @@ class PSOSolver(Solver):
                     _publish_progress()
                     run_seed += 1
                     rng = random.Random(run_seed)
-                    particles = []
-                    for _ in range(cfg.n_particles):
-                        pos = [rng.uniform(lo, hi) for lo, hi in bounds]
-                        vel = [
-                            rng.uniform(-1.0, 1.0) * (hi - lo) * cfg.velocity_scale
-                            for lo, hi in bounds
-                        ]
-                        particles.append(Particle(pos, vel))
+                    particles = _spawn_particles()
                     stall_count = 0
                     prev_global_best = global_best_score
                     # The records are kept (trimmed) across a restart: the
@@ -559,8 +553,6 @@ class PSOSolver(Solver):
             )
             best_score = global_best_score
             best_coins = global_best_money
-        else:
-            best_coins = 0
 
         solve_time = time.perf_counter() - start
         success = any_success
@@ -593,7 +585,10 @@ def _eval_chunk(payload):
     params_list, iteration = payload
     level = _WORKER_LEVEL
     template = _WORKER_TEMPLATE
-    from .engine import evaluate_candidate, EvalConfig
+    # One read-only config for the whole chunk. engine and templates are
+    # already imported at module level in every worker.
+    eval_config = EvalConfig(record_trajectory=_WORKER_RECORD_TRAJECTORY,
+                             max_steps=_WORKER_MAX_STEPS)
     out = []
     for params in params_list:
         result = evaluate_candidate(
@@ -602,8 +597,7 @@ def _eval_chunk(payload):
             params=params,
             iteration=iteration,
             source="pso",
-            config=EvalConfig(record_trajectory=_WORKER_RECORD_TRAJECTORY,
-                              max_steps=_WORKER_MAX_STEPS),
+            config=eval_config,
         )
         out.append(result.record)
     return out

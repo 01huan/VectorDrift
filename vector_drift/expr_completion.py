@@ -81,7 +81,8 @@ def completions_for(text, col, limit=MAX_COMPLETIONS):
     start, end = span
     prefix = text[start:end].lower()
     entries = []
-    for name in sorted(set(FUNCTIONS) | set(CONSTANTS)):
+    # No order needed here: the final sort below is total (name breaks ties).
+    for name in set(FUNCTIONS) | set(CONSTANTS):
         if not name.startswith(prefix):
             continue
         doc = name_doc(name)

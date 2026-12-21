@@ -316,10 +316,7 @@ def _param_cache_key(text, params):
             raise ParseError(
                 f"Formula parameter '{name}' must be a finite number", pos)
         key.append((name, number))
-    try:
-        return tuple(sorted(key))
-    except TypeError as exc:  # defensive: names are text and values floats
-        raise ParseError("Formula parameters must be hashable", 0) from exc
+    return tuple(sorted(key))
 
 
 @lru_cache(maxsize=1024)
@@ -370,8 +367,4 @@ def try_parse_expression(text):
         return None, exc.message
 
 
-# Backward-compatible private alias.
-_Parser = Parser
-
-
-__all__ = ["Parser", "_Parser", "parse_expression", "try_parse_expression"]
+__all__ = ["Parser", "parse_expression", "try_parse_expression"]

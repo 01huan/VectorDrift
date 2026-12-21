@@ -1155,12 +1155,15 @@ screens, so it is Hard. The blast door measures in the Easy cluster (3.64 /
 1.52 / 2.00 %), but the shockwave is a required key element -- the ring around
 the planet cannot be opened without it -- so it is Hard as well.
 
-Both cards allow up to three screens (level_merge draws distinct themes, and
-each card now has four themes). The AI Solver probe is switched off on the
-cards: it is informational and never rejects a level, so it only cost opening
-time. On the five original themes, across 1,000 seeds per card no opening took
-a second: Easy averaged 0.08 s (max 0.32 s), Hard 0.17 s (max 0.47 s, 0.53 s
-under load); the exact times move with machine load.
+Both cards allow up to three screens: level_merge draws distinct themes
+unless the draw asks for more screens than the pool has themes (each card
+now has four themes, so three distinct screens are the normal case; the
+two-template Hard card of earlier versions could fill three with one theme
+repeated). The AI Solver probe is switched off on the cards: it is
+informational and never rejects a level, so it only cost opening time. On the
+five original themes, across 1,000 seeds per card no opening took a second:
+Easy averaged 0.08 s (max 0.32 s), Hard 0.17 s (max 0.47 s, 0.53 s under
+load); the exact times move with machine load.
 
 The card-level numbers below were measured on the five original themes and
 are kept as recorded.

@@ -163,7 +163,7 @@ class LobbyPickerMixin:
         return True
 
     def _cycle_map(self, step):
-        if any(info["ready"] for info in self.players.values()):
+        if self._room_locked:
             return                      # a chosen map is locked once someone is ready
         self._rebuild_maps()
         choices = self.map_choices
@@ -180,7 +180,7 @@ class LobbyPickerMixin:
         self.audio.play("error")
 
     def _cycle_duration(self, step):
-        if not self.is_host or any(info["ready"] for info in self.players.values()):
+        if not self.is_host or self._room_locked:
             return                      # locked once someone is ready
         self.duration = max(DURATION_MIN, min(DURATION_MAX,
                                              self.duration + step * DURATION_STEP))
@@ -271,7 +271,7 @@ class LobbyPickerMixin:
         self._picker_hits = []
 
     def _open_picker(self):
-        if not self.is_host or any(info["ready"] for info in self.players.values()):
+        if not self.is_host or self._room_locked:
             return
         was_open = self.picker_open
         self.audio.play("click")

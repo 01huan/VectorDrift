@@ -15,7 +15,6 @@ from vector_drift.data import SHIPS, get_level
 from vector_drift.level_modules import (
     GENERATORS,
     generate_layout,
-    known_modules,
 )
 from vector_drift.level_presets import RANDOM_HARD_PRESET, RANDOM_PRESET, RandomPreset
 from vector_drift.level_validator import validate_level
@@ -67,7 +66,6 @@ def _validate(module, seed, **kwargs):
 
 
 def test_known_modules_are_registered():
-    assert set(known_modules()) == set(ALL_MODULES)
     assert set(GENERATORS) == set(ALL_MODULES)
 
 

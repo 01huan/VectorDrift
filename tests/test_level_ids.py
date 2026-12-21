@@ -126,7 +126,7 @@ def _card_texts(monkeypatch, scene, level_id):
                         lambda surface, text, *a, **k: texts.append(str(text)))
     surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
     while level_id not in [lid for lid, _ in scene.cards]:
-        assert scene._next_page(), f"no card for level {level_id}"
+        assert scene._turn(1), f"no card for level {level_id}"
     rect = dict(scene.cards)[level_id]
     scene._draw_card(surface, level_id, rect)
     return texts

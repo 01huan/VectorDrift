@@ -224,6 +224,8 @@ class LoginScene(Scene):
         self.forgot_button = Button((cx - px(180), px(400), px(170), px(36)), "Forgot password", style="plain", font_size=14)
         self.back_button = Button((cx + px(10), px(400), px(170), px(36)), "Back", style="plain", font_size=14)
         self.delete_local_button = Button((cx - px(180), px(460), px(360), px(36)), "Delete local data", style="danger", font_size=14)
+        self.clear_local_button = self.delete_local_button
+        self.delete_guest_data_button = self.delete_local_button
         self.status = ""
         self._busy = False
         self._conflict = None

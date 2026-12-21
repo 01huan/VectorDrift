@@ -29,9 +29,7 @@ from .community_core import (
     SortOption,
     SortTable,
     average_rating,
-    cached_matcher,
     filter_items,
-    float_of,
     fuzzy_score,
     int_of,
     normalize_text,
@@ -76,14 +74,6 @@ SORT_KEYS = tuple(key for key, _label, _desc in SORT_OPTIONS)
 SORT_LABELS = {key: label for key, label, _desc in SORT_OPTIONS}
 SORT_DEFAULT_DESCENDING = {key: desc for key, _label, desc in SORT_OPTIONS}
 SORT_TABLE = SortTable(tuple(SortOption(key, label, desc) for key, label, desc in SORT_OPTIONS))
-
-# Re-exported shared pieces (kept under their historical names).
-_text = text_of
-_int = int_of
-_float = float_of
-_timestamp = timestamp_of
-_cached_matcher = cached_matcher
-
 
 # --- tags ---------------------------------------------------------------------
 
@@ -159,6 +149,7 @@ class CommunityFunctionInfo(CommunityItemInfo):
     description: str = ""
     tags: tuple = ()
     updated_at: str = ""
+    updated_ts: float = 0.0
     usage_count: int = 0
     successful_usage_count: int = 0
     unique_user_count: int = 0
@@ -220,6 +211,7 @@ def function_info(row: Any) -> CommunityFunctionInfo:
         description=description,
         tags=tags,
         updated_at=updated_at,
+        updated_ts=timestamp_of(updated_at),
         usage_count=int_of(row.get("usage_count")),
         successful_usage_count=int_of(row.get("successful_usage_count")),
         unique_user_count=int_of(row.get("unique_user_count")),
@@ -248,9 +240,7 @@ def _sort_value(info: CommunityFunctionInfo, sort_key: str) -> float:
         return sort_number(info.favorite_count)
     if sort_key == SORT_RATING:
         return info.average_rating
-    if sort_key == SORT_OLDEST:
-        return info.created_ts
-    # newest: the creation time (0.0 when it cannot be parsed)
+    # newest / oldest: the creation time (0.0 when it cannot be parsed)
     return info.created_ts
 
 
@@ -274,18 +264,13 @@ def filter_functions(
     """
     minima = {"usage_count": int_of(min_uses)} if min_uses else None
     tag = normalize_text(tag_query)
-
-    def sort_value(info, key):
-        return _sort_value(info, key)
-
-    matched = filter_items(
+    return filter_items(
         [info for info in (infos or ()) if tag_matches(tag, info.tags)],
         name_query=name_query,
         uploader_query=uploader_query,
         minima=minima,
         sort_key=sort_key,
         sort_table=SORT_TABLE,
-        sort_value=sort_value,
+        sort_value=_sort_value,
         descending=descending,
     )
-    return matched

@@ -13,14 +13,16 @@ from . import config, daily_records, xp
 
 @dataclass(frozen=True)
 class LevelUp:
-    """Levels reached at once and the coins they paid."""
+    """Levels reached at once and the coins and chest shards they paid."""
     from_level: int     # the highest level paid before
     to_level: int       # the level reached now
     coins: int          # coins paid for every level in between
+    shards: int = 0     # chest shards paid for them (SHARDS_PER_LEVEL_UP each)
 
     def as_stats(self):
         """The form the win stats keep (session.stats["level_up"])."""
-        return {"from": self.from_level, "to": self.to_level, "coins": self.coins}
+        return {"from": self.from_level, "to": self.to_level, "coins": self.coins,
+                "shards": self.shards}
 
 
 def add_xp(session, amount: int) -> int:
@@ -112,20 +114,38 @@ def clear_xp(session, level_id: int, kind: str, seed=None) -> int:
     return 0
 
 
+def level_up_shards(session, level):
+    """Pay the chest shards of every level up to ``level`` not paid yet; returns them.
+
+    shards_rewarded_level remembers the payout on its own (apart from the
+    coins' xp_rewarded_level), so calling again pays nothing twice.
+    """
+    paid = int(getattr(session, "shards_rewarded_level", 1) or 1)
+    if level <= paid:
+        return 0
+    shards = config.SHARDS_PER_LEVEL_UP * (level - paid)
+    from .chests import add_shards
+    add_shards(session, shards)
+    session.shards_rewarded_level = level
+    return shards
+
+
 def pay_level_ups(session):
-    """Pay the coins of every level reached but not paid yet.
+    """Pay the coins and chest shards of every level reached but not paid yet.
 
     Returns a LevelUp, or None when the current level was already paid.
-    Safe to call any number of times: xp_rewarded_level remembers the payout.
+    Safe to call any number of times: xp_rewarded_level and
+    shards_rewarded_level remember the payouts.
     """
     level = xp.level_progress(int(getattr(session, "xp_total", 0) or 0)).level
     paid = int(getattr(session, "xp_rewarded_level", 1) or 1)
+    shards = level_up_shards(session, level)
     if level <= paid:
         return None
     coins = xp.coins_for_levels(paid, level)
     session.money.add(coins)
     session.xp_rewarded_level = level
-    return LevelUp(paid, level, coins)
+    return LevelUp(paid, level, coins, shards)
 
 
 def achievement_xp(session, key) -> int:
@@ -157,7 +177,8 @@ def backfill_xp(session) -> bool:
     gives its first-clear XP; a cleared daily-challenge day with no XP-paid
     clear counts one and gives XP_DAILY (no streak bonus); every known unlock
     key not paid yet gives its XP; then the coins of every level reached are
-    paid. Random maps are not
+    paid (the levels only this backfilled XP reached pay no chest shards:
+    old progress is never paid in shards). Random maps are not
     backfilled (nobody knows how many there were). Nothing here pops up or
     touches the win stats, and running it again gives nothing more.
     """
@@ -178,8 +199,24 @@ def backfill_xp(session) -> bool:
             add_xp(session, config.XP_DAILY)
     for key in list((getattr(session, "achievements", None) or {}).keys()):
         achievement_xp(session, key)
+    _skip_backfilled_shards(session, before)
     paid = pay_level_ups(session) is not None
     return paid or session.xp_total != before
+
+
+def _skip_backfilled_shards(session, before):
+    """Levels that only the backfilled XP reached are old progress: no shards for them.
+
+    Levels already reached with ``before`` XP keep their shards (paid by
+    pay_level_ups as usual); the ones above are marked paid without any.
+    """
+    level_before = xp.level_progress(before).level
+    level_now = xp.level_progress(int(getattr(session, "xp_total", 0) or 0)).level
+    if level_now <= level_before:
+        return
+    level_up_shards(session, level_before)
+    paid = int(getattr(session, "shards_rewarded_level", 1) or 1)
+    session.shards_rewarded_level = max(paid, level_now)
 
 
 def announce_level_up(manager, level_up):
@@ -190,7 +227,8 @@ def announce_level_up(manager, level_up):
     if level_up is None:
         return
     toasts = getattr(manager, "toasts", None)
-    if toasts is None or not toasts.push_level_up(level_up.to_level, level_up.coins):
+    if toasts is None or not toasts.push_level_up(level_up.to_level, level_up.coins,
+                                                   getattr(level_up, "shards", 0)):
         return
     try:
         manager.audio.play("achievement")

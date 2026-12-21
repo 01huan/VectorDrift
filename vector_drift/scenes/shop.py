@@ -53,9 +53,6 @@ class ShopScene(Scene):
         # Bottom-left, like Main Menu on level select, clear of the coin balance.
         self.back_button = Button((px(40), config.WINDOW_H - px(86), px(180), px(46)), "Back",
                                  style="plain", font_size=17)
-        # Aliases for callers/tests that expect other names.
-        self.levels_button = self.back_button
-        self.menu_button = self.back_button
         self.cards = []
         self.buy_buttons = []
         self.desc_lines = {}
