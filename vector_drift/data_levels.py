@@ -1218,7 +1218,7 @@ _LEVEL_27_SECTION_1 = SectionSpec(
     obstacles=(
         # On the bottom edge, under the first top of the swing.
         ObstacleSpec(center=(-5.0, -5.4), radius=2.6),
-        ObstacleSpec(center=(-5.1, -1.2), radius=1.2),
+        ObstacleSpec(center=(-5.1, -1.6), radius=1.2),
         # In front of the middle of the wall, against ships thrown up at it.
         ObstacleSpec(center=(-2.0, 1.5), radius=0.8),
     ) + tuple(
