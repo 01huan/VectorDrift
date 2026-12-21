@@ -9,10 +9,10 @@ from vector_drift.level_merge import (
     combine_reports,
     generate_merged_layout,
 )
-from vector_drift.level_presets import RANDOM_PRESET, RandomPreset
+from vector_drift.level_presets import (RANDOM_HARD_PRESET, RANDOM_LEVEL_ID,
+                                       RANDOM_PRESET, RandomPreset)
 from vector_drift.level_validator import validate_level
 from vector_drift.random_level import generate_random_level
-from vector_drift.level_presets import RANDOM_LEVEL_ID
 
 
 def _screens(level):
@@ -30,7 +30,7 @@ def test_a_random_level_has_one_to_three_screens():
     assert len(counts) > 1, "the screens should vary from visit to visit"
 
 
-def test_the_screens_use_different_themes():
+def test_the_easy_card_screens_use_different_themes():
     for seed in range(20):
         merged = generate_merged_layout(seed, RANDOM_PRESET)
         themes = [section.preset for section in merged.sections]
@@ -65,6 +65,26 @@ def test_choose_themes_never_repeats_a_theme():
         assert 1 <= len(themes) <= MAX_SECTIONS
         assert len(set(themes)) == len(themes)
         assert set(themes) <= set(RANDOM_PRESET.templates)
+
+
+def test_a_pool_with_repeats_can_fill_more_screens_than_it_has_themes():
+    import random
+
+    rng = random.Random(7)
+    lengths = {len(choose_themes(RANDOM_HARD_PRESET, rng, max_sections=MAX_SECTIONS))
+               for _ in range(60)}
+    assert lengths <= {1, 2, 3}
+    assert 3 in lengths, "the two-theme Hard card should reach three screens"
+
+
+def test_a_pool_without_repeats_is_still_capped_by_its_theme_count():
+    import random
+    from dataclasses import replace
+
+    pool = replace(RANDOM_HARD_PRESET, repeat_themes=False)
+    rng = random.Random(7)
+    assert all(len(choose_themes(pool, rng, max_sections=MAX_SECTIONS)) <= 2
+               for _ in range(60))
 
 
 def test_the_merged_level_mirrors_its_first_screen():

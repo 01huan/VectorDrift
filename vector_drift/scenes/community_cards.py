@@ -12,7 +12,7 @@ from .. import config
 from ..community_core import round_half_up
 from ..config import px
 from ..ui import draw_text, fit_text
-from .level_preview import draw_level_preview as _draw_level_preview
+from .level_preview import draw_level_preview
 
 # Thumbnail placement inside a card (logical pixels); 4:3 like the map.
 _THUMB_W = 120
@@ -24,17 +24,6 @@ def level_thumb_rect(rect: pygame.Rect) -> pygame.Rect:
     """The 4:3 map thumbnail inside a level card."""
     return pygame.Rect(rect.x + (rect.w - px(_THUMB_W)) // 2, rect.y + px(_THUMB_Y),
                        px(_THUMB_W), px(_THUMB_H))
-
-
-def draw_level_preview(surface, spec, preview: pygame.Rect) -> None:
-    """Draw one level's map thumbnail inside ``preview``.
-
-    Shared by the Community page, the LAN Match map picker and the level
-    editor menu, so the same level gets exactly the same picture everywhere;
-    the drawing itself lives in ``level_preview``.  ``spec`` None leaves the
-    empty thumbnail frame (nothing to draw yet).
-    """
-    _draw_level_preview(surface, spec, preview)
 
 
 def level_star_rects(rect: pygame.Rect) -> list:

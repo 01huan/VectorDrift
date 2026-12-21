@@ -2,10 +2,10 @@
 
 A preset is one complete generation configuration (obstacles, pickups, time
 limit, ...).  A preset with ``templates`` is a *pool*: every random level
-picks templates from it (as many as ``max_sections`` allows, never the same
-theme twice) and merges one generated layout per template into a single
-multi-screen level (see level_merge.py); ``max_sections`` caps how many
-screens a level may have.
+picks templates from it (as many as ``max_sections`` allows; a theme repeats
+only when ``repeat_themes`` is set and the pool is smaller than the draw) and
+merges one generated layout per template into a single multi-screen level
+(see level_merge.py); ``max_sections`` caps how many screens a level may have.
 """
 
 from __future__ import annotations
@@ -28,9 +28,11 @@ RANDOM_HARD_LEVEL_ID = 998
 RANDOM_LEVEL_IDS = (RANDOM_LEVEL_ID, RANDOM_HARD_LEVEL_ID)
 # Layout version of the generated random levels, saved with replays: 1 is the
 # original single pool (five themes, up to three screens), 2 the two cards
-# (999 Easy, 998 Hard).  Bump it whenever a change would make an old seed
-# build a different map (a new pool, a template edit, a screen cap).
-RANDOM_PRESET_VERSION = 2
+# (999 Easy, 998 Hard, distinct themes only), 3 the two cards with repeated
+# themes allowed (both can now fill three screens).  Bump it whenever a change
+# would make an old seed build a different map (a new pool, a template edit, a
+# screen cap).
+RANDOM_PRESET_VERSION = 3
 # Note: the base fields of a card preset (time_limit, lives, target_radius)
 # are only the lobby's starting tuning values -- the template chosen for a
 # screen overrides them during generation.
@@ -106,9 +108,13 @@ class RandomPreset:
     num_portals: int = 0
     templates: tuple[RandomPreset, ...] = ()
     # How many screens (generated levels) one random level may be merged from.
-    # 1 = one screen (no checkpoint); the shipped cards use 3 (the Hard card's
-    # two themes top it out at two).  level_merge samples distinct themes.
+    # 1 = one screen (no checkpoint); the shipped cards use 3.  level_merge
+    # samples distinct themes unless repeat_themes lets it draw one twice.
     max_sections: int = 3
+    # Allow the same theme on two screens when max_sections asks for more
+    # screens than the pool has themes (the Hard card's two themes fill three
+    # screens).  False keeps the classic cap at the number of themes.
+    repeat_themes: bool = False
     card_blurb: str = "New maze every visit"
     extra_rules: tuple = field(default=(), compare=False, repr=False)
     # Which generation module builds this template (see level_modules.py).
@@ -284,6 +290,7 @@ RANDOM_PRESET = replace(
     name="Random Drift: Easy",  # the card name; templates carry their own flavour names
     templates=_EASY_TEMPLATES,
     max_sections=3,
+    repeat_themes=True,
     validation=_CARD_PROBE,
     card_blurb="Open corridors, fast clocks",
 )
@@ -294,6 +301,7 @@ RANDOM_HARD_PRESET = replace(
     name="Random Drift: Hard",
     templates=_HARD_TEMPLATES,
     max_sections=3,
+    repeat_themes=True,
     validation=_CARD_PROBE,
     card_blurb="Sealed maze, wormhole gates",
 )
@@ -316,9 +324,12 @@ LEGACY_RANDOM_PRESET = replace(
 # Old pools, by the layout version that generated them.  A saved replay of an
 # old version is rebuilt from here, so a pool must be added BEFORE
 # RANDOM_PRESET_VERSION is bumped: the entry freezes how that version built its
-# maps (version 2 will need the two cards as they are today).
+# maps (version 2 is the two cards before repeated themes were allowed).
 _OLD_RANDOM_POOLS = {
     1: lambda level_id: replace(LEGACY_RANDOM_PRESET, level_id=level_id),
+    2: lambda level_id: replace(
+        RANDOM_HARD_PRESET if level_id == RANDOM_HARD_LEVEL_ID else RANDOM_PRESET,
+        level_id=level_id, repeat_themes=False),
 }
 
 

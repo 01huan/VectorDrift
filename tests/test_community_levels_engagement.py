@@ -19,7 +19,6 @@ from vector_drift.account import community_functions as cf
 from vector_drift.scenes.base import SceneManager
 from vector_drift.scenes.community_levels import CommunityLevelsScene
 from vector_drift.scenes.function_lab import FunctionLabScene
-from vector_drift.scenes.levels import LevelSelectScene
 from vector_drift.function_library import SavedFunction, make_function
 
 pytestmark = pytest.mark.usefixtures("pygame_display")
@@ -33,15 +32,6 @@ LEVEL_ROW = {
                    "pickups": []},
     "play_count": 10, "clear_count": 3, "clear_players": ["a", "b"],
     "favorite_count": 2, "rating_count": 1, "rating_total": 5,
-}
-
-FUNCTION_ROW = {
-    "id": "f-remote-1", "user_id": "someone-else", "uploader_name": "Bob",
-    "function_name": "Vortex", "fx": "-y", "fy": "x",
-    "created_at": "2026-10-02T10:00:00Z",
-    "description": "", "tags": [],
-    "usage_count": 10, "successful_usage_count": 8,
-    "unique_user_count": 4, "favorite_count": 2, "rating_count": 1, "rating_total": 5,
 }
 
 
@@ -152,10 +142,6 @@ def _account(authenticated=True, user_id="u1", name="Alice"):
         acc.current_user = None
         acc.profile = None
     return acc
-
-
-def _advance_enqueue(monkeypatch):
-    """Fields owned by function_library stay genuine objects; nothing to do."""
 
 
 def _level(row_id="7001", name="Maze"):
@@ -516,7 +502,6 @@ def _lab_manager(account=None):
 
 
 def _lab_scene(monkeypatch, account=None):
-    from vector_drift.scenes import function_lab as lab_module
     return FunctionLabScene(_lab_manager(account=account or _account()))
 
 

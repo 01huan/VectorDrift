@@ -34,41 +34,62 @@ _highlight_cache: dict = {}
 _HIGHLIGHT_CACHE_MAX = 1024
 
 
+def _cached(cache: dict, limit: int, key, build):
+    """``build()`` once per ``key``, keeping at most ``limit`` entries.
+
+    The editor redraws every line on every frame, so anything derived from a
+    line's text would otherwise be recomputed 60 times a second while typing;
+    the results are immutable and only read, so sharing them is safe.
+    """
+    cached = cache.get(key)
+    if cached is not None:
+        return cached
+    if len(cache) >= limit:
+        cache.clear()
+    result = build()
+    cache[key] = result
+    return result
+
+
 def highlight(text):
     """Split text into (chunk, color) pairs for syntax coloring.
 
     Cached by the line text: the editor re-highlights every line on every
     frame while typing, and the returned pairs are only read.
     """
-    cached = _highlight_cache.get(text)
-    if cached is not None:
-        return cached
-    if len(_highlight_cache) >= _HIGHLIGHT_CACHE_MAX:
-        _highlight_cache.clear()
-    out = []
-    for m in _TOKEN_RE.finditer(text):
-        ws, num, word, op, _other = m.groups()
-        if ws:
-            color = config.SYN_PLAIN
-        elif num:
-            color = config.SYN_NUMBER
-        elif word:
-            out.extend(_word_chunks(word))
-            continue
-        elif op:
-            color = config.SYN_OPERATOR
-        else:
-            color = config.SYN_PLAIN
-        out.append((m.group(), color))
-    result = tuple(out)
-    _highlight_cache[text] = result
-    return result
+    def build():
+        out = []
+        for m in _TOKEN_RE.finditer(text):
+            ws, num, word, op, _other = m.groups()
+            if ws:
+                color = config.SYN_PLAIN
+            elif num:
+                color = config.SYN_NUMBER
+            elif word:
+                out.extend(_word_chunks(word))
+                continue
+            elif op:
+                color = config.SYN_OPERATOR
+            else:
+                color = config.SYN_PLAIN
+            out.append((m.group(), color))
+        return tuple(out)
+
+    return _cached(_highlight_cache, _HIGHLIGHT_CACHE_MAX, text, build)
+
+
+_error_span_cache: dict = {}
 
 
 def error_span(text, pos):
     """(start, end) character range to underline for an error at `pos`."""
     if pos is None:
         return None
+    return _cached(_error_span_cache, _HIGHLIGHT_CACHE_MAX, (text, pos),
+                   lambda: _error_span(text, pos))
+
+
+def _error_span(text, pos):
     if pos >= len(text):
         return len(text), len(text) + 1
     span = _name_span(text, pos)
