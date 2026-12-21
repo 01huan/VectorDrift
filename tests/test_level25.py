@@ -22,3 +22,8 @@ def test_the_blocks_of_the_reference_answer_write_its_formula():
 def test_the_reference_answer_arrives_without_a_bounce():
     flight = check.fly(LEVEL, *FORMULA)
     assert flight.outcome is Outcome.REACHED and flight.bounces == 0
+
+
+# --- criterion 2: constant forces -----------------------------------------------------------
+def test_no_constant_force_arrives():
+    assert check.arrivals(LEVEL, check.constant_pushes()) == []
