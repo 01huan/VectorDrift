@@ -99,6 +99,25 @@ def test_the_legacy_pool_still_builds_its_original_map(seed, screens, digest):
         "RANDOM_PRESET_VERSION and register the outgoing pool first")
 
 
+def test_the_version_2_pool_still_builds_its_two_screen_map():
+    """The Hard card's old 1..2 screen cap survives the repeated-theme change."""
+    from vector_drift.level_presets import RANDOM_HARD_LEVEL_ID, random_preset_for_version
+
+    pool = random_preset_for_version(2, RANDOM_HARD_LEVEL_ID)
+    level = generate_random_level(RANDOM_HARD_LEVEL_ID, seed=5, preset=pool, run_solver=False)
+    flown = list(level.sections) or [level]
+    signature = [
+        (s.start, s.target_center, s.target_radius, s.time_limit,
+         tuple((o.center, o.radius) for o in s.obstacles),
+         tuple((p.center, p.radius, p.kind) for p in s.pickups),
+         tuple((h.black_center, h.white_center, h.radius) for h in s.holes))
+        for s in flown
+    ]
+    assert len(flown) == 2
+    assert hashlib.sha256(repr(signature).encode()).hexdigest() == (
+        "e470be491ed40a7e94d53c31e6e5ea0dc26329dafa68457b8a708f043262fb7b")
+
+
 def test_an_old_random_replay_rebuilds_the_old_map():
     seed = 5
     manager = _manager()

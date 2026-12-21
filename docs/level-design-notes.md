@@ -1126,8 +1126,9 @@ extreme-time screens and 0 of 5 maze or wormhole screens; at the campaign's
 seconds of flight while extreme time's clock is half a second. That is why
 extreme time is on the Easy card.
 
-Both cards allow up to three screens (level_merge draws distinct themes, so
-the two-template Hard card tops out at two). The AI Solver probe is switched
+Both cards allow up to three screens: level_merge draws distinct themes
+unless the draw asks for more screens than the pool has themes, so the
+two-template Hard card can fill three screens with one theme repeated. The AI Solver probe is switched
 off on the cards: it is informational and never rejects a level, so it only
 cost opening time. Across 1,000 seeds per card no opening took a second: Easy
 averaged 0.08 s (max 0.32 s), Hard 0.17 s (max 0.47 s, 0.53 s under load); the

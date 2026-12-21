@@ -8,7 +8,8 @@ ship flies on to the next screen instead of winning the level.
 
 Generation flow (see :func:`generate_merged_layout`):
 
-1. Pick 1..``preset.max_sections`` distinct themes (the preset's templates).
+1. Pick 1..``preset.max_sections`` themes (the preset's templates; distinct
+   unless ``preset.repeat_themes`` allows a repeat).
 2. Generate one level per theme with the normal random-level flow.
 3. Chain them: the first screens' targets become checkpoints, the last
    screen's target is the planet the player has to reach.
@@ -67,15 +68,21 @@ def _themes(preset):
 
 
 def choose_themes(preset, rng, max_sections=MAX_SECTIONS):
-    """Pick 1..max_sections distinct themes for one merged level.
+    """Pick 1..max_sections themes for one merged level.
 
     Distinct themes keep the merged level varied (a maze screen next to a
-    wormhole screen); a preset with fewer templates than screens simply
-    gets fewer screens.
+    wormhole screen).  A preset with fewer templates than screens gets fewer
+    screens, unless ``preset.repeat_themes`` is set: then the draw reaches
+    max_sections and a theme may appear on more than one screen.
     """
     themes = _themes(preset)
-    count = rng.randint(1, max(1, min(int(max_sections), len(themes))))
-    return rng.sample(list(themes), count)
+    cap = int(max_sections)
+    if not getattr(preset, "repeat_themes", False):
+        cap = min(cap, len(themes))
+    count = rng.randint(1, max(1, cap))
+    if count <= len(themes):
+        return rng.sample(list(themes), count)
+    return [rng.choice(themes) for _ in range(count)]
 
 
 def generate_merged_layout(seed, preset, max_sections=None):
