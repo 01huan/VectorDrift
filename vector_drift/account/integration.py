@@ -253,18 +253,33 @@ def _checkin_days_from(raw: Any) -> dict:
     return {day: clean_saved_reward(reward) for day, reward in raw.items() if _is_day_key(day)}
 
 
-def _chest_fields_from_stats(stats: dict) -> tuple[int, int, dict, int, int]:
+def _level_of(total_xp: int) -> int:
+    """The player level ``total_xp`` reaches."""
+    from ..xp import level_progress
+    return level_progress(total_xp).level
+
+
+def _current_level(stats: dict) -> int:
+    """The player level the XP saved in ``stats`` reaches."""
+    return _level_of(_xp_from_stats(stats)[0])
+
+
+def _chest_fields_from_stats(stats: dict, level: int | None = None) -> tuple[int, int, dict, int, int]:
     """The check-in and chest fields saved in a profile's stats, as the Session holds them.
 
     Returns (chest_shards, chests_ready, checkin_days, shards_rewarded_level,
     chests_opened); a missing or broken field (negative, not a whole number,
     the wrong type) gives its default, and a broken check-in day loses only
-    its reward, not the day.
+    its reward, not the day.  A save from before the shards has no
+    shards_rewarded_level: it gets the level the save's XP reaches, so the
+    levels reached before are never paid in shards; only later ones are.
+    ``level`` is that level when the XP keys were already taken out of ``stats``.
     """
     return (_count_from(stats.get(CHEST_SHARDS_KEY), 0),
             _count_from(stats.get(CHESTS_READY_KEY), 0, most=MAX_SAVED_CHESTS),
             _checkin_days_from(stats.get(CHECKIN_DAYS_KEY)),
-            _count_from(stats.get(SHARDS_REWARDED_LEVEL_KEY), 1, least=1),
+            _count_from(stats.get(SHARDS_REWARDED_LEVEL_KEY),
+                        _current_level(stats) if level is None else level, least=1),
             _count_from(stats.get(CHESTS_OPENED_KEY), 0))
 
 
@@ -362,7 +377,8 @@ def _apply_profile_stats(session: Any, stats: dict | None) -> None:
     from ..daily_records import records_from_saved
     session.daily_records = records_from_saved(stats.pop(DAILY_RECORDS_KEY, None))
     (session.chest_shards, session.chests_ready, session.checkin_days,
-     session.shards_rewarded_level, session.chests_opened) = _chest_fields_from_stats(stats)
+     session.shards_rewarded_level, session.chests_opened) = _chest_fields_from_stats(
+        stats, _level_of(session.xp_total))
     for key in CHEST_KEYS:
         stats.pop(key, None)
     # A save edited to hold a full set of shards gets its chests now, like any shards.
