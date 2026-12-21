@@ -113,16 +113,16 @@ def _force(monkeypatch, *draws):
 
 
 def test_tapping_the_chest_draws_pays_and_saves(monkeypatch, saves):
-    _force(monkeypatch, Reward("coins", 30))
+    _force(monkeypatch, Reward("coins", 15))
     scene = _scene()
     scene.open_chest_card()
     _click(scene, scene.overlay.chest_rect().center)
     card = scene.overlay
     assert card.mode == "reward"
-    assert int(scene.session.money) == 30
+    assert int(scene.session.money) == 15
     assert scene.session.chests_ready == 0 and scene.session.chests_opened == 1
     assert saves == [0]
-    assert reward_cards.reward_rows(card.total) == [(config_coin(), "+30 coins")]
+    assert reward_cards.reward_rows(card.total) == [(config_coin(), "+15 coins")]
     assert "achievement" in scene.audio.played
     _draw(scene)
 
@@ -144,7 +144,7 @@ def test_abilities_of_one_kind_are_merged(monkeypatch):
 
 
 def test_claim_brings_the_next_chest_then_closes(monkeypatch):
-    _force(monkeypatch, Reward("coins", 25), Reward("coins", 50))
+    _force(monkeypatch, Reward("coins", 15), Reward("coins", 25))
     scene = _scene(chests=2)
     scene.open_chest_card()
     _click(scene, scene.overlay.chest_rect().center)
@@ -152,15 +152,15 @@ def test_claim_brings_the_next_chest_then_closes(monkeypatch):
     assert isinstance(scene.overlay, ChestCard) and scene.overlay.mode == "closed"
     assert scene.overlay.count == 1
     _click(scene, scene.overlay.chest_rect().center)
-    assert int(scene.session.money) == 75
+    assert int(scene.session.money) == 40
     _click(scene, scene.overlay.claim_button.rect.center)
     assert scene.overlay is None
     scene.update(0.6)
-    assert scene.hud.coins.value() == 75
+    assert scene.hud.coins.value() == 40
 
 
 def test_claimed_coins_count_up(monkeypatch):
-    _force(monkeypatch, Reward("coins", 50))
+    _force(monkeypatch, Reward("coins", 25))
     scene = _scene()
     scene.open_chest_card()
     _click(scene, scene.overlay.chest_rect().center)
@@ -168,7 +168,7 @@ def test_claimed_coins_count_up(monkeypatch):
     assert scene.hud.coins.value() == 0
     _click(scene, scene.overlay.claim_button.rect.center)
     scene.update(0.1)
-    assert 0 < scene.hud.coins.value() < 50
+    assert 0 < scene.hud.coins.value() < 25
 
 
 # --- several chests: ×N and Open all -------------------------------------------------------
@@ -188,16 +188,16 @@ def test_several_chests_show_their_count():
 
 
 def test_open_all_adds_everything_up(monkeypatch, saves):
-    _force(monkeypatch, Reward("coins", 25), Reward("abilities", 1, ("ability_blink",)),
-           Reward("coins", 50), Reward("abilities", 3, ("ability_blink", "ability_boost",
-                                                         "ability_blink")))
+    _force(monkeypatch, Reward("coins", 15), Reward("abilities", 1, ("ability_blink",)),
+           Reward("coins", 25), Reward("abilities", 3, ("ability_blink", "ability_boost",
+                                                        "ability_blink")))
     scene = _scene(chests=4)
     scene.open_chest_card()
     _click(scene, scene.overlay.open_all_button.rect.center)
     card = scene.overlay
     assert card.mode == "reward" and card.title == "4 chests opened"
     texts = [text for _icon, text in reward_cards.reward_rows(card.total)]
-    assert texts == ["+75 coins", "Boost ×1", "Blink ×3"]
+    assert texts == ["+40 coins", "Boost ×1", "Blink ×3"]
     assert scene.session.chests_ready == 0 and scene.session.chests_opened == 4
     assert saves == [0]                                 # saved once for all of them
     _draw(scene)
@@ -247,15 +247,15 @@ def test_waiting_chest_pops_on_entry_when_checked_in():
 
 @pytest.mark.usefixtures("popups")
 def test_shards_from_the_check_in_open_their_chest_right_after(monkeypatch):
-    _force(monkeypatch, Reward("shards", 8), Reward("coins", 30))
+    _force(monkeypatch, Reward("shards", 8), Reward("coins", 15))
     manager = SceneManager(Audio())
-    manager.session.chest_shards = 5
+    manager.session.chest_shards = 12
     scene = _visit(manager)
     _click(scene, scene.overlay.check_button.rect.center)
-    assert scene.session.chests_ready == 1 and scene.session.chest_shards == 3
+    assert scene.session.chests_ready == 1 and scene.session.chest_shards == 0
     _click(scene, scene.overlay.claim_button.rect.center)
     assert isinstance(scene.overlay, ChestCard)
-    assert scene.hud.shards.value() == 3                # shown after the chest took its ten
+    assert scene.hud.shards.value() == 0                # shown after the chest took its set
 
 
 @pytest.mark.usefixtures("popups")
@@ -264,7 +264,7 @@ def test_a_chest_completed_elsewhere_waits_for_the_level_select():
     from vector_drift import chests
     manager = SceneManager(Audio())
     checkin.check_in(manager.session, DAY)
-    chests.add_shards(manager.session, 10)              # e.g. in a game: nothing pops there
+    chests.add_shards(manager.session, config.SHARDS_PER_CHEST)   # e.g. in a game: nothing pops there
     assert manager.session.chests_ready == 1
     scene = _visit(manager)
     assert isinstance(scene.overlay, ChestCard)
@@ -273,7 +273,7 @@ def test_a_chest_completed_elsewhere_waits_for_the_level_select():
 @pytest.mark.usefixtures("popups")
 def test_unopened_chests_survive_a_restart_and_pay_once(monkeypatch):
     from vector_drift.account.integration import apply_profile_to_session, session_to_profile
-    _force(monkeypatch, Reward("xp", 50), Reward("coins", 30))
+    _force(monkeypatch, Reward("xp", 50), Reward("coins", 15))
     manager = SceneManager(Audio())
     checkin.check_in(manager.session, DAY)
     manager.session.chests_ready = 1
@@ -284,7 +284,7 @@ def test_unopened_chests_survive_a_restart_and_pay_once(monkeypatch):
     assert isinstance(scene.overlay, ChestCard)
     _click(scene, scene.overlay.chest_rect().center)
     _click(scene, scene.overlay.claim_button.rect.center)
-    assert int(again.session.money) == 30 and again.session.chests_ready == 0
+    assert int(again.session.money) == 15 and again.session.chests_ready == 0
     assert _visit(again).overlay is None
 
 
@@ -301,7 +301,7 @@ def japanese(monkeypatch, tmp_path):
 
 def test_the_opened_chest_cards_title_is_translated(monkeypatch, saves, japanese):
     from vector_drift.translations_ja import JA
-    _force(monkeypatch, Reward("coins", 30), Reward("coins", 5), Reward("coins", 5))
+    _force(monkeypatch, Reward("coins", 15), Reward("coins", 10), Reward("coins", 10))
     scene = _scene(chests=3)
     scene.open_chest_card()
     _click(scene, scene.overlay.chest_rect().center)

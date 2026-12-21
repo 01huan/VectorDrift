@@ -20,11 +20,11 @@ class FixedRoll:
 
 
 @pytest.mark.parametrize("value, expected", [
-    (0, ("coins", 10, 18)),
-    (17, ("coins", 10, 18)),
-    (18, ("coins", 15, 14)),
-    (31, ("coins", 15, 14)),
-    (32, ("coins", 20, 11)),
+    (0, ("coins", 1, 18)),
+    (17, ("coins", 1, 18)),
+    (18, ("coins", 2, 14)),
+    (31, ("coins", 2, 14)),
+    (32, ("coins", 3, 11)),
     (99, ("xp", 100, 5)),
     (95, ("xp", 100, 5)),
     (94, ("xp", 50, 10)),
@@ -42,7 +42,7 @@ def test_same_seed_same_draws():
 
 def test_roll_reward_gives_kind_and_amount():
     reward = rewards.roll_reward(config.CHECKIN_REWARDS, FixedRoll(40))
-    assert reward == rewards.Reward("coins", 20)
+    assert reward == rewards.Reward("coins", 3)
 
 
 @pytest.mark.parametrize("table", [config.CHECKIN_REWARDS, config.CHEST_REWARDS])

@@ -27,6 +27,8 @@ def _table(section, header):
 def _name(kind, amount):
     if kind == "abilities":
         return f"{amount} ability charge" + ("" if amount == 1 else "s")
+    if kind == "coins":
+        return f"+{amount} coin" + ("" if amount == 1 else "s")
     return f"+{amount} {NAMES[kind]}"
 
 
@@ -52,4 +54,5 @@ def test_the_shard_numbers_and_ability_count_match_config():
     assert f"`SHARDS_PER_CHEST` = {config.SHARDS_PER_CHEST}" in section
     assert f"`SHARDS_DAILY_FIRST_CLEAR` = {config.SHARDS_DAILY_FIRST_CLEAR}" in section
     assert f"`SHARDS_PER_LEVEL_UP` = {config.SHARDS_PER_LEVEL_UP}" in section
+    assert f"`7 / {config.SHARDS_PER_CHEST}`" in section
     assert len(ability_pool()) == 7 and "all seven consumable abilities" in section

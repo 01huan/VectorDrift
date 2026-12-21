@@ -204,6 +204,7 @@ def test_dynamic_strings_are_translated_precisely(monkeypatch, tmp_path):
     assert i18n.translate("Daily 2026-11-28") == "每日挑戰 2026-11-28"
     assert i18n.t("Owned ×{count}", count=3) == "已擁有 ×3"
     assert i18n.t("+{coins} coins", coins=10) == "+10 金幣"
+    assert i18n.t("+{coins} coin", coins=1) == "+1 金幣"
     assert i18n.translate("Page 2 / 4") == "第 2 / 4 頁"
     assert i18n.translate("2 lives left · back to start") == "剩餘 2 條生命 · 回到起點"
     assert i18n.translate("1 life left · back to start") == "剩餘 1 條生命 · 回到起點"

@@ -277,6 +277,7 @@ _CATALOGS: dict[str, Mapping[str, str]] = {
         "Campaign level {level}": "第 {level} 關",
         "Owned ×{count}": "已擁有 ×{count}",
         "+{coins} coins": "+{coins} 金幣",
+        "+{coins} coin": "+{coins} 金幣",
         "plays {plays} · clears {clears} · players {players}":
             "遊玩 {plays} 次 · 通關 {clears} 次 · 玩家 {players} 人",
     },
