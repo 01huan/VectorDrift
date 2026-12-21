@@ -60,7 +60,7 @@ without touching the element, whatever the force.
   lost, and line the rocks up with the start so that a straight shot comes
   straight back.
 
-## Borrowed Time (id 16, level 9)
+## Borrowed Time (id 16, level 10)
 
 **Teaches:** a curved flight against the clock. The Extratime, optional in First
 Extratime, is now a must.
@@ -141,7 +141,7 @@ whose center is within 0.65 m of it, which covers the whole gap.
 - *Only a short limit, with the Extratime anywhere:* stronger forces beat it.
 - *Solid rock everywhere except the path:* more surfaces, more lucky bounces.
 
-## U-Turn (id 17, level 10)
+## U-Turn (id 17, level 11)
 
 **Teaches:** a wormhole keeps the ship's speed and its direction, so the field
 has to work on both sides of it. First Wormhole could be passed with a plain
@@ -200,7 +200,7 @@ its rocks overlap, so the flood fill finds no way across without the wormhole.
   it gave a result. A layout that a person can explain is easier to fix: each of
   the two changes above answers one thing that the round before had shown.
 
-## Winding Road (id 18, level 14, two screens)
+## Winding Road (id 18, level 16, two screens)
 
 **Teaches:** choosing the kind of field. Both screens have a closed wall and one
 Shield, which passes one rock, but the first needs a swing and the second a turn.
@@ -408,7 +408,7 @@ with x.
 - *An S-shaped way,* which no Swirl can fly: a Ramp with a Push cannot fly it either
   with two or three tidy blocks, and it is what the next levels ask for.
 
-## Back Door (id 20, level 19, two screens)
+## Back Door (id 20, level 22, two screens)
 
 **Teaches:** using a pickup as part of the way instead of as a bonus. Each screen
 has a target that rocks close off completely. On the first one a Shockwave makes
@@ -513,7 +513,7 @@ lower left corner.
 - *The Unbound in the lower left corner,* close to the ship: the screens share that
   corner during the pan, so nothing may stand there.
 
-## Grand Tour (id 21, level 21, three screens)
+## Grand Tour (id 21, level 24, three screens)
 
 **Teaches:** choosing the right tool. Each screen asks for another one of the newer
 blocks: a force that grows along the way (Ramp), a force that comes on after a
@@ -737,6 +737,351 @@ x >= 7.2, y >= -2.5 of section 2, with nothing but the checkpoint in it.
 - *A wall without a foot in section 1:* the ships that drop round its end turn up at once.
 - *An exit in the lower half in section 3:* more than ten times as many Swirls find the planet
   from there, because the hard Pull throws everything across y = 0 again.
+
+## First Switch (id 22, level 18)
+
+From here on the notes are about the three levels that made the campaign 24 long, with
+ids 22 to 24. They were put in between the others too. All headings on this page,
+the older ones included, now give the numbers of the campaign of 24 levels; where the
+older text names another number, it is the one from the time of writing.
+
+**Teaches:** a force that comes on only after a line. First Ramp has shown a force
+that grows along the way, but it acts from the start. Here the pull down must not
+be there at all until the ship is over the wall.
+
+**The natural solution:** push up and to the right, straight over the wall, then let
+a force down come on at the wall and bring the ship to the planet behind it.
+F = (2, 2 - 4(x + |x|)), a Push and one Switch. The Switch's line x = 0 is where the
+wall stands, and c = 0 is where its slider starts, so the first step is free.
+
+### Rounds
+
+The path was chosen first, on an empty map: some thousand paths drawn at random and
+then 24 with whole or half numbers were compared by how far the nearest single Push,
+Pull or Swirl stays from them. Then 12 rounds, one change each. "Single" is criterion 4, "random" criterion 6 of 2,000,
+"no Switch" the number of 20,000 answers of two blocks without a Switch that arrive.
+Every constant failed and all 8 neighbours arrived in every round.
+
+| Round | Change | Single | Random | No Switch |
+|---|---|---|---|---|
+| 1 | Only the wall at x = 0, 2 m to each side open; start (-8, -5) | 5,119 | 1 | 13 |
+| 2 | A rock over the start, (-7.2, -2), against steep climbs | 1,736 | 1 | 6 |
+| 3 | A rock inside the bend, (6.2, -1.2), against coming down too early | 271 | 1 | 4 |
+| 4 | Another rock over the start, (-8.2, -3.2) | 2,676 | 2 | 21 |
+| 5 | That rock moved to (-7.7, -2.8) | 377 | 1 | 10 |
+| 6 | The start moved to (-9, -6), so the line is as long as it can be | 227 | 0 | 3 |
+| 7 | A rock to the left over the start, (-9.2, -1.8) | 3,076 | 1 | 26 |
+| 8 | That rock moved to (-8.9, -1.8) | 219 | 0 | 6 |
+| 9 | A rock to the right of the start, (-6.6, -5.8) | 63 | 0 | 6 |
+| 10 | A rock on the wall's top, (1.2, 2) | 22 | 0 | 3 |
+| 11 | A second rock inside the bend, (4.6, 2.8) | 59 | 0 | 4 |
+| 12 | A second wall under (6.2, -1.2), down to the bottom edge | **5** | 0 | 4 |
+
+**Rounds 4 and 7, two steps back with one reason.** A rock over the start should
+throw steep ships back to the left, off the map. When its center is a little to the
+*left* of the ship, the ship hits its right half and is thrown to the right instead,
+straight onto the diagonal that the answer flies. 2,559 of the 2,676 of round 4 and
+2,430 of the 3,076 of round 7 came off that one rock. Moving its center a little to
+the right of the ship turned the mirror round, both times.
+
+**Round 11, a step back, and what it showed.** 18 of the 22 Swirls of round 10
+passed (4.6, 2.8), so a rock there looked right. It stopped them and let in new
+ones. Reading their paths showed that 54 of the 59 did not come over the top like
+the answer at all: they fell into the pit right behind the wall and slipped under the
+rock at (6.2, -1.2). Round 12 closed the pit.
+
+### Result
+
+Start (-9, -6), planet (8.4, -4) with radius 1, limit 9 s.
+
+| | Criterion | Result | |
+|---|---|---|---|
+| 1 | F = (2, 2 - 4(x + abs(x))) | arrives, no bounce | met |
+| 2 | constant forces | 0 of 1,681 | met |
+| 3 | two blocks without a Switch | 4 of 20,000 | met (5 allowed) |
+| 4 | single blocks | 5 of 13,267,701 | **not met** |
+| 5 | neighbours | 8 of 8 | met |
+| 6 | random answers | 0 of 2,000 | met |
+| 7 | time | 4.18 s of 9.00 s | met |
+
+**How far criterion 4 is missed:** it allows up to five single blocks if each bounces
+10 times or more. There are exactly five, but they bounce less:
+
+| Bounces | Swirl, clockwise |
+|---|---|
+| 3 | (0.65(y + 7.6), -8.85(x + 4.4)) |
+| 5 | (1.45(y + 6), -5.65(x + 4.4)) |
+| 6 | (1.25(y + 6.8), -7.85(x + 3.2)) |
+| 8 | (2.65(y + 6.4), -7.25(x + 5.6)) |
+| 8 | (3.05(y + 6.4), -9.45(x + 4.8)) |
+
+Round 12 was the last one allowed, so the level stays like this. Nobody finds one of
+those by thinking: none of the 13 million flies there without a bounce.
+
+**The four without a Switch:** F = (2.4(4.5 - 2.6y - x), 5.8(-7.3 - 1.75x - y)) arrives
+without a bounce, two slanted Pulls at full strength. The other three bounce 1, 6 and
+14 times.
+
+### Tried and dropped
+
+Only on an empty map, before the first round:
+
+- *A Switch in x that turns the ship round,* F = (3 - 3(x - 2) - 3|x - 2|, 0.5): a there and
+  back path is nice to watch, but a Swirl stays within 1.1 m of it all the way.
+- *A Pull plus a Switch:* three things to set at once, too much for the first Switch.
+- *The Switch's line away from 0:* the paths were no better, and x = 0 needs no number.
+
+## Breakthrough (id 23, level 14, two screens)
+
+**Teaches:** what First Ramp and First Wormhole showed, now together: a force that
+grows with the place turns round when a wormhole changes the place. Then a Shield
+that has to be saved for the one thin spot of a box.
+
+### Section 1: rounds
+
+The natural solution is F = (y + 3, 1.5(x + 1)), two Ramps. The wall stands at x = -1, on the
+line of the Ramp in x. Left of it the Ramp pushes the ship down, so it dives into the
+black hole. The exit lies right of the wall. There the same Ramp pushes up: the
+ship dives on under the roof, is turned round, and climbs to the checkpoint.
+
+**The path came first.** The plan was a Push and one Ramp. 2,600 paths drawn at random
+with a wormhole in them were compared on an empty map by how far the nearest single
+block stays from them all the way. On a rough grid the best looked 3.5 m
+away. On a finer one a Swirl with its middle at the edge of its sliders copied every one of
+them within 0.3 m: far from its middle a Swirl's other force hardly changes, so it is
+a Push. Two Ramps that grow the same way are something a Swirl cannot be, since its
+two forces always have opposite signs. Their best paths stay about 2 m away from
+every single block. Of those this one was taken: whole and half numbers, and the dive
+shows why the force turns round.
+
+"Near" is out of 8. No round had an answer that got home without the wormhole.
+
+| Round | Change | Single | No bounce | Near | Constants | Random |
+|---|---|---|---|---|---|---|
+| 1 | The wall, the hole at (-4.1, -3.1), the exit at (2.5, -2), one rock over it, the checkpoint at (6.9, 5.2) | 29,877 | 5,700 | 8 | 3 | 2 |
+| 2 | The rock becomes a roof of four that reaches down to the right | 1,812 | 96 | 8 | 0 | 0 |
+| 3 | The roof one rock longer, (4.3, -2.7) | 164 | 0 | 8 | 0 | 0 |
+| 4 | A rock under the checkpoint, (7.5, 0.5) | 256 | 0 | 8 | 0 | 0 |
+| 5 | That rock moved to (7.2, -0.4) | 247 | 0 | 7 | 0 | 0 |
+| 6 | That rock taken out, the checkpoint 0.7 m to the left, (6.2, 5.2) | 26 | 0 | 8 | 0 | 0 |
+| 7 | The wall 0.25 m higher, so a rock's middle is as high as the start | 8 | 0 | 8 | 0 | 1 |
+| 8 | A rock below the exit, (1.2, -3.6) | 1 | 0 | 8 | 0 | 0 |
+| 9 | The checkpoint 0.1 m further to the left, (6.1, 5.2) | **0** | 0 | 7 | 0 | 0 |
+
+**Why a rock in the way made it worse (rounds 4 and 5):** nearly all of the Swirls of
+round 3 flew past the place, but what it threw back met the roof's end 2 m away
+and got home in two or three more bounces. Moving the checkpoint (round 6) did what
+the rock could not: the answer climbs straight up first, the Swirls rise
+slantwise, so at the height of the checkpoint they are further to the right.
+
+**Round 7** came from reading the paths: 13 of the 26 were Pulls toward the right.
+They flew level into the wall, hit a rock just above its middle and were thrown up.
+Now they come straight back and never leave the line y = 1.
+
+### Section 1: result
+
+Start (-6, 1), checkpoint (6.1, 5.2), wormhole (-4.1, -3.1) to (2.5, -2), limit 8 s.
+
+| | Criterion | Result | |
+|---|---|---|---|
+| 1 | F = (y + 3, 1.5(x + 1)) | arrives, no bounce, one jump | met |
+| 2 | constant forces | 0 of 1,681 | met |
+| 3 | without the wormhole | 0 of 7,000 (533 with it); no way past the wall | met |
+| 4 | single blocks | 0 of 13,267,701 | met |
+| 5 | neighbours | 7 of 8 | met |
+| 6 | random answers | 0 of 2,000 | met |
+| 7 | time | 3.31 s of 8.00 s | met |
+
+### Section 2: rounds
+
+The natural solution is F = (2, -4y), the Push and the Pull of First Pull. The ship swings
+over the first wall, comes down to the Shield, and on the next swing goes up through
+the corner of the box. The box is two rocks thick but for that corner, and a Shield
+passes one rock. It lasts 3 s; the ship gets to the corner 0.8 s after the Shield.
+
+The path was picked on an empty map again, this time with the finer grid from the
+start: of 900 random ones with a Push and a Pull it stays further from every single
+block than any other with whole numbers, 2.6 m. One and a half swings are too many
+turns for one Swirl.
+
+| Round | Change | Single | Near | Random |
+|---|---|---|---|---|
+| 1 | The wall at x = -4, the Shield at (0.8, -4), the box | 188 | 8 of 10 | 0 |
+| 2 | The wall one rock higher and to the left, (-4.8, -0.8) | 32 | 8 of 10 | 0 |
+| 3 | A rock over the start, (-6.3, 0.4) | **0** | 8 of 10 | 0 |
+
+All of the 188 bounce at least twice: they come low over the wall or are thrown to
+the Shield from below. Both rocks take places that the answer passes far above.
+
+### Section 2: result
+
+Start (-9, -4), planet (8.5, 2.2), limit 8 s.
+
+| | Criterion | Result | |
+|---|---|---|---|
+| 1 | F = (2, -4y) | arrives, no bounce, Shield used | met |
+| 2 | constant forces | 0 of 1,681 | met |
+| 3 | without the Shield | 0 of 7,000 (476 with it); no way into the box | met |
+| 4 | single blocks | 0 of 13,267,701 | met |
+| 5 | neighbours | 8 of 10 | met |
+| 6 | random answers | 0 of 2,000 | met |
+| 7 | time | 4.09 s of 8.00 s | met |
+
+**The Shield is not on a straight way:** it lies as low as the start, right behind the
+first wall, so a ship that flies straight to it is thrown straight back.
+
+**More than one answer works:** of 960 pairs of a Push to the right and a level Pull with
+half and whole numbers 20 arrive, F = (1, -2y) and F = (3, -6y) for two of them.
+
+**From one section to the next:** the camera pans by (15.1, 9.2), so the screens share
+x >= 5.1, y >= 1.7 of section 1, the corner with the checkpoint. Section 2 starts at the
+bottom left because of that: with a start further up the two screens would share a
+strip as high as the map, and no rock could stand near the checkpoint.
+
+### Tried and dropped
+
+Only on an empty map, before the first rounds:
+
+- *A Push and one Ramp in section 1:* one Swirl copies it, see above.
+- *The swing of section 2 upside down,* from (-9, 4): the same path, but a worse overlap
+  with section 1.
+
+## Rush Hour (id 24, level 21, three screens)
+
+**Teaches:** planning a whole flight against the clock. Borrowed Time asked for one
+Extratime; here every screen does, and each one wants another kind of field.
+
+**How the Extratime is made a must,** the same way on all three screens, with what
+Borrowed Time had shown: a stronger field flies the same path faster, so a short
+limit alone is beaten by pushing harder. So the limit is shorter than the time the
+answer's path takes when its strongest slider is at its end, *and* the Extratime fills
+the only gap of a wall, so nobody gets home without touching it. The limits are 2.3
+to 2.8 s instead of the usual 8 to 10 s for that reason only; the bonus of 3 s
+leaves more than a second to spare.
+
+The Extratime closes no way, it is the clock that needs it. So criterion 3 is
+measured harder here: without the Extratime the whole grid of single blocks is
+flown and 20,000 random answers of two blocks (`--timed`).
+
+**The paths** were chosen on an empty map like those of Breakthrough, 2,800 random ones
+of four kinds of field, by how far the nearest single block stays away.
+
+### Section 1: rounds
+
+The natural solution is F = (1.5(-(x + 5) + |x + 5|), 5(-2 - y)), a Switch and a Pull. The Switch
+pushes to the right only while the ship is left of x = -5: one kick, then it coasts. The
+Pull toward y = -2 swings it under the first wall and over the column behind it.
+
+1. **The whole layout as it is now:** a wall that is open only at the bottom edge, the
+   Extratime in that gap, a rock in the straight way to it, a column that is open only
+   above: single 0, near 8 of 10, random 0.
+2. **The checkpoint 0.1 m further to the right,** (8.8, -2.2), after section 2 was done:
+   its first wall just touched the strip that both screens show during the pan. The same
+   numbers again. *Final.*
+
+One round was enough for the criteria. Three things learned on other screens went into this first layout:
+the lower gap is at the edge of the map, so whatever comes in at a wrong angle
+is lost; the path has three turns, more than a Swirl can fly; and it stays 3.3 m away from
+every single block on the empty map.
+
+### Section 1: result
+
+Start (-8, 3), checkpoint (8.8, -2.2), limit 2.4 s.
+
+| | Criterion | Result | |
+|---|---|---|---|
+| 1 | F = (1.5(-(x + 5) + abs(x + 5)), 5(-2 - y)) | arrives, no bounce, Extratime taken | met |
+| 2 | constant forces | 0 of 1,681 | met |
+| 3 | without the Extratime | 0 of 13,267,701 single blocks, 0 of 20,000 of two blocks; no way past it | met |
+| 4 | single blocks | 0 of 13,267,701 | met |
+| 5 | neighbours | 8 of 10 | met |
+| 6 | random answers | 0 of 2,000 | met |
+| 7 | time | 3.44 s of 5.40 s | met |
+
+With every force doubled, the most the sliders allow, the same path takes 2.43 s.
+
+### Section 2: rounds
+
+The natural solution is F = (1.5, 4(-3 - 0.5x - y)), a Push and a Pull. The Pull's line slopes down
+to the right, so each swing ends lower than the one before: over the first wall, down
+through the shaft, far down, and up again to the checkpoint.
+
+| Round | Change | Single | 10 bounces or more | Without Extratime | Near |
+|---|---|---|---|---|---|
+| 1 | The wall, a shaft behind it with the Extratime in its floor; limit 3 s | 288 | 134 | 175 | 10 of 10 |
+| 2 | The right side of the shaft goes on below the gap, three rocks down to y = -5.9 | 3 | 2 | 0 | 10 of 10 |
+| 3 | Limit 2.8 s | 2 | 1 | 0 | 10 of 10 |
+| 4 | A rock behind the dive, (3.4, -5.4) | **0** | 0 | 0 | 9 of 10 |
+
+"Without Extratime" counts single blocks on the whole grid. Constants and random answers
+stayed at 0 all the time.
+
+**Round 1 to 2:** every Swirl that arrived left the gap sideways and flew almost level to
+the checkpoint. The answer falls 5 m further before it turns. Making that fall a must took
+out 285 of 288 in one go.
+
+**Round 3** repaired a slip: at full slider strength the answer's path takes 2.98 s, not
+quite the 3 s of the limit. One of 7,000 answers like the reference one got home
+without the Extratime that way.
+
+### Section 2: result
+
+Start (-9, -3), checkpoint (8.6, -2.7), limit 2.8 s.
+
+| | Criterion | Result | |
+|---|---|---|---|
+| 1 | F = (1.5, 4(-3 - 0.5x - y)) | arrives, no bounce, Extratime taken | met |
+| 2 | constant forces | 0 of 1,681 | met |
+| 3 | without the Extratime | 0 of 13,267,701 single blocks, 0 of 20,000 of two blocks; no way past it | met |
+| 4 | single blocks | 0 of 13,267,701 | met |
+| 5 | neighbours | 9 of 10 | met |
+| 6 | random answers | 0 of 2,000 | met |
+| 7 | time | 4.72 s of 5.80 s | met |
+
+### Section 3: rounds
+
+The natural solution is F = (-1.5(y - 2), 1.5(x - 1) + 5(2 - y)). The Swirl around (1, 2) carries the
+ship in an arch from the bottom left over the wall; the Pull toward y = 2 keeps it from
+being flung off the map. It drops nearly straight down through the gap in the
+floor, is turned round and comes to the planet from below.
+
+1. **The whole layout as it is now:** a wall that is open only above, a floor from the
+   wall to the right edge, the Extratime in the gap of that floor, two rocks hanging
+   from the floor between the gap and the planet: single 0, near 12 of 14, random 0.
+   *Final.*
+
+On the empty map none of the single blocks flown stayed within 4 m of this path to its
+end, the only one of 2,800 paths of which that can be said with a fine grid. The two
+hanging rocks were in the first layout because of section 2: what leaves a gap
+slantwise must not see the planet.
+
+### Section 3: result
+
+Start (-9, -6.5), planet (6, 0.3), limit 2.3 s.
+
+| | Criterion | Result | |
+|---|---|---|---|
+| 1 | F = (-1.5(y - 2), 1.5(x - 1) + 5(2 - y)) | arrives, no bounce, Extratime taken | met |
+| 2 | constant forces | 0 of 1,681 | met |
+| 3 | without the Extratime | 0 of 13,267,701 single blocks, 0 of 20,000 of two blocks; no way past it | met |
+| 4 | single blocks | 0 of 13,267,701 | met |
+| 5 | neighbours | 12 of 14 | met |
+| 6 | random answers | 0 of 2,000 | met |
+| 7 | time | 3.30 s of 5.30 s | met |
+
+At full slider strength the same path takes 2.33 s.
+
+**From one section to the next:** the camera pans by (17.8, 0.8) and by (17.6, 3.8), so
+the screens share only a strip of 2.2 and of 2.4 m at the side.
+
+### Tried and dropped
+
+Only on an empty map, before the first rounds:
+
+- *A Switch that pushes only above y = 0:* a fine wave, but the straight way to the only
+  good place for an Extratime is nearly the path itself, so no rock can block it.
+- *Two screens that go up or back to the left:* the strip shared during the pan would have
+  held the places of the walls.
 
 ## Random Drift (ids 999 Easy, 998 Hard)
 

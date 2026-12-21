@@ -384,6 +384,36 @@ JA: dict[str, str] = {
     "A pull toward y = 0 swings the ship up from below and turns it down again above. But it has to be soft on the left, so that the ship meets the hole on its way up, and hard on the right. One fixed strength cannot do both.": "y = 0 へ向かう引力は、宇宙船を下から上へ揺らし、上ではまた下へ向かわせます。ただし、上昇の途中で穴に入るように左では弱く、右では強くなければなりません。一定の強さでは両方はできません。",
     "So multiply the pull by a Ramp: Fy = -0.5y * (x + 9) is almost nothing near the left edge and gets harder the farther right the ship is. On the Blocks tab, set the chip in front of the Ramp to *. A steady Fx = 2 moves the ship along.": "そこで、引力に傾斜を掛けます。Fy = -0.5y * (x + 9) は左の端の近くではほとんど 0 で、宇宙船が右へ行くほど強くなります。ブロック（Blocks）タブで、傾斜の前にある小さなボタンを * にしてください。一定の Fx = 2 が宇宙船を進めます。",
     "A pull toward y = 0 times a Ramp, plus a steady push right:": "y = 0 へ向かう引力に傾斜を掛け、一定の右への推力を足します：",
+    # hints.toml — level 22
+    "A wall stands between the ship and the planet, and the planet is low behind it. The ship has to go up first and far down afterwards. One steady push cannot do both.": "宇宙船と惑星の間に壁があり、惑星は壁の向こうの低い所にあります。宇宙船はまず上へ、そのあと大きく下へ向かわなければなりません。一定の推力 1 つでは両方はできません。",
+    "For the first half a steady F = (2, 2) is just right: it carries the ship over the wall in a straight line. Behind the wall it would carry on up and off the map, so from there on something has to pull the ship down.": "前半は一定の F = (2, 2) がちょうどよく、宇宙船はまっすぐ壁を越えます。しかし壁の向こうでもそのまま上がり続け、マップの外へ出てしまうので、そこからは下へ引く力が必要です。",
+    "So use a force that only comes on after a line. x + abs(x) does that: on the left of x = 0, abs(x) is -x and the two cancel to 0; on the right the sum is 2x, so it grows the farther the ship is past the line. To move the line to x = c, write x - c for every x. On the Blocks tab this is the Switch.": "そこで、ある線を越えてから働き始める力を使います。x + abs(x) がそれです。x = 0 の左では abs(x) は -x なので、打ち消し合って 0 になります。右では合計が 2x になり、線から先へ進むほど強くなります。線を x = c に移すには、すべての x を x - c に書き換えます。ブロック（Blocks）タブでは、これがスイッチです。",
+    "The wall stands at x = 0, so let the Switch come on right there. Fy = 2 - 4(x + abs(x)) is still 2 up to the wall and then pulls down harder and harder, so the path bends over and drops onto the planet.": "壁は x = 0 にあるので、スイッチもそこで入れましょう。Fy = 2 - 4(x + abs(x)) は壁までは 2 のままで、その先では下へ引く力がどんどん強くなります。軌道は弧を描いて惑星へ落ちていきます。",
+    "A steady push up and right, with a Switch that pulls down from x = 0 on:": "右上への一定の推力と、x = 0 から下へ引くスイッチ：",
+    # hints.toml — level 23, section 1
+    "The wall goes from edge to edge, so the wormhole is the only way across. The ship dives into the black hole and comes out low behind the wall, still falling and under a roof of rocks. From there it has to climb to the checkpoint.": "壁は端から端まで続いているので、ワームホールが唯一の道です。宇宙船はブラックホールへ飛び込み、壁の向こうの低い所に、落ちながら、岩の屋根の下に出ます。そこからチェックポイントまで上らなければなりません。",
+    "Down on the left of the wall, up on the right of it: the Ramp from {level:19} does both. Put its line at the wall. Fy = k*(x + 1) is negative left of x = -1 and positive right of it, and the wormhole takes the ship across that line in one jump.": "壁の左では下へ、右では上へ。{level:19}の傾斜なら両方できます。その線を壁の所に置きましょう。Fy = k*(x + 1) は x = -1 の左で負、右で正になり、ワームホールは宇宙船を一気にこの線の向こうへ運びます。",
+    "Use a second Ramp for Fx: y + 3 pushes right while the ship is above y = -3, so it drifts over to the black hole. Behind the wall the ship first sinks below that line, where the push is to the left and holds it back. On the way up it points right again and leads around the end of the roof.": "Fx にも傾斜を使います。宇宙船が y = -3 より上にいる間、y + 3 は右へ押すので、ブラックホールへ寄っていきます。壁の向こうでは、宇宙船はまずこの線の下へ沈み、そこでは力が左向きになって引き止めます。上りではまた右向きに変わり、屋根の端を回り込ませます。",
+    "Two Ramps, one with its line at y = -3 and one with its line at the wall:": "2 つの傾斜。1 つは線が y = -3、もう 1 つは線が壁の所にあります：",
+    # hints.toml — level 23, section 2
+    "The planet sits in a box of rocks. The box is two rocks thick everywhere but at its lower left corner, and a Shield passes only one. So take the Shield behind the first wall and fly up through that corner before its 3 seconds are over.": "惑星は岩の箱の中にあります。箱は左下の角以外はどこも岩 2 つ分の厚さで、シールドが通れるのは 1 つだけです。最初の壁の向こうにあるシールドを取り、3 秒が過ぎる前に、その角を通って上へ抜けましょう。",
+    "The Shield lies at the height the ship starts from, so the pull from {level:15} fits: Fy = -k*y swings the ship from 4 m below the line y = 0 to 4 m above it, over the wall, and back down to y = -4.": "シールドは宇宙船の出発点と同じ高さにあるので、{level:15}の引力が使えます。Fy = -k*y は宇宙船を直線 y = 0 の 4 m 下から 4 m 上まで揺らして壁を越えさせ、また y = -4 へ戻します。",
+    "Fx has to bring the ship to the Shield in exactly that time. With k = 4 one full swing takes about 3.1 seconds, and with Fx = 2 the ship is then 10 m farther to the right, at the Shield. The next swing up goes through the corner, about a second later.": "Fx はちょうどその時間で宇宙船をシールドまで運ばなければなりません。k = 4 なら 1 往復に約 3.1 秒かかり、Fx = 2 なら宇宙船はそのとき 10 m 右、シールドの所にいます。およそ 1 秒後、次に上がるときに角を通り抜けます。",
+    # hints.toml — level 24, section 1
+    "The clock is very short on all three screens, and a stronger push is not fast enough either. As in {level:16}, the Extratime is a must, and it sits in the only gap of a wall. Here the gap is at the bottom edge; after it the way leads over the column and down to the checkpoint.": "3 つの画面はどれも時間がとても短く、強く押しても間に合いません。{level:16}のように時間延長が必ず必要で、それは壁のただ 1 つの隙間にあります。ここの隙間は下の端です。そのあとは岩の柱を越えて、チェックポイントへ下ります。",
+    "Down, up and down again: a strong pull on y does that. The ship starts 5 m above the line y = -2, so Fy = 5(-2 - y) swings it to 5 m below the line, the height of the gap, and back up over the column.": "下へ、上へ、そしてまた下へ。y 方向の強い引力ならできます。宇宙船は直線 y = -2 の 5 m 上から出発するので、Fy = 5(-2 - y) は宇宙船を直線の 5 m 下、つまり隙間の高さまで揺らし、また上へ戻して柱を越えさせます。",
+    "Sideways, one kick at the start is enough. A Switch that works on the left of its line, as in {level:12}, gives it: Fx = 1.5(-(x + 5) + abs(x + 5)) pushes right until x = -5 and is 0 after that. From there the ship coasts at a steady speed, which brings it to the gap at its lowest point and over the column at its highest.": "横方向は、最初のひと押しで十分です。{level:12}のように、線の左側で働くスイッチを使います。Fx = 1.5(-(x + 5) + abs(x + 5)) は x = -5 まで右へ押し、そのあとは 0 です。そこから宇宙船は一定の速さで進み、最も低い所で隙間に、最も高い所で柱の上に来ます。",
+    "A pull toward y = -2, with a Switch that pushes right only left of x = -5:": "y = -2 へ向かう引力と、x = -5 の左でだけ右へ押すスイッチ：",
+    # hints.toml — level 24, section 2
+    "Climb over the wall, drop down the shaft behind it and out through the gap with the Extratime. The rocks go on below the gap, so the ship has to keep falling, almost to the bottom edge, before it can turn up to the checkpoint.": "壁を越え、その後ろの縦穴を落ちて、時間延長のある隙間から出ましょう。隙間の下にも岩が続いているので、下の端の近くまで落ち続けてから、チェックポイントへ上向きに曲がります。",
+    "A pull toward a level line would turn the ship at its starting height again, far too early. Let the line slope down instead: Fy = k*(-3 - 0.5x - y) pulls toward the line y = -3 - 0.5x. At the start that line is above the ship and lifts it over the wall. Farther right it lies deeper, so the next low point is deeper too.": "水平な直線へ向かう引力では、宇宙船は出発した高さでまた向きを変えてしまい、早すぎます。代わりに直線を下へ傾けましょう。Fy = k*(-3 - 0.5x - y) は直線 y = -3 - 0.5x へ引きます。出発点ではこの直線が宇宙船の上にあるので、壁の上へ持ち上げます。右へ行くほど直線は低くなるので、次の最も低い所も低くなります。",
+    "A steady Fx = 1.5 carries the ship along. With k = 4 the swing is quick enough to fall steeply through the shaft and to come up again at the checkpoint, about a second before the clock runs out.": "一定の Fx = 1.5 が宇宙船を右へ運びます。k = 4 なら揺れが十分に速く、縦穴を急な角度で落ちて、時間切れの約 1 秒前にチェックポイントへ上がってきます。",
+    "A steady push right, with a pull toward a line that slopes down:": "一定の右への推力と、下へ傾いた直線へ向かう引力：",
+    # hints.toml — level 24, section 3
+    "The planet lies under a floor of rocks, and the only gap in that floor holds the Extratime. So the ship has to fly high over the wall, drop through the gap and turn up again below the floor, to reach the planet from underneath.": "惑星は岩の床の下にあり、床のただ 1 つの隙間に時間延長があります。宇宙船は高く飛んで壁を越え、隙間を落ちて、床の下でまた上へ曲がり、下から惑星へたどり着かなければなりません。",
+    "Center a swirl near the gap, at (1, 2). Below the floor and right of the gap it pushes right and up, which is just the turn the ship needs there. From the start, though, the same swirl pushes the ship right and down, off the map.": "渦の中心を隙間の近く、(1, 2) に置きましょう。床の下で隙間の右側では、渦は右上へ押します。宇宙船がそこで必要とする曲がり方です。ただし出発点では、同じ渦が宇宙船を右下へ押し、マップの外へ出してしまいます。",
+    "So add a strong pull toward y = 2, the height of the center: Fy = 1.5(x - 1) + 5(2 - y). It lifts the ship from the corner high over the wall, pulls it down again through the gap, and turns it up below the floor.": "そこで、中心の高さ y = 2 へ向かう強い引力を加えます。Fy = 1.5(x - 1) + 5(2 - y) です。宇宙船を隅から壁の上高くへ持ち上げ、隙間を通してまた引き下ろし、床の下で上へ向けます。",
+    "A swirl around (1, 2), held by a strong pull toward y = 2:": "(1, 2) を中心とする渦を、y = 2 へ向かう強い引力で引き止めます：",
 
     # tutorial.toml — basics
     "Your ship has no engine. You can't push it - but you can shape the space around it.\nFx and Fy are the two parts of the force at every point of the map. The arrows show that force. The ship starts at rest and follows the arrows. Your ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.\nType **5** in the Fx box. Press **Tab** (or click the Fy box) and type **0**. The green **Play** button at the top right of the Fx/Fy box lights up once both lines have a formula.": "あなたの宇宙船にはエンジンがありません。自分で押すことはできませんが、周囲の空間を形づくることができます。\nFx と Fy はマップ上の各地点における力の 2 つの成分です。矢印がその力を示します。宇宙船は静止状態から始まり、矢印に従って動きます。宇宙船の質量は 1 kg なので、1 N の力で 1 m/s² の加速度が生じます。\n**Fx** ボックスに **5** を入力します。**Tab** を押して（または Fy ボックスをクリックして）**0** を入力します。両方の行に式が入ると、右上の緑色の **プレイ** ボタンが点灯します。",
@@ -513,13 +543,16 @@ JA: dict[str, str] = {
     "U-Turn": "Uターン",
     "New Horizon": "新しい地平線",
     "Ascent": "上昇",
+    "Breakthrough": "突破",
     "Shortcut": "近道",
     "Winding Road": "曲がりくねった道",
     "Off the Map": "マップの外へ",
+    "First Switch": "初めてのスイッチ",
     "Back Door": "裏口",
     "Grand Tour": "グランドツアー",
     "Turning Point": "転換点",
     "Change of Course": "航路変更",
+    "Rush Hour": "ラッシュアワー",
     "Boomerang": "ブーメラン",
 
     # level_presets.py — random theme names and card blurbs

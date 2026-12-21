@@ -237,3 +237,12 @@ def test_lucky_bounces_can_be_allowed_for_a_single_block(monkeypatch, capsys):
     monkeypatch.setattr(check, "LUCKY_BOUNCES", bounces)
     assert report(lucky=1).endswith(": ok")
     assert report(lucky=0).endswith("NOT MET")                  # more of them than allowed
+
+
+def test_a_screen_against_the_clock_can_be_flown_without_its_extratime(capsys):
+    def report(level_id, **options):
+        check.check_screen(get_level(level_id), get_hint(level_id).answers, every=80, count=20, near=20, **options)
+        return [line for line in capsys.readouterr().out.splitlines() if line.startswith("  3. ")]
+    assert len(report(16)) == 1                                 # Borrowed Time, as before
+    assert [line.split(": ")[1].split(" of ")[0] for line in report(16, timed=True)] == ["0", "0", "0"]
+    assert len(report(7, timed=True)) == 1                      # First Shield has no Extratime

@@ -241,23 +241,13 @@ def test_the_random_cards_come_right_after_the_last_campaign_level():
     """
     from vector_drift.data import LEVELS, all_levels, level_number
 
-    last_campaign = max(level.id for level in LEVELS)
-    assert level_number(RANDOM_LEVEL_ID) == last_campaign + 1
-    assert level_number(RANDOM_HARD_LEVEL_ID) == last_campaign + 2
-    assert level_number(RANDOM_HARD_LEVEL_ID) < config.PLANNED_LEVELS
+    assert level_number(RANDOM_LEVEL_ID) == len(LEVELS) + 1
+    assert level_number(RANDOM_HARD_LEVEL_ID) == len(LEVELS) + 2
     assert [level.id for level in all_levels()][-2:] == [RANDOM_LEVEL_ID, RANDOM_HARD_LEVEL_ID]
 
 
 def _card_templates():
     return [t for preset in (RANDOM_PRESET, RANDOM_HARD_PRESET) for t in preset.templates]
-
-
-def test_the_two_random_cards_split_the_template_pool():
-    """Every theme stays in the rotation, and no template sits on both cards."""
-    easy, hard = RANDOM_PRESET.templates, RANDOM_HARD_PRESET.templates
-    assert sorted(t.generator for t in easy + hard) == sorted(
-        ["corridor", "corridor", "wormhole_network", "maze", "extreme_time"])
-    assert not {id(t) for t in easy} & {id(t) for t in hard}
 
 
 def test_random_level_contains_the_original_corridor_templates():

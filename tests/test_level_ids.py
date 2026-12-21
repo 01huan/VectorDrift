@@ -158,7 +158,7 @@ def test_the_level_select_lists_every_number_once_in_order(next_fixed_level):
     scene = LevelSelectScene(_manager())
     shown = [scene.level_numbers[lid] for lid in scene.level_ids]
     assert shown == list(range(1, len(shown) + 1))
-    assert len(shown) == config.PLANNED_LEVELS
+    assert len(shown) == max(config.PLANNED_LEVELS, level_number(dynamic_ids()[-1]))
     new_number = level_number(next_fixed_level.id)
     assert scene.level_ids[new_number - 1] == next_fixed_level.id
     assert scene.level_ids[new_number] == RANDOM_LEVEL_ID

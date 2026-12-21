@@ -48,7 +48,7 @@ def test_winding_road_is_a_fixed_two_section_level_between_shortcut_and_off_the_
     ids = [level.id for level in data.LEVELS]
     place = ids.index(18)
     assert ids[place - 1:place + 2] == [10, 18, 11]
-    assert level_number(18) == 15
+    assert level_number(18) == 16
     assert LEVEL.lives == 5
 
 
@@ -188,13 +188,13 @@ def test_winding_road_plays_through_its_checkpoint_to_the_win():
 
 
 # --- rewards --------------------------------------------------------------------------------------------
-def test_winding_road_gives_level_fifteen_xp():
+def test_winding_road_gives_the_xp_of_its_number():
     from vector_drift.progression import fixed_level_base_xp
-    assert fixed_level_base_xp(18) == 380
+    assert fixed_level_base_xp(18) == 400
 
 
-def test_winding_road_flies_the_level_fifteen_ship():
-    assert default_ship_id(18) == "ship15"
+def test_winding_road_flies_the_first_ship_again():
+    assert default_ship_id(18) == "ship01"              # there are 15 ships for the first 15 levels
 
 
 # --- translations -----------------------------------------------------------------------------------------

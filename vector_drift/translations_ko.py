@@ -198,6 +198,36 @@ KO: dict[str, str] = {
     "A pull toward y = 0 swings the ship up from below and turns it down again above. But it has to be soft on the left, so that the ship meets the hole on its way up, and hard on the right. One fixed strength cannot do both.": "y = 0으로 당기는 힘은 우주선을 아래에서 위로 흔들고, 위에서는 다시 아래로 돌립니다. 하지만 올라가는 길에 구멍을 만나도록 왼쪽에서는 약하고, 오른쪽에서는 세야 합니다. 일정한 세기로는 둘 다 할 수 없습니다.",
     "So multiply the pull by a Ramp: Fy = -0.5y * (x + 9) is almost nothing near the left edge and gets harder the farther right the ship is. On the Blocks tab, set the chip in front of the Ramp to *. A steady Fx = 2 moves the ship along.": "그래서 당기는 힘에 경사를 곱합니다. Fy = -0.5y * (x + 9)는 왼쪽 가장자리 근처에서 거의 0이고, 우주선이 오른쪽으로 갈수록 세집니다. 블록(Blocks) 탭에서 경사 앞의 작은 버튼을 *로 바꾸세요. 일정한 Fx = 2가 우주선을 앞으로 보냅니다.",
     "A pull toward y = 0 times a Ramp, plus a steady push right:": "y = 0으로 당기는 힘에 경사를 곱하고, 일정하게 오른쪽으로 미는 힘을 더합니다:",
+    # hints.toml — level 22
+    "A wall stands between the ship and the planet, and the planet is low behind it. The ship has to go up first and far down afterwards. One steady push cannot do both.": "우주선과 행성 사이에 벽이 있고, 행성은 벽 뒤의 낮은 곳에 있습니다. 우주선은 먼저 위로, 그다음 아래로 많이 내려가야 합니다. 일정한 추력 하나로는 둘 다 할 수 없습니다.",
+    "For the first half a steady F = (2, 2) is just right: it carries the ship over the wall in a straight line. Behind the wall it would carry on up and off the map, so from there on something has to pull the ship down.": "앞부분에는 일정한 F = (2, 2)가 딱 맞습니다. 우주선이 직선으로 벽을 넘습니다. 하지만 벽 뒤에서도 계속 올라가 지도를 벗어나므로, 거기서부터는 우주선을 아래로 당기는 힘이 필요합니다.",
+    "So use a force that only comes on after a line. x + abs(x) does that: on the left of x = 0, abs(x) is -x and the two cancel to 0; on the right the sum is 2x, so it grows the farther the ship is past the line. To move the line to x = c, write x - c for every x. On the Blocks tab this is the Switch.": "그래서 어떤 선을 넘은 뒤에야 켜지는 힘을 씁니다. x + abs(x)가 바로 그것입니다. x = 0 왼쪽에서는 abs(x)가 -x라서 서로 지워져 0이 되고, 오른쪽에서는 합이 2x라서 선을 멀리 넘을수록 커집니다. 선을 x = c로 옮기려면 모든 x를 x - c로 바꾸세요. 블록(Blocks) 탭에서는 이것이 스위치입니다.",
+    "The wall stands at x = 0, so let the Switch come on right there. Fy = 2 - 4(x + abs(x)) is still 2 up to the wall and then pulls down harder and harder, so the path bends over and drops onto the planet.": "벽이 x = 0에 있으니 스위치도 바로 거기서 켜지게 하세요. Fy = 2 - 4(x + abs(x))는 벽까지는 2 그대로이고, 그 뒤로는 점점 더 세게 아래로 당깁니다. 경로가 휘어 행성으로 떨어집니다.",
+    "A steady push up and right, with a Switch that pulls down from x = 0 on:": "오른쪽 위로 미는 일정한 힘과, x = 0부터 아래로 당기는 스위치:",
+    # hints.toml — level 23, section 1
+    "The wall goes from edge to edge, so the wormhole is the only way across. The ship dives into the black hole and comes out low behind the wall, still falling and under a roof of rocks. From there it has to climb to the checkpoint.": "벽이 끝에서 끝까지 이어져 있으므로 웜홀이 유일한 길입니다. 우주선은 블랙홀로 뛰어들어 벽 뒤의 낮은 곳으로, 계속 떨어지면서, 바위 지붕 아래로 나옵니다. 거기서 체크포인트까지 올라가야 합니다.",
+    "Down on the left of the wall, up on the right of it: the Ramp from {level:19} does both. Put its line at the wall. Fy = k*(x + 1) is negative left of x = -1 and positive right of it, and the wormhole takes the ship across that line in one jump.": "벽 왼쪽에서는 아래로, 오른쪽에서는 위로. {level:19}의 경사는 둘 다 할 수 있습니다. 그 선을 벽의 자리에 두세요. Fy = k*(x + 1)은 x = -1 왼쪽에서 음수이고 오른쪽에서 양수이며, 웜홀은 우주선을 한 번에 그 선 너머로 옮깁니다.",
+    "Use a second Ramp for Fx: y + 3 pushes right while the ship is above y = -3, so it drifts over to the black hole. Behind the wall the ship first sinks below that line, where the push is to the left and holds it back. On the way up it points right again and leads around the end of the roof.": "Fx에도 경사를 쓰세요. 우주선이 y = -3보다 위에 있는 동안 y + 3은 오른쪽으로 밀어 블랙홀 쪽으로 보냅니다. 벽 뒤에서 우주선은 먼저 이 선 아래로 가라앉고, 그곳에서는 힘이 왼쪽을 향해 우주선을 붙잡습니다. 올라갈 때는 다시 오른쪽을 향해 지붕 끝을 돌아가게 합니다.",
+    "Two Ramps, one with its line at y = -3 and one with its line at the wall:": "경사 두 개, 하나는 선이 y = -3에, 다른 하나는 선이 벽의 자리에 있습니다:",
+    # hints.toml — level 23, section 2
+    "The planet sits in a box of rocks. The box is two rocks thick everywhere but at its lower left corner, and a Shield passes only one. So take the Shield behind the first wall and fly up through that corner before its 3 seconds are over.": "행성은 바위 상자 안에 있습니다. 상자는 왼쪽 아래 구석만 빼고 어디나 바위 두 개 두께이고, 보호막은 하나만 통과합니다. 그러니 첫 번째 벽 뒤의 보호막을 획득하고, 3초가 지나기 전에 그 구석을 지나 위로 올라가세요.",
+    "The Shield lies at the height the ship starts from, so the pull from {level:15} fits: Fy = -k*y swings the ship from 4 m below the line y = 0 to 4 m above it, over the wall, and back down to y = -4.": "보호막은 우주선이 출발하는 높이에 있으므로 {level:15}의 당기는 힘이 알맞습니다. Fy = -k*y는 우주선을 y = 0 선보다 4 m 아래에서 4 m 위로 흔들어 벽을 넘기고, 다시 y = -4로 내려보냅니다.",
+    "Fx has to bring the ship to the Shield in exactly that time. With k = 4 one full swing takes about 3.1 seconds, and with Fx = 2 the ship is then 10 m farther to the right, at the Shield. The next swing up goes through the corner, about a second later.": "Fx는 정확히 그 시간 안에 우주선을 보호막까지 보내야 합니다. k = 4이면 한 번 왕복하는 데 약 3.1초가 걸리고, Fx = 2이면 그때 우주선은 오른쪽으로 10 m 떨어진 보호막 자리에 있습니다. 약 1초 뒤, 다음에 올라갈 때 그 구석을 지나갑니다.",
+    # hints.toml — level 24, section 1
+    "The clock is very short on all three screens, and a stronger push is not fast enough either. As in {level:16}, the Extratime is a must, and it sits in the only gap of a wall. Here the gap is at the bottom edge; after it the way leads over the column and down to the checkpoint.": "세 화면 모두 시간이 매우 짧고, 더 세게 밀어도 늦습니다. {level:16}에서처럼 시간 연장이 꼭 필요하고, 그것은 벽의 하나뿐인 틈에 있습니다. 여기서는 틈이 아래쪽 가장자리에 있습니다. 그다음에는 바위 기둥을 넘어 체크포인트로 내려갑니다.",
+    "Down, up and down again: a strong pull on y does that. The ship starts 5 m above the line y = -2, so Fy = 5(-2 - y) swings it to 5 m below the line, the height of the gap, and back up over the column.": "아래로, 위로, 다시 아래로. y 방향으로 세게 당기는 힘이면 됩니다. 우주선은 y = -2 선보다 5 m 위에서 출발하므로, Fy = 5(-2 - y)는 우주선을 선보다 5 m 아래, 곧 틈의 높이까지 흔들고 다시 위로 올려 기둥을 넘깁니다.",
+    "Sideways, one kick at the start is enough. A Switch that works on the left of its line, as in {level:12}, gives it: Fx = 1.5(-(x + 5) + abs(x + 5)) pushes right until x = -5 and is 0 after that. From there the ship coasts at a steady speed, which brings it to the gap at its lowest point and over the column at its highest.": "옆으로는 처음에 한 번 밀어 주면 충분합니다. {level:12}에서처럼 선의 왼쪽에서 작동하는 스위치를 쓰세요. Fx = 1.5(-(x + 5) + abs(x + 5))는 x = -5까지 오른쪽으로 밀고 그 뒤로는 0입니다. 거기서부터 우주선은 일정한 속력으로 나아가, 가장 낮을 때 틈에, 가장 높을 때 기둥 위에 이릅니다.",
+    "A pull toward y = -2, with a Switch that pushes right only left of x = -5:": "y = -2로 당기는 힘과, x = -5 왼쪽에서만 오른쪽으로 미는 스위치:",
+    # hints.toml — level 24, section 2
+    "Climb over the wall, drop down the shaft behind it and out through the gap with the Extratime. The rocks go on below the gap, so the ship has to keep falling, almost to the bottom edge, before it can turn up to the checkpoint.": "벽을 넘어 그 뒤의 통로로 떨어진 다음, 시간 연장이 있는 틈으로 빠져나가세요. 틈 아래에도 바위가 이어지므로, 거의 아래쪽 가장자리까지 계속 떨어진 뒤에야 체크포인트 쪽으로 올라갈 수 있습니다.",
+    "A pull toward a level line would turn the ship at its starting height again, far too early. Let the line slope down instead: Fy = k*(-3 - 0.5x - y) pulls toward the line y = -3 - 0.5x. At the start that line is above the ship and lifts it over the wall. Farther right it lies deeper, so the next low point is deeper too.": "수평선으로 당기는 힘은 우주선을 출발한 높이에서 다시 돌려세우므로 너무 이릅니다. 대신 선을 아래로 기울이세요. Fy = k*(-3 - 0.5x - y)는 직선 y = -3 - 0.5x로 당깁니다. 출발할 때는 이 선이 우주선보다 위에 있어 벽 위로 들어 올립니다. 오른쪽으로 갈수록 선이 낮아지므로 다음 최저점도 더 낮아집니다.",
+    "A steady Fx = 1.5 carries the ship along. With k = 4 the swing is quick enough to fall steeply through the shaft and to come up again at the checkpoint, about a second before the clock runs out.": "일정한 Fx = 1.5가 우주선을 오른쪽으로 옮깁니다. k = 4이면 흔들림이 충분히 빨라서 통로를 가파르게 떨어지고, 시간이 끝나기 약 1초 전에 체크포인트로 올라옵니다.",
+    "A steady push right, with a pull toward a line that slopes down:": "일정하게 오른쪽으로 미는 힘과, 아래로 기울어진 직선으로 당기는 힘:",
+    # hints.toml — level 24, section 3
+    "The planet lies under a floor of rocks, and the only gap in that floor holds the Extratime. So the ship has to fly high over the wall, drop through the gap and turn up again below the floor, to reach the planet from underneath.": "행성은 바위로 된 바닥 아래에 있고, 그 바닥의 하나뿐인 틈에 시간 연장이 있습니다. 그래서 우주선은 벽 위로 높이 날아가 틈으로 떨어진 다음, 바닥 아래에서 다시 위로 돌아 밑에서 행성에 닿아야 합니다.",
+    "Center a swirl near the gap, at (1, 2). Below the floor and right of the gap it pushes right and up, which is just the turn the ship needs there. From the start, though, the same swirl pushes the ship right and down, off the map.": "틈 근처인 (1, 2)에 소용돌이의 중심을 두세요. 바닥 아래, 틈의 오른쪽에서는 소용돌이가 오른쪽 위로 밉니다. 우주선이 그곳에서 필요한 회전입니다. 하지만 출발점에서는 같은 소용돌이가 우주선을 오른쪽 아래로 밀어 지도 밖으로 내보냅니다.",
+    "So add a strong pull toward y = 2, the height of the center: Fy = 1.5(x - 1) + 5(2 - y). It lifts the ship from the corner high over the wall, pulls it down again through the gap, and turns it up below the floor.": "그래서 중심의 높이인 y = 2로 세게 당기는 힘을 더하세요. Fy = 1.5(x - 1) + 5(2 - y)입니다. 우주선을 구석에서 벽 위로 높이 들어 올리고, 틈을 지나 다시 끌어내리고, 바닥 아래에서 위로 돌립니다.",
+    "A swirl around (1, 2), held by a strong pull toward y = 2:": "(1, 2)를 중심으로 도는 소용돌이를 y = 2로 세게 당기는 힘이 붙잡습니다:",
 
     # tutorial.toml — the vector field lesson
     "Story": "스토리", "Basics": "기초",
@@ -313,13 +343,16 @@ KO: dict[str, str] = {
     "U-Turn": "유턴",
     "New Horizon": "새로운 지평선",
     "Ascent": "상승",
+    "Breakthrough": "돌파",
     "Shortcut": "지름길",
     "Winding Road": "구불구불한 길",
     "Off the Map": "지도 밖",
+    "First Switch": "첫 스위치",
     "Back Door": "뒷문",
     "Grand Tour": "그랜드 투어",
     "Turning Point": "전환점",
     "Change of Course": "항로 변경",
+    "Rush Hour": "러시아워",
     "Boomerang": "부메랑",
     # level_presets.py — random theme names and card blurbs
     "Random Drift I": "무작위 항해 I",
