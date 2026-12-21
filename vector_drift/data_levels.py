@@ -1208,4 +1208,25 @@ _LEVEL_26 = LevelSpec(
 )
 
 
+# Leash (id 27), to go between Shortcut and Winding Road: a Swirl that a Pull holds
+# back. Section 2 (designed first): F = (-(y - 1), x - 2 + 4(1 - y)), a Swirl round
+# (2, 1) held to the line y = 1. The ship climbs left of a column that stands on the
+# bottom edge, turns sharply over it, drops straight down between it and a column
+# that hangs from the top edge, and rises right of that one to the planet (4.17 s).
+# One Swirl turns one way only, and this path turns both ways.
+_LEVEL_27_SECTION_2 = SectionSpec(
+    start=(-6.0, -6.5), target_center=(6.4, 4.2), target_radius=1.0, time_limit=9.0,
+    obstacles=(
+        # The low column, from the bottom edge up, left of the drop.
+        ObstacleSpec(center=(-2.2, -6.8), radius=1.6),
+        ObstacleSpec(center=(-2.2, -3.4), radius=2.0),
+        ObstacleSpec(center=(-1.9, -0.6), radius=1.0),
+        ObstacleSpec(center=(-1.5, 1.6), radius=0.9),
+        # The high column, from the top edge down, right of the drop.
+        ObstacleSpec(center=(2.2, 0.0), radius=1.3),
+        ObstacleSpec(center=(2.6, 3.2), radius=1.6),
+        ObstacleSpec(center=(2.8, 6.4), radius=1.6),
+    ),
+)
+
 __all__ = ["LEVELS"]
