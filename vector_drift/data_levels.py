@@ -1218,9 +1218,11 @@ _LEVEL_27_SECTION_1 = SectionSpec(
     obstacles=(
         # On the bottom edge, under the first top of the swing.
         ObstacleSpec(center=(-5.0, -5.4), radius=2.6),
-        ObstacleSpec(center=(-5.1, -1.6), radius=1.2),
+        ObstacleSpec(center=(-5.1, -1.2), radius=1.2),
         # In front of the middle of the wall, against ships thrown up at it.
         ObstacleSpec(center=(-2.0, 1.5), radius=0.8),
+        # A roof over the Shockwave: it is taken from the left, not from above.
+        ObstacleSpec(center=(-0.8, -2.4), radius=0.7),
     ) + tuple(
         # The wall, from edge to edge; the Shockwave opens it below y = -1.6.
         ObstacleSpec(center=(1.4, y), radius=0.8) for y in (-6.95, -5.4, -3.85, -2.3, -0.75, 0.8, 2.35, 3.9, 5.45, 7.0)
