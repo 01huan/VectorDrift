@@ -197,6 +197,11 @@ class VersusLobbyScene(LobbyNetMixin, LobbyPickerMixin, Scene):
         return self.seat == HOST_SEAT
 
     @property
+    def _room_locked(self):
+        """A ready player locks the map, match time and preview choices."""
+        return any(info["ready"] for info in self.players.values())
+
+    @property
     def port(self):
         return getattr(self.peer, "port", config.VERSUS_PORT)
 
@@ -294,7 +299,7 @@ class VersusLobbyScene(LobbyNetMixin, LobbyPickerMixin, Scene):
             self._to_menu()
 
     def _ready_event(self, event):
-        if (self.is_host and not any(info["ready"] for info in self.players.values())
+        if (self.is_host and not self._room_locked
                 and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1):
             if self.prev_map_button.rect.collidepoint(event.pos):
                 self._cycle_map(-1)
@@ -471,14 +476,14 @@ class VersusLobbyScene(LobbyNetMixin, LobbyPickerMixin, Scene):
                       (self.card.centerx - px(86), self.card.y + px(58)), 18, config.TEXT,
                       kind="mono", anchor="midleft")
         self._draw_map_row(surface, self.card.y + px(82))
-        if self.is_host and not any(info["ready"] for info in self.players.values()):
+        if self.is_host and not self._room_locked:
             self._place_map_buttons(self.card.y + px(98))
             self.prev_map_button.draw(surface)
             self.next_map_button.draw(surface)
             self._place_choose_button(self.card.y + px(150))
             self.choose_map_button.draw(surface)
         self._draw_time_row(surface, self.card.y + px(196))
-        if self.is_host and not any(info["ready"] for info in self.players.values()):
+        if self.is_host and not self._room_locked:
             self._place_time_buttons(self.card.y + px(204))
             self.time_prev_button.draw(surface)
             self.time_next_button.draw(surface)
@@ -512,7 +517,7 @@ class VersusLobbyScene(LobbyNetMixin, LobbyPickerMixin, Scene):
 
     def _draw_preview_choice(self, surface):
         """The trajectory preview switch: the host toggles it, guests see it."""
-        locked = any(info["ready"] for info in self.players.values())
+        locked = self._room_locked
         self.preview_button.enabled = self.is_host and not locked
         self.preview_button.label = ("Preview: On" if self.preview_enabled
                                      else "Preview: Off")

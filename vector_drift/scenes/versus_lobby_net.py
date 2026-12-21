@@ -225,7 +225,7 @@ class LobbyNetMixin:
 
     def _toggle_preview(self):
         """Host: turn the match's trajectory preview on or off for everyone."""
-        if not self.is_host or any(info["ready"] for info in self.players.values()):
+        if not self.is_host or self._room_locked:
             return                      # locked once someone is ready, like map and time
         self.preview_enabled = not self.preview_enabled
         self._send({"type": "preview", "enabled": self.preview_enabled})
