@@ -44,7 +44,9 @@ def reward_rows(total, merged=True):
     per kind: "Blink ×2" (``merged``), or "+1 Blink" on the check-in card.
     """
     rows = []
-    if total.coins:
+    if total.coins == 1:
+        rows.append((COIN_TRADE, t("+{coins} coin", coins=total.coins)))
+    elif total.coins:
         rows.append((COIN_TRADE, t("+{coins} coins", coins=total.coins)))
     if total.shards:
         rows.append((CHEST_SHARD_ICON, t("+{count} Chest Shards", count=total.shards)))

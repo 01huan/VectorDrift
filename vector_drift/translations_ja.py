@@ -195,6 +195,7 @@ JA: dict[str, str] = {
     "Campaign level {level}": "第 {level} ステージ",
     "Owned ×{count}": "所持 ×{count}",
     "+{coins} coins": "+{coins} コイン",
+    "+{coins} coin": "+{coins} コイン",
     "plays {plays} · clears {clears} · players {players}": "プレイ {plays} 回 · クリア {clears} 回 · プレイヤー {players} 人",
     # i18n.py — language names stay in their native form
     "English": "English",

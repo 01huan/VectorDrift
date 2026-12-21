@@ -1076,6 +1076,7 @@ KO: dict[str, str] = {
     "Campaign level {level}": "{level}단계",
     "Owned ×{count}": "보유 ×{count}",
     "+{coins} coins": "+{coins} 동전",
+    "+{coins} coin": "+{coins} 동전",
     "plays {plays} · clears {clears} · players {players}": "플레이 {plays}회 · 클리어 {clears}회 · 플레이어 {players}명",
 
     # scenes — buttons and labels that had no catalog entry
