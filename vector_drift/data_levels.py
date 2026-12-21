@@ -1179,5 +1179,24 @@ _LEVEL_25 = LevelSpec(
     ),
 )
 
+# Level B (id 26), to go between First Extratime and First Unbound: a review of
+# First Pull's swing and First Wormhole's jump. The wall goes from edge to edge.
+# Reference solution: F = (1, -y): the ship swings up into the black hole, comes
+# out of the white hole low behind the wall and swings up again to the planet.
+_LEVEL_26 = LevelSpec(
+    id=26,
+    name="Jump Start",
+    start=(-8.0, -4.0),
+    target_center=(8.5, 0.0),
+    target_radius=1.0,
+    ship_id="ship01",
+    time_limit=9.0,
+    obstacles=tuple(
+        # The wall, from edge to edge.
+        ObstacleSpec(center=(0.0, y), radius=1.6) for y in (-6.0, -3.0, 0.0, 3.0, 6.0)
+    ),
+    holes=(HoleSpec.from_centers((-3.0, 4.0), (2.5, -4.0), 0.5),),
+)
+
 
 __all__ = ["LEVELS"]
