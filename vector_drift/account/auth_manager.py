@@ -535,9 +535,6 @@ class AccountManager:
 
 
     # --------------------------------------------------------------- guest/local
-    def load_guest_profile(self):
-        return self.local_profile_manager.load()
-
     def save_guest_profile(self, profile_or_session=None):
         self.local_profile_manager.save(profile_or_session)
 
@@ -549,9 +546,6 @@ class AccountManager:
         if session is not None:
             from .integration import reset_session_to_guest
             reset_session_to_guest(session)
-
-    def delete_local_records(self, session=None):
-        self.delete_local_data(session)
 
     # --------------------------------------------------------------- display name
     def update_display_name_async(

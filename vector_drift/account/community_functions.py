@@ -34,12 +34,6 @@ STAT_COLUMNS = ("description, tags, updated_at, "
                 "usage_count, successful_usage_count, unique_user_count, "
                 "favorite_count, rating_count, rating_total")
 
-# Statistics an owner may never write from the client; they are maintained
-# by the database (triggers and security-definer functions).
-def _stat_columns_note() -> str:  # pragma: no cover - documentation helper
-    return "usage_count, successful_usage_count, unique_user_count, favorite_count, rating_count, rating_total"
-
-
 _run_async = run_async
 _require_auth = require_auth
 _uploader_name = uploader_name
