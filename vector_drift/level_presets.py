@@ -28,9 +28,10 @@ RANDOM_HARD_LEVEL_ID = 998
 RANDOM_LEVEL_IDS = (RANDOM_LEVEL_ID, RANDOM_HARD_LEVEL_ID)
 # Layout version of the generated random levels, saved with replays: 1 is the
 # original single pool (five themes, up to three screens), 2 the two cards
-# (999 Easy, 998 Hard).  Bump it whenever a change would make an old seed
-# build a different map (a new pool, a template edit, a screen cap).
-RANDOM_PRESET_VERSION = 2
+# (999 Easy, 998 Hard), 3 the expanded pools (switchback, ring and blast door
+# themes added).  Bump it whenever a change would make an old seed build a
+# different map (a new pool, a template edit, a screen cap).
+RANDOM_PRESET_VERSION = 3
 # Note: the base fields of a card preset (time_limit, lives, target_radius)
 # are only the lobby's starting tuning values -- the template chosen for a
 # screen overrides them during generation.
@@ -106,8 +107,9 @@ class RandomPreset:
     num_portals: int = 0
     templates: tuple[RandomPreset, ...] = ()
     # How many screens (generated levels) one random level may be merged from.
-    # 1 = one screen (no checkpoint); the shipped cards use 3 (the Hard card's
-    # two themes top it out at two).  level_merge samples distinct themes.
+    # 1 = one screen (no checkpoint); the shipped cards use 3 (each card has
+    # four themes, so three distinct screens are possible).  level_merge
+    # samples distinct themes.
     max_sections: int = 3
     card_blurb: str = "New maze every visit"
     extra_rules: tuple = field(default=(), compare=False, repr=False)
@@ -250,19 +252,98 @@ _RANDOM_EXTREME_TIME = RandomPreset(
     card_blurb="Extreme time: a fast slalom against the clock",
 )
 
+_RANDOM_SWITCHBACK = RandomPreset(
+    level_id=RANDOM_LEVEL_ID,
+    name="Random Drift VI",
+    generator="switchback",
+    time_limit=14.0,
+    lives=5,
+    target_radius=0.9,
+    min_start_target_dist=14.0,
+    num_hidden_points=0,
+    num_obstacles=5,
+    num_obstacles_min=2,
+    num_obstacles_max=8,
+    obstacle_radius_min=0.5,
+    obstacle_radius_max=1.0,
+    corridor_clearance=1.0,
+    min_obstacle_gap=0.4,
+    num_direct_blockers=0,
+    pickup_groups=(("money", (1, 3), 0.5), ("extratime", (1, 1), 0.5),
+                   ("shield", (1, 1), 0.5), ("life", (1, 1), 0.5),
+                   ("unbound", (1, 1), 0.5)),
+    card_blurb="A snake of walls: thread every gap",
+)
+
+_RANDOM_RING = RandomPreset(
+    level_id=RANDOM_LEVEL_ID,
+    name="Random Drift VII",
+    generator="ring",
+    time_limit=12.0,
+    lives=4,
+    target_radius=0.9,
+    min_start_target_dist=8.0,
+    num_hidden_points=0,
+    num_obstacles=5,
+    num_obstacles_min=2,
+    num_obstacles_max=8,
+    obstacle_radius_min=0.5,
+    obstacle_radius_max=1.0,
+    corridor_clearance=0.9,
+    min_obstacle_gap=0.4,
+    num_direct_blockers=0,
+    pickup_groups=(("money", (1, 3), 0.5), ("extratime", (1, 1), 0.5),
+                   ("shield", (1, 1), 0.5), ("life", (1, 1), 0.5),
+                   ("unbound", (1, 1), 0.5)),
+    card_blurb="The planet wears a ring: find its gate",
+)
+
+_RANDOM_BLAST_DOOR = RandomPreset(
+    level_id=RANDOM_LEVEL_ID,
+    name="Random Drift VIII",
+    generator="bomb",
+    time_limit=12.0,
+    lives=4,
+    target_radius=0.8,
+    min_start_target_dist=10.0,
+    num_hidden_points=0,
+    num_obstacles=4,
+    num_obstacles_min=2,
+    num_obstacles_max=6,
+    obstacle_radius_min=0.5,
+    obstacle_radius_max=1.0,
+    num_direct_blockers=0,
+    required_pickup_kinds=("shockwave",),
+    pickup_groups=(("money", (1, 2), 0.5), ("extratime", (1, 1), 0.5),
+                   ("life", (1, 1), 0.5)),
+    card_blurb="Blast the ring open, then fly in",
+)
+
 # The two random cards split the template pool by measured difficulty.  The
-# fixed-level measurement (tools/check_level_design.py) counts how many simple
-# answers arrive on each theme; the pooled rates of the four-seed run
-# (docs/level-design-notes.md has the table) put extreme time at 0.00 %,
-# wormhole at 0.94 %, maze at 0.37 %, open corridor at 3.29 % and dense
-# corridor at 2.57 % of constant pushes.  Arrival alone would call extreme time
-# the hardest, but a short clock only filters weak answers: the attraction
-# family (1x-32x) reaches every extreme-time screen (5 of 5 seeds).  At the
-# cards' short probe cap no such field passes a maze or wormhole screen (a
-# wormhole screen can be passed at the campaign's longer cap, but needs
-# seconds of flight).  So Easy keeps the two corridors and the extreme clock,
-# and Hard keeps the two sealed themes.  The split is data: move a template
-# between the tuples to rebalance.
+# fixed-level measurement (tools/measure_random_level.py) counts how many
+# simple answers arrive on each theme; the pooled rates of the four-seed run
+# (docs/level-design-notes.md has the table and the intervals), constant
+# pushes / random single blocks, are: open corridor 3.29 / 2.47 %, dense
+# corridor 2.57 / 0.88 %, extreme time 0.00 / 0.23 %, wormhole 0.94 / 0.93 %,
+# maze 0.37 / 0.62 %, switchback 0.12 / 0.17 %, ring 9.85 / 10.97 % and blast
+# door 3.64 / 1.52 %.
+#
+# Arrival alone would call extreme time the hardest, but a short clock only
+# filters weak answers: the attraction family (1x-32x) reaches every
+# extreme-time screen (5 of 5 seeds).  At the cards' short probe cap no such
+# field passes a maze or wormhole screen (a wormhole screen can be passed at
+# the campaign's longer cap, but needs seconds of flight).  The rule is: Hard
+# needs the Hard cluster (constant pushes <= ~1.2 % and random single <=
+# ~1.0 %) AND a probe that does not easily confirm the theme; Easy is a theme
+# whose simple answers arrive often, or whose attraction probe passes easily.
+# One exception overrides the rates: a theme that requires a key pickup is
+# Hard, because no answer can reach the target without it.  So Easy keeps the
+# two corridors, the extreme clock and the ring (the most open theme
+# measured), and Hard keeps the sealed maze, the wormhole network, the
+# switchback (Hard cluster; the 120-step card probe confirmed 0 of 5 screens) and
+# the blast door (measured in the Easy cluster, but its shockwave is a
+# required key element).  The split is data: move a template between the
+# tuples to rebalance.
 #
 # The validation knobs are shared by every card template.  The AI Solver probe
 # is OFF on the cards: it is informational (require_solver_confirmed is False)
@@ -298,6 +379,25 @@ RANDOM_HARD_PRESET = replace(
     card_blurb="Sealed maze, wormhole gates",
 )
 
+# The version-2 cards, exactly as they shipped: frozen here BEFORE the pools
+# grow below, so a saved version-2 replay still rebuilds its original map.
+_VERSION_2_CARDS = {
+    RANDOM_LEVEL_ID: RANDOM_PRESET,
+    RANDOM_HARD_LEVEL_ID: RANDOM_HARD_PRESET,
+}
+
+# Version 3: the measured split.  Ring joins Easy; switchback and the blast
+# door join Hard (the numbers and the reasons are in the comment above
+# _CARD_PROBE).  The blurbs are updated here, after the version-2 snapshot.
+_EASY_TEMPLATES += (replace(_RANDOM_RING, validation=_CARD_PROBE),)
+_HARD_TEMPLATES += (replace(_RANDOM_SWITCHBACK, validation=_CARD_PROBE),
+                    replace(_RANDOM_BLAST_DOOR, validation=_CARD_PROBE))
+RANDOM_PRESET = replace(RANDOM_PRESET, templates=_EASY_TEMPLATES,
+                        card_blurb="Open corridors, fast clocks, ring gates")
+RANDOM_HARD_PRESET = replace(
+    RANDOM_HARD_PRESET, templates=_HARD_TEMPLATES,
+    card_blurb="Sealed maze, wormhole gates, switchbacks, blast doors")
+
 PRESETS = {RANDOM_LEVEL_ID: RANDOM_PRESET, RANDOM_HARD_LEVEL_ID: RANDOM_HARD_PRESET}
 
 # The pool version 1 generated from: kept ONLY to rebuild old replays (see
@@ -313,12 +413,25 @@ LEGACY_RANDOM_PRESET = replace(
 )
 
 
+def _version_2_pool(level_id):
+    """The version-2 card for ``level_id``; only 999 and 998 existed.
+
+    An unknown id raises ValueError instead of silently returning another
+    card: a replay must never be shown a map that is not the recorded one.
+    """
+    preset = _VERSION_2_CARDS.get(level_id)
+    if preset is None:
+        raise ValueError(f"version 2 has no random card {level_id!r}")
+    return replace(preset, level_id=level_id)
+
+
 # Old pools, by the layout version that generated them.  A saved replay of an
 # old version is rebuilt from here, so a pool must be added BEFORE
 # RANDOM_PRESET_VERSION is bumped: the entry freezes how that version built its
-# maps (version 2 will need the two cards as they are today).
+# maps (version 3 keeps the two cards as they were in version 2).
 _OLD_RANDOM_POOLS = {
     1: lambda level_id: replace(LEGACY_RANDOM_PRESET, level_id=level_id),
+    2: _version_2_pool,
 }
 
 

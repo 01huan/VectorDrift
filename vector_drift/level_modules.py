@@ -570,10 +570,13 @@ def generate_bomb_layout(rng, preset):
 
     ring_r = rng.uniform(2.7, 3.5)
     rock_r = 0.75
-    count = max(9, math.ceil(2 * math.pi * ring_r / 1.35))
+    # Spacing well under the rock diameter: neighbouring rocks overlap, so the
+    # ring is sealed and only the shockwave can open the target.  A per-rock
+    # angular jitter used to leave ship-sized holes between two rocks.
+    count = max(10, math.ceil(2 * math.pi * ring_r / 1.3))
     obstacles = []
     for k in range(count):
-        angle = 2 * math.pi * k / count + rng.uniform(-0.12, 0.12)
+        angle = 2 * math.pi * k / count
         center = (target[0] + ring_r * math.cos(angle),
                   target[1] + ring_r * math.sin(angle))
         obstacles.append(ObstacleSpec(center=center, radius=rock_r,
