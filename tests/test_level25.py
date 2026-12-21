@@ -27,3 +27,13 @@ def test_the_reference_answer_arrives_without_a_bounce():
 # --- criterion 2: constant forces -----------------------------------------------------------
 def test_no_constant_force_arrives():
     assert check.arrivals(LEVEL, check.constant_pushes()) == []
+
+
+# --- criterion 3: no key element, so the Pull itself -----------------------------------------
+def test_there_is_no_pickup_or_wormhole_to_take_away():
+    assert check.without_key_element(LEVEL) is None
+
+
+def test_two_blocks_without_a_pull_do_not_arrive():
+    # tools/check_level_design.py --level 25 --without pull flies 20,000 of them: none arrives.
+    assert check.answers_that_arrive(LEVEL, check.answers_without("pull", 2000)) == []
