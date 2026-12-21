@@ -15,9 +15,14 @@ KINDS = ("coins", "shards", "abilities", "xp")
 
 @dataclass(frozen=True)
 class Reward:
-    """One reward: ``amount`` of ``kind``."""
+    """One reward: ``amount`` of ``kind``.
+
+    An "abilities" reward also carries the ability id of each one drawn
+    (``abilities``, ``amount`` of them; the same id may come up again).
+    """
     kind: str
     amount: int
+    abilities: tuple = ()
 
 
 def _rng(rng):
@@ -37,7 +42,31 @@ def pick_entry(table, rng=None):
     raise AssertionError("unreachable: the roll is below the total weight")
 
 
+def ability_pool():
+    """Ids of every consumable ability, in registry order.
+
+    Read from abilities.ABILITIES on every call, so an ability added to or
+    removed from the registry joins or leaves the draws by itself.
+    """
+    from .abilities import ABILITIES
+    return [aid for aid, ability in ABILITIES.items() if ability.consumable]
+
+
+def roll_abilities(count, rng=None, pool=None):
+    """``count`` ability ids, each drawn on its own with every id equally likely.
+
+    ``pool`` defaults to ability_pool(); an empty pool draws nothing.
+    """
+    pool = list(ability_pool() if pool is None else pool)
+    if not pool:
+        return ()
+    rng = _rng(rng)
+    return tuple(rng.choice(pool) for _ in range(max(0, int(count))))
+
+
 def roll_reward(table, rng=None):
-    """Draw one Reward from ``table``."""
+    """Draw one Reward from ``table``; an "abilities" reward also draws its abilities."""
     kind, amount, _weight = pick_entry(table, rng)
+    if kind == "abilities":
+        return Reward(kind, amount, roll_abilities(amount, rng))
     return Reward(kind, amount)
