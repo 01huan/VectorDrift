@@ -151,16 +151,10 @@ class CommunityDrawMixin:
         self._draw_toolbar(surface)
         self._draw_empty_state(surface)
         for index, (row, rect) in enumerate(self.cards):
-            info = self._page_entries[index][1] if index < len(self._page_entries) else None
-            if info is None:
-                continue
-            del_rect = self.delete_rects[index] if index < len(self.delete_rects) else None
-            manage_rect = self.manage_rects[index] if index < len(self.manage_rects) else None
-            fav_rect = self.favorite_rects[index] if index < len(self.favorite_rects) else None
-            import_rect = self.import_rects[index] if index < len(self.import_rects) else None
-            stars = self.star_rects[index] if index < len(self.star_rects) else None
-            self._draw_card(surface, row, info, rect, del_rect, manage_rect, fav_rect,
-                            import_rect=import_rect, stars=stars)
+            info = self._page_entries[index][1]
+            self._draw_card(surface, row, info, rect, self.delete_rects[index],
+                            self.manage_rects[index], self.favorite_rects[index],
+                            import_rect=self.import_rects[index], stars=self.star_rects[index])
         if self.busy:
             draw_text(surface, self.status or "Loading...", (config.WINDOW_W // 2, config.WINDOW_H - px(60)),
                       15, config.WARNING, anchor="center")
