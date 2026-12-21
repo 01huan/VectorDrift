@@ -50,7 +50,7 @@ def _playable(scene):
     for _ in range(scene.page_count):
         for _card, rect in list(scene.cards):
             scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=rect.center))
-        scene._next_page()
+        scene._turn(1)
     return started
 
 

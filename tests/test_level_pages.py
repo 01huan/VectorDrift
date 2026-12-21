@@ -117,7 +117,7 @@ def test_level_seven_is_playable_and_later_ones_are_coming_soon(monkeypatch):
     assert 7 in dict(scene.cards) and 7 in scene.levels
     while all(lid in scene.levels for lid, _ in scene.cards):   # on to the first "coming soon" card
         page = scene.page
-        scene._next_page()
+        scene._turn(1)
         assert scene.page > page
     shown = scene.page
     coming = next(lid for lid, _ in scene.cards if lid not in scene.levels)
@@ -133,7 +133,7 @@ def test_arrows_enable_by_page(monkeypatch):
     states = []
     for _ in range(scene.page_count):
         states.append((scene.prev_arrow.enabled, scene.next_arrow.enabled))
-        scene._next_page()
+        scene._turn(1)
     assert states == [(False, True), (True, True), (True, False)]
 
 
@@ -271,8 +271,8 @@ def test_coming_back_shows_the_page_the_player_left(monkeypatch):
     _fake_levels(monkeypatch, 24)
     manager = _manager()
     scene = _scene(manager)
-    scene._next_page()
-    scene._next_page()
+    scene._turn(1)
+    scene._turn(1)
     assert _scene(manager).page == 2                     # e.g. back from the Shop
 
 
@@ -290,7 +290,7 @@ def test_starting_a_level_remembers_its_page(monkeypatch):
     monkeypatch.setattr(game_module, "GameScene", lambda manager: SimpleNamespace(music=None))
     manager = _manager()
     scene = _scene(manager)
-    scene._next_page()
+    scene._turn(1)
     scene._start(14)
     assert manager.session.level_select_page == (1, 14)
 
@@ -301,4 +301,4 @@ def test_every_page_draws(monkeypatch):
     for _ in range(scene.page_count):
         scene.prev_arrow.hover = scene.prev_arrow.enabled
         scene.draw(surface)
-        scene._next_page()
+        scene._turn(1)
