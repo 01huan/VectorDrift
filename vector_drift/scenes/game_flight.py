@@ -5,7 +5,7 @@ import pygame
 
 from .. import (config, daily_records, tips)
 from ..data import (custom_level_to_snapshot, is_custom_map, section_level, section_shift)
-from .. import achievements, progression, xp
+from .. import achievements, chests, progression, xp
 from ..daily_level import daily_generator_version, is_daily_level
 from ..desktop import canvas_mouse_position
 from ..level_presets import is_dynamic_level
@@ -383,6 +383,7 @@ class GameFlightMixin:
             daily_records.record_clear(self.session, self.session.daily_day,
                                        lives_used=self.level.lives - self.lives,
                                        total_time=self.total_time)
+            self._daily_shards = chests.daily_clear_shards(self.session, self.session.daily_day)
         progression.clear_xp(self.session, self.level.id, self._level_kind(),
                              seed=self.session.random_seed)
         self._streak_bonus = self._daily_streak_bonus()

@@ -19,6 +19,22 @@ def _count(value):
         return 0
 
 
+def daily_clear_shards(session, day):
+    """``day``'s daily map was cleared: its first clear pays SHARDS_DAILY_FIRST_CLEAR shards.
+
+    Kept in the day's record (shards_paid), so clearing the day again, even
+    after a restart, pays nothing more. A clear after paying for the day's
+    answer pays like any other. Returns the shards paid (0 when already paid).
+    """
+    from .daily_records import get_record
+    record = get_record(session, day, create=True)
+    if record.get("shards_paid"):
+        return 0
+    record["shards_paid"] = True
+    add_shards(session, config.SHARDS_DAILY_FIRST_CLEAR)
+    return config.SHARDS_DAILY_FIRST_CLEAR
+
+
 def settle_shards(session):
     """Turn every full set of SHARDS_PER_CHEST shards into a waiting chest.
 
