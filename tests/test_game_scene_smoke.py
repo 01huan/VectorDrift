@@ -36,3 +36,17 @@ def test_game_scene_handle_event_smoke():
         pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE),
     ):
         scene.handle_event(event)
+
+
+def test_game_draw_repaints_every_pixel():
+    """draw() covers the whole window: no separate clear is needed first."""
+    mgr = _manager()
+    mgr.session.level_id = 1
+    scene = GameScene(mgr)
+    mgr.switch(scene)
+    clean = pygame.Surface((config.WINDOW_W, config.WINDOW_H)).convert()
+    scene.draw(clean)
+    dirty = pygame.Surface((config.WINDOW_W, config.WINDOW_H)).convert()
+    dirty.fill((1, 2, 3))
+    scene.draw(dirty)
+    assert pygame.image.tobytes(clean, "RGB") == pygame.image.tobytes(dirty, "RGB")

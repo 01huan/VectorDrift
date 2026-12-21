@@ -106,25 +106,40 @@ def _paint_cached_prop(surface, center, radius, t, cache_key, render_fn,
         return
 
 
+_package = None
+
+
+def _sprite_package():
+    """The sprites package itself, resolved once.
+
+    These helpers are re-exported by ``vector_drift.sprites`` and tests
+    monkeypatch the package attribute to intercept them, so each call must
+    still read the name from the package - but the import itself can be
+    resolved once instead of going through the import machinery every frame.
+    """
+    global _package
+    if _package is None:
+        import vector_drift.sprites as _pkg
+        _package = _pkg
+    return _package
+
+
 def load_image(*a, **k):
-    import vector_drift.sprites as _pkg
-    fn = getattr(_pkg, "load_image", None)
+    fn = getattr(_sprite_package(), "load_image", None)
     if callable(fn) and fn is not load_image:
         return fn(*a, **k)
     return image_assets.load_image(*a, **k)
 
 
 def source_size(*a, **k):
-    import vector_drift.sprites as _pkg
-    fn = getattr(_pkg, "source_size", None)
+    fn = getattr(_sprite_package(), "source_size", None)
     if callable(fn) and fn is not source_size:
         return fn(*a, **k)
     return image_assets.source_size(*a, **k)
 
 
 def draw_smooth_arrow(*a, **k):
-    import vector_drift.sprites as _pkg
-    fn = getattr(_pkg, "draw_smooth_arrow", None)
+    fn = getattr(_sprite_package(), "draw_smooth_arrow", None)
     if callable(fn) and fn is not draw_smooth_arrow:
         return fn(*a, **k)
     return render.draw_smooth_arrow(*a, **k)
