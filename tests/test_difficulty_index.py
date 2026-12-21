@@ -52,3 +52,14 @@ def test_the_table_lists_levels_in_campaign_order_with_the_step_between_them():
     assert data.LEVELS[0].name in lines[1] and data.LEVELS[1].name in lines[2]
     assert lines[2].rstrip().endswith("+0.00")
 
+
+# --- the index of the levels it was defined on ----------------------------------------------------
+@pytest.mark.parametrize("level_id, sections, expected", [
+    (1, [1.40], 1.40),                      # First Drift
+    (18, [5.90, 8.10], 8.50),               # Winding Road
+    (24, [7.60, 7.80, 8.69], 9.49),         # Rush Hour
+], ids=["First Drift", "Winding Road", "Rush Hour"])
+def test_the_index_of_a_measured_level(level_id, sections, expected):
+    scores = index.level_scores(level_id)
+    assert [round(s.total, 2) for s in scores] == pytest.approx(sections, abs=0.005)
+    assert index.level_index([s.total for s in scores]) == pytest.approx(expected, abs=0.005)
