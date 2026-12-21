@@ -1174,4 +1174,11 @@ ZH_TW: dict[str, str] = {
     "Daily check-in: sometimes {a}, {b} or {c} shards": "每日簽到：有機會獲得 {a}、{b} 或 {c} 個碎片",
     "Daily challenge: {count} shards for each day's first clear": "每日挑戰：每天首次通關得 {count} 個碎片",
     "Level up: {count} shards per level": "升級：每升一級得 {count} 個碎片",
+    # reward_cards.py — the daily check-in card and the rewards it shows
+    "Daily Check-in": "每日簽到",
+    "Check in": "簽到",
+    "Claim": "領取",
+    "+{count} Chest Shards": "+{count} 寶箱碎片",
+    "+{amount} XP": "+{amount} XP",
+    "+{count} {ability}": "+{count} {ability}",
 }

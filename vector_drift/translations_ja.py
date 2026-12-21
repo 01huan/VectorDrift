@@ -1362,4 +1362,11 @@ JA: dict[str, str] = {
     "Daily check-in: sometimes {a}, {b} or {c} shards": "デイリーチェックイン：{a}・{b}・{c} 個のかけらが出ることも",
     "Daily challenge: {count} shards for each day's first clear": "デイリーチャレンジ：その日の初クリアごとに {count} 個",
     "Level up: {count} shards per level": "レベルアップ：1 レベルごとに {count} 個",
+    # reward_cards.py — the daily check-in card and the rewards it shows
+    "Daily Check-in": "デイリーチェックイン",
+    "Check in": "チェックイン",
+    "Claim": "受け取る",
+    "+{count} Chest Shards": "+{count} 宝箱のかけら",
+    "+{amount} XP": "+{amount} XP",
+    "+{count} {ability}": "{ability} +{count}",
 }

@@ -1331,4 +1331,11 @@ KO: dict[str, str] = {
     "Daily check-in: sometimes {a}, {b} or {c} shards": "일일 출석 체크: 가끔 조각 {a}, {b} 또는 {c}개",
     "Daily challenge: {count} shards for each day's first clear": "일일 도전: 매일 첫 클리어마다 조각 {count}개",
     "Level up: {count} shards per level": "레벨 업: 레벨마다 조각 {count}개",
+    # reward_cards.py — the daily check-in card and the rewards it shows
+    "Daily Check-in": "일일 출석 체크",
+    "Check in": "출석하기",
+    "Claim": "받기",
+    "+{count} Chest Shards": "+{count} 상자 조각",
+    "+{amount} XP": "+{amount} XP",
+    "+{count} {ability}": "{ability} +{count}",
 }
