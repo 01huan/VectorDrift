@@ -93,15 +93,11 @@ def add_ability_charges(session, ability_ids):
     session.ability_charges = charges
 
 
-def add_shards(session, amount):
-    """Add ``amount`` chest shards to the session."""
-    session.chest_shards = _count(getattr(session, "chest_shards", 0)) + max(0, int(amount))
-
-
 def apply_reward(session, reward):
     """Pay ``reward`` out to ``session``.
 
-    Coins go to the balance, shards to the chest shards, abilities to
+    Coins go to the balance, shards to the chest shards (a full set becomes
+    a chest, see chests.add_shards), abilities to
     ability_charges, XP through progression like every other XP source (so it
     pays the coins of any level it reaches). Returns the progression.LevelUp
     that XP reached, else None; the caller announces it and saves.
@@ -109,6 +105,7 @@ def apply_reward(session, reward):
     if reward.kind == "coins":
         session.money.add(reward.amount)
     elif reward.kind == "shards":
+        from .chests import add_shards
         add_shards(session, reward.amount)
     elif reward.kind == "abilities":
         add_ability_charges(session, reward.abilities)

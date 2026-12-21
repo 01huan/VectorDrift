@@ -365,6 +365,10 @@ def _apply_profile_stats(session: Any, stats: dict | None) -> None:
      session.shards_rewarded_level, session.chests_opened) = _chest_fields_from_stats(stats)
     for key in CHEST_KEYS:
         stats.pop(key, None)
+    # A save edited to hold a full set of shards gets its chests now, like any shards.
+    from ..chests import settle_shards
+    settle_shards(session)
+    session.chests_ready = min(session.chests_ready, MAX_SAVED_CHESTS)
     _restore_custom_levels(session, stats.pop(CUSTOM_LEVELS_KEY, None))
     _restore_function_library(session, stats.pop(FUNCTION_LIBRARY_KEY, None))
     imported_id = stats.pop(IMPORTED_FUNCTION_KEY, None)
