@@ -9,8 +9,9 @@ arithmetic, so both give the same outcome on the same step
 (tests/test_check_level_design.py compares them).
 
 Limits, on purpose: one screen at a time, the field is a plain list of field
-blocks (joined with +, - or *; no operator groups or saved functions), and "life" pickups are left out. Anything else raises NotImplementedError rather
-than giving a wrong answer.
+blocks (joined with +, - or *; no operator groups or saved functions). "life"
+pickups change nothing in flight (only the lives left), so they are taken as a
+no-op. Anything else raises NotImplementedError rather than giving a wrong answer.
 """
 
 import math
@@ -24,7 +25,7 @@ from vector_drift.pickups import (EXTRATIME_DURATION, SHIELD_DURATION, SHOCKWAVE
                                   obstacles_hit_by_blast)
 
 REACHED, TIMEOUT, OUT_OF_BOUNDS, DIVERGED = 1, 2, 3, 4
-PICKUPS = ("extratime", "shield", "shockwave", "unbound", "money")
+PICKUPS = ("extratime", "shield", "shockwave", "unbound", "money", "life")
 
 
 @dataclass(frozen=True)

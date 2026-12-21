@@ -2,6 +2,7 @@
 
     python tools/check_level_design.py --level 10          # the full check (some minutes)
     python tools/check_level_design.py --level 10 --quick  # thinner grids, some seconds
+    python tools/check_level_design.py --level 999 --quick --seed 3   # a Random Drift map
 
 For every screen of the level it flies, from hints.toml, the reference answers
 (1 do they arrive, 5 does a small change still arrive, 7 how much time is
@@ -9,6 +10,12 @@ left), and then large sets of other answers: 2 every constant push, 3 the
 level with its key element taken away, 4 every single Push, Pull and Swirl on
 a coarse grid, 6 random answers of one or two blocks. Nothing is written and no
 window opens.
+
+A generated (Random Drift) level has no reference answer: criteria 1, 5 and 7
+are skipped there and 2, 4 and 6 still measure it (3 when the screen has a key
+element).  The exit code is 0 for a generated level even when those report NOT
+MET (they measure, they do not gate); a fixed level's exit code is 1 unless
+every criterion holds.  Give --seed to measure the same layout twice.
 
 Many flights are flown at once by tools/fast_flight.py; every arrival it finds
 is flown again by the game's own Flight, and only those that arrive there too count.
@@ -32,6 +39,7 @@ import numpy as np  # noqa: E402
 from tools import fast_flight  # noqa: E402
 from vector_drift import config  # noqa: E402
 from vector_drift.data import SHIPS, get_level, section_count, section_level  # noqa: E402
+from vector_drift.level_presets import is_dynamic_level  # noqa: E402
 from vector_drift.expr_parser import parse_expression  # noqa: E402
 from vector_drift.field_blocks import (  # noqa: E402
     BLOCK_IDS, BLOCK_OPTIONS, BLOCK_PARAMS, OPERATORS, Block, block_spec, compose)
@@ -324,11 +332,16 @@ def check_screen(level, answers, *, every=COARSE, count=RANDOM_ANSWERS, near=500
                  out=print):
     """Print criteria 1 to 7 for one screen; True if they all hold.
 
+    ``answers`` are the hint's reference answers.  A generated (random) level
+    has none: pass None, and criteria 1, 5 and 7 (which need a reference
+    answer) are skipped while 2, 3, 4 and 6 still measure the screen.
+
     ``without``: a block kind; a screen with no key element is then also flown
     with random answers of two blocks that leave that kind out. ``lucky``: how many
     single blocks may arrive if each of them needs LUCKY_BOUNCES bounces or more.
     """
     checks = []
+    answers = tuple(answers or ())
 
     def line(number, text, holds):
         checks.append(holds)
@@ -377,19 +390,23 @@ def check_screen(level, answers, *, every=COARSE, count=RANDOM_ANSWERS, near=500
     return all(checks)
 
 
-def check_level(level_id, **options):
-    level = get_level(level_id)
+def check_level(level_id, seed=None, **options):
+    level = get_level(level_id, seed=seed)
     out = options.get("out", print)
     good = True
     for k in range(section_count(level)):
         out(f"{level.name} (id {level_id})" + (f", section {k + 1}" if level.sections else ""))
-        good &= check_screen(section_level(level, k), get_hint(level_id, k).answers, **options)
+        hint = get_hint(level_id, k)
+        # Generated levels have no hint (the AI Solver is their answer): the
+        # reference-answer criteria are skipped, the rest still applies.
+        good &= check_screen(section_level(level, k), hint.answers if hint else None, **options)
     return good
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--level", type=int, required=True, help="the level's id (not its number)")
+    parser.add_argument("--seed", type=int, help="layout seed for a generated (random) level")
     parser.add_argument("--quick", action="store_true", help="thinner grids: seconds instead of minutes")
     parser.add_argument("--without", choices=BLOCK_IDS, help="on a screen with no key pickup or wormhole, "
                         "also fly 20,000 answers of two blocks without this kind")
@@ -400,7 +417,10 @@ def main(argv=None):
     options = dict(jobs=max(1, args.jobs), without=args.without, lucky=args.lucky)
     if args.quick:
         options.update(every=40, count=200, near=200, jobs=1)
-    return 0 if check_level(args.level, **options) else 1
+    ok = check_level(args.level, seed=args.seed, **options)
+    # A generated level is measured, not gated: simple answers normally arrive
+    # there, so "NOT MET" is the expected report, not a failure.
+    return 0 if ok or is_dynamic_level(args.level) else 1
 
 
 if __name__ == "__main__":

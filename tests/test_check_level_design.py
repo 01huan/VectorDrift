@@ -74,9 +74,24 @@ def test_the_batch_simulator_refuses_what_it_does_not_know():
     divided = check.to_batch([[push(1.0, 0.0), Block("push", {}, {"fx": 2.0, "fy": 0.0}, "/")]])
     with pytest.raises(NotImplementedError):
         fast_flight.fly_batch(get_level(1), divided)    # a division may have points of infinite force
-    life = replace(get_level(1), pickups=(PickupSpec(center=(0.0, 3.0), kind="life"),))
+    life = replace(get_level(1), pickups=(PickupSpec(center=(0.0, 3.0), kind="mystery"),))
     with pytest.raises(NotImplementedError):
-        fast_flight.fly_batch(life, one)                # a pickup that no campaign level has
+        fast_flight.fly_batch(life, one)                # a pickup kind it cannot simulate
+
+
+def test_a_life_pickup_changes_nothing_in_flight():
+    # A life pickup only restores a life: the flight is the same with and without it.
+    from dataclasses import replace
+
+    from vector_drift.data import PickupSpec
+
+    one = check.to_batch([[push(1.0, 0.0)]])
+    plain = get_level(1)
+    with_life = replace(plain, pickups=(PickupSpec(center=(0.0, 0.0), kind="life"),))
+    a = fast_flight.fly_batch(plain, one)
+    b = fast_flight.fly_batch(with_life, one)
+    assert (a.outcome[0], a.steps[0], a.bounces[0]) == (b.outcome[0], b.steps[0], b.bounces[0])
+    assert b.taken[0, 0]                 # it was on the way and was taken ...
 
 
 def test_the_batch_simulator_ends_a_flight_that_gets_too_fast_like_the_game():
@@ -156,6 +171,26 @@ def test_the_key_element_is_named_and_taken_away(level_id, section, name):
 
 
 # --- the script ---------------------------------------------------------------------------
+def test_a_level_without_reference_answers_skips_the_answer_criteria(capsys):
+    # A generated level has no Hint answer: 1, 5 and 7 cannot run.
+    check.check_screen(get_level(4), None, every=200, count=5, near=5)
+    out = capsys.readouterr().out
+    assert [line[2] for line in out.splitlines() if line[2:3].isdigit()] == list("2346")
+
+
+def test_a_generated_level_is_measured_without_a_hint(capsys):
+    from vector_drift.hints import get_hint
+    from vector_drift.level_presets import RANDOM_LEVEL_ID
+
+    assert get_hint(RANDOM_LEVEL_ID) is None       # random levels use the AI Solver
+    check.check_level(RANDOM_LEVEL_ID, seed=3, every=400, count=2, near=2, jobs=1)
+    out = capsys.readouterr().out
+    assert "Random Drift: Easy" in out
+    numbers = {line[2] for line in out.splitlines() if line[2:3].isdigit()}
+    assert {"2", "4", "6"} <= numbers
+    assert not {"1", "5", "7"} & numbers           # no reference answer to check
+
+
 def test_the_quick_report_names_all_seven_criteria(capsys):
     # Section 2 of Shortcut is an old level that was not made for these criteria:
     # only the report's shape is checked, not its verdicts.
