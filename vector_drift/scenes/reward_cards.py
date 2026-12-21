@@ -10,13 +10,59 @@ import pygame
 
 from .. import config
 from ..config import px
-from ..image_assets import CHECKIN_ICON
+from ..i18n import t, translate, verbatim
+from ..image_assets import CHECKIN_ICON, CHEST_SHARD_ICON, COIN_TRADE, XP_ICON
 from ..reward_icons import reward_icon
-from ..ui import Button, draw_text
+from ..rewards import total_of
+from ..ui import Button, draw_text, fit_text
 
 SHADE = (5, 8, 18, 200)
 CHECKIN_W, CHECKIN_H = 440, 330
 CLOSE_SIZE = 30                     # the ✕ in the top-right corner
+POP_S = 0.18                        # a reward's icon grows to full size in this long
+POP_FROM = 0.6                      # ... starting from this much of it
+
+
+def pop_scale(t):
+    """How big a just-shown reward icon is ``t`` s in: POP_FROM up to 1 (ease-out)."""
+    x = max(0.0, min(1.0, t / POP_S)) if POP_S > 0 else 1.0
+    return POP_FROM + (1 - POP_FROM) * (1 - (1 - x) ** 3)
+
+
+def _ability_name(ability_id):
+    from ..abilities import ABILITIES
+    ability = ABILITIES.get(ability_id)
+    return translate(ability.name) if ability is not None else ability_id
+
+
+def reward_rows(total, merged=True):
+    """One (icon, text) row per thing in ``total`` (a rewards.RewardTotal).
+
+    ``icon`` is an image slot key, or ("ability", id). Abilities are one row
+    per kind: "Blink ×2" (``merged``), or "+1 Blink" on the check-in card.
+    """
+    rows = []
+    if total.coins:
+        rows.append((COIN_TRADE, t("+{coins} coins", coins=total.coins)))
+    if total.shards:
+        rows.append((CHEST_SHARD_ICON, t("+{count} Chest Shards", count=total.shards)))
+    if total.xp:
+        rows.append((XP_ICON, t("+{amount} XP", amount=total.xp)))
+    for ability_id, count in total.abilities:
+        name = _ability_name(ability_id)
+        text = (t("{ability} ×{count}", ability=name, count=count) if merged
+                else t("+{count} {ability}", count=count, ability=name))
+        rows.append((("ability", ability_id), text))
+    return rows
+
+
+def row_icon(icon, side):
+    """The picture of a reward_rows icon at ``side`` px."""
+    if isinstance(icon, tuple):
+        from ..ability_icons import ability_icon
+        return ability_icon(icon[1], side)
+    from ..ui_fonts import _icon
+    return _icon(icon, side)
 
 
 def draw_shade(surface):
@@ -57,14 +103,26 @@ class CheckinCard:
         self.check_button = Button((0, 0, px(240), px(60)), "Check in", style="primary",
                                    font_size=22)
         self.check_button.rect.midbottom = (self.card.centerx, self.card.bottom - px(36))
+        self.claim_button = Button((0, 0, px(180), px(48)), "Claim", style="primary", font_size=19)
+        self.claim_button.rect.midbottom = (self.card.centerx, self.card.bottom - px(36))
+        self.result = None              # checkin.CheckIn once drawn
+        self.t = 0.0                    # seconds since the reward showed
+
+    def show_reward(self, result):
+        """Step two: the reward just drawn, and Claim."""
+        self.mode, self.result, self.t = "reward", result, 0.0
+
+    def reward_row(self):
+        """(icon, text) of the reward drawn."""
+        return reward_rows(total_of([self.result.reward]), merged=False)[0]
 
     def handle_event(self, event):
         """"check_in", "close" or None."""
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_ESCAPE:
                 return "close"
-            if event.key in (pygame.K_RETURN, pygame.K_KP_ENTER) and self.mode == "ask":
-                return "check_in"
+            if event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+                return "check_in" if self.mode == "ask" else "close"
             return None
         if event.type == pygame.MOUSEMOTION:
             self.close_hover = self.close_rect.collidepoint(event.pos)
@@ -73,10 +131,12 @@ class CheckinCard:
             return "close"
         if self.mode == "ask" and self.check_button.handle_event(event) == "click":
             return "check_in"
+        if self.mode == "reward" and self.claim_button.handle_event(event) == "click":
+            return "close"
         return None
 
     def update(self, dt):
-        pass
+        self.t += dt
 
     def draw(self, surface):
         draw_shade(surface)
@@ -90,6 +150,16 @@ class CheckinCard:
         from ..i18n import verbatim
         draw_text(surface, verbatim(self.day.isoformat()), (card.centerx, card.y + px(76)), 16,
                   config.TEXT_DIM, anchor="center")
-        big = reward_icon(CHECKIN_ICON, px(96))
-        surface.blit(big, big.get_rect(center=(card.centerx, card.y + px(160))))
-        self.check_button.draw(surface)
+        if self.mode == "ask":
+            big = reward_icon(CHECKIN_ICON, px(96))
+            surface.blit(big, big.get_rect(center=(card.centerx, card.y + px(160))))
+            self.check_button.draw(surface)
+            return
+        icon, text = self.reward_row()
+        side = max(1, round(px(96) * pop_scale(self.t)))
+        picture = row_icon(icon, side)
+        surface.blit(picture, picture.get_rect(center=(card.centerx, card.y + px(146))))
+        text = fit_text(verbatim(text), card.w - px(40), 26, kind="bold")
+        draw_text(surface, text, (card.centerx, card.y + px(214)), 26, config.TEXT, kind="bold",
+                  anchor="center")
+        self.claim_button.draw(surface)

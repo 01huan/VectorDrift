@@ -188,6 +188,7 @@ class LevelSelectScene(Scene):
         self.claimed_notice = ClaimedNotice()
         self.hud = HudNumbers(self.session)
         self.overlay = None         # the check-in or chest card over the level select, if any
+        self._pending_level_up = None   # a check-in's level up, announced when its card closes
         self._rebuild_cards()
         # One click from here to the next thing to play (bottom right, clear
         # of the grid and of Main Menu on the other side).
@@ -272,8 +273,12 @@ class LevelSelectScene(Scene):
         self.hud.hold()
 
     def _close_overlay(self):
+        """The card goes; the corner counts up to the new values and a level up pops."""
         self.overlay = None
         self.hud.release()
+        level_up, self._pending_level_up = self._pending_level_up, None
+        from .. import progression
+        progression.announce_level_up(self.manager, level_up)
 
     def _save(self):
         from ..account.integration import save_progress
@@ -295,7 +300,8 @@ class LevelSelectScene(Scene):
             self._close_overlay()
             return
         self.audio.play("money")
-        self._close_overlay()
+        self.overlay.show_reward(result)
+        self._pending_level_up = result.level_up
 
     def update(self, dt):
         self.claimed_notice.update(dt)

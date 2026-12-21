@@ -93,6 +93,7 @@ def test_check_in_draws_pays_and_saves_at_once(saves):
     assert checkin.checked_in(scene.session, DAY)
     assert saves == [scene.session.checkin_days]
     assert "money" in scene.audio.played
+    assert scene.overlay is card and card.mode == "reward"     # step two: the reward
 
 
 def test_enter_checks_in():
@@ -118,3 +119,81 @@ def test_card_fits_on_screen():
     assert card.card.contains(card.close_rect)
     assert card.card.contains(card.check_button.rect)
     assert not card.close_rect.colliderect(card.check_button.rect)
+
+
+# --- step two: the reward ------------------------------------------------------------
+from vector_drift import rewards  # noqa: E402
+from vector_drift.rewards import Reward  # noqa: E402
+from vector_drift.scenes import reward_cards  # noqa: E402
+
+
+def _force(monkeypatch, reward):
+    monkeypatch.setattr(rewards, "roll_reward", lambda table, rng=None: reward)
+
+
+def _checked_in(monkeypatch, reward):
+    _force(monkeypatch, reward)
+    scene = _scene()
+    card = _open(scene)
+    _click(scene, card.check_button.rect.center)
+    return scene, card
+
+
+@pytest.mark.parametrize("reward, text", [
+    (Reward("coins", 20), "+20 coins"),
+    (Reward("shards", 5), "+5 Chest Shards"),
+    (Reward("abilities", 1, ("ability_blink",)), "+1 Blink"),
+    (Reward("xp", 50), "+50 XP"),
+])
+def test_the_reward_shows_with_its_text(monkeypatch, reward, text):
+    scene, card = _checked_in(monkeypatch, reward)
+    assert card.reward_row()[1] == text
+    scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
+
+
+@pytest.mark.parametrize("how", ["claim", "x", "esc", "enter"])
+def test_any_close_keeps_the_reward(monkeypatch, how):
+    scene, card = _checked_in(monkeypatch, Reward("coins", 20))
+    if how == "claim":
+        _click(scene, card.claim_button.rect.center)
+    elif how == "x":
+        _click(scene, card.close_rect.center)
+    else:
+        _key(scene, pygame.K_ESCAPE if how == "esc" else pygame.K_RETURN)
+    assert scene.overlay is None
+    assert int(scene.session.money) == 20
+    assert checkin.check_in(scene.session, DAY) is None        # no second draw today
+    scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
+    assert scene.checkin_button.claimed and scene.checkin_button.dot_center() is None
+
+
+def test_the_corner_counts_up_after_the_card_closes(monkeypatch):
+    scene, card = _checked_in(monkeypatch, Reward("coins", 20))
+    scene.update(1.0)
+    assert scene.hud.coins.value() == 0                        # held behind the card
+    _click(scene, card.claim_button.rect.center)
+    scene.update(0.1)
+    assert 0 < scene.hud.coins.value() < 20
+    scene.update(0.5)
+    assert scene.hud.coins.value() == 20
+
+
+def test_an_xp_level_up_pops_when_the_card_closes(monkeypatch):
+    from vector_drift.scenes.achievement_ui import LevelUpToast
+    _force(monkeypatch, Reward("xp", 100))
+    scene = _scene()
+    scene.session.xp_total = 50
+    card = _open(scene)
+    _click(scene, card.check_button.rect.center)
+    assert scene.session.xp_total == 150
+    assert not any(isinstance(item, LevelUpToast) for item, *_ in scene.manager.toasts.shown)
+    _click(scene, card.claim_button.rect.center)
+    assert any(isinstance(item, LevelUpToast) for item, *_ in scene.manager.toasts.shown)
+    assert "achievement" in scene.audio.played
+
+
+def test_the_icon_pops_in_quickly():
+    assert reward_cards.pop_scale(0) == reward_cards.POP_FROM
+    assert reward_cards.pop_scale(0.1) < 1
+    assert reward_cards.pop_scale(reward_cards.POP_S) == 1
+    assert reward_cards.POP_S <= 0.2
