@@ -1597,3 +1597,54 @@ at (-0.4, -4.9).
 | 7 | time | 4.51 s of 9.00 s | met |
 
 Section score 5.90 (section 2: 6.97), so the level's index is 6.97 + 0.4 = 7.37.
+
+## Second Wind (id 28, to go between Change of Course and Rush Hour, two screens)
+
+Rush Hour asks for two things at once on every screen: a field that flies the right
+path, and an Extratime against a clock far shorter than usual. Second Wind comes before
+it and asks for them one at a time: its first screen is Rush Hour's Switch without any
+clock, its second one an Extratime that the clock needs, with time to spare.
+
+### Section 1: rounds
+
+**Teaches:** the Switch's kick. First Switch showed a force that works only on one side
+of a line; here it is used as a single push at the start, after which the ship coasts.
+
+**The natural solution:** F = (-(x + 6) + |x + 6|, -3y), a Switch that pushes right only
+left of x = -6, with k = 1, and a Pull toward y = 0. From rest at (-8.5, -4) the kick gives
+the ship 3.54 m/s; from x = -6 on it coasts at that speed, so the tops and bottoms of the
+swing are evenly spaced: top at (-3.5, 4) after 1.85 s, bottom at (2.9, -4) after 3.6 s,
+checkpoint (8.4, 3.4) after 4.94 s. Main block: the Switch; there is no pickup or wormhole,
+so criterion 3 flies two-block answers without a Switch.
+
+**Why the Switch:** with a steady push instead, x grows with the square of the time, so
+from a start at rest the second turn of the swing is four times as far from the start as
+the first. A pillar under the first top and a column over the next bottom ask for evenly
+spaced turns, and with the start at x = -8.5 a steady push that reaches the top over the
+pillar would need the bottom at x = 11.5, off the map.
+
+| Round | Change | Constants | No Switch | Single | Near | Random | Score |
+|---|---|---|---|---|---|---|---|
+| 1 | The layout as it is now | **0** | **2** | **0** | **10/10** | **0** | **5.20** |
+
+The two answers without a Switch are F = (1.75(4y - x), 8.4(1 + 0.15x - y)) after 3 bounces
+and F = (4.1, -5.65(y + 0.6) + 9.4) after 2: within the 5 allowed. Before round 1, 1,755
+Push + Pull answers with tidy numbers were flown on this layout: 43 arrived, every one
+of them only after bouncing off the pillar's top or the column's foot.
+
+### Section 1: result
+
+Start (-8.5, -4), checkpoint (8.4, 3.4) with radius 1, limit 9 s. The pillar: (-3.5, -6.2)
+radius 1.8, (-3.5, -2.8) radius 1.8, (-3.5, 0.4) radius 2. The column: (2.9, 6) radius 1.8,
+(2.9, 2.6) radius 1.8, (2.9, -0.4) radius 1.8. The answer passes 0.64 m from the pillar and
+0.85 m from the column.
+
+| | Criterion | Result | |
+|---|---|---|---|
+| 1 | F = (-(x + 6) + abs(x + 6), -3y) | arrives, no bounce | met |
+| 2 | constant forces | 0 of 1,681 | met |
+| 3 | two blocks without a Switch | 2 of 20,000 (listed above) | met |
+| 4 | single blocks | 0 of 13,267,701 | met |
+| 5 | neighbours | 10 of 10 | met |
+| 6 | random answers | 0 of 2,000 | met |
+| 7 | time | 4.94 s of 9.00 s | met |
