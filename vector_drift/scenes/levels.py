@@ -14,6 +14,7 @@ from ..level_presets import get_preset, is_dynamic_level
 from ..image_assets import COIN_BALANCE
 from ..ui import Button, draw_coins, draw_text, icon_surface, wrap_text
 from .base import Scene
+from .levels_hud import draw_shard_counter
 from .xp_ui import draw_level_row
 
 CARDS_PER_PAGE = PER_PAGE    # 3x3 grid, every slot a level card
@@ -339,6 +340,7 @@ class LevelSelectScene(Scene):
         surface.blit(self.background, (0, 0))
         self.balance_rect = draw_coins(surface, int(self.session.money), (px(12), px(12)), 16,
                                        config.TEXT, icon=COIN_BALANCE)
+        self.shard_rect = draw_shard_counter(surface, self.session.chest_shards, self.balance_rect)
         self.level_row_rect = draw_level_row(surface, self.session.xp_total,
                                              (px(12), self.balance_rect.bottom + px(8)))
         cx = config.WINDOW_W // 2
