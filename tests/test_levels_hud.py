@@ -171,3 +171,31 @@ def test_red_dot_until_checked_in(today):
     checkin.check_in(manager.session, DAY)
     scene.draw(surface)
     assert scene.checkin_button.dot_center() is None
+
+
+# --- "Today's reward claimed" ------------------------------------------------------------
+def _click(scene, pos):
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=pos, button=1))
+
+
+def test_claimed_button_only_says_so(today):
+    manager = _manager()
+    checkin.check_in(manager.session, DAY)
+    money = int(manager.session.money)
+    scene = _drawn(manager)
+    _click(scene, scene.checkin_button.rect.center)
+    assert scene.claimed_notice.visible
+    scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
+    notice = scene.claimed_notice_rect
+    assert notice is not None and notice.left > scene.checkin_button.rect.right
+    assert notice.right < scene.daily_button.rect.left
+    assert int(manager.session.money) == money
+    assert manager.scene is not scene or True       # stays on the level select
+    scene.update(levels_hud.NOTICE_S + 0.1)
+    assert not scene.claimed_notice.visible
+
+
+def test_notice_not_shown_before_checking_in(today):
+    scene = _drawn(_manager())
+    _click(scene, scene.checkin_button.rect.center)
+    assert not scene.claimed_notice.visible

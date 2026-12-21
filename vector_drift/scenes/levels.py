@@ -14,7 +14,7 @@ from ..level_presets import get_preset, is_dynamic_level
 from ..image_assets import COIN_BALANCE
 from ..ui import Button, draw_coins, draw_text, icon_surface, wrap_text
 from .base import Scene
-from .levels_hud import (CheckinButton, checkin_button_top, draw_shard_counter, draw_tooltip,
+from .levels_hud import (CheckinButton, ClaimedNotice, checkin_button_top, draw_shard_counter, draw_tooltip,
                          first_checkin_button_top, shard_tooltip_lines)
 from .xp_ui import draw_level_row
 
@@ -183,6 +183,7 @@ class LevelSelectScene(Scene):
         # Placed for real under the level row on every draw; this first guess
         # is the same spot, so a click before the first frame still lands.
         self.checkin_button = CheckinButton(first_checkin_button_top())
+        self.claimed_notice = ClaimedNotice()
         self._rebuild_cards()
         # One click from here to the next thing to play (bottom right, clear
         # of the grid and of Main Menu on the other side).
@@ -253,6 +254,15 @@ class LevelSelectScene(Scene):
         if rect is not None:
             surface.blit(icon_surface("check", rect.w, config.SUCCESS), rect)
 
+    def _checkin_clicked(self):
+        """The Check-in button: today already claimed only says so."""
+        self.audio.play("click")
+        if checkin.checked_in(self.session):
+            self.claimed_notice.show()
+
+    def update(self, dt):
+        self.claimed_notice.update(dt)
+
     def _to_menu(self):
         self.audio.play("click")
         from .menu import MenuScene
@@ -288,6 +298,9 @@ class LevelSelectScene(Scene):
             self.checkin_button.handle_event(event)
             self.continue_button.handle_event(event)
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if self.checkin_button.handle_event(event) == "click":
+                self._checkin_clicked()
+                return
             for lid, rect in self.cards:
                 if rect.collidepoint(event.pos):
                     if lid in self.levels:
@@ -354,6 +367,7 @@ class LevelSelectScene(Scene):
         self.checkin_button.place(checkin_button_top(self.level_row_rect))
         self.checkin_button.claimed = checkin.checked_in(self.session)
         self.checkin_button.draw(surface)
+        self.claimed_notice_rect = self.claimed_notice.draw(surface, self.checkin_button.rect)
         cx = config.WINDOW_W // 2
         draw_text(surface, "SELECT LEVEL", (cx, px(110)), 40, config.TEXT, kind="bold", anchor="center")
         draw_text(surface, "Choose a mission", (cx, px(152)), 16, config.TEXT_DIM, anchor="center")

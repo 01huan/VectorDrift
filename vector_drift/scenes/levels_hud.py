@@ -145,3 +145,49 @@ def first_checkin_button_top():
     """checkin_button_top before anything is drawn: two rows of FONT_SIZE bold text above it."""
     row = get_font(FONT_SIZE, "bold").get_height()
     return (px(12), px(12) + row + px(8) + row + px(CHECKIN_GAP))
+
+
+CLAIMED_NOTICE = "Today's reward claimed"
+NOTICE_S = 1.6                      # the notice stays this long ...
+NOTICE_FADE_S = 0.3                 # ... the last part of it fading out
+
+
+class ClaimedNotice:
+    """A short note beside the Check-in button: today's reward is already claimed."""
+
+    def __init__(self):
+        self.left = 0.0             # seconds still to show
+
+    def show(self):
+        self.left = NOTICE_S
+
+    @property
+    def visible(self):
+        return self.left > 0
+
+    def update(self, dt):
+        self.left = max(0.0, self.left - dt)
+
+    def rect(self, button_rect):
+        font = get_font(13, "bold")
+        from ..i18n import translate
+        w = font.size(translate(CLAIMED_NOTICE))[0] + 2 * px(10)
+        rect = pygame.Rect(0, 0, w, button_rect.h)
+        rect.midleft = (button_rect.right + px(8), button_rect.centery)
+        return rect
+
+    def draw(self, surface, button_rect):
+        """Drawn while visible; returns its rect, else None."""
+        if not self.visible:
+            return None
+        rect = self.rect(button_rect)
+        alpha = round(255 * min(1.0, self.left / NOTICE_FADE_S))
+        box = pygame.Surface(rect.size, pygame.SRCALPHA)
+        pygame.draw.rect(box, (12, 16, 30, 230), box.get_rect(), border_radius=px(4))
+        pygame.draw.rect(box, config.PANEL_EDGE, box.get_rect(), width=max(1, px(1)),
+                         border_radius=px(4))
+        draw_text(box, CLAIMED_NOTICE, (rect.w // 2, rect.h // 2), 13, config.TEXT, kind="bold",
+                  anchor="center")
+        box.set_alpha(alpha)
+        surface.blit(box, rect)
+        return rect
