@@ -21,6 +21,8 @@ No changes to collision loop, game loop, Flight, or GameScene.
 import logging
 import math
 
+from .physics_core import segment_hits_circle
+
 log = logging.getLogger(__name__)
 
 # Every pickup kind the game knows: each has an effect (EFFECTS below) and a
@@ -225,8 +227,6 @@ def check_pickups_segment(pickups, p0, p1, hull_radius, ctx=None):
     BEFORE running the effect (single-trigger even if it raises),
     dispatches via EFFECTS. Unknown kinds are consumed with no effect.
     """
-    from .physics import segment_hits_circle  # lazy: avoids import cycle
-
     events = []
     for pickup in pickups or ():
         if pickup.consumed:
