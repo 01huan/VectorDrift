@@ -231,18 +231,41 @@ def _random_maps_cleared_from(stats: dict, records: Any) -> int:
     return 0
 
 
+# A damaged or edited save could ask for any number of chests; Open all opens
+# them one by one, so the count read back is kept to a sane size.
+MAX_SAVED_CHESTS = 999
+
+
+def _count_from(value: Any, default: int, least: int = 0, most: int | None = None) -> int:
+    """A saved count: a real int of at least ``least`` (capped at ``most``), else ``default``."""
+    count = _plain_int(value)
+    if count is None or count < least:
+        return default
+    return count if most is None else min(count, most)
+
+
+def _checkin_days_from(raw: Any) -> dict:
+    """Saved check-in days: ISO day keys only, each reward cleaned (see rewards.clean_saved_reward)."""
+    from ..daily_records import _is_day_key
+    from ..rewards import clean_saved_reward
+    if not isinstance(raw, dict):
+        return {}
+    return {day: clean_saved_reward(reward) for day, reward in raw.items() if _is_day_key(day)}
+
+
 def _chest_fields_from_stats(stats: dict) -> tuple[int, int, dict, int, int]:
     """The check-in and chest fields saved in a profile's stats, as the Session holds them.
 
     Returns (chest_shards, chests_ready, checkin_days, shards_rewarded_level,
-    chests_opened); a missing field gives its default.
+    chests_opened); a missing or broken field (negative, not a whole number,
+    the wrong type) gives its default, and a broken check-in day loses only
+    its reward, not the day.
     """
-    days = stats.get(CHECKIN_DAYS_KEY) or {}
-    return (stats.get(CHEST_SHARDS_KEY, 0),
-            stats.get(CHESTS_READY_KEY, 0),
-            {day: dict(reward) for day, reward in days.items()},
-            stats.get(SHARDS_REWARDED_LEVEL_KEY, 1),
-            stats.get(CHESTS_OPENED_KEY, 0))
+    return (_count_from(stats.get(CHEST_SHARDS_KEY), 0),
+            _count_from(stats.get(CHESTS_READY_KEY), 0, most=MAX_SAVED_CHESTS),
+            _checkin_days_from(stats.get(CHECKIN_DAYS_KEY)),
+            _count_from(stats.get(SHARDS_REWARDED_LEVEL_KEY), 1, least=1),
+            _count_from(stats.get(CHESTS_OPENED_KEY), 0))
 
 
 def _chest_fields_to_stats(session: Any) -> dict:

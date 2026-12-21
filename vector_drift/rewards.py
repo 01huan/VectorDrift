@@ -119,3 +119,22 @@ def apply_reward(session, reward):
     else:
         raise ValueError(f"unknown reward kind {reward.kind!r}")
     return None
+
+
+def clean_saved_reward(raw):
+    """A reward as saved (a dict), with every broken part dropped.
+
+    Gives {} when nothing usable is left: the day it belongs to still counts
+    as checked in, it just has no reward to show.
+    """
+    if not isinstance(raw, dict):
+        return {}
+    kind, amount = raw.get("kind"), raw.get("amount")
+    if kind not in KINDS or isinstance(amount, bool) or not isinstance(amount, int) or amount <= 0:
+        return {}
+    clean = {"kind": kind, "amount": amount}
+    if kind == "abilities":
+        ids = raw.get("abilities")
+        clean["abilities"] = [aid for aid in (ids if isinstance(ids, list) else ())
+                              if isinstance(aid, str)]
+    return clean

@@ -166,3 +166,64 @@ def test_the_chosen_copy_replaces_the_chest_fields(monkeypatch):
     assert target.chest_shards == 2
     assert target.chests_ready == 0
     assert target.checkin_days == {"2026-12-01": {"kind": "coins", "amount": 10}}
+
+
+# --- damaged saves ---------------------------------------------------------------------
+import pytest  # noqa: E402
+
+
+@pytest.mark.parametrize("bad", [-3, "7", 2.5, True, None, [1], {"a": 1}])
+def test_broken_counts_load_as_the_defaults(bad):
+    session = _session_with_chests()
+    _apply_profile_stats(session, {"chest_shards": bad, "chests_ready": bad,
+                                   "shards_rewarded_level": bad, "chests_opened": bad})
+    assert session.chest_shards == 0
+    assert session.chests_ready == 0
+    assert session.shards_rewarded_level == 1
+    assert session.chests_opened == 0
+
+
+def test_rewarded_level_below_one_is_one():
+    session = Session()
+    _apply_profile_stats(session, {"shards_rewarded_level": 0})
+    assert session.shards_rewarded_level == 1
+
+
+def test_a_huge_chest_count_is_capped():
+    from vector_drift.account.integration import MAX_SAVED_CHESTS
+    session = Session()
+    _apply_profile_stats(session, {"chests_ready": 10 ** 18})
+    assert session.chests_ready == MAX_SAVED_CHESTS
+
+
+@pytest.mark.parametrize("bad", ["2026-12-21", ["2026-12-21"], 5, None])
+def test_check_in_days_that_are_not_a_mapping_load_as_none(bad):
+    session = _session_with_chests()
+    _apply_profile_stats(session, {"checkin_days": bad})
+    assert session.checkin_days == {}
+
+
+def test_broken_check_in_entries_are_cleaned():
+    session = Session()
+    _apply_profile_stats(session, {"checkin_days": {
+        "2026-12-20": {"kind": "coins", "amount": 20},
+        "2026-12-21": "coins",                                  # broken reward: the day stays
+        "2026-12-22": {"kind": "gems", "amount": 5},            # unknown kind
+        "2026-12-23": {"kind": "xp", "amount": -50},            # negative amount
+        "2026-12-24": {"kind": "abilities", "amount": 2, "abilities": ["ability_boost", 7]},
+        "not a day": {"kind": "coins", "amount": 10},
+        "2026-02-30": {"kind": "coins", "amount": 10},
+        5: {"kind": "coins", "amount": 10},
+    }})
+    assert session.checkin_days == {
+        "2026-12-20": {"kind": "coins", "amount": 20},
+        "2026-12-21": {},
+        "2026-12-22": {},
+        "2026-12-23": {},
+        "2026-12-24": {"kind": "abilities", "amount": 2, "abilities": ["ability_boost"]},
+    }
+
+
+def test_a_damaged_profile_still_compares():
+    from vector_drift.account.integration import profiles_equal
+    assert profiles_equal(_profile(chest_shards="x", checkin_days=[1]), _profile())
