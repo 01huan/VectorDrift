@@ -737,3 +737,79 @@ x >= 7.2, y >= -2.5 of section 2, with nothing but the checkpoint in it.
 - *A wall without a foot in section 1:* the ships that drop round its end turn up at once.
 - *An exit in the lower half in section 3:* more than ten times as many Swirls find the planet
   from there, because the hard Pull throws everything across y = 0 again.
+
+## Random Drift (ids 999 Easy, 998 Hard)
+
+The Random Drift cards are generated, so they have no single reference answer
+and no fixed layout. They are measured with the same tool as the campaign
+levels: `python tools/check_level_design.py --level 999 --quick --seed 3`
+(criteria 1, 5 and 7 need a hint answer and are skipped on a generated level;
+2, 3, 4 and 6 still run).
+
+Each theme was measured alone, one screen per level, four seeds per theme,
+counting how many answers arrive among the full constant-push grid (1,681 per
+screen), 1,500 uniformly random single blocks and 1,500 uniformly random one or
+two blocks per screen (6,724 constant pushes and 6,000 answers of each random
+kind per theme; every arrival re-flown by the game's own Flight).
+`tools/measure_random_level.py --level <card>
+--template K --seeds 4 --single 1500 --random 1500` reproduces one row (it
+prints the theme's name; on 999, K = 0/1/2 is theme I/II/V, on 998, K = 0/1 is
+theme IV/III). Arrival rates:
+
+| Theme | constant pushes | random single | random 1-2 blocks |
+|---|---|---|---|
+| Random Drift I (open corridor) | 3.29 % | 2.47 % | 3.12 % |
+| Random Drift II (dense corridor) | 2.57 % | 0.88 % | 1.72 % |
+| Random Drift III (wormhole gates) | 0.94 % | 0.93 % | 1.32 % |
+| Random Drift IV (maze) | 0.37 % | 0.62 % | 0.70 % |
+| Random Drift V (extreme time) | 0.00 % | 0.23 % | 0.30 % |
+
+Fewer arriving answers means a harder map. Answers within one map are not
+independent samples (they share its rocks), so these numbers describe the
+answer pool, not a promise about every map: single maps can invert the order
+(one wormhole seed took 45 of 1,681 constant pushes, one dense-corridor seed
+7). The split rests on the pooled card comparison below, not on one map.
+
+So the Easy card (id 999) keeps the two corridor themes and the
+extreme-time slalom, and the Hard card (id 998) keeps the sealed maze and the
+wormhole network. Extreme time is the case where the measures disagree: its
+short clock filters weak answers, so few arrive, but the attraction family
+(1x-32x) reaches every sampled screen (5 of 5 seeds; 8x/16x catch four of the
+five, 1x one). At the cards' 90-step probe cap the validator flags 5 of 5
+extreme-time screens and 0 of 5 maze or wormhole screens; at the campaign's
+600-step cap a wormhole screen can also be passed (3 of 5), though it needs
+seconds of flight while extreme time's clock is half a second. That is why
+extreme time is on the Easy card.
+
+Both cards allow up to three screens (level_merge draws distinct themes, so
+the two-template Hard card tops out at two). The AI Solver probe is switched
+off on the cards: it is informational and never rejects a level, so it only
+cost opening time. Across 1,000 seeds per card no opening took a second: Easy
+averaged 0.08 s (max 0.32 s), Hard 0.17 s (max 0.47 s, 0.53 s under load); the
+exact times move with machine load.
+
+The final card comparison measured every screen of three generated levels per
+card, with the full constant-push grid and 1,000 random single blocks plus
+1,000 random one-or-two-block answers per screen. Arrivals, with 95 % Wilson
+intervals (again per answer, not per map):
+
+| Answer space | Easy (999) | Hard (998) |
+|---|---|---|
+| constant pushes (exhaustive) | 1.73 % [1.44-2.07] | 0.46 % [0.32-0.65] |
+| random single blocks | 1.05 % [0.78-1.42] | 0.47 % [0.30-0.74] |
+| random one or two blocks | 1.25 % [0.95-1.64] | 0.65 % [0.44-0.95] |
+
+The intervals do not overlap for constant pushes or single blocks (they only
+touch for one-or-two-block answers): the Easy card is roughly two to four
+times as likely to be passed by a simple answer as the Hard card.
+
+A third, independent signal is the game's own AI Solver with a deliberately
+tight budget (`general_poly`, 10 particles, 400 simulations, 3 runs per
+screen, 10 seeds per card): the Easy card solved 42 of 42 runs after a median
+of 40 simulations (mean 45), the Hard card 35 of 42 after a median of 50 (mean
+78). It needs more search to find an answer on the Hard card and sometimes
+does not within the budget, which agrees with the labels. (The solver
+run uses `PSOSolver` with `PSOConfig(template_key="general_poly",
+n_particles=10, max_simulations=400, early_stop_on_success=True,
+n_workers=1)` and run seed `5000 + 131*seed + 17*section + run`, three runs per
+screen and ten seeds per card.)

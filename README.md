@@ -240,16 +240,17 @@ The same solver has a second job behind the scenes: the procedural level validat
 | Kind | Id | How it appears |
 |---|---|---|
 | Campaign | `1`–`21` | Hand-designed levels, from "First Drift" to the three-screen finale; ten of them span multiple screens, for 35 playable screens in total. |
-| Random Drift | `999` | A fresh map generated on demand from difficulty presets. |
+| Random Drift: Easy | `999` | A fresh map from the easier half of the theme pool: open corridors, fast clocks. |
+| Random Drift: Hard | `998` | A fresh map from the harder half: sealed maze, wormhole gates. |
 | Daily Challenge | `900` | One generated map per day, identical for every player. |
 | Custom | `1000` and above | Levels you build in the editor and save to your profile. |
 | Community | negative ids | Levels downloaded from other players; kept in a separate registry so they can never overwrite your own work. |
 
-Campaign levels introduce one idea at a time — a pull toward a line (First Pull), shockwaves, wormholes, a swirl around a point (First Swirl), extratime, Unbound, shields, a push that grows along the way (First Ramp), a flight that needs the Extratime (Borrowed Time), a wormhole with a turn on either side (U-Turn), then multi-screen courses, up to one that asks for another kind of field block on each of its three screens (Grand Tour). The level selector shows "Coming soon" cards up to level 24, and a level's **id** is its permanent identity in saves while its **number** is just its position on the selector: the campaign is played in the order of `LEVELS` in `data_levels.py`, so First Pull (id 15) is level 2 and First Swirl (id 2) is level 5, after the three levels that pull toward a line. The Random Drift card comes right after the last campaign level, as level 22.
+Campaign levels introduce one idea at a time — a pull toward a line (First Pull), shockwaves, wormholes, a swirl around a point (First Swirl), extratime, Unbound, shields, a push that grows along the way (First Ramp), a flight that needs the Extratime (Borrowed Time), a wormhole with a turn on either side (U-Turn), then multi-screen courses, up to one that asks for another kind of field block on each of its three screens (Grand Tour). The level selector shows "Coming soon" cards up to level 24, and a level's **id** is its permanent identity in saves while its **number** is just its position on the selector: the campaign is played in the order of `LEVELS` in `data_levels.py`, so First Pull (id 15) is level 2 and First Swirl (id 2) is level 5, after the three levels that pull toward a line. The two Random Drift cards come right after the last campaign level, as levels 22 (Easy) and 23 (Hard).
 
-Random levels are not hand-placed. `level_presets.py` holds all the difficulty knobs (targets, rocks, portals, pickups, time limits and five themes — corridor, dense, portal-network, maze and extreme-time), `random_level.py` lays out one or more screens from them, `level_merge.py` combines up to three screens, and `level_validator.py` checks the result **before you ever see it**. Validation has two layers: a fast geometric pass (occupancy grid plus A* reachability, required pickups, sealed wormholes, intended route clear) and a short deterministic solver probe. Difficulty warnings flag maps that may be too easy or too hard, but never reject one outright. Adding a new random difficulty is a data change, not a code change.
+Random levels are not hand-placed. `level_presets.py` holds all the difficulty knobs (targets, rocks, portals, pickups, time limits and five themes — corridor, dense, portal-network, maze and extreme-time), `random_level.py` lays out one or more screens from them, `level_merge.py` merges the screens (up to three; the Hard card's two themes top it out at two), and `level_validator.py` checks the result **before you ever see it**. Validation has two layers: a fast geometric pass (occupancy grid plus A* reachability, required pickups, sealed wormholes, intended route clear) and a short deterministic solver probe. Difficulty warnings flag maps that may be too easy or too hard, but never reject one outright. The five themes are split between two cards by measurement (`tools/check_level_design.py`, which counts how many simple answers arrive, plus a scaled-attraction probe): Easy keeps the two corridor themes and the extreme-time slalom, Hard keeps the sealed maze and the wormhole network. Both cards use the same generator and validation budget, and the solver probe is skipped on them, so an opening takes well under a second. Adding a new random difficulty is a data change, not a code change.
 
-For generated maps the selector tracks **Maps cleared N** instead of a best time, because the map is different every run.
+For generated maps the selector tracks **Maps cleared N** instead of a best time, because the map is different every run; the count is shared by both Random Drift cards.
 
 ## Daily Challenge
 
@@ -541,13 +542,19 @@ The Settings screen offers separate music and sound sliders, toggles, display mo
 
 ### Level design check
 
-`tools/check_level_design.py` measures whether a campaign level can be passed without its idea: it flies the Hint answers, every constant force, the level without its key pickup or wormhole, millions of single blocks, and random answers. `docs/level-design-notes.md` explains the seven criteria and records how the newest levels were designed. The level is given by its **id**, not its number:
+`tools/check_level_design.py` measures whether a level can be passed without its idea: it flies the Hint answers, every constant force, the level without its key pickup or wormhole, millions of single blocks, and random answers. `docs/level-design-notes.md` explains the seven criteria and records how the newest levels were designed. It also measures generated levels (a Random Drift map has no Hint answer, so criteria 1, 5 and 7 are skipped and 2, 3, 4 and 6 still run). The level is given by its **id**, not its number:
 
 ```bash
 python tools/check_level_design.py --level 18          # the full check, some minutes
 python tools/check_level_design.py --level 18 --quick  # thinner grids, some seconds
 python tools/check_level_design.py --level 19 --without ramp  # no key element: can two blocks do without a Ramp?
+python tools/check_level_design.py --level 999 --quick --seed 3  # one Random Drift: Easy layout
 ```
+
+On a generated level `--quick` still takes tens of seconds to a few minutes:
+every arrival it finds is re-flown by the game's own Flight, and a generated
+map has many arrivals. Criteria 1, 5 and 7 need a reference answer and are
+skipped there; 2, 4 and 6 run (3 when the screen has a key element).
 
 ### Play log
 
@@ -595,11 +602,12 @@ VectorDrift/
 │   ├── make_music.py           Synthesizes the music tracks
 │   ├── make_sounds.py          Synthesizes the sound effects
 │   ├── check_daily.py          Checks the daily generator
-│   ├── check_level_design.py   Measures how hard a campaign level is to pass
+│   ├── check_level_design.py   Measures how hard a level is to pass (campaign or generated)
+│   ├── measure_random_level.py Multi-seed difficulty of a Random Drift card, with intervals
 │   ├── fast_flight.py          Flies many force fields at once for that check
 │   ├── daily_report.py         Template mix and timing of either daily generator version
 │   └── play_report.py          Summarizes the local play log
-├── tests/                      295 test modules + conftest, 6,792 collected tests
+├── tests/                      297 test modules + conftest, 6,829 collected tests
 └── vector_drift/
     ├── config.py               Layout, physics, economy and daily constants
     ├── expr_lexer/parser/grammar/evaluator/registry.py   The formula language
@@ -633,7 +641,7 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The suite contains 295 test modules plus a shared conftest; `pytest` collects 6,792 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`), which is how CI runs the suite.
+The suite contains 297 test modules plus a shared conftest; `pytest` collects 6,829 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`), which is how CI runs the suite.
 
 To extend the game: add fixed levels to `data_levels.py`; add a random difficulty in `level_presets.py`; add a pickup with one effect function, one renderer and one placement rule; add a solver template to `solver/templates.py`; add a translation in `translations.py` (and the Japanese/Korean catalogues); add art or audio to `assets/` using the slot names documented in the asset READMEs. Each of these is designed as a registry or a data table, so new content does not require rewriting the game loop.
 
