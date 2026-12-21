@@ -644,6 +644,11 @@ def reset_session_to_guest(session: Any) -> None:
     session.xp_rewarded_level = 1
     session.random_maps_cleared = 0
     session.daily_records = {}
+    session.chest_shards = 0
+    session.chests_ready = 0
+    session.checkin_days = {}
+    session.shards_rewarded_level = 1
+    session.chests_opened = 0
     # Delete player-created (local custom) levels together with the rest of
     # local data, so "Delete local data" removes them from memory and the
     # data registry (the guest profile file is already cleared by the caller).

@@ -82,3 +82,32 @@ def test_an_old_profile_without_the_keys_loads_the_defaults():
     assert session.chests_ready == 0
     assert session.checkin_days == {}
     assert session.chests_opened == 0
+
+
+# --- guest save -------------------------------------------------------------------
+def test_chest_fields_survive_a_guest_save_and_load():
+    from vector_drift.account.integration import (load_guest_profile_into_session,
+                                                  save_guest_profile)
+    original = _session_with_chests()
+    save_guest_profile(original)
+    loaded = Session()
+    assert load_guest_profile_into_session(loaded) is True
+    _assert_same_chests(loaded, original)
+
+
+def test_guest_profile_carries_the_chest_fields():
+    from vector_drift.account.integration import session_to_guest_profile
+    stats = session_to_guest_profile(_session_with_chests()).stats
+    for key in CHEST_KEYS:
+        assert key in stats
+
+
+def test_deleting_local_data_resets_the_chest_fields():
+    from vector_drift.account.integration import reset_session_to_guest
+    session = _session_with_chests()
+    reset_session_to_guest(session)
+    assert session.chest_shards == 0
+    assert session.chests_ready == 0
+    assert session.checkin_days == {}
+    assert session.shards_rewarded_level == 1
+    assert session.chests_opened == 0
