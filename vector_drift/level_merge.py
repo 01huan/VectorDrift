@@ -117,7 +117,7 @@ def _merge_levels(preset, levels):
     """
     if len(levels) == 1:
         return replace(levels[0], id=preset.level_id, name=preset.name,
-                       ship_id=levels[0].ship_id, sections=())
+                       sections=())
     sections = tuple(SectionSpec(
         start=tuple(level.start),
         target_center=tuple(level.target_center),

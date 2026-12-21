@@ -21,7 +21,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Optional, Sequence
 
-from .community_core import (SORT_NEWEST, SORT_OLDEST, CommunityItemInfo, FuzzyMatcher, SortOption, SortTable, average_rating, cached_matcher, filter_items, float_of, fuzzy_score, int_of, normalize_text, sort_label_for, text_of, timestamp_of)
+from .community_core import (SORT_NEWEST, SORT_OLDEST, CommunityItemInfo, FuzzyMatcher, SortOption, SortTable, average_rating, filter_items, float_of, fuzzy_score, int_of, normalize_text, sort_label_for, text_of, timestamp_of)
 # The kinds the game knows live with the pickup rules (no pygame there), so
 # the browser can sort by "how many of this pickup" without importing pygame.
 from .pickups import PICKUP_KINDS
@@ -78,14 +78,6 @@ SORT_KEYS = tuple(key for key, _label, _desc in SORT_OPTIONS)
 SORT_LABELS = {key: label for key, label, _desc in SORT_OPTIONS}
 SORT_DEFAULT_DESCENDING = {key: desc for key, _label, desc in SORT_OPTIONS}
 SORT_TABLE = SortTable(tuple(SortOption(key, label, desc) for key, label, desc in SORT_OPTIONS))
-
-# Re-exported shared pieces (kept under their historical names).
-_text = text_of
-_int = int_of
-_float = float_of
-_timestamp = timestamp_of
-_cached_matcher = cached_matcher
-
 
 # --- the browsable level ----------------------------------------------------
 

@@ -115,17 +115,6 @@ class LocalProfileManager:
             return None
         return data if isinstance(data, dict) else None
 
-    def save_profile(self, profile: PlayerProfile) -> None:
-        self.save(profile)
-
-    def save_session(self, session: Any) -> None:
-        from .integration import session_to_profile
-        try:
-            profile = session_to_profile(session, "guest")
-        except Exception:
-            return
-        self.save(profile)
-
     def load(self) -> Optional[PlayerProfile]:
         try:
             text = self.path.read_text(encoding="utf-8")
@@ -226,9 +215,6 @@ class LocalProfileManager:
             pass
         _last_written.pop(self.path, None)
         _unsafe_to_overwrite.discard(self.path)
-
-    def delete_profile(self) -> None:
-        self.clear()
 
     @staticmethod
     def _coerce(value: Any) -> Optional[PlayerProfile]:

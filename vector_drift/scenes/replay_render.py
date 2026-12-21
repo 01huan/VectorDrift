@@ -16,7 +16,7 @@ from ..physics import PHASE_DURATION
 from ..ui import fit_text, wrap_text
 from . import ability_effects as afx
 from . import pickup_effects as pfx
-from .replay_data import START_MARKER_RADIUS_M, center_key, formula_texts, trail_strokes
+from .replay_data import START_MARKER_RADIUS_M, center_key, formula_texts, is_teleport, trail_strokes
 
 
 def _rm():
@@ -93,15 +93,6 @@ class ReplayRenderMixin:
             return float(frame.x), float(frame.y)
         return float(frame.get("x", 0.0)), float(frame.get("y", 0.0))
 
-    @staticmethod
-    def _frame_val(frame, key, default=0.0):
-        if hasattr(frame, key):
-            try:
-                return float(getattr(frame, key))
-            except (TypeError, ValueError):
-                return default
-        return float(frame.get(key, default) if isinstance(frame, dict) else default)
-
     def _checkpoint_taken(self):
         """The launch reached its checkpoint and playback is at that moment."""
         if "REACHED" not in str(self.records[self.index].get("outcome", "")):
@@ -140,16 +131,28 @@ class ReplayRenderMixin:
         except (TypeError, ValueError, OverflowError):
             return color
 
+    def _pickup_radii(self):
+        """center key -> radius of the record's own pickups, built once.
+
+        _pickup_effects asks for a radius per event on every drawn frame; a
+        scan of every pickup each time made drawing quadratic in their count.
+        """
+        base = getattr(self, "_base_pickups", ()) or ()
+        cache = getattr(self, "_pickup_radius_cache", None)
+        if cache is None or cache[0] is not base:
+            radii = {}
+            for pickup in base:
+                try:
+                    radii.setdefault(center_key(pickup.center), float(pickup.radius))
+                except (TypeError, ValueError, AttributeError):
+                    continue
+            cache = (base, radii)
+            self._pickup_radius_cache = cache
+        return cache[1]
+
     def _pickup_radius(self, center):
         """Radius (m) of the pickup at ``center`` (an event only names its centre)."""
-        key = center_key(center)
-        for pickup in getattr(self, "_base_pickups", ()) or ():
-            try:
-                if center_key(pickup.center) == key:
-                    return float(pickup.radius)
-            except (TypeError, ValueError, AttributeError):
-                continue
-        return pfx.DEFAULT_RADIUS_M
+        return self._pickup_radii().get(center_key(center), pfx.DEFAULT_RADIUS_M)
 
     def _pickup_effects(self, frame):
         """The live pickup effects rebuilt at the playback position.
@@ -494,25 +497,6 @@ class ReplayRenderMixin:
         except (pygame.error, TypeError, ValueError, OverflowError):
             pass
 
-    def _draw_money_fx(self, surface, frame):
-        """The "+N" of taken coins, rebuilt from the playback position.
-
-        The record's coins vanish without any feedback, so the replay shows the
-        same floating "+N" the live game shows (the coin count itself never
-        jumps in a replay: presentation only, no coins are awarded here).
-        """
-        self._draw_fly_texts(surface, frame, kinds=("money",))
-
-    def _draw_shockwave_fx(self, surface, frame):
-        """Rebuild the shockwave's explosion at the current playback position.
-
-        The re-simulated events are stamped with the time of the segment that
-        triggered them, so the blast appears for BURST_S seconds after it
-        happened (the same effect as the live game). Seeking back and forth
-        draws it again at the same place and over the same range.
-        """
-        self._draw_pickup_fx(surface, frame, kinds=("shockwave",))
-
     def _draw_ability_fx(self, surface, frame):
         """The flashes of the abilities that were used, at the playback spot.
 
@@ -535,6 +519,34 @@ class ReplayRenderMixin:
                              self._viewport.length, self._t)
         except (pygame.error, TypeError, ValueError, OverflowError, MemoryError):
             pass
+
+    def _trail_strokes(self, frames, end):
+        """trail_strokes(frames[:end]), extended as playback advances.
+
+        Drawing runs every frame and a record can hold thousands of frames:
+        splitting the whole trail again each time made a replay quadratic in
+        its length. The frames of a record only grow while it plays, so the
+        strokes are kept and only the new frames are split. A seek backwards
+        (or another record) starts over.
+        """
+        cache = self._trail_cache
+        if cache is None or cache[0] is not frames or end < cache[1]:
+            strokes, done = [], 0
+        else:
+            strokes, done = cache[2], cache[1]
+        new = frames[done:end]
+        if new:
+            if strokes:
+                # Overlap by the last frame: the splitter then says whether
+                # the first new frame continues that stroke or starts one.
+                chunk = trail_strokes([strokes[-1][-1], *new])
+                if len(chunk[0]) > 1:
+                    strokes[-1] = chunk[0]
+                strokes.extend(chunk[1:])
+            else:
+                strokes = trail_strokes(new)
+        self._trail_cache = (frames, end, strokes)
+        return strokes
 
     def draw(self, surface):
         surface.fill(config.BG)
@@ -610,18 +622,21 @@ class ReplayRenderMixin:
 
         frames = self.player.record.frames if self.player.record else []
         end = max(0, min(self.player.index + 1, len(frames)))
-        trail = list(frames[:end])
         cur = self._current_frame() or {}
-        if (cur and self.player.index < len(frames) - 1
-                and self._playback_time > self._frame_times[self.player.index]
-                and not (frames[self.player.index + 1].warp
-                         and cur.get("x") == frames[self.player.index].x
-                         and cur.get("y") == frames[self.player.index].y)):
-            trail.append(cur)
-        for stroke in trail_strokes(trail):
-            if len(stroke) < 2:
+        append_cur = bool(
+            cur and self.player.index < len(frames) - 1
+            and self._playback_time > self._frame_times[self.player.index]
+            and not (frames[self.player.index + 1].warp
+                     and cur.get("x") == frames[self.player.index].x
+                     and cur.get("y") == frames[self.player.index].y))
+        strokes = self._trail_strokes(frames, end)
+        for i, stroke in enumerate(strokes):
+            join_cur = (append_cur and i == len(strokes) - 1
+                        and not is_teleport(stroke[-1], cur))
+            points = [*stroke, cur] if join_cur else stroke
+            if len(points) < 2:
                 continue
-            pts = [self._viewport.to_screen(*self._frame_xy(f)) for f in stroke]
+            pts = [self._viewport.to_screen(*self._frame_xy(f)) for f in points]
             try:
                 pygame.draw.lines(surface, config.TRAIL, False, pts, max(1, px(2)))
             except pygame.error:

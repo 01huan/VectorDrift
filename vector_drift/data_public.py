@@ -167,25 +167,24 @@ def level_spec_from_public(raw, level_id):
     if not isinstance(sections_raw, (list, tuple)):
         raise ValueError("sections must be a list")
     # Allow top-level fields to be derived from the first section when a
-    # multi-section layout is supplied without repeating them.
-    if sections_raw and "start" not in raw:
-        raw = dict(raw)
-        raw["start"] = sections_raw[0].get("start") if isinstance(sections_raw[0], dict) else None
-    if sections_raw and "target_center" not in raw:
-        raw = dict(raw)
-        raw["target_center"] = sections_raw[0].get("target_center") if isinstance(sections_raw[0], dict) else None
-    if sections_raw and "target_radius" not in raw:
-        raw = dict(raw)
-        raw["target_radius"] = sections_raw[0].get("target_radius") if isinstance(sections_raw[0], dict) else None
-    # Mirror the remaining per-screen props of section 1 the same way
-    # multi_section_level does, so consumers that read the top-level fields
-    # (thumbnails, previews) see the same level the player flies.
-    first_section = sections_raw[0] if sections_raw and isinstance(sections_raw[0], dict) else None
-    if first_section is not None:
-        for key in ("time_limit", "obstacles", "pickups", "holes"):
-            if key not in raw and key in first_section:
-                raw = dict(raw)
-                raw[key] = first_section[key]
+    # multi-section layout is supplied without repeating them. They are
+    # collected first so the (possibly large, untrusted) dict is copied once.
+    if sections_raw:
+        first_section = sections_raw[0] if isinstance(sections_raw[0], dict) else None
+        mirrored = {}
+        for key in ("start", "target_center", "target_radius"):
+            if key not in raw:
+                mirrored[key] = (first_section.get(key)
+                                 if first_section is not None else None)
+        # Mirror the remaining per-screen props of section 1 the same way
+        # multi_section_level does, so consumers that read the top-level fields
+        # (thumbnails, previews) see the same level the player flies.
+        if first_section is not None:
+            for key in ("time_limit", "obstacles", "pickups", "holes"):
+                if key not in raw and key in first_section:
+                    mirrored[key] = first_section[key]
+        if mirrored:
+            raw = {**raw, **mirrored}
     for required in ("start", "target_center", "target_radius"):
         if required not in raw:
             raise ValueError(f"{required} is required")

@@ -120,10 +120,6 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
         self.timeline_card_rect = pygame.Rect(tl_card_x, tl_card_y, tl_card_w, px(80))
         self.timeline_rect = pygame.Rect(tl_card_x + px(20), tl_card_y + px(44),
                                         tl_card_w - px(40), px(8))
-        self.slider_rect = self.timeline_rect
-        self.seekbar_rect = self.timeline_rect
-        self.scrubber_rect = self.timeline_rect
-        self.time_slider_rect = self.timeline_rect
         self._dragging_timeline = False
         self._timeline_dragging = False
 
@@ -144,6 +140,7 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
         self.index = max(0, min(len(self.records) - 1, idx))
         rec = self.records[self.index]
         self._timeline_cache = None
+        self._trail_cache = None
         self.player = ReplayPlayer(rec)
         self.player.seek(0)
         frames = self.player.record.frames if self.player.record else []
@@ -211,6 +208,7 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
         self._ability_events = ()
         self._pickup_sync_events = ()
         self._timeline_cache = None
+        self._trail_cache = None
         self._target_center = (0.0, 0.0)
         self._target_radius = 0.5
         self._start = (0.0, 0.0)
@@ -275,8 +273,8 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
 
         fx_text = str(rec.get("fx_text", "") or "")
         fy_text = str(rec.get("fy_text", "") or "")
-        fx, fx_err, _fx_pos = diagnose_expression(fx_text)
-        fy, fy_err, _fy_pos = diagnose_expression(fy_text)
+        fx, _, _fx_pos = diagnose_expression(fx_text)
+        fy, _, _fy_pos = diagnose_expression(fy_text)
         self._field_layer = None
         self._max_force = 0.0
         # A record saved under older rules may no longer parse: the flight
@@ -509,10 +507,7 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
                     # index-based fallback timeline, and events must line up
                     # with it (see replay_timeline._make_frame_times).
                     seg_t = self._frame_times[i] if i < len(self._frame_times) else 0.0
-                    try:
-                        events.extend(self._consume_segment(prev, xy, seg_t))
-                    except Exception:
-                        pass
+                    events.extend(self._consume_segment(prev, xy, seg_t))
                 prev = xy
             try:
                 events = self._reconcile_recorded_events(events, frames)

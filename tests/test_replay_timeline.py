@@ -110,11 +110,11 @@ def test_draw_timeline_with_frames():
     scene._draw_timeline(surf)  # should not raise
 
 
-def test_seek_time_public_api():
+def test_seek_time_positions_playback():
     scene = _make_scene()
     t0 = scene._frame_times[0]
     t1 = scene._frame_times[-1]
-    scene.seek_time(0.5)
+    scene._seek_time(0.5)
     expected = t0 + (t1 - t0) * 0.5
     assert abs(scene._playback_time - expected) < 1e-6
 
@@ -122,7 +122,7 @@ def test_seek_time_public_api():
 def test_timeline_fraction():
     scene = _make_scene()
     assert scene._timeline_fraction() == 0.0
-    scene.seek_time(0.5)
+    scene._seek_time(0.5)
     assert abs(scene._timeline_fraction() - 0.5) < 1e-6
 
 
@@ -131,15 +131,6 @@ def test_timeline_hit():
     rect = scene.timeline_rect
     assert scene._timeline_hit((rect.x + rect.w // 2, rect.centery)) is True
     assert scene._timeline_hit((rect.x + rect.w // 2, rect.y - 100)) is False
-
-
-def test_timeline_rect_aliases_exist():
-    scene = _make_scene()
-    assert scene.timeline_rect is not None
-    assert scene.slider_rect is scene.timeline_rect
-    assert scene.seekbar_rect is scene.timeline_rect
-    assert scene.scrubber_rect is scene.timeline_rect
-    assert scene.time_slider_rect is scene.timeline_rect
 
 
 def test_the_track_sits_inside_its_card_under_the_plot():

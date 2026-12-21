@@ -559,9 +559,6 @@ class LevelSelectScene(Scene):
         self._rebuild_cards()
         return True
 
-    def _next_page(self):
-        return self._turn(1)
-
     def page_dots(self):
         """((x, y), filled) per page: centred under the grid, filled for this page."""
         grid = self.grid_rect()

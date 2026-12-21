@@ -33,7 +33,6 @@ from .data_models import (
     section_count,
     section_level,
     section_shift,
-    ship_unlocked,
 )
 from .data_levels import LEVELS
 from .data_public import level_spec_from_public
@@ -125,6 +124,16 @@ _COMMUNITY_IDS_BY_REMOTE: dict[str, int] = {}
 COMMUNITY_REMOTE_IDS: dict[int, str] = {}
 
 
+def _free_community_id(candidate) -> int:
+    """``candidate`` or the next lower id nobody uses (negative namespace)."""
+    while (candidate in CUSTOM_LEVELS or candidate in COMMUNITY_REMOTE_IDS
+           or candidate in COMMUNITY_LEVELS):
+        candidate -= 1
+        if candidate <= -COMMUNITY_ID_SPACE:
+            raise RuntimeError("community level id space exhausted")
+    return candidate
+
+
 def community_level_id(remote_id) -> int:
     """Local id for a community row, stable for the same remote UUID.
 
@@ -135,22 +144,14 @@ def community_level_id(remote_id) -> int:
     if not key:
         # No remote id to key on (should not happen with Supabase rows):
         # hand out a fresh unique id instead of reusing one.
-        candidate = -1
-        while candidate in CUSTOM_LEVELS or candidate in COMMUNITY_REMOTE_IDS or candidate in COMMUNITY_LEVELS:
-            candidate -= 1
-            if candidate <= -COMMUNITY_ID_SPACE:
-                raise RuntimeError("community level id space exhausted")
+        candidate = _free_community_id(-1)
         COMMUNITY_REMOTE_IDS[candidate] = ""
         return candidate
     cached = _COMMUNITY_IDS_BY_REMOTE.get(key)
     if cached is not None:
         return cached
     digest = hashlib.sha256(key.encode("utf-8")).digest()
-    candidate = -1 - (int.from_bytes(digest[:7], "big") % COMMUNITY_ID_SPACE)
-    while candidate in CUSTOM_LEVELS or candidate in COMMUNITY_REMOTE_IDS or candidate in COMMUNITY_LEVELS:
-        candidate -= 1
-        if candidate <= -COMMUNITY_ID_SPACE:
-            raise RuntimeError("community level id space exhausted")
+    candidate = _free_community_id(-1 - (int.from_bytes(digest[:7], "big") % COMMUNITY_ID_SPACE))
     _COMMUNITY_IDS_BY_REMOTE[key] = candidate
     COMMUNITY_REMOTE_IDS[candidate] = key
     return candidate
@@ -338,7 +339,7 @@ __all__ = [
     "level_ship_id", "DEFAULT_SHIP_ID",
     "community_remote_id", "COMMUNITY_ID_SPACE", "COMMUNITY_REMOTE_IDS",
     "section_count", "section_level", "section_shift", "multi_section_level",
-    "ship_unlocked", "default_ship_id", "level_holes",
+    "default_ship_id", "level_holes",
     "custom_level_to_snapshot", "custom_level_from_snapshot",
     "level_spec_from_public",
     "_owned_ship_ids",

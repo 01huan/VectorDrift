@@ -50,11 +50,6 @@ def _significant_digits(raw: str) -> int:
     s = text.replace(".", "").lstrip("0")
     if not s:
         return 1  # literal is zero
-    # Strip exponent suffix if a future _NUMBER_RE ever captures one.
-    for sep in ("e", "E"):
-        if sep in text:
-            s = s.split(sep)[0].lstrip("0") or "1"
-            break
     return len(s)
 
 
@@ -96,10 +91,8 @@ def _read_number(text, i):
     raw = match.group()
     if _significant_digits(raw) > MAX_NUMBER_DIGITS:
         raise ParseError("Number too large", i)
-    try:
-        value = float(raw)
-    except (ValueError, OverflowError) as exc:
-        raise ParseError("Number too large", i) from exc
+    # _NUMBER_RE only matches digits and one dot, which float() always reads.
+    value = float(raw)
     if not math.isfinite(value) or abs(value) > MAX_ABS_RESULT:
         raise ParseError("Number too large", i)
     return Token("num", value, i), end
@@ -180,10 +173,17 @@ def tokenize(text):
     1000 and ``2 x`` is ``2x``.  Positions (in tokens and in errors) still
     point into the text as typed, so the editor underlines the right place.
     """
-    kept = [i for i, ch in enumerate(text) if not ch.isspace()]
-    compact = "".join(text[i] for i in kept)
+    if any(ch.isspace() for ch in text):
+        kept = [i for i, ch in enumerate(text) if not ch.isspace()]
+        compact = "".join(text[i] for i in kept)
+    else:
+        # The common case: no mapping to build, positions are already right.
+        kept = None
+        compact = text
 
     def typed(pos):
+        if kept is None:
+            return pos
         return kept[pos] if pos < len(kept) else len(text)
 
     try:
@@ -242,15 +242,8 @@ def _tokenize_compact(text):
     return expanded
 
 
-# Backward-compatible private alias.
-_tokenize = tokenize
-
-
 __all__ = [
-    "Token", "_Token", "_tokenize", "tokenize", "_significant_digits",
+    "Token", "tokenize", "_significant_digits",
     "ends_atom", "starts_atom", "name_pieces", "is_unknown_call",
     "_NUMBER_RE", "_IDENT_RE",
 ]
-
-# Private alias used by older imports.
-_Token = Token

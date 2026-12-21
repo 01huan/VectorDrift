@@ -3,6 +3,7 @@ import logging
 import math
 
 from .. import config
+from .. import replay
 from ..coords import fit_zoom
 from ..physics import Outcome
 log = logging.getLogger(__name__)
@@ -176,21 +177,25 @@ class GameUpdateMixin:
     def _record_replay_frame(self, flight=None):
         try:
             flight = flight or self.flight
-            x, y, vx, vy = flight.x, flight.y, flight.vx, flight.vy
             force = getattr(flight, "_step_force", None)
-            fx, fy = force if force is not None else flight.force
+            if force is None:
+                force = flight.force
             frame = {
                 "t": float(getattr(flight, "time", 0.0)),
-                "x": float(x), "y": float(y),
-                "vx": float(vx), "vy": float(vy),
-                "fx": float(fx), "fy": float(fy),
+                "x": float(flight.x), "y": float(flight.y),
+                "vx": float(flight.vx), "vy": float(flight.vy),
+                "fx": float(force[0]), "fy": float(force[1]),
             }
             jumps = getattr(flight, "jumps", 0)
             if jumps > self._replay_jumps:
                 frame["warp"] = True
                 self._replay_jumps = jumps
-            self._replay_frames.append(frame)
-            self._trim_replay_frames()
+            frames = self._replay_frames
+            frames.append(frame)
+            # Checked here, every physics step: reading the module attribute
+            # (not a copied constant) keeps a test's monkeypatched cap live.
+            if len(frames) > 2 * replay.MAX_REPLAY_FRAMES:
+                self._trim_replay_frames()
         except Exception:  # noqa: BLE001 - a broken replay frame must not stop the flight
             if not getattr(self, "_replay_record_error_logged", False):
                 self._replay_record_error_logged = True
@@ -203,28 +208,7 @@ class GameUpdateMixin:
         it is sampled back down to it: the replay keeps the whole flight
         instead of stopping early (see replay.cap_frames).
         """
-        from ..replay import MAX_REPLAY_FRAMES, cap_frames
-        if len(self._replay_frames) > 2 * MAX_REPLAY_FRAMES:
-            self._replay_frames = cap_frames(self._replay_frames, MAX_REPLAY_FRAMES)
+        if len(self._replay_frames) > 2 * replay.MAX_REPLAY_FRAMES:
+            self._replay_frames = replay.cap_frames(self._replay_frames, replay.MAX_REPLAY_FRAMES)
 
     # ------------------------------------------------------------------ draw
-
-from ._delegation import _gm
-def PSOConfig(*a, **k):
-    return _gm().PSOConfig(*a, **k)
-def draw_coins(*a, **k):
-    return _gm().draw_coins(*a, **k)
-def draw_icon_row(*a, **k):
-    return _gm().draw_icon_row(*a, **k)
-def draw_text(*a, **k):
-    return _gm().draw_text(*a, **k)
-def get_hint(*a, **k):
-    return _gm().get_hint(*a, **k)
-def get_level(*a, **k):
-    return _gm().get_level(*a, **k)
-def run_solver_async(*a, **k):
-    return _gm().run_solver_async(*a, **k)
-
-
-def GameScene(*a, **k):
-    return _gm().GameScene(*a, **k)

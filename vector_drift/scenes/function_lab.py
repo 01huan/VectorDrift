@@ -96,7 +96,6 @@ CONFIRM_PAD = 24
 CONFIRM_BUTTON = (130, 38)
 
 # The probe: a 1 kg particle released on the map, integrated like the ship.
-PROBE_MASS = 1.0
 PROBE_START = (-6.0, 0.0)              # where the ship usually starts
 PROBE_STEPS = 900                      # 7.5 s at the game's 1/120 s step
 PROBE_LIMIT_M = 30.0                   # stop when it is this far out

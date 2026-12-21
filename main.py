@@ -123,15 +123,22 @@ def margin_rects(display, canvas, offset):
     return [r for r in rects if r[2] > 0 and r[3] > 0]
 
 
-def to_canvas(event, offset):
-    """Shift mouse positions from display to canvas coordinates."""
+def _fit_target(display, canvas_size, factor=None):
+    """The centered target area for the canvas, fitted to the display.
+
+    ``factor`` is the wanted scale; None means as large as the display allows.
+    The OS may clamp the window (a maximized one cannot grow past the work
+    area), so the scale is capped by the display that was really opened.
+    """
     import pygame
-    MOUSE_EVENTS = (pygame.MOUSEMOTION, pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP)
-    if offset == (0, 0) or event.type not in MOUSE_EVENTS:
-        return event
-    data = dict(event.dict)
-    data["pos"] = (event.pos[0] - offset[0], event.pos[1] - offset[1])
-    return pygame.event.Event(event.type, data)
+
+    win_w, win_h = display.get_size()
+    limit = min(win_w / canvas_size[0], win_h / canvas_size[1])
+    factor = limit if factor is None else min(factor, limit)
+    size = tuple(max(1, round(axis * factor)) for axis in canvas_size)
+    rect = pygame.Rect((0, 0), size)
+    rect.center = display.get_rect().center
+    return display.subsurface(rect), rect.topleft
 
 
 class GameDisplay:
@@ -141,8 +148,6 @@ class GameDisplay:
         self.apply(mode, size)
 
     def apply(self, mode, size):
-        import pygame
-
         try:
             self._apply(mode, size)
         except (RuntimeError, ValueError):
@@ -150,8 +155,7 @@ class GameDisplay:
             # (set_mode succeeded, the rect did not fit): rebuild a drawable
             # target from the current display so the next frame cannot touch
             # a dangling surface, then report the failure.
-            display = pygame.display.get_surface()
-            if display is not None and hasattr(self, "target"):
+            if hasattr(self, "target"):      # resize() does nothing without a display
                 try:
                     self.resize()
                 except (RuntimeError, ValueError):
@@ -190,16 +194,9 @@ class GameDisplay:
         else:
             display = set_mode(pygame, target_size, pygame.RESIZABLE)
             self._place_window(display)
-        # The OS may clamp the window (a maximized window cannot grow past the
-        # work area), so the target is fitted to what was really opened.
-        win_w, win_h = display.get_size()
-        factor = min(factor, win_w / canvas_size[0], win_h / canvas_size[1])
-        target_size = tuple(max(1, round(axis * factor)) for axis in canvas_size)
-        rect = pygame.Rect((0, 0), target_size)
-        rect.center = display.get_rect().center
-        target = display.subsurface(rect)
-        canvas = target if target_size == canvas_size else pygame.Surface(canvas_size).convert(display)
-        self._attach(display, canvas, target, rect.topleft, resizable=not fullscreen)
+        target, offset = _fit_target(display, canvas_size, factor)
+        canvas = target if target.get_size() == canvas_size else pygame.Surface(canvas_size).convert(display)
+        self._attach(display, canvas, target, offset, resizable=not fullscreen)
         self.fullscreen = fullscreen
 
     def _place_window(self, display):
@@ -253,14 +250,10 @@ class GameDisplay:
         if width <= 0 or height <= 0:      # minimized: nothing to lay out
             return False
         canvas_size = config.WINDOW_W, config.WINDOW_H
-        factor = min(width / canvas_size[0], height / canvas_size[1])
-        target_size = tuple(max(1, round(axis * factor)) for axis in canvas_size)
-        rect = pygame.Rect((0, 0), target_size)
-        rect.center = display.get_rect().center
         # Always rebuild the target: the display's backing surface can be
         # swapped on a resize (even one that ends at the same size), which
         # would leave an older subsurface dangling.
-        target = display.subsurface(rect)
+        target, offset = _fit_target(display, canvas_size)
         # The display itself (and a subsurface of it) changes size with the
         # window; keep a standalone canvas of the game's own size instead.
         detached = self.canvas is self.display or self.canvas.get_parent() is not None
@@ -268,7 +261,7 @@ class GameDisplay:
             canvas = pygame.Surface(canvas_size).convert(display)
         else:
             canvas = self.canvas
-        self._attach(display, canvas, target, rect.topleft, resizable=self.resizable)
+        self._attach(display, canvas, target, offset, resizable=self.resizable)
         return detached
 
     def sync(self):
@@ -292,12 +285,13 @@ class GameDisplay:
         return int((x - ox) * sx), int((y - oy) * sy)
 
     def event(self, event):
+        """A mouse event in canvas coordinates; other events are passed through."""
         import pygame
 
-        if self.canvas is self.target:
-            return to_canvas(event, self.offset)
         if event.type not in (pygame.MOUSEMOTION, pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP):
             return event
+        if self.canvas is self.target and self.offset == (0, 0):
+            return event                    # window and canvas already agree
         sx, sy = self.input_scale
         data = dict(event.dict)
         data["pos"] = self.point(event.pos)
@@ -401,6 +395,7 @@ def run_loop(manager, game_display, clock, fps):
     # A resizable window reports its new size as a legacy VIDEORESIZE event
     # and as WINDOWSIZECHANGED; either one re-lays the canvas out.
     resize_events = {pygame.VIDEORESIZE, pygame.WINDOWSIZECHANGED}
+    sync_display = getattr(game_display, "sync", None)
 
     while manager.running:
         try:
@@ -424,10 +419,9 @@ def run_loop(manager, game_display, clock, fps):
                 break
             # A size change that came without an event (e.g. a DPI change in
             # fullscreen) must not leave the target stale before drawing.
-            sync = getattr(game_display, "sync", None)
-            if sync is not None:
+            if sync_display is not None:
                 try:
-                    if sync():
+                    if sync_display():
                         manager.screen = game_display.canvas
                 except (RuntimeError, ValueError):
                     log.warning("could not sync the display", exc_info=True)

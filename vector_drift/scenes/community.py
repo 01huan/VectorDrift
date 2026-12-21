@@ -13,17 +13,15 @@ live in :mod:`vector_drift.scenes.community_levels` and
 
 from __future__ import annotations
 
-COMMUNITY_SCENES = ("levels", "functions")
-
 
 def open_community(manager, category: str = "levels", back_to=None):
     """Switch to the Community page on the given category.
 
     ``back_to`` is a scene class called with ``(manager)`` when the Back
     button is clicked (defaults to the category's home: the level editor for
-    levels, the Block Workshop for functions).
+    levels, the Block Workshop for functions).  Any category but
+    ``"functions"`` opens the Levels tab.
     """
-    category = category if category in COMMUNITY_SCENES else "levels"
     if category == "functions":
         from .community_functions import CommunityFunctionsScene
 
@@ -38,7 +36,6 @@ def open_community(manager, category: str = "levels", back_to=None):
 
 def community_scene(manager, category: str = "levels", back_to=None):
     """A community scene for ``category`` without switching to it."""
-    category = category if category in COMMUNITY_SCENES else "levels"
     if category == "functions":
         from .community_functions import CommunityFunctionsScene
 

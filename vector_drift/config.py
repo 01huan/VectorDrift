@@ -10,7 +10,6 @@ do not draw, and on macOS starting SDL in every solver worker would be wrong.
 
 import os
 import sys
-import warnings
 from pathlib import Path
 
 # --- Paths ---------------------------------------------------------------
@@ -89,10 +88,8 @@ def _sdl_screen_size():
         if not pygame.display.get_init():
             pygame.display.init()
         sizes = pygame.display.get_desktop_sizes()
-    except Exception as exc:                  # no display / no video driver
-        warnings.warn(f"Vector Drift: cannot measure the screen ({exc}); "
-                      "the game runs at 1x.", RuntimeWarning)
-        return None, None
+    except Exception:                        # no display / no video driver
+        return None, None                    # the game runs at 1x
     if not sizes:
         return None, None
     width, height = sizes[0]
@@ -151,9 +148,7 @@ def _detect_ui_scale(dpi_scale, screen_w, screen_h):
         try:
             return max(0.5, float(override))
         except ValueError:
-            # A broken value must not stop the game from starting.
-            warnings.warn(f"Vector Drift: VECTOR_DRIFT_SCALE={override!r} is not a "
-                          "number; the scale is detected automatically.", RuntimeWarning)
+            pass                    # a broken value: detect the scale instead
     if not screen_w:
         return 1.0
     if FULLSCREEN:

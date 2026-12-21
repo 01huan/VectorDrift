@@ -139,7 +139,6 @@ def test_handle_event_refresh_button(monkeypatch):
     monkeypatch.setattr(community_module, "fetch_community_levels", fake_fetch)
     mgr = _manager()
     scene = CommunityLevelsScene(mgr)
-    init_calls = len(calls)
     scene.refresh_button.handle_event = lambda event: "click"
     ev = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(0, 0))
     scene.handle_event(ev)

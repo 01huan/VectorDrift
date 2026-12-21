@@ -195,17 +195,20 @@ class VersusScene(VersusDrawMixin, VersusMigrationMixin, VersusSyncMixin,
     def watched_view(self):
         return self.others.get(self.watched) if self.watched is not None else None
 
+    def _watch_candidates(self):
+        """The seats that can be watched right now (present, not gone)."""
+        return [s for s in self.seats
+                if s != self.seat and s in self.others and s not in self.departed]
+
     def _pick_watched(self, force=False):
-        candidates = [s for s in self.seats
-                      if s != self.seat and s in self.others and s not in self.departed]
+        candidates = self._watch_candidates()
         if not candidates:
             self.watched = None
         elif force or self.watched not in candidates:
             self.watched = candidates[0]
 
     def _cycle_watched(self, step=1):
-        candidates = [s for s in self.seats
-                      if s != self.seat and s in self.others and s not in self.departed]
+        candidates = self._watch_candidates()
         if len(candidates) < 2:
             return
         index = candidates.index(self.watched) if self.watched in candidates else -1

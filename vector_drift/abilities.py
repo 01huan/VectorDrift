@@ -29,10 +29,6 @@ def register_ability(ability: Ability) -> Ability:
     return ability
 
 
-def unregister_ability(ability_id: str) -> None:
-    ABILITIES.pop(ability_id, None)
-
-
 def get_ability(ability_id: str) -> Ability | None:
     return ABILITIES.get(ability_id)
 
@@ -62,10 +58,6 @@ def charge_count(session, ability_id: str) -> int:
         return max(0, int(charges.get(ability_id, 0)))
     except (TypeError, ValueError, OverflowError):
         return 0
-
-
-def owned_ability_ids(session) -> list[str]:
-    return [aid for aid in ABILITIES if charge_count(session, aid) > 0]
 
 
 def consume_ability(session, ability_id: str) -> bool:

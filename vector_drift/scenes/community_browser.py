@@ -38,7 +38,7 @@ from ..ui import Button, Dropdown, TextInput
 from .base import Scene
 # The card drawing and its thumbnail geometry live in community_cards; they
 # stay importable from here, where the community tabs have always found them.
-from .community_cards import (_THUMB_H, _THUMB_W, _THUMB_Y, draw_level_card, draw_level_preview,
+from .community_cards import (draw_level_card, draw_level_preview,
                               level_star_rects, level_thumb_rect)
 from .community_engagement import CommunityEngagementMixin
 from .community_browser_draw import CommunityDrawMixin
@@ -260,23 +260,23 @@ class CommunityBrowserScene(CommunityDrawMixin, CommunityEngagementMixin, Scene)
             # Delete / manage own uploads first (small buttons in the
             # top-right corner of a card), then the engagement buttons.
             for index, (row, rect) in enumerate(self.cards):
-                del_rect = self.delete_rects[index] if index < len(self.delete_rects) else None
+                del_rect = self.delete_rects[index]
                 if del_rect is not None and del_rect.collidepoint(event.pos):
                     self._delete(row)
                     return
-                edit_rect = self.manage_rects[index] if index < len(self.manage_rects) else None
+                edit_rect = self.manage_rects[index]
                 if edit_rect is not None and edit_rect.collidepoint(event.pos):
                     self._edit(row)
                     return
-                fav_rect = self.favorite_rects[index] if index < len(self.favorite_rects) else None
+                fav_rect = self.favorite_rects[index]
                 if fav_rect is not None and fav_rect.collidepoint(event.pos):
                     self._toggle_favorite(row)
                     return
-                import_rect = self.import_rects[index] if index < len(self.import_rects) else None
+                import_rect = self.import_rects[index]
                 if import_rect is not None and import_rect.collidepoint(event.pos):
                     self._import_action(row)
                     return
-                stars = self.star_rects[index] if index < len(self.star_rects) else None
+                stars = self.star_rects[index]
                 if stars:
                     for star_index, star_rect in enumerate(stars):
                         if star_rect.collidepoint(event.pos):
@@ -407,12 +407,10 @@ class CommunityBrowserScene(CommunityDrawMixin, CommunityEngagementMixin, Scene)
         self.busy = False
 
     def _is_owner(self, row) -> bool:
-        account = self.manager.account
-        if account is None or not account.is_authenticated() or account.current_user is None:
+        """Whether ``row`` was uploaded by the signed-in player."""
+        if not self._is_logged_in() or not isinstance(row, dict):
             return False
-        if not isinstance(row, dict):
-            return False
-        return str(row.get("user_id")) == str(account.current_user.id)
+        return str(row.get("user_id")) == str(self.manager.account.current_user.id)
 
     def _delete(self, row):
         if not self._is_owner(row):
@@ -481,10 +479,8 @@ class CommunityBrowserScene(CommunityDrawMixin, CommunityEngagementMixin, Scene)
         """Hook: clear the content-specific inputs."""
 
     def _min_count(self, widget) -> int:
-        try:
-            return max(0, int(widget.text or 0))
-        except (TypeError, ValueError):
-            return 0
+        """The "at least N" value of a numeric filter field (0 when empty)."""
+        return max(0, int(widget.text or 0))
 
     def _sort_keys(self):
         return self._sort_table().keys
@@ -580,10 +576,12 @@ class CommunityBrowserScene(CommunityDrawMixin, CommunityEngagementMixin, Scene)
         return self._card_button_rect(rect, 26)
 
     def _manage_rect(self, rect: pygame.Rect):
-        return None
+        """The edit (pencil) button of a card."""
+        return self._card_button_rect(rect, 52)
 
     def _favorite_rect(self, rect: pygame.Rect, row=None):
-        return None
+        """The ♥ (favorite) button: first on owned cards, next to the import."""
+        return self._card_button_rect(rect, 78 if self._is_owner(row) else 26)
 
     def _import_rect(self, rect: pygame.Rect, row=None):
         """Hook: the import (↓) button of a card (levels only)."""
@@ -616,7 +614,7 @@ class CommunityBrowserScene(CommunityDrawMixin, CommunityEngagementMixin, Scene)
     # ------------------------------------------------------------------------
 
 __all__ = ["CommunityBrowserScene", "draw_level_card", "draw_level_preview", "level_star_rects",
-           "level_thumb_rect", "_THUMB_H", "_THUMB_W", "_THUMB_Y",
+           "level_thumb_rect",
            # Layout constants (community_layout), imported from here by the tabs:
            "_NAME_CAPTION_X", "_NAME_INPUT_X", "_NAME_INPUT_W", "_UPLOADER_INPUT_X", "_UPLOADER_INPUT_W", "_SORT_BUTTON_X",
            "_SORT_BUTTON_W", "_DIR_BUTTON_X", "_DIR_BUTTON_W", "_EXTRA_X", "_EXTRA_W", "_MIN_INPUT_X",

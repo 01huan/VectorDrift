@@ -24,7 +24,7 @@ def _manager(coins=7):
 def _draw(scene, module, monkeypatch):
     """Draw ``scene``; return (every text drawn, every icon row drawn)."""
     texts, rows = [], []
-    real_text, real_row = module.draw_text, ui.draw_icon_row
+    real_text, real_row = getattr(module, "draw_text", None), ui.draw_icon_row
 
     def text_spy(surface, text, *args, **kwargs):
         texts.append(text)
@@ -34,8 +34,9 @@ def _draw(scene, module, monkeypatch):
         rows.append(list(parts))
         return real_row(surface, parts, *args, **kwargs)
 
-    monkeypatch.setattr(module, "draw_text", text_spy)
     monkeypatch.setattr(ui, "draw_icon_row", row_spy)              # behind draw_coins
+    if real_text is not None:
+        monkeypatch.setattr(module, "draw_text", text_spy)
     if hasattr(module, "draw_icon_row"):
         monkeypatch.setattr(module, "draw_icon_row", row_spy)
     scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
