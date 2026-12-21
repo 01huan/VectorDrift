@@ -34,3 +34,22 @@ def add_shards(session, amount):
     """Add ``amount`` shards; returns the chests they completed."""
     session.chest_shards = _count(getattr(session, "chest_shards", 0)) + max(0, int(amount))
     return settle_shards(session)
+
+
+def open_chest(session, rng=None, save=None):
+    """Open one waiting chest: draw from CHEST_REWARDS, pay it out, save.
+
+    The draw happens here, when the chest is opened, never earlier. ``save``
+    (called with no arguments) writes the session once the reward is paid.
+    Returns the rewards.Reward, or None when no chest is waiting.
+    """
+    from . import rewards
+    if _count(getattr(session, "chests_ready", 0)) <= 0:
+        return None
+    reward = rewards.roll_reward(config.CHEST_REWARDS, rng)
+    rewards.apply_reward(session, reward)
+    session.chests_ready = _count(session.chests_ready) - 1
+    session.chests_opened = _count(getattr(session, "chests_opened", 0)) + 1
+    if save is not None:
+        save()
+    return reward

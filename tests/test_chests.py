@@ -54,3 +54,55 @@ def test_a_save_holding_huge_shards_still_caps_the_chests():
     _apply_profile_stats(session, {"chest_shards": 10 ** 18 + 4})
     assert session.chests_ready == MAX_SAVED_CHESTS
     assert session.chest_shards == 4
+
+
+# --- opening one chest -----------------------------------------------------------------
+import random  # noqa: E402
+
+
+class Saves:
+    def __init__(self, session):
+        self.session = session
+        self.snapshots = []
+
+    def __call__(self):
+        s = self.session
+        self.snapshots.append((int(s.money), s.chests_ready, s.chests_opened,
+                               dict(s.ability_charges)))
+
+
+def test_no_chest_no_reward():
+    session = Session()
+    save = Saves(session)
+    assert chests.open_chest(session, random.Random(1), save) is None
+    assert save.snapshots == []
+    assert session.chests_opened == 0
+
+
+def test_opening_pays_counts_and_saves():
+    session = Session()
+    session.chests_ready = 2
+    save = Saves(session)
+    reward = chests.open_chest(session, random.Random(5), save)
+    assert reward is not None and reward.kind in ("coins", "abilities")
+    assert session.chests_ready == 1
+    assert session.chests_opened == 1
+    if reward.kind == "coins":
+        assert int(session.money) == reward.amount
+    else:
+        assert sum(session.ability_charges.values()) == reward.amount
+    # Saved once, after the reward was paid and the chest counted.
+    assert save.snapshots == [(int(session.money), 1, 1, dict(session.ability_charges))]
+
+
+def test_each_chest_draws_when_opened():
+    session = Session()
+    session.chests_ready = 30
+    rng = random.Random(9)
+    drawn = [chests.open_chest(session, rng) for _ in range(30)]
+    assert session.chests_ready == 0 and session.chests_opened == 30
+    assert len({(r.kind, r.amount, r.abilities) for r in drawn}) > 1
+    coins = sum(r.amount for r in drawn if r.kind == "coins")
+    charges = sum(r.amount for r in drawn if r.kind == "abilities")
+    assert int(session.money) == coins
+    assert sum(session.ability_charges.values()) == charges
