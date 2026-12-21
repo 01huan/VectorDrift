@@ -1289,8 +1289,8 @@ _LEVEL_28_SECTION_2 = SectionSpec(
         ObstacleSpec(center=(-4.9, 6.1), radius=0.8),
         ObstacleSpec(center=(-4.9, 7.65), radius=0.8),
     ) + tuple(
-        # A column from the top edge: down first, not straight to the planet.
-        ObstacleSpec(center=(1.2, round(7.5 - 1.55 * i, 2)), radius=0.8) for i in range(5)
+        # A column from the top edge, right of the dive, over the way up to the planet.
+        ObstacleSpec(center=(2.4, round(2.0 + 1.55 * i, 2)), radius=0.8) for i in range(4)
     ),
     pickups=(PickupSpec(center=(-4.9, 4.4), radius=0.45, kind="extratime"),),
 )
