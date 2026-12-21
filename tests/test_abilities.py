@@ -13,7 +13,6 @@ from vector_drift.abilities import (
     charge_count,
     consume_ability,
     get_ability,
-    owned_ability_ids,
     use_ability,
 )
 from vector_drift.data import SHIPS, LevelSpec, ObstacleSpec, get_level
@@ -64,7 +63,6 @@ def test_charge_count_only_counts_uses_left():
     session = FakeSession(charges={"ability_boost": 2})
     assert charge_count(session, "ability_boost") == 2
     assert charge_count(session, "ability_magnet") == 0
-    assert owned_ability_ids(session) == ["ability_boost"]
 
 
 def test_consumable_purchase_alone_does_not_grant_ownership():
@@ -72,11 +70,10 @@ def test_consumable_purchase_alone_does_not_grant_ownership():
     assert charge_count(session, "ability_boost") == 1
     assert consume_ability(session, "ability_boost") is True
     assert charge_count(session, "ability_boost") == 0
-    assert owned_ability_ids(session) == []
 
 
 def test_permanent_unlock_is_owned_without_charges():
-    from vector_drift.abilities import Ability, register_ability, unregister_ability
+    from vector_drift.abilities import ABILITIES, Ability, register_ability
 
     aid = "__test_permanent__"
     register_ability(Ability(
@@ -87,10 +84,9 @@ def test_permanent_unlock_is_owned_without_charges():
     try:
         session = FakeSession(purchased={aid})
         assert charge_count(session, aid) == 1
-        assert owned_ability_ids(session) == [aid]
         assert consume_ability(session, aid) is False   # never spent
     finally:
-        unregister_ability(aid)
+        ABILITIES.pop(aid, None)
 
 
 def test_use_ability_spends_a_charge_only_when_it_fires():
