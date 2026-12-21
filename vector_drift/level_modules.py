@@ -53,11 +53,6 @@ def _peers(obstacles):
     return [(o.center, o.radius) for o in obstacles]
 
 
-def _choose_template(preset, rng):
-    from .random_level import _choose_template as _pick
-    return _pick(preset, rng)
-
-
 # ------------------------------------------------------------- corridor
 def generate_corridor_layout(rng, preset):
     """Original hidden-waypoint corridor builder (Random Drift I/II)."""
@@ -468,6 +463,8 @@ def generate_layout(seed, preset):
     Applies the module's own retry policy and falls back to an obstacle-free
     layout when the attempts are exhausted, so callers always get a level.
     """
+    from .random_level import _choose_template
+
     rng = random.Random(seed)
     preset = _choose_template(preset, rng)
     module = getattr(preset, "generator", "corridor")
@@ -495,7 +492,3 @@ def generate_layout(seed, preset):
         route=(start, target),
         segments=((start, target),),
     )
-
-
-def known_modules():
-    return tuple(GENERATORS)
