@@ -80,24 +80,15 @@ class GamePickupMixin:
                         self.level, obstacles=self.flight.obstacle_specs
                     )
                 self._add_pickup_fx(self._burst_fx, event)
-                try:
-                    self.audio.play("shockwave")
-                except Exception:  # noqa: BLE001 - sfx slot is optional
-                    log.debug("shockwave sfx skipped", exc_info=True)
+                self.audio.play("shockwave")
             elif event.get("kind") == "extratime":
                 # Flight._apply_pickup_events already extended the flight.
                 self._add_pickup_fx(self._extratime_fx, event)
-                try:
-                    self.audio.play("extratime")
-                except Exception:  # noqa: BLE001 - sfx slot is optional
-                    log.debug("extratime sfx skipped", exc_info=True)
+                self.audio.play("extratime")
             elif event.get("kind") == "shield":
                 # Flight._apply_pickup_events already started the effect.
                 self._add_pickup_fx(self._burst_fx, event)
-                try:
-                    self.audio.play("shield")
-                except Exception:  # noqa: BLE001 - sfx slot is optional
-                    log.debug("shield sfx skipped", exc_info=True)
+                self.audio.play("shield")
             elif event.get("kind") == "life":
                 # Restore one life if not already full.
                 lit = None
@@ -105,10 +96,7 @@ class GamePickupMixin:
                     self.lives += 1
                     lit = self.lives - 1        # the lives icon that just lit up
                 self._add_pickup_fx(self._life_fx, event, lit)
-                try:
-                    self.audio.play("life")
-                except Exception:  # noqa: BLE001 - sfx slot is optional
-                    log.debug("life sfx skipped", exc_info=True)
+                self.audio.play("life")
             elif event.get("kind") == "money":
                 # Each coin pays once: once ever on a fixed level, once per
                 # map on a random level, once per day on the daily map. Seeing an
@@ -132,24 +120,15 @@ class GamePickupMixin:
                     manager = getattr(self, "manager", None)
                     if manager is not None:
                         achievements.count(manager, achievements.COINS)
-                try:
-                    self.audio.play("money")
-                except Exception:  # noqa: BLE001 - sfx slot is optional
-                    log.debug("money sfx skipped", exc_info=True)
+                self.audio.play("money")
             elif event.get("kind") == "unbound":
                 # Flight._apply_pickup_events already opened the map edge.
                 self._add_pickup_fx(self._edge_fx, event)
-                try:
-                    self.audio.play("unbound")
-                except Exception:  # noqa: BLE001 - sfx slot is optional
-                    log.debug("unbound sfx skipped", exc_info=True)
+                self.audio.play("unbound")
             elif event.get("kind") == "shield_used":
                 self._shield_saved = True
                 # The protection broke on a bumper (the ship still passes it) or on the map edge (the ship bounced back).
-                try:
-                    self.audio.play("shield_break")
-                except Exception:  # noqa: BLE001 - sfx slot is optional
-                    log.debug("shield_break sfx skipped", exc_info=True)
+                self.audio.play("shield_break")
         manager = getattr(self, "manager", None)     # mixin tests use a bare scene
         if manager is not None:
             for event in events:            # after the coins above are recorded
@@ -327,21 +306,5 @@ class GamePickupMixin:
     # ------------------------------------------------------------------ update
 
 from ._delegation import _gm
-def PSOConfig(*a, **k):
-    return _gm().PSOConfig(*a, **k)
-def draw_coins(*a, **k):
-    return _gm().draw_coins(*a, **k)
-def draw_icon_row(*a, **k):
-    return _gm().draw_icon_row(*a, **k)
 def draw_text(*a, **k):
     return _gm().draw_text(*a, **k)
-def get_hint(*a, **k):
-    return _gm().get_hint(*a, **k)
-def get_level(*a, **k):
-    return _gm().get_level(*a, **k)
-def run_solver_async(*a, **k):
-    return _gm().run_solver_async(*a, **k)
-
-
-def GameScene(*a, **k):
-    return _gm().GameScene(*a, **k)
