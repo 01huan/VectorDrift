@@ -1274,3 +1274,95 @@ A new level may use only what the levels before it have shown: id 25 (third)
 Push, Pull and rocks; id 26 (eighth) those and Swirl, Shockwave, wormholes and
 Extratime; id 27 (eighteenth) everything but Switch and operators; id 28
 (twenty-fourth) everything but operators.
+
+## Seesaw (id 25, to go between First Pull and First Blast)
+
+**Teaches:** two Pulls at once, one on x and one on y. First Pull swung the ship
+about one line while a Push carried it along; here the second Pull does the
+carrying, and how fast each one swings is what shapes the path. It may use only
+Push, Pull and rocks: it is the third level.
+
+**The natural solution:** F = (-1 - x, 9(-1 - y)). The pull toward x = -1 swings the
+ship from x = -9 across to x = 7 once. The pull toward y = -1 is nine times as
+strong, so it swings three times as fast: up to y = 3, down to y = -5, up to y = 3
+again, all in the time of that one crossing. The path is an S: over a big rock on
+the bottom edge, under a column that hangs from the top edge, up into the planet.
+
+**Why one block cannot do it:** a Pull alone moves the ship along one axis only. A
+Swirl turns one way only: to go over the rock it has to turn clockwise, and then it
+comes down moving to the left, so it cannot pass under the column moving right.
+A constant force runs into the big rock.
+
+### Rounds
+
+"Single" is criterion 4 (of 13,267,701), "no Pull" the two-block answers without a
+Pull of criterion 3 (of 20,000), "random" criterion 6 (of 2,000). Every round had
+all 12 neighbours arrive.
+
+| Round | Change | Constants | No Pull | Single | Random | Index |
+|---|---|---|---|---|---|---|
+| 1 | A column of three rocks at x = -1, planet (6, -5); F = (-1 - x, 4(-1 - y)), an arch | 0 | 21 | 6,132 | 2 | 5.19 |
+| 2 | New start: the pull on y nine times as strong, an S; F = (-x, 9(-1 - y)); a rock in the bottom middle, one over the planet at (4.6, -5), the bottom of the S | 3 | 82 | 54,789 | 5 | 4.53 |
+| 3 | The rock in the middle becomes a column of two up to y = -0.4 | 0 | 11 | 1,188 | 1 | 4.94 |
+| 4 | A second rock over the planet, a hood | 0 | 11 | 971 | 1 | 4.94 |
+| 5 | New start for the planet: at the end of the S, (7, 3), hood above it; start (-9, -5) and F = (-1 - x, 9(-1 - y)) | 7 | 174 | 132,316 | 8 | 4.78 |
+| 6 | The planet back near the bottom of the S, just past it at (4.2, -4.5), under a low hood | 0 | 11 | 406 | 0 | 5.60 |
+| 7 | The column becomes one rock of radius 3 | 0 | 9 | 580 | 2 | 5.19 |
+| 8 | New start for the rocks: over that rock, under a column of two that hangs from the top edge, planet (7, 3) | **0** | **0** | **0** | **0** | **5.60** |
+
+Before round 1 one sketch, a single rock between start and planet, was flown for
+criterion 4 alone to see where single Swirls go: under it and low over it.
+
+**Round 1 to 2.** The two Pulls in 1:4 fly an arch that bends one way all the way,
+and a clockwise Swirl flies the same arch: 6,132 did. The 1:9 S bends both ways.
+**Rounds 2 to 4** put the planet at the bottom of the S and tried to let in only
+ships that come in low. Low arcs over a low rock got in (round 2); a taller column
+and a hood took that to 971, but the rest came down onto the planet along nearly
+the same line as the answer. **Round 5** put the planet at the end of the S instead,
+open on the right: far worse, the high planet is easy to reach from anywhere.
+**Round 6** went back to the bottom of the S, the planet just past it where the ship
+flies level, under a hood so low that only a level ship gets in: 406, every one
+with two bounces or more. Reading their paths showed one trick: off the hood back to
+the left, off the column's right side, and then level along the floor into the planet,
+on the very line of the answer. A rock on the floor would have stopped them, but the
+level may have four rocks. **Round 7** made the column one rock to free one, and was
+worse (580). **Round 8** gave up the hood. What the answer does that a Swirl cannot
+is to bend both ways, so the rocks now ask for exactly that and nothing else: over
+one, under the other. It is also the plainest map of all eight.
+
+The index needed the pull on x to have a line that is not 0: with F = (-x, ...) the
+answer had only three sliders that are not zero, and with one lucky random answer
+the index fell to 4.94, under the range.
+
+### Result
+
+Start (-9, -5), planet (7, 3) with radius 1, limit 9 s. Rocks: (-3.5, -4.4) radius 3,
+(3, -0.4) radius 2.4, (3, 4.8) radius 2.8.
+
+| | Criterion | Result | |
+|---|---|---|---|
+| 1 | F = (-1 - x, 9(-1 - y)) | arrives, no bounce | met |
+| 2 | constant forces | 0 of 1,681 | met |
+| 3 | two blocks without a Pull | 0 of 20,000 | met |
+| 4 | single blocks | 0 of 13,267,701 | met |
+| 5 | neighbours | 12 of 12 | met |
+| 6 | random answers | 0 of 2,000 | met |
+| 7 | time | 2.88 s of 9.00 s | met |
+| 8 | index | 5.60 (range 5.0 to 6.3) | met |
+
+**How forgiving it is:** of 750 pairs of Pulls with whole numbers (line from -3 to 1,
+strength 0.5, 1 or 2 on x and 1 to 10 on y) 32 arrive, among them every strength
+from 7 to 10 on y with the reference's lines. A Push with a Pull on y, First Pull's
+recipe, gets through in 2 of 1,470 tidy tries. So it is a level about the idea, not
+about the exact numbers.
+
+**How hard it is, in words:** harder to think of than First Pull, because it needs
+the step "nine times as strong swings three times as fast", but once that is
+seen almost any tidy numbers near it work. It should sit between First Pull and
+First Blast, as the index says; First Blast's slanted line is still the bigger idea.
+
+### Tried and dropped
+
+- *An arch (1:4):* it is First Unbound's shape, and one Swirl flies it.
+- *A planet that only a level ship can enter:* the ships that bounce back off its
+  hood come in along the line of the answer itself.
