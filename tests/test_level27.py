@@ -47,6 +47,46 @@ def test_the_shockwave_is_the_key_element_of_section_one():
     assert what == "Shockwave" and not check.open_way(without)
 
 
+# --- section 1, criteria 4 to 8 ------------------------------------------------------------------
+LUCKY_SINGLES_1 = (("-6.45(y - 9.6)", "5.85(x + 7.6)"),     # 25 bounces
+                   ("-7.05(y - 4.4)", "7.25(x + 6.8)"),     # 12
+                   ("-6.25(y - 6)", "7.25(x + 6.8)"))       # 11
+
+
+def test_one_block_of_a_thin_grid_does_not_arrive_in_section_one():
+    # The full grid (13,267,701): the three Swirls below (--lucky 5 allows them).
+    size, found = check.single_blocks(SECTION_1, every=32)
+    assert size > 3000 and found == []
+
+
+def test_the_single_blocks_that_arrive_in_section_one_need_ten_bounces():
+    for formula in LUCKY_SINGLES_1:
+        flight = check.fly(SECTION_1, *formula)
+        assert flight.outcome is Outcome.REACHED and flight.bounces >= 10, formula
+
+
+def test_random_answers_hardly_ever_arrive_in_section_one():
+    found = check.answers_that_arrive(SECTION_1, check.random_answers(200))
+    assert len(found) < check.RANDOM_LIMIT * 200
+
+
+def test_half_of_the_neighbours_of_section_one_arrive():
+    near = [check.arrives(SECTION_1, blocks) for blocks in check.neighbours(BLOCKS_1)]
+    assert len(near) == 10 and 2 * sum(near) >= len(near)
+
+
+def test_the_reference_answer_of_section_one_has_a_second_to_spare():
+    flight = check.fly(SECTION_1, *FORMULA_1)
+    assert flight.time <= SECTION_1.time_limit - check.SPARE_SECONDS
+
+
+def test_section_one_is_the_easier_screen():
+    one = difficulty_index.section_score(SECTION_1, HintAnswer(*FORMULA_1, blocks=tuple(BLOCKS_1)))
+    two = difficulty_index.section_score(SECTION_2, HintAnswer(*FORMULA_2, blocks=tuple(BLOCKS_2)))
+    assert (one.blocks, one.nz, one.frac, one.key, one.timed) == (2, 2, 1, 1, 0)
+    assert one.total < two.total              # 5.90 against 6.97
+
+
 # --- section 2, criterion 1: the reference answer ----------------------------------------------
 def test_the_blocks_of_section_two_write_its_formula():
     assert check.compose(BLOCKS_2) == FORMULA_2
