@@ -517,6 +517,10 @@ def profiles_equal(a: Any, b: Any, *, include_preferences: bool = False) -> bool
         # Daily records compare as they would load: none saved means none.
         from ..daily_records import records_from_saved
         stats[DAILY_RECORDS_KEY] = records_from_saved(stats.get(DAILY_RECORDS_KEY))
+        # The check-in and chest fields are progress too (the chosen copy
+        # replaces the other, they are not merged), compared as they load.
+        (stats[CHEST_SHARDS_KEY], stats[CHESTS_READY_KEY], stats[CHECKIN_DAYS_KEY],
+         stats[SHARDS_REWARDED_LEVEL_KEY], stats[CHESTS_OPENED_KEY]) = _chest_fields_from_stats(stats)
         return stats
 
     return (

@@ -111,3 +111,58 @@ def test_deleting_local_data_resets_the_chest_fields():
     assert session.checkin_days == {}
     assert session.shards_rewarded_level == 1
     assert session.chests_opened == 0
+
+
+# --- comparing the local and the cloud copy ----------------------------------------
+def _profile(**stats):
+    return PlayerProfile(user_id="u", stats=stats)
+
+
+def test_a_profile_without_the_keys_equals_one_with_the_defaults():
+    from vector_drift.account.integration import profiles_equal
+    defaults = {"chest_shards": 0, "chests_ready": 0, "checkin_days": {},
+                "shards_rewarded_level": 1, "chests_opened": 0}
+    assert profiles_equal(_profile(), _profile(**defaults))
+
+
+def test_a_saved_and_reloaded_profile_equals_the_original():
+    from vector_drift.account.integration import profiles_equal
+    profile = session_to_profile(_session_with_chests(), "u")
+    assert profiles_equal(profile, _through_json(profile))
+
+
+def test_different_chest_progress_is_a_difference():
+    from vector_drift.account.integration import profiles_equal
+    base = session_to_profile(_session_with_chests(), "u")
+    for name, value in (("chest_shards", 8), ("chests_ready", 3), ("shards_rewarded_level", 5),
+                        ("chests_opened", 6)):
+        session = _session_with_chests()
+        setattr(session, name, value)
+        assert not profiles_equal(base, session_to_profile(session, "u")), name
+        assert not profiles_equal(base, session_to_profile(session, "u"),
+                                  include_preferences=True), name
+
+
+def test_a_check_in_is_a_difference():
+    from vector_drift.account.integration import profiles_equal
+    base = session_to_profile(_session_with_chests(), "u")
+    session = _session_with_chests()
+    session.checkin_days["2026-12-22"] = {"kind": "xp", "amount": 50}
+    assert not profiles_equal(base, session_to_profile(session, "u"))
+
+
+def test_the_chosen_copy_replaces_the_chest_fields(monkeypatch):
+    """Use Local / Use Cloud: the newer (chosen) copy wins whole, nothing is merged."""
+    from vector_drift.account import integration
+    local = _session_with_chests()
+    integration.save_guest_profile(local)
+    cloud_session = Session()
+    cloud_session.chest_shards = 2
+    cloud_session.checkin_days = {"2026-12-01": {"kind": "coins", "amount": 10}}
+    cloud = session_to_profile(cloud_session, "u")
+    cloud.updated_at = "2099-01-01T00:00:00+00:00"
+    target = Session()
+    integration.apply_best_profile(target, cloud, "u")
+    assert target.chest_shards == 2
+    assert target.chests_ready == 0
+    assert target.checkin_days == {"2026-12-01": {"kind": "coins", "amount": 10}}
