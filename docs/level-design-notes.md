@@ -1098,8 +1098,8 @@ two blocks per screen (6,724 constant pushes and 6,000 answers of each random
 kind per theme; every arrival re-flown by the game's own Flight).
 `tools/measure_random_level.py --level <card>
 --template K --seeds 4 --single 1500 --random 1500` reproduces one row (it
-prints the theme's name; on 999, K = 0/1/2 is theme I/II/V, on 998, K = 0/1 is
-theme IV/III). Arrival rates:
+prints the theme's name; after the split, on 999 K = 0/1/2/3 is theme
+I/II/V/VII and on 998 K = 0/1/2/3 is theme IV/III/VI/VIII). Arrival rates:
 
 | Theme | constant pushes | random single | random 1-2 blocks |
 |---|---|---|---|
@@ -1108,6 +1108,14 @@ theme IV/III). Arrival rates:
 | Random Drift III (wormhole gates) | 0.94 % | 0.93 % | 1.32 % |
 | Random Drift IV (maze) | 0.37 % | 0.62 % | 0.70 % |
 | Random Drift V (extreme time) | 0.00 % | 0.23 % | 0.30 % |
+| Random Drift VI (switchback) | 0.12 % | 0.17 % | 0.35 % |
+| Random Drift VII (ring) | 9.85 % | 10.97 % | 10.88 % |
+| Random Drift VIII (blast door) | 3.64 % | 1.52 % | 2.00 % |
+
+The 95 % Wilson intervals of the three new rows (constant pushes / random
+single / random 1-2 blocks) are: switchback 0.06-0.23 / 0.09-0.31 / 0.23-0.53
+%, ring 9.16-10.58 / 10.20-11.78 / 10.12-11.70 %, blast door 3.22-4.12 /
+1.24-1.86 / 1.68-2.39 %.
 
 Fewer arriving answers means a harder map. Answers within one map are not
 independent samples (they share its rocks), so these numbers describe the
@@ -1115,23 +1123,47 @@ answer pool, not a promise about every map: single maps can invert the order
 (one wormhole seed took 45 of 1,681 constant pushes, one dense-corridor seed
 7). The split rests on the pooled card comparison below, not on one map.
 
-So the Easy card (id 999) keeps the two corridor themes and the
-extreme-time slalom, and the Hard card (id 998) keeps the sealed maze and the
-wormhole network. Extreme time is the case where the measures disagree: its
-short clock filters weak answers, so few arrive, but the attraction family
-(1x-32x) reaches every sampled screen (5 of 5 seeds; 8x/16x catch four of the
-five, 1x one). At the cards' 90-step probe cap the validator flags 5 of 5
-extreme-time screens and 0 of 5 maze or wormhole screens; at the campaign's
-600-step cap a wormhole screen can also be passed (3 of 5), though it needs
-seconds of flight while extreme time's clock is half a second. That is why
-extreme time is on the Easy card.
+So the Easy card (id 999) keeps the two corridor themes, the extreme-time
+slalom and the ring, and the Hard card (id 998) keeps the sealed maze, the
+wormhole network, the switchback and the blast door.
 
-Both cards allow up to three screens (level_merge draws distinct themes, so
-the two-template Hard card tops out at two). The AI Solver probe is switched
-off on the cards: it is informational and never rejects a level, so it only
-cost opening time. Across 1,000 seeds per card no opening took a second: Easy
-averaged 0.08 s (max 0.32 s), Hard 0.17 s (max 0.47 s, 0.53 s under load); the
-exact times move with machine load.
+The rule the split follows: fewer arriving answers means harder, but arrival
+alone is not enough. A theme is Hard when its rates sit in the Hard cluster
+(constant pushes <= ~1.2 % and random single <= ~1.0 %) and the short solver
+probe does not easily confirm it; it is Easy when simple answers arrive often
+or the short attraction-family probe passes it easily; a theme whose rates
+fall between the clusters is decided by the solver-probe comparison (five
+screens, the card probe cap). One exception overrides the rates: a theme that
+requires a key pickup is Hard, because no answer reaches the target without
+it.
+
+Extreme time is the case where the measures disagree: its short clock filters
+weak answers, so few arrive, but the attraction family (1x-32x) reaches every
+sampled screen (5 of 5 seeds; 8x/16x catch four of the five, 1x one). At the
+cards' short probe cap the validator flags 5 of 5 extreme-time screens and 0
+of 5 maze or wormhole screens; at the campaign's 600-step cap a wormhole
+screen can also be passed (3 of 5), though it needs seconds of flight while
+extreme time's clock is half a second. That is why extreme time is on the Easy
+card.
+
+The three new themes: the ring is Easy on arrival alone -- at 9.85 / 10.97 /
+10.88 % it is the most open theme measured (one bumper circle with one or two
+gates leaves the planet approach wide). The switchback lands in the Hard
+cluster (0.12 / 0.17 / 0.35 %, below the maze on every answer space) and the
+120-step card probe with a small particle budget confirmed 0 of 5 switchback
+screens, so it is Hard. The blast door measures in the Easy cluster (3.64 /
+1.52 / 2.00 %), but the shockwave is a required key element -- the ring around
+the planet cannot be opened without it -- so it is Hard as well.
+
+Both cards allow up to three screens (level_merge draws distinct themes, and
+each card now has four themes). The AI Solver probe is switched off on the
+cards: it is informational and never rejects a level, so it only cost opening
+time. On the five original themes, across 1,000 seeds per card no opening took
+a second: Easy averaged 0.08 s (max 0.32 s), Hard 0.17 s (max 0.47 s, 0.53 s
+under load); the exact times move with machine load.
+
+The card-level numbers below were measured on the five original themes and
+are kept as recorded.
 
 The final card comparison measured every screen of three generated levels per
 card, with the full constant-push grid and 1,000 random single blocks plus
