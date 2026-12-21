@@ -1171,8 +1171,9 @@ _LEVEL_25 = LevelSpec(
         # The column in the middle, from the bottom edge up.
         ObstacleSpec(center=(-2.5, -6.0), radius=1.8),
         ObstacleSpec(center=(-2.5, -2.4), radius=1.8),
-        # Over the planet.
+        # A hood over the planet.
         ObstacleSpec(center=(3.4, -2.8), radius=0.9),
+        ObstacleSpec(center=(5.2, -3.0), radius=0.9),
     ),
 )
 
