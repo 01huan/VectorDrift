@@ -1275,4 +1275,21 @@ _LEVEL_28_SECTION_1 = SectionSpec(
     ),
 )
 
+# Second Wind, section 2: F = (1.5, 8(-0.2x - y)), a Push and a strong Pull toward a
+# line that slopes down. The ship swings down, up through the Extratime at the top
+# of its second swing (taken after 2.0 s of the 3.5 s), down under a column and up
+# to the planet (4.17 s). k = 8 is near the end of its slider: at full strength the
+# same path takes 3.72 s, still longer than the limit.
+_LEVEL_28_SECTION_2 = SectionSpec(
+    start=(-8.5, 5.5), target_center=(5.6, 2.4), target_radius=1.0, time_limit=3.5,
+    obstacles=tuple(
+        # A pillar from the bottom edge, under the second top of the swing.
+        ObstacleSpec(center=(-4.9, round(2.2 - 1.55 * i, 2)), radius=0.8) for i in range(7)
+    ) + tuple(
+        # A column from the top edge: down first, not straight to the planet.
+        ObstacleSpec(center=(1.2, round(7.5 - 1.55 * i, 2)), radius=0.8) for i in range(5)
+    ),
+    pickups=(PickupSpec(center=(-4.9, 4.77), radius=0.45, kind="extratime"),),
+)
+
 __all__ = ["LEVELS"]

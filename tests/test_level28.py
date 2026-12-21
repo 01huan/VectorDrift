@@ -4,10 +4,16 @@ The sections live in module constants until both are done. The grids here are
 thin; tools/check_level_design.py flies the full ones (see docs/level-design-notes.md).
 """
 
+import math
+from dataclasses import replace
+
+import pytest
+
 from tools import check_level_design as check
 from tools import difficulty_index
 from vector_drift.data import LevelSpec
 from vector_drift.data_levels import _LEVEL_28_SECTION_1 as S1
+from vector_drift.data_levels import _LEVEL_28_SECTION_2 as S2
 from vector_drift.field_blocks import Block
 from vector_drift.hints import HintAnswer
 from vector_drift.physics import Outcome
@@ -18,6 +24,22 @@ SECTION_1 = LevelSpec(id=28, name="Second Wind", ship_id="ship01", start=S1.star
 FORMULA_1 = ("-(x + 6) + abs(x + 6)", "-3y")
 BLOCKS_1 = [Block("switch", {"target": "fx", "var": "x", "side": "below"}, {"c": -6.0, "k": 1.0}),
             Block("pull", {"axis": "y"}, {"c": 0.0, "m": 0.0, "k": 3.0})]
+
+SECTION_2 = LevelSpec(id=28, name="Second Wind", ship_id="ship01", start=S2.start, target_center=S2.target_center,
+                      target_radius=S2.target_radius, time_limit=S2.time_limit, obstacles=S2.obstacles,
+                      pickups=S2.pickups, holes=S2.holes)
+FORMULA_2 = ("1.5", "8(-0.2x - y)")
+BLOCKS_2 = [Block("push", {}, {"fx": 1.5, "fy": 0.0}),
+            Block("pull", {"axis": "y"}, {"c": 0.0, "m": -0.2, "k": 8.0})]
+
+
+def pickup_time(level, formula):
+    """When the flight first touches the level's Extratime, and the flight."""
+    flight = check.fly(level, *formula)
+    path = list(flight.trail)
+    step = flight.time / (len(path) - 1)
+    (px, py), reach = level.pickups[0].center, level.pickups[0].radius + 0.2
+    return next(i * step for i, (x, y) in enumerate(path) if math.hypot(x - px, y - py) <= reach), flight
 
 
 # --- section 1, criterion 1: the reference answer ----------------------------------------------
@@ -86,3 +108,30 @@ def test_section_one_scores_its_part_of_the_index():
     score = difficulty_index.section_score(SECTION_1, HintAnswer(*FORMULA_1, blocks=tuple(BLOCKS_1)))
     assert (score.blocks, score.nz, score.frac, score.key, score.timed) == (2, 3, 0, 0, 0)
     assert score.total < 6.9                  # 5.20; section 2 carries the level's index
+
+
+# --- section 2, criterion 1: the reference answer, against the clock ---------------------------
+def test_the_blocks_of_section_two_write_its_formula():
+    assert check.compose(BLOCKS_2) == FORMULA_2
+
+
+def test_the_reference_answer_of_section_two_takes_the_extratime_and_arrives():
+    flight = check.fly(SECTION_2, *FORMULA_2)
+    assert flight.outcome is Outcome.REACHED and flight.bounces == 0
+    assert [event["kind"] for event in flight.pickup_events] == ["extratime"]
+
+
+def test_the_extratime_of_section_two_is_taken_well_before_the_clock_runs_out():
+    taken, _ = pickup_time(SECTION_2, FORMULA_2)
+    assert SECTION_2.time_limit >= 3.5 and taken <= SECTION_2.time_limit - 0.8
+
+
+def test_the_limit_of_section_two_is_too_short_for_the_same_path_at_full_strength():
+    # Every force times 1.25 puts k at 10, the end of its slider: the same path, faster.
+    flight = check.fly(replace(SECTION_2, pickups=(), time_limit=9.0), "1.875", "10(-0.2x - y)")
+    assert flight.outcome is Outcome.REACHED and flight.time > SECTION_2.time_limit
+
+
+# --- section 2, criterion 2: constant forces -----------------------------------------------------
+def test_no_constant_force_arrives_in_section_two():
+    assert check.arrivals(SECTION_2, check.constant_pushes()) == []
