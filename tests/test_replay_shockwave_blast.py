@@ -121,7 +121,7 @@ def test_a_real_replay_recreates_the_blast_from_recorded_frames():
     surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
     surface.fill(config.BG)
     surface.set_clip(pygame.Rect(scene._viewport.rect))
-    scene._draw_shockwave_fx(surface, {"t": 1.1})
+    scene._draw_pickup_fx(surface, {"t": 1.1}, kinds=("shockwave",))
     sx, sy = (round(v) for v in scene._viewport.to_screen(3.2, 3.6))
     r = round(scene._viewport.length(SHOCKWAVE_BLAST_RADIUS))
     assert surface.get_at((sx, sy))[:3] != config.BG
