@@ -328,17 +328,17 @@ Older saves are credited automatically for clears recorded before the XP system 
 
 ## Daily Check-in and Chests
 
-The level select's top-left corner has three rows: the coin balance followed by the **chest shard counter** (`7 / 10`; hover it for where shards come from), the player level with its XP bar, and the **Check-in** button. The button carries a red dot while today's check-in is waiting; once claimed it is dimmed and a press only says "Today's reward claimed".
+The level select's top-left corner has three rows: the coin balance followed by the **chest shard counter** (`7 / 20`; hover it for where shards come from), the player level with its XP bar, and the **Check-in** button. The button carries a red dot while today's check-in is waiting; once claimed it is dimmed and a press only says "Today's reward claimed".
 
 **Daily check-in.** Once per calendar day, counted in Taiwan time like the Daily Challenge, the check-in card pops up on the first visit to the level select (or opens from the button). Pressing **Check in** draws one reward from the pool below and pays and saves it at that moment; **Claim**, the close mark and Esc only close the card, so quitting there loses nothing. The corner numbers count up and the XP bar grows after the card closes.
 
 | Check-in reward | Weight (= chance in %) |
 |---|---|
-| +10 coins | 18 |
-| +15 coins | 14 |
-| +20 coins | 11 |
-| +25 coins | 7 |
-| +30 coins | 5 |
+| +1 coin | 18 |
+| +2 coins | 14 |
+| +3 coins | 11 |
+| +4 coins | 7 |
+| +5 coins | 5 |
 | +3 chest shards | 12 |
 | +5 chest shards | 7 |
 | +8 chest shards | 3 |
@@ -351,16 +351,16 @@ The level select's top-left corner has three rows: the coin balance followed by 
 | Source | Shards |
 |---|---|
 | Daily check-in | 3, 5 or 8, when the draw is a shard reward |
-| Daily Challenge | `SHARDS_DAILY_FIRST_CLEAR` = 3 for each challenge day's first clear, also after viewing the answer |
+| Daily Challenge | `SHARDS_DAILY_FIRST_CLEAR` = 2 for each challenge day's first clear, also after viewing the answer |
 | Level up | `SHARDS_PER_LEVEL_UP` = 2 for every player level reached; older saves start counting from their current level, earlier levels are not paid back |
 
-Every `SHARDS_PER_CHEST` = 10 shards turn into one **chest** at once. Waiting chests pop up only on the level select and cannot be dismissed: tap the chest to open it, or **Open all** when two or more wait. Each chest draws one reward:
+Every `SHARDS_PER_CHEST` = 20 shards turn into one **chest** at once. Waiting chests pop up only on the level select and cannot be dismissed: tap the chest to open it, or **Open all** when two or more wait. Each chest draws one reward:
 
 | Chest reward | Weight (= chance in %) |
 |---|---|
-| +25 coins | 28 |
-| +30 coins | 20 |
-| +50 coins | 8 |
+| +10 coins | 28 |
+| +15 coins | 20 |
+| +25 coins | 8 |
 | 1 ability charge | 24 |
 | 3 ability charges | 14 |
 | 5 ability charges | 6 |

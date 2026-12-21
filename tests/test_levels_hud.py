@@ -43,9 +43,9 @@ def _top_buttons(scene):
             scene.shop_button]
 
 
-def test_counter_shows_shards_out_of_ten():
-    assert levels_hud.shard_text(7) == "7 / 10"
-    assert levels_hud.shard_text(0) == "0 / 10"
+def test_counter_shows_shards_of_a_full_set():
+    assert levels_hud.shard_text(7) == "7 / 20"
+    assert levels_hud.shard_text(0) == "0 / 20"
 
 
 @pytest.mark.parametrize("coins", [5, 55, 555, 5555, 9_999_999])
@@ -75,9 +75,9 @@ def _hover(scene, pos):
 
 def test_tooltip_lists_the_chest_and_every_source():
     lines = levels_hud.shard_tooltip_lines()
-    assert lines == ["Every 10 Chest Shards make a chest.",
+    assert lines == ["Every 20 Chest Shards make a chest.",
                      "Daily check-in: sometimes 3, 5 or 8 shards",
-                     "Daily challenge: 3 shards for each day's first clear",
+                     "Daily challenge: 2 shards for each day's first clear",
                      "Level up: 2 shards per level"]
 
 

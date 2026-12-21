@@ -140,7 +140,8 @@ def _checked_in(monkeypatch, reward):
 
 
 @pytest.mark.parametrize("reward, text", [
-    (Reward("coins", 20), "+20 coins"),
+    (Reward("coins", 1), "+1 coin"),
+    (Reward("coins", 3), "+3 coins"),
     (Reward("shards", 5), "+5 Chest Shards"),
     (Reward("abilities", 1, ("ability_blink",)), "+1 Blink"),
     (Reward("xp", 50), "+50 XP"),
@@ -153,7 +154,7 @@ def test_the_reward_shows_with_its_text(monkeypatch, reward, text):
 
 @pytest.mark.parametrize("how", ["claim", "x", "esc", "enter"])
 def test_any_close_keeps_the_reward(monkeypatch, how):
-    scene, card = _checked_in(monkeypatch, Reward("coins", 20))
+    scene, card = _checked_in(monkeypatch, Reward("coins", 3))
     if how == "claim":
         _click(scene, card.claim_button.rect.center)
     elif how == "x":
@@ -161,21 +162,21 @@ def test_any_close_keeps_the_reward(monkeypatch, how):
     else:
         _key(scene, pygame.K_ESCAPE if how == "esc" else pygame.K_RETURN)
     assert scene.overlay is None
-    assert int(scene.session.money) == 20
+    assert int(scene.session.money) == 3
     assert checkin.check_in(scene.session, DAY) is None        # no second draw today
     scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
     assert scene.checkin_button.claimed and scene.checkin_button.dot_center() is None
 
 
 def test_the_corner_counts_up_after_the_card_closes(monkeypatch):
-    scene, card = _checked_in(monkeypatch, Reward("coins", 20))
+    scene, card = _checked_in(monkeypatch, Reward("coins", 3))
     scene.update(1.0)
     assert scene.hud.coins.value() == 0                        # held behind the card
     _click(scene, card.claim_button.rect.center)
     scene.update(0.1)
-    assert 0 < scene.hud.coins.value() < 20
+    assert 0 < scene.hud.coins.value() < 3
     scene.update(0.5)
-    assert scene.hud.coins.value() == 20
+    assert scene.hud.coins.value() == 3
 
 
 def test_an_xp_level_up_pops_when_the_card_closes(monkeypatch):

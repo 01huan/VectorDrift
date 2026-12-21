@@ -20,27 +20,27 @@ DAY = date(2026, 12, 21)
 
 
 # --- the rule ----------------------------------------------------------------------------
-def test_first_clear_of_a_day_pays_three_shards_once():
+def test_first_clear_of_a_day_pays_shards_once():
     session = Session()
-    assert chests.daily_clear_shards(session, DAY) == 3
-    assert session.chest_shards == 3
+    assert chests.daily_clear_shards(session, DAY) == config.SHARDS_DAILY_FIRST_CLEAR
+    assert session.chest_shards == config.SHARDS_DAILY_FIRST_CLEAR
     assert get_record(session, DAY)["shards_paid"] is True
     assert chests.daily_clear_shards(session, DAY) == 0
-    assert session.chest_shards == 3
+    assert session.chest_shards == config.SHARDS_DAILY_FIRST_CLEAR
 
 
 def test_every_day_pays_its_own():
     session = Session()
     chests.daily_clear_shards(session, DAY)
-    assert chests.daily_clear_shards(session, date(2026, 12, 22)) == 3
-    assert session.chest_shards == 6
+    assert chests.daily_clear_shards(session, date(2026, 12, 22)) == config.SHARDS_DAILY_FIRST_CLEAR
+    assert session.chest_shards == 2 * config.SHARDS_DAILY_FIRST_CLEAR
 
 
 def test_daily_shards_can_complete_a_chest():
     session = Session()
-    session.chest_shards = 8
+    session.chest_shards = config.SHARDS_PER_CHEST - config.SHARDS_DAILY_FIRST_CLEAR
     chests.daily_clear_shards(session, DAY)
-    assert (session.chest_shards, session.chests_ready) == (1, 1)
+    assert (session.chest_shards, session.chests_ready) == (0, 1)
 
 
 def test_paid_flag_is_saved_and_cleaned():
@@ -91,10 +91,10 @@ def _clear(manager, day=DAY):
 def test_a_daily_clear_pays_shards_and_says_so_once():
     manager = _manager()
     manager.session.shards_rewarded_level = 99      # no level-up shards in this test
-    assert _clear(manager)["daily_shards"] == 3
-    assert manager.session.chest_shards == 3
+    assert _clear(manager)["daily_shards"] == config.SHARDS_DAILY_FIRST_CLEAR
+    assert manager.session.chest_shards == config.SHARDS_DAILY_FIRST_CLEAR
     assert "daily_shards" not in _clear(manager)    # replayed the same day
-    assert manager.session.chest_shards == 3
+    assert manager.session.chest_shards == config.SHARDS_DAILY_FIRST_CLEAR
 
 
 @pytest.mark.usefixtures("daily")
@@ -105,7 +105,7 @@ def test_a_restart_does_not_pay_the_day_again():
     again = _reloaded(manager)
     again.session.shards_rewarded_level = 99
     assert "daily_shards" not in _clear(again)
-    assert again.session.chest_shards == 3
+    assert again.session.chest_shards == config.SHARDS_DAILY_FIRST_CLEAR
 
 
 @pytest.mark.usefixtures("daily")
@@ -113,4 +113,4 @@ def test_a_clear_after_seeing_the_answer_still_pays():
     manager = _manager()
     manager.session.shards_rewarded_level = 99
     mark_answer_used(manager.session, DAY)
-    assert _clear(manager)["daily_shards"] == 3
+    assert _clear(manager)["daily_shards"] == config.SHARDS_DAILY_FIRST_CLEAR

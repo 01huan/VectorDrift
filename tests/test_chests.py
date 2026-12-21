@@ -1,59 +1,59 @@
 """Chest shards turning into chests, and opening chests (chests.py)."""
 
-from vector_drift import chests, rewards
+from vector_drift import chests, config, rewards
 from vector_drift.account.integration import _apply_profile_stats
 from vector_drift.rewards import Reward
 from vector_drift.scenes.base import Session
 
 
 # --- shards into chests ------------------------------------------------------------
-def test_shards_below_ten_stay_shards():
+def test_shards_below_a_full_set_stay_shards():
     session = Session()
-    assert chests.add_shards(session, 7) == 0
-    assert (session.chest_shards, session.chests_ready) == (7, 0)
+    assert chests.add_shards(session, 19) == 0
+    assert (session.chest_shards, session.chests_ready) == (19, 0)
 
 
-def test_ten_shards_make_one_chest():
+def test_a_full_set_makes_one_chest():
     session = Session()
-    session.chest_shards = 7
-    assert chests.add_shards(session, 3) == 1
+    session.chest_shards = 19
+    assert chests.add_shards(session, 1) == 1
     assert (session.chest_shards, session.chests_ready) == (0, 1)
 
 
-def test_the_shards_over_ten_stay():
+def test_the_shards_over_a_full_set_stay():
     session = Session()
-    session.chest_shards = 9
+    session.chest_shards = 19
     assert chests.add_shards(session, 5) == 1
     assert (session.chest_shards, session.chests_ready) == (4, 1)
 
 
-def test_twenty_or_more_shards_make_several_chests():
+def test_two_full_sets_make_several_chests():
     session = Session()
     session.chest_shards = 6
     session.chests_ready = 1
-    assert chests.add_shards(session, 17) == 2
+    assert chests.add_shards(session, 37) == 2
     assert (session.chest_shards, session.chests_ready) == (3, 3)
 
 
 def test_a_shards_reward_can_complete_a_chest():
     session = Session()
-    session.chest_shards = 5
+    session.chest_shards = 12
     rewards.apply_reward(session, Reward("shards", 8))
-    assert (session.chest_shards, session.chests_ready) == (3, 1)
+    assert (session.chest_shards, session.chests_ready) == (0, 1)
 
 
 def test_a_save_holding_a_full_set_of_shards_loads_with_its_chests():
     session = Session()
-    _apply_profile_stats(session, {"chest_shards": 23, "chests_ready": 1})
-    assert (session.chest_shards, session.chests_ready) == (3, 3)
+    _apply_profile_stats(session, {"chest_shards": 34, "chests_ready": 1})
+    assert (session.chest_shards, session.chests_ready) == (14, 2)
 
 
 def test_a_save_holding_huge_shards_still_caps_the_chests():
     from vector_drift.account.integration import MAX_SAVED_CHESTS
     session = Session()
-    _apply_profile_stats(session, {"chest_shards": 10 ** 18 + 4})
+    _apply_profile_stats(session, {"chest_shards": 10 ** 18 + 13})
     assert session.chests_ready == MAX_SAVED_CHESTS
-    assert session.chest_shards == 4
+    assert session.chest_shards == (10 ** 18 + 13) % config.SHARDS_PER_CHEST
 
 
 # --- opening one chest -----------------------------------------------------------------
@@ -132,11 +132,11 @@ def test_open_all_with_nothing_waiting():
 
 
 def test_total_adds_coins_and_merges_abilities_by_kind():
-    draws = [Reward("coins", 25), Reward("coins", 50),
+    draws = [Reward("coins", 25), Reward("coins", 15),
              Reward("abilities", 3, ("ability_blink", "ability_boost", "ability_blink")),
              Reward("abilities", 1, ("ability_boost",))]
     total = total_of(draws)
-    assert total.coins == 75
+    assert total.coins == 40
     assert dict(total.abilities) == {"ability_blink": 2, "ability_boost": 2}
     # Registry order: Boost is registered before Blink.
     assert [aid for aid, _count in total.abilities] == ["ability_boost", "ability_blink"]

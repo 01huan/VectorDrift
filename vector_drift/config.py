@@ -255,12 +255,15 @@ DAILY_ANSWER_COST = 25              # coins to see a day's reference answer, onc
 # shards), "abilities" (that many active abilities, each drawn on its own) or
 # "xp". Weights are whole percent: each pool adds up to 100. The odds are only
 # listed in the README, never shown in the game.
+# Check-in and chests are a supplement to playing, not a second income: on
+# average a day's check-in is worth less than one clear reward, and one chest
+# takes a while to build. Keep their coin payouts small when retuning.
 CHECKIN_REWARDS = (
-    ("coins", 10, 18),
-    ("coins", 15, 14),
-    ("coins", 20, 11),
-    ("coins", 25, 7),
-    ("coins", 30, 5),
+    ("coins", 1, 18),
+    ("coins", 2, 14),
+    ("coins", 3, 11),
+    ("coins", 4, 7),
+    ("coins", 5, 5),
     ("shards", 3, 12),
     ("shards", 5, 7),
     ("shards", 8, 3),
@@ -269,15 +272,15 @@ CHECKIN_REWARDS = (
     ("xp", 100, 5),
 )
 CHEST_REWARDS = (
-    ("coins", 25, 28),
-    ("coins", 30, 20),
-    ("coins", 50, 8),
+    ("coins", 10, 28),
+    ("coins", 15, 20),
+    ("coins", 25, 8),
     ("abilities", 1, 24),
     ("abilities", 3, 14),
     ("abilities", 5, 6),
 )
-SHARDS_PER_CHEST = 10               # chest shards that make one chest
-SHARDS_DAILY_FIRST_CLEAR = 3        # shards for a challenge day's first daily clear
+SHARDS_PER_CHEST = 20               # chest shards that make one chest
+SHARDS_DAILY_FIRST_CLEAR = 2        # shards for a challenge day's first daily clear
 SHARDS_PER_LEVEL_UP = 2             # shards for every player level reached
 
 # --- LAN Match (versus) ----------------------------------------------------

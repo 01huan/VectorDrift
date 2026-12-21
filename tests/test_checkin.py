@@ -40,12 +40,12 @@ def test_a_new_player_has_not_checked_in():
 def test_check_in_pays_remembers_and_saves():
     session = Session()
     saves = []
-    result = checkin.check_in(session, DAY, _roll_for("coins", 20),
+    result = checkin.check_in(session, DAY, _roll_for("coins", 5),
                               save=lambda: saves.append(int(session.money)))
-    assert result.reward.kind == "coins" and result.reward.amount == 20
-    assert int(session.money) == 20
-    assert session.checkin_days == {"2026-12-21": {"kind": "coins", "amount": 20}}
-    assert saves == [20]                    # saved after paying out
+    assert result.reward.kind == "coins" and result.reward.amount == 5
+    assert int(session.money) == 5
+    assert session.checkin_days == {"2026-12-21": {"kind": "coins", "amount": 5}}
+    assert saves == [5]                    # saved after paying out
     assert checkin.checked_in(session, DAY)
 
 
@@ -69,10 +69,10 @@ def test_the_next_day_can_check_in_again():
 
 def test_a_missed_day_costs_nothing():
     session = Session()
-    checkin.check_in(session, DAY, _roll_for("coins", 10))
+    checkin.check_in(session, DAY, _roll_for("coins", 5))
     later = DAY + timedelta(days=5)
-    result = checkin.check_in(session, later, _roll_for("coins", 10))
-    assert result.reward.amount == 10       # same draw as any other day: no streak
+    result = checkin.check_in(session, later, _roll_for("coins", 5))
+    assert result.reward.amount == 5        # same draw as any other day: no streak
 
 
 def test_today_is_taiwan_time(monkeypatch):
@@ -104,10 +104,10 @@ def test_xp_reward_reports_the_level_up():
 
 def test_shards_reward_reports_the_chests_it_made():
     session = Session()
-    session.chest_shards = 6
+    session.chest_shards = 12
     result = checkin.check_in(session, DAY, _roll_for("shards", 8))
     assert result.chests == 1
-    assert (session.chest_shards, session.chests_ready) == (4, 1)
+    assert (session.chest_shards, session.chests_ready) == (0, 1)
 
 
 def test_abilities_reward_adds_a_charge():
