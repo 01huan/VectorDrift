@@ -191,3 +191,77 @@ class ClaimedNotice:
         box.set_alpha(alpha)
         surface.blit(box, rect)
         return rect
+
+
+COUNT_S = 0.5                       # a number counts up to its new value in this long
+
+
+class CountUp:
+    """A shown number that runs up to its new value (ease-out) instead of jumping.
+
+    A smaller new value (shards spent on a chest) is shown at once.
+    """
+
+    def __init__(self, value):
+        self.start = self.target = int(value)
+        self.t = COUNT_S
+
+    def set(self, target):
+        target = int(target)
+        if target == self.target:
+            return
+        now = self.value()
+        self.start, self.target, self.t = now, target, 0.0
+        if target < now:
+            self.start, self.t = target, COUNT_S
+
+    def update(self, dt):
+        self.t = min(COUNT_S, self.t + dt)
+
+    def value(self):
+        x = self.t / COUNT_S if COUNT_S > 0 else 1.0
+        eased = 1 - (1 - x) ** 3
+        return round(self.start + (self.target - self.start) * eased)
+
+
+class HudNumbers:
+    """What the top-left corner shows: coins and shards counting up, the XP bar growing.
+
+    The shown values follow the session. While ``held`` (a reward card is up)
+    they stay where they were, so the change plays once the card is closed.
+    """
+
+    def __init__(self, session):
+        self.coins = CountUp(int(session.money))
+        self.shards = CountUp(int(session.chest_shards or 0))
+        xp_total = int(session.xp_total or 0)
+        self.xp_from = self.xp_to = xp_total
+        self.xp_t = 0.0
+        self.held = False
+
+    def hold(self):
+        self.held = True
+
+    def release(self):
+        self.held = False
+
+    def update(self, dt, session):
+        if not self.held:
+            self.coins.set(int(session.money))
+            self.shards.set(int(session.chest_shards or 0))
+            xp_total = int(session.xp_total or 0)
+            if xp_total != self.xp_to:
+                self.xp_from, self.xp_to, self.xp_t = self.shown_xp_total(), xp_total, 0.0
+        self.coins.update(dt)
+        self.shards.update(dt)
+        self.xp_t += dt
+
+    def shown_xp_total(self):
+        """The XP the bar shows now (the end it grows to once it is done)."""
+        from .xp_ui import XP_BAR_S
+        return self.xp_to if self.xp_t >= XP_BAR_S or self.xp_from == self.xp_to else self.xp_from
+
+    def xp_state(self):
+        """(level, fraction filled) of the level row's bar right now."""
+        from .xp_ui import xp_bar_state
+        return xp_bar_state(self.xp_from, self.xp_to, self.xp_t)

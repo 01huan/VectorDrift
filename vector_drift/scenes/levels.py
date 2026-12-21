@@ -14,7 +14,7 @@ from ..level_presets import get_preset, is_dynamic_level
 from ..image_assets import COIN_BALANCE
 from ..ui import Button, draw_coins, draw_text, icon_surface, wrap_text
 from .base import Scene
-from .levels_hud import (CheckinButton, ClaimedNotice, checkin_button_top, draw_shard_counter, draw_tooltip,
+from .levels_hud import (CheckinButton, ClaimedNotice, HudNumbers, checkin_button_top, draw_shard_counter, draw_tooltip,
                          first_checkin_button_top, shard_tooltip_lines)
 from .xp_ui import draw_level_row
 
@@ -184,6 +184,7 @@ class LevelSelectScene(Scene):
         # is the same spot, so a click before the first frame still lands.
         self.checkin_button = CheckinButton(first_checkin_button_top())
         self.claimed_notice = ClaimedNotice()
+        self.hud = HudNumbers(self.session)
         self._rebuild_cards()
         # One click from here to the next thing to play (bottom right, clear
         # of the grid and of Main Menu on the other side).
@@ -262,6 +263,7 @@ class LevelSelectScene(Scene):
 
     def update(self, dt):
         self.claimed_notice.update(dt)
+        self.hud.update(dt, self.session)
 
     def _to_menu(self):
         self.audio.play("click")
@@ -359,11 +361,12 @@ class LevelSelectScene(Scene):
 
     def draw(self, surface):
         surface.blit(self.background, (0, 0))
-        self.balance_rect = draw_coins(surface, int(self.session.money), (px(12), px(12)), 16,
+        self.balance_rect = draw_coins(surface, self.hud.coins.value(), (px(12), px(12)), 16,
                                        config.TEXT, icon=COIN_BALANCE)
-        self.shard_rect = draw_shard_counter(surface, self.session.chest_shards, self.balance_rect)
+        self.shard_rect = draw_shard_counter(surface, self.hud.shards.value(), self.balance_rect)
         self.level_row_rect = draw_level_row(surface, self.session.xp_total,
-                                             (px(12), self.balance_rect.bottom + px(8)))
+                                             (px(12), self.balance_rect.bottom + px(8)),
+                                             state=self.hud.xp_state())
         self.checkin_button.place(checkin_button_top(self.level_row_rect))
         self.checkin_button.claimed = checkin.checked_in(self.session)
         self.checkin_button.draw(surface)

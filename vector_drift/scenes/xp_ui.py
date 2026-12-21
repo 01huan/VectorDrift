@@ -35,17 +35,25 @@ def draw_xp_bar(surface, rect, fraction):
     return rect
 
 
-def draw_level_row(surface, total_xp, pos):
+def draw_level_row(surface, total_xp, pos, state=None):
     """"Lv N", a short bar and "into / needed XP" in a row from ``pos`` (top left).
 
+    ``state`` (level, fraction filled), when given, is shown instead of
+    ``total_xp``'s own: the bar while it grows (xp_bar_state).
     Returns the rect the whole row covers.
     """
-    progress = level_progress(int(total_xp or 0))
-    label = draw_text(surface, f"Lv {progress.level}", pos, 16, config.TEXT, kind="bold")
+    if state is None:
+        progress = level_progress(int(total_xp or 0))
+        level, into, needed = progress.level, progress.into, progress.needed
+    else:
+        level, fraction = state
+        needed = xp_to_next(level)
+        into = round(fraction * needed)
+    label = draw_text(surface, f"Lv {level}", pos, 16, config.TEXT, kind="bold")
     bar = pygame.Rect(label.right + px(10), label.centery - px(ROW_BAR_H) // 2,
                       px(ROW_BAR_W), px(ROW_BAR_H))
-    draw_xp_bar(surface, bar, progress.into / progress.needed)
-    numbers = draw_text(surface, xp_text(progress.into, progress.needed),
+    draw_xp_bar(surface, bar, into / needed)
+    numbers = draw_text(surface, xp_text(into, needed),
                         (bar.right + px(10), label.centery), 13, config.TEXT_DIM, anchor="midleft")
     return label.union(bar).union(numbers)
 

@@ -190,7 +190,6 @@ def test_claimed_button_only_says_so(today):
     assert notice is not None and notice.left > scene.checkin_button.rect.right
     assert notice.right < scene.daily_button.rect.left
     assert int(manager.session.money) == money
-    assert manager.scene is not scene or True       # stays on the level select
     scene.update(levels_hud.NOTICE_S + 0.1)
     assert not scene.claimed_notice.visible
 
@@ -199,3 +198,63 @@ def test_notice_not_shown_before_checking_in(today):
     scene = _drawn(_manager())
     _click(scene, scene.checkin_button.rect.center)
     assert not scene.claimed_notice.visible
+
+
+# --- numbers counting up -------------------------------------------------------------
+def test_count_up_runs_to_the_new_value_in_half_a_second():
+    count = levels_hud.CountUp(55)
+    count.set(75)
+    assert count.value() == 55
+    count.update(0.2)
+    assert 55 < count.value() < 75
+    count.update(0.31)
+    assert count.value() == 75
+
+
+def test_a_smaller_value_shows_at_once():
+    count = levels_hud.CountUp(9)
+    count.set(2)
+    assert count.value() == 2
+
+
+def test_hud_follows_the_session_and_counts_up():
+    manager = _manager(coins=55, shards=3)
+    scene = _drawn(manager)
+    manager.session.money.add(20)
+    manager.session.chest_shards = 8
+    scene.update(0.1)
+    assert 55 < scene.hud.coins.value() < 75
+    assert 3 < scene.hud.shards.value() < 8
+    scene.update(0.5)
+    assert scene.hud.coins.value() == 75 and scene.hud.shards.value() == 8
+
+
+def test_held_hud_waits_until_released():
+    manager = _manager(coins=55)
+    scene = _drawn(manager)
+    scene.hud.hold()
+    manager.session.money.add(20)
+    scene.update(1.0)
+    assert scene.hud.coins.value() == 55
+    scene.hud.release()
+    scene.update(0.05)
+    assert 55 < scene.hud.coins.value() < 75
+
+
+def test_xp_bar_grows_like_the_win_screen():
+    from vector_drift.scenes import xp_ui
+    manager = _manager(xp_total=40)
+    scene = _drawn(manager)
+    manager.session.xp_total = 140             # Lv 1 (40/100) -> Lv 2 (40/150)
+    scene.update(0.0)
+    assert scene.hud.xp_state() == (1, 0.4)
+    scene.update(xp_ui.XP_BAR_S)
+    assert scene.hud.xp_state() == (2, 40 / 150)
+
+
+def test_a_new_scene_starts_on_the_current_values():
+    scene = _drawn(_manager(coins=1234, shards=6, xp_total=290))
+    assert scene.hud.coins.value() == 1234 and scene.hud.shards.value() == 6
+    from vector_drift import xp
+    progress = xp.level_progress(290)
+    assert scene.hud.xp_state() == (progress.level, progress.into / progress.needed)
