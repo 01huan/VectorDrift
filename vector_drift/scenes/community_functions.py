@@ -398,10 +398,6 @@ class CommunityFunctionsScene(CommunityBrowserScene):
             self.audio.play("click")
             self._close_detail()
             return True
-        for name, button in buttons.items():
-            if name in ("edit", "delete"):
-                continue   # disabled for non-owners: treated as absent
-            button.handle_event(event)
         return True
 
     def _edit_error(self, text):
