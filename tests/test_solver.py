@@ -290,15 +290,6 @@ def _score_level():
                      pickups=(PickupSpec((0.0, 1.0), radius=0.6, kind="extratime"),))
 
 
-def _poly_record(**coeffs):
-    tpl = get_template("general_poly")
-    params = dict(zip(tpl.param_names, tpl.param_defaults))
-    params.update(coeffs)
-    return evaluate_candidate(level=_score_level(), template=tpl, params=params,
-                              config=EvalConfig(record_trajectory=False)).record
-
-
-
 def test_time_budget_is_the_limit_plus_every_extratime_pickup():
     from dataclasses import replace
     from vector_drift.data import PickupSpec
