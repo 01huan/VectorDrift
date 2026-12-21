@@ -54,17 +54,15 @@ class GamePickupMixin:
         events = self.flight.pickup_events
         if not events:
             return
-        try:
-            # Each kept with the flight time it happened at: the replay ends
-            # the shield bubble there, not where the path passed nearest.
-            when = getattr(self.flight, "time", None)
-            stamped = (isinstance(when, (int, float)) and not isinstance(when, bool)
-                       and math.isfinite(when))
-            self._replay_pickup_events.extend(
-                dict(event, t=float(when)) if stamped and isinstance(event, dict) else event
-                for event in events)
-        except Exception:
-            pass
+        # Each kept with the flight time it happened at: the replay ends
+        # the shield bubble there, not where the path passed nearest.
+        # A bare test flight has no time: its events are kept unstamped.
+        when = getattr(self.flight, "time", None)
+        stamped = (isinstance(when, (int, float)) and not isinstance(when, bool)
+                   and math.isfinite(when))
+        self._replay_pickup_events.extend(
+            dict(event, t=float(when)) if stamped and isinstance(event, dict) else event
+            for event in events)
         for event in events:
             if event.get("kind") == "shockwave":
                 destroyed = event.get("destroyed") or ()
