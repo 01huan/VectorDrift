@@ -99,3 +99,73 @@ def test_the_card_draws():
     scene.open_chest_card()
     scene.update(0.3)
     _draw(scene)
+
+
+# --- opening one chest after another -----------------------------------------------------
+from vector_drift import rewards  # noqa: E402
+from vector_drift.rewards import Reward  # noqa: E402
+from vector_drift.scenes import reward_cards  # noqa: E402
+
+
+def _force(monkeypatch, *draws):
+    queue = list(draws)
+    monkeypatch.setattr(rewards, "roll_reward", lambda table, rng=None: queue.pop(0))
+
+
+def test_tapping_the_chest_draws_pays_and_saves(monkeypatch, saves):
+    _force(monkeypatch, Reward("coins", 30))
+    scene = _scene()
+    scene.open_chest_card()
+    _click(scene, scene.overlay.chest_rect().center)
+    card = scene.overlay
+    assert card.mode == "reward"
+    assert int(scene.session.money) == 30
+    assert scene.session.chests_ready == 0 and scene.session.chests_opened == 1
+    assert saves == [0]
+    assert reward_cards.reward_rows(card.total) == [(config_coin(), "+30 coins")]
+    assert "achievement" in scene.audio.played
+    _draw(scene)
+
+
+def config_coin():
+    from vector_drift.image_assets import COIN_TRADE
+    return COIN_TRADE
+
+
+def test_abilities_of_one_kind_are_merged(monkeypatch):
+    _force(monkeypatch, Reward("abilities", 3, ("ability_blink", "ability_boost", "ability_blink")))
+    scene = _scene()
+    scene.open_chest_card()
+    _key(scene, pygame.K_RETURN)
+    texts = [text for _icon, text in reward_cards.reward_rows(scene.overlay.total)]
+    assert texts == ["Boost ×1", "Blink ×2"]
+    assert scene.session.ability_charges == {"ability_blink": 2, "ability_boost": 1}
+    _draw(scene)
+
+
+def test_claim_brings_the_next_chest_then_closes(monkeypatch):
+    _force(monkeypatch, Reward("coins", 25), Reward("coins", 50))
+    scene = _scene(chests=2)
+    scene.open_chest_card()
+    _click(scene, scene.overlay.chest_rect().center)
+    _click(scene, scene.overlay.claim_button.rect.center)
+    assert isinstance(scene.overlay, ChestCard) and scene.overlay.mode == "closed"
+    assert scene.overlay.count == 1
+    _click(scene, scene.overlay.chest_rect().center)
+    assert int(scene.session.money) == 75
+    _click(scene, scene.overlay.claim_button.rect.center)
+    assert scene.overlay is None
+    scene.update(0.6)
+    assert scene.hud.coins.value() == 75
+
+
+def test_claimed_coins_count_up(monkeypatch):
+    _force(monkeypatch, Reward("coins", 50))
+    scene = _scene()
+    scene.open_chest_card()
+    _click(scene, scene.overlay.chest_rect().center)
+    scene.update(1.0)
+    assert scene.hud.coins.value() == 0
+    _click(scene, scene.overlay.claim_button.rect.center)
+    scene.update(0.1)
+    assert 0 < scene.hud.coins.value() < 50

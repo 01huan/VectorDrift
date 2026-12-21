@@ -291,6 +291,25 @@ class LevelSelectScene(Scene):
         self.overlay = CheckinCard(checkin.daily_today())
         self.hud.hold()
 
+    def _open_chest(self):
+        """Open the chest on screen: drawn, paid and saved now."""
+        from .. import chests
+        from ..rewards import total_of
+        reward = chests.open_chest(self.session, save=self._save)
+        if reward is None:
+            self._close_overlay()
+            return
+        self.audio.play("achievement")
+        self.overlay.show_reward(total_of([reward]), "Chest opened")
+
+    def _claim_chest(self):
+        """Claim: the corner counts up, then the next chest, or back to the level select."""
+        self.audio.play("click")
+        self.hud.release()
+        self.hud.update(0.0, self.session)
+        if not self.open_chest_card():
+            self._close_overlay()
+
     def open_chest_card(self):
         """The next waiting chest, if any; True when one is up."""
         count = int(getattr(self.session, "chests_ready", 0) or 0)
@@ -317,6 +336,10 @@ class LevelSelectScene(Scene):
         action = self.overlay.handle_event(event)
         if action == "check_in":
             self._check_in()
+        elif action == "open":
+            self._open_chest()
+        elif action == "claim":
+            self._claim_chest()
         elif action == "close":
             self.audio.play("click")
             self._close_overlay()

@@ -171,6 +171,9 @@ CHEST_SIZE = 200                    # the chest in the middle of the screen (log
 BOB_PX = 7                          # it floats up and down this far ...
 BOB_S = 1.6                         # ... once every this many seconds
 TAP_TEXT = "Tap to open!"
+REWARD_W, REWARD_MIN_H = 440, 300   # the reward card a chest turns into
+REWARD_ROW_H = 58                   # one reward row: icon and text
+REWARD_ICON = 44
 BLINK_S = 1.0                       # "Tap to open!" fades out and back once a second
 
 
@@ -185,6 +188,19 @@ class ChestCard:
         self.count = count              # chests waiting, this one included
         self.mode = "closed"
         self.t = 0.0
+        self.total = None               # rewards.RewardTotal shown once opened
+        self.title = ""
+        self.card = pygame.Rect(0, 0, px(REWARD_W), px(REWARD_MIN_H))
+        self.claim_button = Button((0, 0, px(180), px(48)), "Claim", style="primary", font_size=19)
+
+    def show_reward(self, total, title):
+        """The chest turns into its reward card: one row per reward, and Claim."""
+        self.mode, self.total, self.title, self.t = "reward", total, title, 0.0
+        rows = len(reward_rows(total))
+        height = max(px(REWARD_MIN_H), px(96) + rows * px(REWARD_ROW_H) + px(110))
+        self.card = pygame.Rect(0, 0, px(REWARD_W), height)
+        self.card.center = (config.WINDOW_W // 2, config.WINDOW_H // 2)
+        self.claim_button.rect.midbottom = (self.card.centerx, self.card.bottom - px(30))
 
     def chest_rect(self):
         """The chest's click area (it does not move with the float)."""
@@ -201,9 +217,11 @@ class ChestCard:
         return round(80 + 175 * (0.5 + 0.5 * math.cos(2 * math.pi * self.t / BLINK_S)))
 
     def handle_event(self, event):
-        """"open" or None (Esc is ignored: the chest must be opened)."""
-        if self.mode != "closed":
-            return None
+        """"open", "claim" or None (Esc is ignored: the chest must be opened)."""
+        if self.mode == "reward":
+            if event.type == pygame.KEYDOWN and event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+                return "claim"
+            return "claim" if self.claim_button.handle_event(event) == "click" else None
         if event.type == pygame.KEYDOWN and event.key in (pygame.K_RETURN, pygame.K_KP_ENTER,
                                                           pygame.K_SPACE):
             return "open"
@@ -217,6 +235,9 @@ class ChestCard:
 
     def draw(self, surface):
         draw_shade(surface)
+        if self.mode == "reward":
+            self._draw_reward(surface)
+            return
         rest = self.chest_rect()
         chest = reward_icon(CHEST_ICON, rest.w)
         surface.blit(chest, chest.get_rect(center=(rest.centerx, rest.centery - self.bob())))
@@ -225,3 +246,26 @@ class ChestCard:
                   config.WARNING, kind="bold", anchor="center")
         label.set_alpha(self.tap_alpha())
         surface.blit(label, (0, rest.bottom + px(24)))
+
+    def _draw_reward(self, surface):
+        card = self.card
+        draw_card_box(surface, card, edge=config.WARNING)
+        draw_text(surface, verbatim(self.title), (card.centerx, card.y + px(40)), 26, config.TEXT,
+                  kind="bold", anchor="center")
+        rows = reward_rows(self.total)
+        side = max(1, round(px(REWARD_ICON) * pop_scale(self.t)))
+        widest = max((row_width(text) for _icon, text in rows), default=0)
+        left = card.centerx - (px(REWARD_ICON) + px(14) + widest) // 2
+        y = card.y + px(96) + px(REWARD_ROW_H) // 2
+        for icon, text in rows:
+            picture = row_icon(icon, side)
+            surface.blit(picture, picture.get_rect(center=(left + px(REWARD_ICON) // 2, y)))
+            draw_text(surface, verbatim(text), (left + px(REWARD_ICON) + px(14), y), 22,
+                      config.TEXT, kind="bold", anchor="midleft")
+            y += px(REWARD_ROW_H)
+        self.claim_button.draw(surface)
+
+
+def row_width(text):
+    from ..ui import get_font
+    return get_font(22, "bold").size(text)[0]
