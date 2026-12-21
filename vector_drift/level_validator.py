@@ -43,7 +43,6 @@ from .validation_grid import (
     _build_grid,
     _cell,
     _finite_point,
-    _inflated,
     _nearest_free,
     _reachable,
 )
@@ -194,7 +193,7 @@ def _validate_sections(level, preset, module, seed, run_solver, require_solver,
 
 __all__ = [
     "ValidationCheck", "ValidationReport", "validate_level",
-    "_RESOLUTION", "_as_discs", "_inflated", "_build_grid", "_cell",
+    "_RESOLUTION", "_as_discs", "_build_grid", "_cell",
     "_nearest_free", "_astar", "_reachable",
     "_check", "_endpoint_checks", "_grid_checks", "_route_checks",
     "_required_pickup_checks", "_bomb_checks", "_wormhole_checks",

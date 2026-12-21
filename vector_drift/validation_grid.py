@@ -35,10 +35,6 @@ def _as_discs(obstacles, hull):
     return discs
 
 
-def _inflated(obstacles, hull):
-    return _as_discs(obstacles, hull)
-
-
 def _build_grid(obstacles, resolution=_RESOLUTION):
     """Occupancy grid of the world; True = blocked by an inflated disc."""
     w = int(2 * config.WORLD_HALF_W / resolution) + 1
@@ -114,6 +110,12 @@ def _nearest_free(blocked, w, h, cell, max_radius=6):
     return None
 
 
+# 8-connected neighbours: (dx, dy, step cost).
+_NEIGHBOURS = ((1, 0, 1.0), (0, 1, 1.0), (-1, 0, 1.0), (0, -1, 1.0),
+               (1, 1, 1.4142), (1, -1, 1.4142), (-1, 1, 1.4142),
+               (-1, -1, 1.4142))
+
+
 def _astar(blocked, w, h, start, goal):
     """A* over the 8-connected grid. Returns (reachable, cost)."""
     import heapq
@@ -132,12 +134,8 @@ def _astar(blocked, w, h, start, goal):
     start_index = sy * w + sx
     goal_index = gy * w + gx
     g_score = {start_index: 0.0}
-    came_from = {}
     heap = [(hfun(sx, sy), 0.0, start_index)]
     closed = bytearray(w * h)
-    neighbours = ((1, 0, 1.0), (0, 1, 1.0), (-1, 0, 1.0), (0, -1, 1.0),
-                  (1, 1, 1.4142), (1, -1, 1.4142), (-1, 1, 1.4142),
-                  (-1, -1, 1.4142))
     while heap:
         _, cost, index = heapq.heappop(heap)
         if closed[index]:
@@ -146,7 +144,7 @@ def _astar(blocked, w, h, start, goal):
         if index == goal_index:
             return True, cost
         i, j = index % w, index // w
-        for di, dj, step in neighbours:
+        for di, dj, step in _NEIGHBOURS:
             ni, nj = i + di, j + dj
             if not (0 <= ni < w and 0 <= nj < h):
                 continue
@@ -156,7 +154,6 @@ def _astar(blocked, w, h, start, goal):
             tentative = cost + step
             if tentative < g_score.get(n_index, math.inf):
                 g_score[n_index] = tentative
-                came_from[n_index] = index
                 heapq.heappush(heap,
                                (tentative + hfun(ni, nj), tentative, n_index))
     return False, math.inf
@@ -175,6 +172,6 @@ def _reachable(level, obstacles, start, goal, resolution=_RESOLUTION,
 
 
 __all__ = [
-    "_RESOLUTION", "_as_discs", "_finite_point", "_inflated", "_build_grid",
+    "_RESOLUTION", "_as_discs", "_finite_point", "_build_grid",
     "_cell", "_nearest_free", "_astar", "_reachable",
 ]
