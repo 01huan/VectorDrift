@@ -5,8 +5,10 @@ tools/check_level_design.py (see docs/level-design-notes.md).
 """
 
 from tools import check_level_design as check
+from tools import difficulty_index
 from vector_drift.data_levels import _LEVEL_25 as LEVEL
 from vector_drift.field_blocks import Block
+from vector_drift.hints import HintAnswer
 from vector_drift.physics import Outcome
 
 FORMULA = ("-1 - x", "9(-1 - y)")
@@ -74,3 +76,10 @@ def test_the_reference_answer_goes_over_the_rock_under_the_column_and_up():
     assert max(y for x, y in path if x < -3) > 2                # over the rock on the bottom edge
     assert min(y for x, y in path if 2 < x < 4) < -4            # under the hanging column
     assert path[-1][1] > path[-20][1]                           # rising into the planet
+
+
+# --- criterion 8: the difficulty index ----------------------------------------------------------
+def test_the_index_lies_between_first_pull_and_first_blast():
+    score = difficulty_index.section_score(LEVEL, HintAnswer(*FORMULA, blocks=tuple(BLOCKS)))
+    assert (score.blocks, score.nz, score.frac, score.key, score.timed) == (2, 4, 0, 0, 0)
+    assert 5.0 <= difficulty_index.level_index([score.total]) <= 6.3          # 5.60
