@@ -411,3 +411,13 @@ def test_level_fourteen_answer_is_paid_once_for_all_three_sections():
         assert popup.on_answer_page and not popup.confirming
         assert popup.hint is scene.hint and scene.hint.section == section_number
         assert int(manager.session.money) == 25 - config.HINT_ANSWER_COST
+
+
+def test_the_last_hint_of_boomerang_does_not_call_it_the_finale():
+    # Grand Tour comes after Boomerang, so its last screen is not the end of the campaign.
+    from vector_drift import i18n
+    from vector_drift.hints import get_hint
+    first = get_hint(14, 2).steps[0]
+    assert first.startswith("The last screen:") and "finale" not in first.lower()
+    for language in ("zh-TW", "ja", "ko"):
+        assert first in i18n._CATALOGS[language]

@@ -136,7 +136,7 @@ ZH_TW: dict[str, str] = {
     "Only the ratio matters: y + 7 against 2 bends the path just right. Doubling both, 2y + 14 and 4, flies the same path faster.": "只有比例重要：y + 7 與 2 搭配，路徑的彎曲程度剛好。兩者都加倍成 2y + 14 與 4，會沿相同路徑以更快的速率飛行。",
     "Straight up first, then bending right:": "先筆直向上，再向右彎：",
     # hints.toml — level 14, section 3
-    "The finale: a wall from top to bottom, a wormhole through it, and the planet sealed in by rocks in the top-right corner. Fly straight up into the black hole; from the white hole, grab the Shield and crash into the corner.": "最終關：一面從上到下的牆、穿越其中的蟲洞，以及被岩石封在右上角的星球。筆直往上飛進黑洞；從白洞出來後拿取護盾，直接撞進角落。",
+    "The last screen: a wall from top to bottom, a wormhole through it, and the planet sealed in by rocks in the top-right corner. Fly straight up into the black hole; from the white hole, grab the Shield and crash into the corner.": "最後一個畫面：一面從上到下的牆、穿越其中的蟲洞，以及被岩石封在右上角的星球。筆直往上飛進黑洞；從白洞出來後拿取護盾，直接撞進角落。",
     "Left of the wall you need no sideways force; right of it, a push to the right. That is a switch at x = -2: (x + 2) + abs(x + 2) is 0 left of x = -2 and 2(x + 2) right of it.": "牆左側不需要側向力，右側則要往右推。這正是 x = -2 處的開關：(x + 2) + abs(x + 2) 在 x = -2 左側為 0，右側為 2(x + 2)。",
     "Fy = 3 pushes up everywhere, so the ship rises straight into the black hole and leaves the white hole still moving up at about 6.9 m/s. Fx = (x + 2) + abs(x + 2) then bends it right through the Shield and the corner wall into the planet.": "Fy = 3 在所有地方都往上推，因此飛船會筆直升進黑洞，並以約 6.9 m/s 的速率從白洞繼續向上。接著 Fx = (x + 2) + abs(x + 2) 會讓它向右彎，穿過護盾與角落的牆壁，抵達星球。",
     "A switch at x = -2 with a steady push up:": "在 x = -2 設開關，搭配穩定的向上推力：",

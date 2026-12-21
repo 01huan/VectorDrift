@@ -328,7 +328,7 @@ JA: dict[str, str] = {
     "Only the ratio matters: y + 7 against 2 bends the path just right. Doubling both, 2y + 14 and 4, flies the same path faster.": "重要なのは比率だけです。y + 7 と 2 の組み合わせで進路がちょうどよく曲がります。両方を 2 倍の 2y + 14 と 4 にすると、同じ軌道を速く飛べます。",
     "Straight up first, then bending right:": "まず真上へ、次に右へ曲がる：",
     # hints.toml — level 14, section 3
-    "The finale: a wall from top to bottom, a wormhole through it, and the planet sealed in by rocks in the top-right corner. Fly straight up into the black hole; from the white hole, grab the Shield and crash into the corner.": "最終ステージです。上下に渡る壁、それを貫くワームホール、そして右上の角に岩で封じられた惑星があります。真っ直ぐ上へ飛んでブラックホールへ入り、ホワイトホールからシールドを取って角へ突っ込みましょう。",
+    "The last screen: a wall from top to bottom, a wormhole through it, and the planet sealed in by rocks in the top-right corner. Fly straight up into the black hole; from the white hole, grab the Shield and crash into the corner.": "最後の画面です。上下に渡る壁、それを貫くワームホール、そして右上の角に岩で封じられた惑星があります。真っ直ぐ上へ飛んでブラックホールへ入り、ホワイトホールからシールドを取って角へ突っ込みましょう。",
     "Left of the wall you need no sideways force; right of it, a push to the right. That is a switch at x = -2: (x + 2) + abs(x + 2) is 0 left of x = -2 and 2(x + 2) right of it.": "壁の左では横方向の力は不要、右では右への推力が必要です。これは x = -2 のスイッチです。(x + 2) + abs(x + 2) は x = -2 より左で 0、右で 2(x + 2) になります。",
     "Fy = 3 pushes up everywhere, so the ship rises straight into the black hole and leaves the white hole still moving up at about 6.9 m/s. Fx = (x + 2) + abs(x + 2) then bends it right through the Shield and the corner wall into the planet.": "Fy = 3 はどこでも上へ押すので、宇宙船は真っ直ぐブラックホールへ上がり、約 6.9 m/s で上昇したままホワイトホールを出ます。次に Fx = (x + 2) + abs(x + 2) が右へ曲げ、シールドと角の壁を抜けて惑星へ届けます。",
     "A switch at x = -2 with a steady push up:": "x = -2 のスイッチと、一定の上への推力：",
