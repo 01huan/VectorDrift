@@ -183,21 +183,29 @@ class VersusPlayer:
             events.extend(self._end_flight(outcome))
         return events
 
-    def _update_heading(self):
-        """Point the drawn ship along its velocity (or its force when at rest)."""
-        flight = self.flight
-        if flight is None:
-            return
+    @staticmethod
+    def _flight_heading(flight, fallback):
+        """The heading of a flight: along its speed, else along its force.
+
+        A diverged or half-built flight can raise here; the fallback (the
+        last known heading) is kept then.
+        """
         try:
             speed = math.hypot(flight.vx, flight.vy)
             if speed > 1e-6:
-                self.heading = math.atan2(flight.vy, flight.vx)
-            else:
-                fx, fy = flight.force
-                if math.hypot(fx, fy) > 1e-9:
-                    self.heading = math.atan2(fy, fx)
+                return math.atan2(flight.vy, flight.vx)
+            fx, fy = flight.force
+            if math.hypot(fx, fy) > 1e-9:
+                return math.atan2(fy, fx)
         except (ValueError, OverflowError, TypeError):
             pass
+        return fallback
+
+    def _update_heading(self):
+        """Point the drawn ship along its velocity (or its force when at rest)."""
+        flight = self.flight
+        if flight is not None:
+            self.heading = self._flight_heading(flight, self.heading)
 
     def _drain_pickup_events(self):
         """Apply the scene-side effects of new pickups (sound/text happen there).
@@ -295,16 +303,7 @@ class VersusPlayer:
         heading = self.heading
         flight = self.flight
         if flight is not None:
-            speed = math.hypot(flight.vx, flight.vy)
-            try:
-                if speed > 1e-6:
-                    heading = math.atan2(flight.vy, flight.vx)
-                else:
-                    fx, fy = flight.force
-                    if math.hypot(fx, fy) > 1e-9:
-                        heading = math.atan2(fy, fx)
-            except (ValueError, OverflowError, TypeError):
-                pass
+            heading = self._flight_heading(flight, heading)
         taken = tuple(tuple(p.center) for p in self.pickups if p.consumed)
         return Snapshot(seat=self.seat, fx=self.fx_text, fy=self.fy_text,
                         phase=self.phase, x=x, y=y, heading=heading,
