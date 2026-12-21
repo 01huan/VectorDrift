@@ -40,7 +40,8 @@ def _num(value: float) -> str:
 
     ``f"{v:g}"`` switches to exponent form below 1e-4 ("1e-05"), which the
     language reads as ``1*e - 05`` (the constant e): a silently different
-    field.  Decimal keeps the shortest round-tripping digits, no exponent.
+    field.  ``repr`` is the shortest round-tripping text in plain notation;
+    Decimal expands it when it uses an exponent.
 
     Raises ``ValueError`` for a value no literal can represent: the lexer
     rejects non-finite numbers and magnitudes above MAX_EXPR_RESULT, so
@@ -52,7 +53,12 @@ def _num(value: float) -> str:
         raise ValueError(
             f"cannot render {value!r} as an expression literal: "
             f"it must be finite and at most {MAX_EXPR_RESULT:g} in magnitude")
-    return format(Decimal(repr(value)), "f")
+    text = repr(value)
+    # Decimal only expands exponent notation ("1e-05"); the plain form is
+    # already the shortest text the parser reads back as the same float.
+    if "e" not in text and "E" not in text:
+        return text
+    return format(Decimal(text), "f")
 
 
 def _target_constants(level: LevelSpec) -> tuple[float, float]:

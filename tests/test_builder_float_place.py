@@ -67,10 +67,6 @@ def _circles(scene):
     return [ship, target]
 
 
-def _box(scene):
-    return scene.add_menu_rect() if scene.add_menu_open else scene.block_editor_rect()
-
-
 def _title(box):
     return (box.x + 40, box.y + config.px(FLOAT_TITLE_H) // 2)
 
