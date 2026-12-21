@@ -93,3 +93,21 @@ def test_an_old_save_gets_shards_only_for_later_levels():
     session.xp_total = _xp_for_level(15)
     assert progression.pay_level_ups(session).shards == 2
     assert session.chest_shards == 2
+
+
+def test_levels_reached_by_the_xp_backfill_pay_no_shards():
+    session = Session()
+    session.records = {1: 5.0, 15: 6.0}             # old clears: the backfill gives their XP
+    assert progression.backfill_xp(session) is True
+    assert session.xp_total > 0 and session.xp_rewarded_level > 1
+    assert session.chest_shards == 0 and session.chests_ready == 0
+    assert session.shards_rewarded_level == session.xp_rewarded_level
+    assert progression.backfill_xp(session) is False
+
+
+def test_the_backfill_still_pays_levels_reached_before_it():
+    session = Session()
+    session.xp_total = _xp_for_level(3)            # reached Lv 3, shards not paid yet
+    session.records = {1: 5.0}
+    progression.backfill_xp(session)
+    assert session.chest_shards == 2 * config.SHARDS_PER_LEVEL_UP

@@ -177,7 +177,8 @@ def backfill_xp(session) -> bool:
     gives its first-clear XP; a cleared daily-challenge day with no XP-paid
     clear counts one and gives XP_DAILY (no streak bonus); every known unlock
     key not paid yet gives its XP; then the coins of every level reached are
-    paid. Random maps are not
+    paid (the levels only this backfilled XP reached pay no chest shards:
+    old progress is never paid in shards). Random maps are not
     backfilled (nobody knows how many there were). Nothing here pops up or
     touches the win stats, and running it again gives nothing more.
     """
@@ -198,8 +199,24 @@ def backfill_xp(session) -> bool:
             add_xp(session, config.XP_DAILY)
     for key in list((getattr(session, "achievements", None) or {}).keys()):
         achievement_xp(session, key)
+    _skip_backfilled_shards(session, before)
     paid = pay_level_ups(session) is not None
     return paid or session.xp_total != before
+
+
+def _skip_backfilled_shards(session, before):
+    """Levels that only the backfilled XP reached are old progress: no shards for them.
+
+    Levels already reached with ``before`` XP keep their shards (paid by
+    pay_level_ups as usual); the ones above are marked paid without any.
+    """
+    level_before = xp.level_progress(before).level
+    level_now = xp.level_progress(int(getattr(session, "xp_total", 0) or 0)).level
+    if level_now <= level_before:
+        return
+    level_up_shards(session, level_before)
+    paid = int(getattr(session, "shards_rewarded_level", 1) or 1)
+    session.shards_rewarded_level = max(paid, level_now)
 
 
 def announce_level_up(manager, level_up):
