@@ -28,9 +28,9 @@ BLOCKS_1 = [Block("switch", {"target": "fx", "var": "x", "side": "below"}, {"c":
 SECTION_2 = LevelSpec(id=28, name="Second Wind", ship_id="ship01", start=S2.start, target_center=S2.target_center,
                       target_radius=S2.target_radius, time_limit=S2.time_limit, obstacles=S2.obstacles,
                       pickups=S2.pickups, holes=S2.holes)
-FORMULA_2 = ("1.5", "8(-0.2x - y)")
+FORMULA_2 = ("1.5", "8(-3.5 - y)")
 BLOCKS_2 = [Block("push", {}, {"fx": 1.5, "fy": 0.0}),
-            Block("pull", {"axis": "y"}, {"c": 0.0, "m": -0.2, "k": 8.0})]
+            Block("pull", {"axis": "y"}, {"c": -3.5, "m": 0.0, "k": 8.0})]
 
 
 def pickup_time(level, formula):
@@ -128,7 +128,7 @@ def test_the_extratime_of_section_two_is_taken_well_before_the_clock_runs_out():
 
 def test_the_limit_of_section_two_is_too_short_for_the_same_path_at_full_strength():
     # Every force times 1.25 puts k at 10, the end of its slider: the same path, faster.
-    flight = check.fly(replace(SECTION_2, pickups=(), time_limit=9.0), "1.875", "10(-0.2x - y)")
+    flight = check.fly(replace(SECTION_2, pickups=(), time_limit=9.0), "1.875", "10(-3.5 - y)")
     assert flight.outcome is Outcome.REACHED and flight.time > SECTION_2.time_limit
 
 

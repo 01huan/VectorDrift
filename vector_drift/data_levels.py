@@ -1275,24 +1275,25 @@ _LEVEL_28_SECTION_1 = SectionSpec(
     ),
 )
 
-# Second Wind, section 2: F = (1.5, 8(-0.2x - y)), a Push and a strong Pull toward a
-# line that slopes down. The ship swings down, up through the Extratime at the top
-# of its second swing (taken after 2.0 s of the 3.5 s), down under a column and up
-# to the planet (4.17 s). k = 8 is near the end of its slider: at full strength the
-# same path takes 3.72 s, still longer than the limit.
+# Second Wind, section 2: F = (1.5, 8(-3.5 - y)), a Push and a strong Pull toward
+# y = -3.5. From rest on the bottom edge the ship swings up, down into the gap at
+# the bottom edge where the Extratime lies (taken after 2.06 s of the 3.5 s), up
+# over a pillar and down to the planet in the bottom right corner (4.21 s). k = 8
+# is near the end of its slider: at full strength the same path takes 3.74 s,
+# still longer than the limit.
 _LEVEL_28_SECTION_2 = SectionSpec(
-    start=(-8.5, 5.5), target_center=(5.6, 2.4), target_radius=1.0, time_limit=3.5,
-    obstacles=tuple(
-        # The wall, from edge to edge but for one gap at the second top of the swing.
-        ObstacleSpec(center=(-4.9, round(2.4 - 1.55 * i, 2)), radius=0.8) for i in range(7)
-    ) + (
-        ObstacleSpec(center=(-4.9, 6.1), radius=0.8),
-        ObstacleSpec(center=(-4.9, 7.65), radius=0.8),
+    start=(-8.5, -6.9), target_center=(6.0, -6.3), target_radius=1.0, time_limit=3.5,
+    obstacles=(
+        # The wall, from the top edge down to the gap at the bottom edge; its last rock
+        # is smaller, clear of the swing down into the gap.
+        ObstacleSpec(center=(-4.8, -5.6), radius=0.6),
     ) + tuple(
-        # A column from the top edge, right of the dive, over the way up to the planet.
-        ObstacleSpec(center=(2.4, round(2.0 + 1.55 * i, 2)), radius=0.8) for i in range(4)
+        ObstacleSpec(center=(-4.8, round(-4.25 + 1.55 * i, 2)), radius=0.8) for i in range(8)
+    ) + tuple(
+        # The pillar, from the bottom edge up, under the next top of the swing.
+        ObstacleSpec(center=(-0.2, round(-1.9 - 1.55 * i, 2)), radius=0.8) for i in range(4)
     ),
-    pickups=(PickupSpec(center=(-4.9, 4.4), radius=0.45, kind="extratime"),),
+    pickups=(PickupSpec(center=(-4.8, -6.95), radius=0.45, kind="extratime"),),
 )
 
 __all__ = ["LEVELS"]
