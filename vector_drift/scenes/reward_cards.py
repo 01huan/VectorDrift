@@ -6,12 +6,14 @@ what the player asked for; the LevelSelectScene draws, pays and saves.
 No wheel, scrolling list or odds: a press shows the result straight away.
 """
 
+import math
+
 import pygame
 
 from .. import config
 from ..config import px
 from ..i18n import t, translate, verbatim
-from ..image_assets import CHECKIN_ICON, CHEST_SHARD_ICON, COIN_TRADE, XP_ICON
+from ..image_assets import CHECKIN_ICON, CHEST_ICON, CHEST_SHARD_ICON, COIN_TRADE, XP_ICON
 from ..reward_icons import reward_icon
 from ..rewards import total_of
 from ..ui import Button, draw_text, fit_text
@@ -163,3 +165,63 @@ class CheckinCard:
         draw_text(surface, text, (card.centerx, card.y + px(214)), 26, config.TEXT, kind="bold",
                   anchor="center")
         self.claim_button.draw(surface)
+
+
+CHEST_SIZE = 200                    # the chest in the middle of the screen (logical px)
+BOB_PX = 7                          # it floats up and down this far ...
+BOB_S = 1.6                         # ... once every this many seconds
+TAP_TEXT = "Tap to open!"
+BLINK_S = 1.0                       # "Tap to open!" fades out and back once a second
+
+
+class ChestCard:
+    """A waiting chest: it floats over the dimmed level select until it is opened.
+
+    It cannot be closed: no ✕, and Esc does nothing. A click on the chest
+    (or Enter) opens it.
+    """
+
+    def __init__(self, count):
+        self.count = count              # chests waiting, this one included
+        self.mode = "closed"
+        self.t = 0.0
+
+    def chest_rect(self):
+        """The chest's click area (it does not move with the float)."""
+        rect = pygame.Rect(0, 0, px(CHEST_SIZE), px(CHEST_SIZE))
+        rect.center = (config.WINDOW_W // 2, config.WINDOW_H // 2 - px(30))
+        return rect
+
+    def bob(self):
+        """How far the chest floats above its rest place now (px)."""
+        return round(px(BOB_PX) * math.sin(2 * math.pi * self.t / BOB_S))
+
+    def tap_alpha(self):
+        """"Tap to open!"'s opacity now: a slow blink, never quite gone."""
+        return round(80 + 175 * (0.5 + 0.5 * math.cos(2 * math.pi * self.t / BLINK_S)))
+
+    def handle_event(self, event):
+        """"open" or None (Esc is ignored: the chest must be opened)."""
+        if self.mode != "closed":
+            return None
+        if event.type == pygame.KEYDOWN and event.key in (pygame.K_RETURN, pygame.K_KP_ENTER,
+                                                          pygame.K_SPACE):
+            return "open"
+        if (event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
+                and self.chest_rect().collidepoint(event.pos)):
+            return "open"
+        return None
+
+    def update(self, dt):
+        self.t += dt
+
+    def draw(self, surface):
+        draw_shade(surface)
+        rest = self.chest_rect()
+        chest = reward_icon(CHEST_ICON, rest.w)
+        surface.blit(chest, chest.get_rect(center=(rest.centerx, rest.centery - self.bob())))
+        label = pygame.Surface((config.WINDOW_W, px(40)), pygame.SRCALPHA)
+        draw_text(label, TAP_TEXT, (label.get_width() // 2, label.get_height() // 2), 24,
+                  config.WARNING, kind="bold", anchor="center")
+        label.set_alpha(self.tap_alpha())
+        surface.blit(label, (0, rest.bottom + px(24)))

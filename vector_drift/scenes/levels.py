@@ -17,7 +17,7 @@ from .base import Scene
 from .levels_hud import (CheckinButton, ClaimedNotice, HudNumbers, checkin_button_top,
                          draw_shard_counter, draw_tooltip, first_checkin_button_top,
                          shard_tooltip_lines)
-from .reward_cards import CheckinCard
+from .reward_cards import CheckinCard, ChestCard
 from .xp_ui import draw_level_row
 
 CARDS_PER_PAGE = PER_PAGE    # 3x3 grid, every slot a level card
@@ -290,6 +290,15 @@ class LevelSelectScene(Scene):
     def open_checkin_card(self):
         self.overlay = CheckinCard(checkin.daily_today())
         self.hud.hold()
+
+    def open_chest_card(self):
+        """The next waiting chest, if any; True when one is up."""
+        count = int(getattr(self.session, "chests_ready", 0) or 0)
+        if count <= 0:
+            return False
+        self.overlay = ChestCard(count)
+        self.hud.hold()
+        return True
 
     def _close_overlay(self):
         """The card goes; the corner counts up to the new values and a level up pops."""
