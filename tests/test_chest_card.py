@@ -169,3 +169,44 @@ def test_claimed_coins_count_up(monkeypatch):
     _click(scene, scene.overlay.claim_button.rect.center)
     scene.update(0.1)
     assert 0 < scene.hud.coins.value() < 50
+
+
+# --- several chests: ×N and Open all -------------------------------------------------------
+def test_one_chest_has_no_count_and_no_open_all():
+    scene = _scene(chests=1)
+    scene.open_chest_card()
+    assert scene.overlay.count_text() is None
+    _click(scene, scene.overlay.open_all_button.rect.center)
+    assert scene.overlay.mode == "closed" and scene.session.chests_ready == 1
+
+
+def test_several_chests_show_their_count():
+    scene = _scene(chests=3)
+    scene.open_chest_card()
+    assert scene.overlay.count_text() == "×3"
+    _draw(scene)
+
+
+def test_open_all_adds_everything_up(monkeypatch, saves):
+    _force(monkeypatch, Reward("coins", 25), Reward("abilities", 1, ("ability_blink",)),
+           Reward("coins", 50), Reward("abilities", 3, ("ability_blink", "ability_boost",
+                                                         "ability_blink")))
+    scene = _scene(chests=4)
+    scene.open_chest_card()
+    _click(scene, scene.overlay.open_all_button.rect.center)
+    card = scene.overlay
+    assert card.mode == "reward" and card.title == "4 chests opened"
+    texts = [text for _icon, text in reward_cards.reward_rows(card.total)]
+    assert texts == ["+75 coins", "Boost ×1", "Blink ×3"]
+    assert scene.session.chests_ready == 0 and scene.session.chests_opened == 4
+    assert saves == [0]                                 # saved once for all of them
+    _draw(scene)
+    _click(scene, card.claim_button.rect.center)
+    assert scene.overlay is None
+
+
+def test_open_all_button_clear_of_the_chest_and_its_text():
+    card = ChestCard(2)
+    screen = pygame.Rect(0, 0, config.WINDOW_W, config.WINDOW_H)
+    assert screen.contains(card.open_all_button.rect)
+    assert card.open_all_button.rect.top > card.chest_rect().bottom + config.px(60)

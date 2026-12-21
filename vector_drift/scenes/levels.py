@@ -302,6 +302,17 @@ class LevelSelectScene(Scene):
         self.audio.play("achievement")
         self.overlay.show_reward(total_of([reward]), "Chest opened")
 
+    def _open_all_chests(self):
+        """Open every waiting chest at once: one card with their rewards added up."""
+        from .. import chests
+        from ..i18n import t
+        draws, total = chests.open_all(self.session, save=self._save)
+        if not draws:
+            self._close_overlay()
+            return
+        self.audio.play("achievement")
+        self.overlay.show_reward(total, t("{count} chests opened", count=len(draws)))
+
     def _claim_chest(self):
         """Claim: the corner counts up, then the next chest, or back to the level select."""
         self.audio.play("click")
@@ -338,6 +349,8 @@ class LevelSelectScene(Scene):
             self._check_in()
         elif action == "open":
             self._open_chest()
+        elif action == "open_all":
+            self._open_all_chests()
         elif action == "claim":
             self._claim_chest()
         elif action == "close":

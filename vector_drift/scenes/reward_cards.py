@@ -192,6 +192,19 @@ class ChestCard:
         self.title = ""
         self.card = pygame.Rect(0, 0, px(REWARD_W), px(REWARD_MIN_H))
         self.claim_button = Button((0, 0, px(180), px(48)), "Claim", style="primary", font_size=19)
+        # Two or more chests waiting: open them all at once.
+        self.open_all_button = Button((0, 0, px(180), px(44)), "Open all", style="plain",
+                                      font_size=17)
+        self.open_all_button.rect.midtop = (config.WINDOW_W // 2,
+                                            self.chest_rect().bottom + px(80))
+
+    @property
+    def several(self):
+        return self.count >= 2
+
+    def count_text(self):
+        """"×N" beside the chest when N >= 2 are waiting, else None."""
+        return verbatim(f"×{self.count}") if self.several else None
 
     def show_reward(self, total, title):
         """The chest turns into its reward card: one row per reward, and Claim."""
@@ -228,6 +241,8 @@ class ChestCard:
         if (event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
                 and self.chest_rect().collidepoint(event.pos)):
             return "open"
+        if self.several and self.open_all_button.handle_event(event) == "click":
+            return "open_all"
         return None
 
     def update(self, dt):
@@ -246,6 +261,11 @@ class ChestCard:
                   config.WARNING, kind="bold", anchor="center")
         label.set_alpha(self.tap_alpha())
         surface.blit(label, (0, rest.bottom + px(24)))
+        if self.several:
+            draw_text(surface, self.count_text(),
+                      (rest.right + px(4), rest.top + px(36) - self.bob()), 34, config.WARNING,
+                      kind="bold", anchor="midleft")
+            self.open_all_button.draw(surface)
 
     def _draw_reward(self, surface):
         card = self.card
