@@ -1526,3 +1526,74 @@ column: (2.2, 0) radius 1.3, (2.6, 3.2) radius 1.6, (2.8, 6.4) radius 1.6.
 | 5 | neighbours | 10 of 14 | met |
 | 6 | random answers | 0 of 2,000 | met |
 | 7 | time | 4.17 s of 9.00 s | met |
+
+### Section 1: rounds
+
+**Teaches nothing new:** it is the easier screen, about as hard as Shortcut. Two blocks the
+player has known since First Pull, a Push and a Pull, and a Shockwave as in First Blast.
+
+**The natural solution:** F = (1.5, -4y), First Pull's swing. From rest at (-8, -5) the
+ship swings up over a rock on the bottom edge, comes down to the Shockwave at the
+bottom of the swing (-0.4, -4.9), whose blast opens the lower part of a wall that runs
+from edge to edge at x = 1.4, and swings up through the gap to the checkpoint in the
+top right corner. Key element: the Shockwave.
+
+| Round | Change | Single | Of those, under 10 bounces | Near | Score |
+|---|---|---|---|---|---|
+| 1 | Big rock (-5, -5.4) r 2.6 and rock (-5.1, -1.4) r 1.2 by the start; the wall; the Shockwave | 9 | 2 | 9/10 | 5.90 |
+| 2 | Without the upper rock | 8 | 5 | 9/10 | 5.90 |
+| 3 | Instead of the big rock a thin column of three, radius 1, at x = -5 | 41 | 39 | 9/10 | 5.90 |
+| 4 | The wall 0.45 m higher | 53 | 51 | 10/10 | 5.70 |
+| 5 | Back to round 1, plus a rock (-2, 1.5) r 0.8 in front of the middle of the wall | 23 | 2 | 9/10 | 5.90 |
+| 6 | The lower wall leans to the right | 564 | 99 | 9/10 | 5.90 |
+| 7 | Back to round 5, the upper rock 0.2 m higher, (-5.1, -1.2) | 9 | 0 | 9/10 | 5.90 |
+| 8 | The upper rock down onto the big rock, (-5.1, -1.6) | 34 | 5 | 9/10 | 5.90 |
+| 9 | Back to round 7, plus a roof (-0.8, -2.4) r 0.7 over the Shockwave | 8 | 0 | 9/10 | 5.90 |
+| 10 | A rock (-5.6, -2.4) r 0.6 in the mouth of the notch between the two rocks by the start | **3** | **0** | **9/10** | **5.90** |
+
+Constants stayed at 0 of 1,681, random answers at 0 of 2,000 and answers without the
+Shockwave at 0 of 7,000 in every round. In round 4 the flood fill found a slit of 0.2 m
+between the lowest rock of the wall and the bottom edge, so criterion 3 was not met
+there either. Every single block that arrived was a Swirl, nearly all anticlockwise.
+
+**What the rounds showed:**
+
+- *Rounds 1 to 4:* the single blocks bounced off the rocks by the start, flew to the
+  middle of the wall and came back down to the Shockwave. Thinning the rocks (round 3)
+  or moving the wall (round 4, meant as the first of two steps to make the blast gap
+  smaller) only gave them more ways to do it.
+- *Round 5* went back to round 1 and put a rock in the way to the middle of the wall:
+  all nine of round 1 missed, and the 23 new ones needed 9 bounces or more.
+- *Round 6:* leaning the lower wall to the right handed ships on under the wall.
+  Dropped.
+- *Rounds 7 to 10:* all the arrivals left now started the same way: a Swirl round the
+  start rattling in the notch between the big rock and the rock above it, then let out
+  over the upper rock. Changing the notch (rounds 7 and 8), roofing the Shockwave over
+  so that it is taken only from the left, the way the answer comes (round 9), and filling
+  the mouth of the notch (round 10) took them from 23 to 3.
+
+The three left are F = (-6.45(y - 9.6), 5.85(x + 7.6)), F = (-7.05(y - 4.4), 7.25(x + 6.8))
+and F = (-6.25(y - 6), 7.25(x + 6.8)), anticlockwise Swirls with 25, 12 and 11 bounces:
+within the exception of criterion 4 (`--lucky 5`).
+
+**Tried and dropped** before round 1, on the reference path only: the wall at x = 2. The
+blast left its rock at (2, -1.95), and the answer bounced off it.
+
+### Section 1: result
+
+Start (-8, -5), checkpoint (8.4, 4.8) with radius 1, limit 9 s. Big rock (-5, -5.4) radius
+2.6, (-5.1, -1.2) radius 1.2, (-5.6, -2.4) radius 0.6, (-2, 1.5) radius 0.8, roof (-0.8, -2.4)
+radius 0.7; the wall at x = 1.4, radius 0.8, from y = -6.95 to 7 every 1.55 m; the Shockwave
+at (-0.4, -4.9).
+
+| | Criterion | Result | |
+|---|---|---|---|
+| 1 | F = (1.5, -4y) | arrives, no bounce, Shockwave taken | met |
+| 2 | constant forces | 0 of 1,681 | met |
+| 3 | without the Shockwave | 0 of 7,000 arrive (577 do with it); no way past the wall | met |
+| 4 | single blocks | 3 of 13,267,701, with 11 bounces or more | met (exception) |
+| 5 | neighbours | 9 of 10 | met |
+| 6 | random answers | 0 of 2,000 | met |
+| 7 | time | 4.51 s of 9.00 s | met |
+
+Section score 5.90 (section 2: 6.97), so the level's index is 6.97 + 0.4 = 7.37.
