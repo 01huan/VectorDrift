@@ -56,6 +56,7 @@ Plain English: "wherever the ship is, push it back toward the centre." That is a
 - [Daily Challenge](#daily-challenge)
 - [Coins](#coins)
 - [Experience and Levels](#experience-and-levels)
+- [Daily Check-in and Chests](#daily-check-in-and-chests)
 - [Ships, Abilities and the Shop](#ships-abilities-and-the-shop)
 - [Achievements](#achievements)
 - [Custom Level Editor](#custom-level-editor)
@@ -321,9 +322,50 @@ Clears and achievements grant experience; nothing else does. The k-th clear of t
 
 `XP_DAILY_STREAK_STEP` adds 30 XP per consecutive day, counted for at most `XP_DAILY_STREAK_CAP` = 5 days: a first daily clear is worth 300, 330, 360, 390, then 420 XP and no more. A **custom or community map gives no XP** — otherwise players could farm their own maps.
 
-The cost of a player level is `XP_LEVEL_FIRST` = 100 for level 2, then `XP_LEVEL_STEP` = 50 more for each level after that (100, 150, 200, 250 …). `LEVEL_UP_COINS` = 4 coins are paid for each level reached, and `LEVEL_MILESTONE_EVERY` = 5 adds `LEVEL_MILESTONE_COINS` = 8 coins at every fifth level. A **LEVEL UP** banner and chime celebrate the moment.
+The cost of a player level is `XP_LEVEL_FIRST` = 100 for level 2, then `XP_LEVEL_STEP` = 50 more for each level after that (100, 150, 200, 250 …). `LEVEL_UP_COINS` = 4 coins are paid for each level reached, and `LEVEL_MILESTONE_EVERY` = 5 adds `LEVEL_MILESTONE_COINS` = 8 coins at every fifth level. Each level reached also pays `SHARDS_PER_LEVEL_UP` = 2 chest shards (see [Daily Check-in and Chests](#daily-check-in-and-chests)). A **LEVEL UP** banner and chime celebrate the moment.
 
 Older saves are credited automatically for clears recorded before the XP system existed: a one-time backfill on load, so **running it again gives nothing more**.
+
+## Daily Check-in and Chests
+
+The level select's top-left corner has three rows: the coin balance followed by the **chest shard counter** (`7 / 10`; hover it for where shards come from), the player level with its XP bar, and the **Check-in** button. The button carries a red dot while today's check-in is waiting; once claimed it is dimmed and a press only says "Today's reward claimed".
+
+**Daily check-in.** Once per calendar day, counted in Taiwan time like the Daily Challenge, the check-in card pops up on the first visit to the level select (or opens from the button). Pressing **Check in** draws one reward from the pool below and pays and saves it at that moment; **Claim**, the close mark and Esc only close the card, so quitting there loses nothing. The corner numbers count up and the XP bar grows after the card closes.
+
+| Check-in reward | Weight (= chance in %) |
+|---|---|
+| +10 coins | 18 |
+| +15 coins | 14 |
+| +20 coins | 11 |
+| +25 coins | 7 |
+| +30 coins | 5 |
+| +3 chest shards | 12 |
+| +5 chest shards | 7 |
+| +8 chest shards | 3 |
+| +1 ability charge | 8 |
+| +50 XP | 10 |
+| +100 XP | 5 |
+
+**Chest shards** come from three places, and nowhere else (tutorials, custom and community maps never pay any; fixed levels and random maps only through the level ups their XP brings):
+
+| Source | Shards |
+|---|---|
+| Daily check-in | 3, 5 or 8, when the draw is a shard reward |
+| Daily Challenge | `SHARDS_DAILY_FIRST_CLEAR` = 3 for each challenge day's first clear, also after viewing the answer |
+| Level up | `SHARDS_PER_LEVEL_UP` = 2 for every player level reached; older saves start counting from their current level, earlier levels are not paid back |
+
+Every `SHARDS_PER_CHEST` = 10 shards turn into one **chest** at once. Waiting chests pop up only on the level select and cannot be dismissed: tap the chest to open it, or **Open all** when two or more wait. Each chest draws one reward:
+
+| Chest reward | Weight (= chance in %) |
+|---|---|
+| +25 coins | 28 |
+| +30 coins | 20 |
+| +50 coins | 8 |
+| 1 ability charge | 24 |
+| 3 ability charges | 14 |
+| 5 ability charges | 6 |
+
+Every ability charge is drawn on its own, with all seven consumable abilities equally likely, so a 3-charge chest can give two of the same ability; the card shows them merged ("Blink ×2"). The weights live in `CHECKIN_REWARDS` and `CHEST_REWARDS` in `vector_drift/config.py` and add up to 100; the game itself never shows the odds. Shards, waiting chests, check-in days and the level the shards were last paid for are saved with the rest of the profile, locally and in the cloud.
 
 ## Ships, Abilities and the Shop
 
@@ -625,6 +667,7 @@ VectorDrift/
     ├── field_blocks.py / field_blocks.toml               Blocks a force field is built from
     ├── tutorial.py / tutorial.toml / intro_story.toml    All teaching and story content
     ├── achievements.py / xp.py / money.py                Progression systems
+    ├── checkin.py / chests.py / rewards.py               Daily check-in, chests and their reward draws
     ├── replay.py               Frame-by-frame flight recording
     ├── play_log.py             The local play log (never uploaded)
     ├── versus_match.py / versus_net.py / versus_player.py
