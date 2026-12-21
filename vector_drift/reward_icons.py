@@ -122,3 +122,24 @@ def drawn_icon(name, size):
         _DRAW[name](big, size * SS, max(2, round(size * SS * 0.06)))
         _cache[key] = pygame.transform.smoothscale(big, (size, size))
     return _cache[key]
+
+
+# Image slot (image_assets) -> the drawn icon that stands in for its picture.
+SLOT_ICONS = {"ui.chest": "chest", "ui.chest_shard": "chest_shard",
+              "ui.checkin": "checkin", "ui.xp": "xp"}
+
+
+def fallback_icon(key, size):
+    """The drawn stand-in for image slot ``key`` at ``size`` px, or None for another slot."""
+    name = SLOT_ICONS.get(key)
+    return drawn_icon(name, size) if name is not None else None
+
+
+def reward_icon(key, size):
+    """Image slot ``key`` (one of SLOT_ICONS) at ``size`` x ``size`` px.
+
+    The picture when its file is there, else the drawn icon.
+    """
+    from .image_assets import load_image
+    side = max(1, int(size))
+    return load_image(key, size_px=(side, side)) or fallback_icon(key, side)

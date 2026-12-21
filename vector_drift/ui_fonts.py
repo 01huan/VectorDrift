@@ -589,9 +589,15 @@ COIN_GOLD = (240, 190, 60)         # stand-in disc when a coin picture is missin
 
 
 def _icon(key, side):
-    """The picture for ``key`` at ``side`` x ``side`` real px, or a plain gold disc."""
+    """The picture for ``key`` at ``side`` x ``side`` real px.
+
+    Without it: the drawn icon of a check-in / chest slot, else a plain gold disc.
+    """
     from .image_assets import load_image
     img = load_image(key, size_px=(side, side))
+    if img is None:
+        from .reward_icons import fallback_icon
+        img = fallback_icon(key, side)
     if img is None:
         img = pygame.Surface((side, side), pygame.SRCALPHA)
         pygame.draw.circle(img, COIN_GOLD, (side / 2, side / 2), side / 2)
