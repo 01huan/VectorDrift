@@ -37,3 +37,22 @@ def test_there_is_no_pickup_or_wormhole_to_take_away():
 def test_two_blocks_without_a_pull_do_not_arrive():
     # tools/check_level_design.py --level 25 --without pull flies 20,000 of them: none arrives.
     assert check.answers_that_arrive(LEVEL, check.answers_without("pull", 2000)) == []
+
+
+# --- criteria 4 and 6: simpler answers and random ones ----------------------------------------
+def test_one_block_of_a_thin_grid_does_not_arrive():
+    # The full grid (13,267,701 single blocks, every 4th slider step): none arrives either.
+    size, found = check.single_blocks(LEVEL, every=32)
+    assert size > 3000 and found == []
+
+
+def test_no_single_swirl_of_a_finer_grid_arrives():
+    swirls = [check.grid("swirl", {"direction": d}, a=check.slider("swirl", "a", 16),
+                         b=check.slider("swirl", "b", 16), sx=check.slider("swirl", "sx", 16),
+                         sy=check.slider("swirl", "sy", 16)) for d in ("cw", "ccw")]
+    assert all(check.arrivals(LEVEL, [batch]) == [] for batch in swirls)
+
+
+def test_random_answers_hardly_ever_arrive():
+    found = check.answers_that_arrive(LEVEL, check.random_answers(200))
+    assert len(found) < check.RANDOM_LIMIT * 200
