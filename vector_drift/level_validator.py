@@ -153,7 +153,8 @@ def validate_level(level, *, preset=None, route=None, segments=None,
     _required_pickup_checks(level, preset, checks)
     if module == "bomb":
         _bomb_checks(level, checks)
-    _trivial_field_checks(level, checks)
+    _trivial_field_checks(level, checks,
+                          getattr(profile, "trivial_field_max_steps", 600))
     try:
         solver_confirmed, solver_result = _solver_probe(level, preset, checks,
                                                         profile, seed)

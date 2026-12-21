@@ -322,6 +322,11 @@ def _trivial_candidates(level):
         (f"{tx} - x", f"{ty} - y"),
         (f"2 * ({tx} - x)", f"2 * ({ty} - y)"),
         (f"4 * ({tx} - x)", f"4 * ({ty} - y)"),
+        # A stronger field flies nearly the same path faster, so a tight clock
+        # is often passed by scaling up: a short level can be trivial at 8-32x.
+        (f"8 * ({tx} - x)", f"8 * ({ty} - y)"),
+        (f"16 * ({tx} - x)", f"16 * ({ty} - y)"),
+        (f"32 * ({tx} - x)", f"32 * ({ty} - y)"),
         (f"({tx} - x) / 3", f"({ty} - y) / 3"),
         ("-x", "-y"),
         ("1", "0"),
@@ -329,8 +334,12 @@ def _trivial_candidates(level):
     ]
 
 
-def _trivial_field_checks(level, checks):
-    """A level solved by a trivial field is formula-dependent and dull."""
+def _trivial_field_checks(level, checks, max_steps=600):
+    """A level solved by a trivial field is formula-dependent and dull.
+
+    ``max_steps`` caps each probe flight: 5 s is plenty to flag a level, and a
+    shorter cap keeps a generated level's opening cheap.
+    """
     from .expr_parser import parse_expression
     from .physics import Flight, ForceField
 
@@ -341,7 +350,7 @@ def _trivial_field_checks(level, checks):
         try:
             field = ForceField.from_exprs(parse_expression(fx), parse_expression(fy))
             flight = Flight(field, ship, level)
-            flight.max_steps = min(flight.max_steps, 600)  # 5 s is plenty to flag
+            flight.max_steps = min(flight.max_steps, max_steps)
             while flight.running:
                 flight.step()
             if flight.outcome is Outcome.REACHED:
