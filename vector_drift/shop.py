@@ -11,9 +11,6 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 
-from .accessors import owned_ship_ids as _owned_ship_ids
-
-
 def _coerce_money(value) -> int:
     amount = getattr(value, "amount", None)
     if amount is None:
@@ -170,7 +167,3 @@ def _register_abilities() -> None:
 
 
 _register_abilities()
-
-
-def owned_ship_ids(session) -> set:
-    return _owned_ship_ids(session)

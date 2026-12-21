@@ -7,14 +7,12 @@ from vector_drift.shop import (
     can_purchase,
     purchase_item,
     _coerce_money,
-    _owned_ship_ids,
 )
 
 
 class FakeSession:
-    def __init__(self, money=0, owned=None, purchased=None):
+    def __init__(self, money=0, purchased=None):
         self.money = money
-        self.owned_ships = set(owned or {"ship01"})
         self.purchased_items = set(purchased or set())
 
 
@@ -30,33 +28,6 @@ def test_coerce_money_variants():
     assert _coerce_money(V()) == 9
     assert _coerce_money(5) == 5
     assert _coerce_money("4") == 4
-
-
-def test_owned_ship_ids_variants():
-    s = FakeSession()
-    assert _owned_ship_ids(s) is s.owned_ships
-
-    class S2:
-        unlocked_ships = ["ship02", "ship03"]
-
-    assert _owned_ship_ids(S2()) == {"ship02", "ship03"}
-
-    class S3:
-        purchased_ships = ("ship04",)
-
-    assert _owned_ship_ids(S3()) == {"ship04"}
-
-    class S4:
-        owned_ship_ids = None
-        owned_ships = None
-        unlocked_ships = None
-        purchased_ships = None
-
-
-    s4 = S4()
-    owned = _owned_ship_ids(s4)
-    assert owned == {"ship01"}
-    assert s4.owned_ships == {"ship01"}
 
 
 def test_shop_item_defaults():
@@ -147,6 +118,4 @@ def test_ability_descriptions_leave_the_key_to_the_card():
         assert f"({ability.key})" not in ability.description
 
 
-def test_owned_ship_ids_public():
-    s = FakeSession(owned={"ship01", "ship02"})
-    assert shop_module.owned_ship_ids(s) == s.owned_ships
+
