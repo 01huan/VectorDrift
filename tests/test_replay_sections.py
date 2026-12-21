@@ -7,7 +7,7 @@ import pytest
 
 from vector_drift import config, sprites
 from vector_drift.data import SHIPS, all_levels, get_level, section_count, section_level
-from vector_drift.level_presets import is_dynamic_level
+from vector_drift.level_presets import RANDOM_PRESET_VERSION, is_dynamic_level
 from vector_drift.scenes import replay as replay_module
 from vector_drift.scenes.base import SceneManager
 from vector_drift.scenes.game import FLIGHT, PANNING, GameScene
@@ -272,7 +272,11 @@ def _hole_key(hole):
 def test_every_section_of_every_level_replays_over_the_right_screen(level_id, seed, k):
     level = get_level(level_id, seed=seed) if seed is not None else get_level(level_id)
     expected = section_level(level, k)
-    scene = _replay(_record(level_id, section_index=k, seed=seed, start=expected.start))
+    # A replay recorded now carries the current random pool version.
+    extra = ({"random_version": RANDOM_PRESET_VERSION}
+             if seed is not None and is_dynamic_level(level_id) else {})
+    scene = _replay(_record(level_id, section_index=k, seed=seed,
+                            start=expected.start, **extra))
 
     assert scene._section_index == k
     assert tuple(scene._start) == tuple(expected.start)

@@ -447,6 +447,13 @@ class GameFlightMixin:
                 # The replay rebuilds the map from its day, with that day's generator.
                 rec["daily_day"] = self.session.daily_day.isoformat()
                 rec["daily_version"] = daily_generator_version(self.session.daily_day)
+            else:
+                from vector_drift.level_presets import (RANDOM_PRESET_VERSION,
+                                                       is_dynamic_level)
+                if is_dynamic_level(self.level.id) and rec["seed"] is not None:
+                    # The replay rebuilds the generated map from its pool version:
+                    # a later pool change must not rewrite an old replay.
+                    rec["random_version"] = RANDOM_PRESET_VERSION
             self.session.replays = normalize_records(
                 list(self.session.replays or []) + [rec], MAX_REPLAYS)
         except Exception:

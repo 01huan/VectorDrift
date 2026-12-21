@@ -201,6 +201,10 @@ class ReplayRecord:
     # map was built with, so the replay can rebuild that exact map.
     daily_day: Optional[str] = None
     daily_version: Optional[int] = None
+    # Generated (Random Drift) launches: the layout version of the random pool
+    # (level_presets.RANDOM_PRESET_VERSION), so an old replay keeps its old map
+    # after the pool changes.  None in old saves (pool version 1).
+    random_version: Optional[int] = None
 
     def to_dict(self):
         data = {
@@ -225,6 +229,8 @@ class ReplayRecord:
         if self.daily_day is not None or self.daily_version is not None:
             data["daily_day"] = self.daily_day
             data["daily_version"] = self.daily_version
+        if self.random_version is not None:
+            data["random_version"] = self.random_version
         return data
 
     @staticmethod
@@ -274,6 +280,7 @@ class ReplayRecord:
         pickup_events_raw = data.get("pickup_events") if isinstance(data, dict) else None
         daily_day = data.get("daily_day") if isinstance(data, dict) else None
         daily_version = data.get("daily_version") if isinstance(data, dict) else None
+        random_version = data.get("random_version") if isinstance(data, dict) else None
         pickup_events = [
             e for e in (pickup_events_raw or []) if isinstance(e, dict)
         ] if isinstance(pickup_events_raw, (list, tuple)) else []
@@ -303,6 +310,12 @@ class ReplayRecord:
             daily_day=daily_day if isinstance(daily_day, str) else None,
             daily_version=(daily_version if isinstance(daily_version, int)
                            and not isinstance(daily_version, bool) else None),
+            random_version=(
+                random_version if isinstance(random_version, int)
+                and not isinstance(random_version, bool)
+                # None = absent (an old save, pool version 1); -1 = present but
+                # unreadable, so the viewer shows no map instead of guessing v1.
+                else (-1 if random_version is not None else None)),
         )
 
 

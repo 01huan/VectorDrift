@@ -230,13 +230,29 @@ class ReplayScene(ReplayTimelineMixin, ReplayCameraMixin, ReplayRenderMixin, Sce
         except (TypeError, ValueError):
             seed = None
         snapshot = rec.get("level_snapshot")
+        from ..level_presets import is_dynamic_level
         try:
             if is_daily_level(level_id):
                 full = daily_map(replay_daily_day(rec)).level
             elif isinstance(snapshot, dict):
                 full = custom_level_from_snapshot(snapshot)
             elif seed is not None:
-                full = get_level(level_id, seed=seed)
+                # A generated map is rebuilt from its pool version, so an old
+                # replay keeps the pool it was recorded with.  A version this
+                # build cannot rebuild raises and clears the map below: never
+                # show a map that is not the recorded one.
+                from ..level_presets import random_preset_for_version
+                preset = (random_preset_for_version(rec.get("random_version"), level_id)
+                          if is_dynamic_level(level_id) else None)
+                if preset is not None:
+                    from ..random_level import generate_random_level
+                    full = generate_random_level(level_id, seed=seed, preset=preset)
+                else:
+                    full = get_level(level_id, seed=seed)
+            elif is_dynamic_level(level_id):
+                # A generated map without its seed cannot be rebuilt: show none.
+                self._clear_level()
+                return
             else:
                 full = get_level(level_id)
         except (KeyError, TypeError, ValueError, OverflowError, AttributeError):
