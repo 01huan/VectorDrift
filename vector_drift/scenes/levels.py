@@ -304,7 +304,9 @@ class LevelSelectScene(Scene):
             self._close_overlay()
             return
         self.audio.play("achievement")
-        self.overlay.show_reward(total_of([reward]), "Chest opened")
+        from ..i18n import translate
+        # The card draws its title verbatim (it may be a filled template), so translate it here.
+        self.overlay.show_reward(total_of([reward]), translate("Chest opened"))
 
     def _open_all_chests(self):
         """Open every waiting chest at once: one card with their rewards added up."""

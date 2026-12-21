@@ -286,3 +286,28 @@ def test_unopened_chests_survive_a_restart_and_pay_once(monkeypatch):
     _click(scene, scene.overlay.claim_button.rect.center)
     assert int(again.session.money) == 30 and again.session.chests_ready == 0
     assert _visit(again).overlay is None
+
+
+@pytest.fixture
+def japanese(monkeypatch, tmp_path):
+    from vector_drift import i18n
+    prefs = i18n.LanguagePreferences(tmp_path / "settings.json", system_locale=lambda: "en_US")
+    prefs.set_language("ja")
+    monkeypatch.setattr(i18n, "_preferences", prefs)
+    i18n._translate.cache_clear()
+    yield
+    i18n._translate.cache_clear()
+
+
+def test_the_opened_chest_cards_title_is_translated(monkeypatch, saves, japanese):
+    from vector_drift.translations_ja import JA
+    _force(monkeypatch, Reward("coins", 30), Reward("coins", 5), Reward("coins", 5))
+    scene = _scene(chests=3)
+    scene.open_chest_card()
+    _click(scene, scene.overlay.chest_rect().center)
+    assert scene.overlay.title == JA["Chest opened"]
+    _draw(scene)
+    _click(scene, scene.overlay.claim_button.rect.center)
+    _click(scene, scene.overlay.open_all_button.rect.center)
+    assert scene.overlay.title == JA["{count} chests opened"].format(count=2)
+    _draw(scene)
