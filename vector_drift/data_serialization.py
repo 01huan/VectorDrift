@@ -243,20 +243,12 @@ def _level_spec_from_row(row):
 
 
 def _level_spec_to_snapshot(level):
-    return {
-        "id": int(level.id),
-        "name": str(level.name),
-        "start": list(level.start),
-        "target_center": list(level.target_center),
-        "target_radius": float(level.target_radius),
-        "ship_id": str(level.ship_id),
-        "time_limit": float(level.time_limit),
-        "lives": int(level.lives),
-        "obstacles": _obstacles_to_rows(level.obstacles),
-        "pickups": _pickups_to_rows(level.pickups),
-        "holes": _holes_to_rows(getattr(level, "holes", ()) or ()),
-        "sections": _sections_to_rows(getattr(level, "sections", ()) or ()),
-    }
+    row = _level_spec_to_row(level)
+    # A snapshot travels as JSON (peer / replay): its text fields must be
+    # plain strings, unlike a local row which keeps the model's own values.
+    row["name"] = str(level.name)
+    row["ship_id"] = str(level.ship_id)
+    return row
 
 
 def _check_count(value, field, limit):
