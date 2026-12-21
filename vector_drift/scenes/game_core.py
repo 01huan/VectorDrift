@@ -93,6 +93,7 @@ class GameCoreMixin:
         self.total_time = 0.0
         self.resumed = False            # a time-up leg was continued this run (Fashionably Late)
         self._replay_frames = []
+        self._replay_pickup_events = []   # pickup events of this launch (replay, game_pickups)
         self.state = SETUP
         self.flight = None
         self._load_section_props()
@@ -189,23 +190,24 @@ class GameCoreMixin:
 
     def _load_level(self):
         """The level this scene plays (the session's level; tutorial scenes override it)."""
-        if is_daily_level(self.session.level_id):
+        level_id = self.session.level_id
+        if is_daily_level(level_id):
             # The day picked when the player pressed Daily: Restart and Retry
             # stay on that day's map even after midnight.
             if self.session.daily_day is None:
                 self.session.daily_day = daily_level.daily_today()
             return daily_level.daily_map(self.session.daily_day).level
-        if is_dynamic_level(self.session.level_id) or is_custom_map(self.session.level_id, self.session):
+        dynamic = is_dynamic_level(level_id)
+        if dynamic or is_custom_map(level_id, self.session):
             # Same seed for the whole run: random layout (random maps) and the
             # offline AI solver both key off it, so it stays stable across
             # retry/play again even for custom maps.
             if self.session.random_seed is None:
                 import random as _random
                 self.session.random_seed = _random.SystemRandom().randint(0, 2 ** 31 - 1)
-            if is_dynamic_level(self.session.level_id):
-                return get_level(self.session.level_id, seed=self.session.random_seed)
-            return get_level(self.session.level_id)
-        return get_level(self.session.level_id)
+        if dynamic:
+            return get_level(level_id, seed=self.session.random_seed)
+        return get_level(level_id)
 
     def _load_section_props(self):
         """Pickups and black/white holes of the current section (self.level).

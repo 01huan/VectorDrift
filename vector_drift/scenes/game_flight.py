@@ -407,11 +407,12 @@ class GameFlightMixin:
         """Keep this launch in the session's replays."""
         try:
             from vector_drift.replay import MAX_REPLAYS, cap_frames, normalize_records
+            fx_text, fy_text = self._typed_formulas()
             rec = {
                 "level_id": self.level.id,
                 "ship_id": getattr(self.ship, "id", None),
-                "fx_text": self._typed_formulas()[0],
-                "fy_text": self._typed_formulas()[1],
+                "fx_text": fx_text,
+                "fy_text": fy_text,
                 "outcome": str(outcome),
                 "frames": cap_frames(self._replay_frames),
                 # 隨機關卡必須連同 seed 一起紀錄...
