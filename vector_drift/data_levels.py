@@ -1216,8 +1216,10 @@ _LEVEL_26 = LevelSpec(
 _LEVEL_27_SECTION_1 = SectionSpec(
     start=(-8.0, -5.0), target_center=(8.4, 4.8), target_radius=1.0, time_limit=9.0,
     obstacles=(
-        # On the bottom edge, under the first top of the swing.
-        ObstacleSpec(center=(-5.0, -5.4), radius=2.6),
+        # A thin column on the bottom edge, under the first top of the swing.
+        ObstacleSpec(center=(-5.0, -6.6), radius=1.0),
+        ObstacleSpec(center=(-5.0, -4.8), radius=1.0),
+        ObstacleSpec(center=(-5.0, -3.0), radius=1.0),
     ) + tuple(
         # The wall, from edge to edge; the Shockwave opens it below y = -1.6.
         ObstacleSpec(center=(1.4, y), radius=0.8) for y in (-6.95, -5.4, -3.85, -2.3, -0.75, 0.8, 2.35, 3.9, 5.45, 7.0)
