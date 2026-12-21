@@ -1168,9 +1168,8 @@ _LEVEL_25 = LevelSpec(
     ship_id="ship01",
     time_limit=9.0,
     obstacles=(
-        # The column in the middle, from the bottom edge up.
-        ObstacleSpec(center=(-3.5, -6.0), radius=1.8),
-        ObstacleSpec(center=(-3.5, -2.4), radius=1.8),
+        # A big rock in the middle, from the bottom edge up.
+        ObstacleSpec(center=(-3.5, -4.4), radius=3.0),
         # A low hood over the planet: the way in is level, from the left.
         ObstacleSpec(center=(2.5, -2.85), radius=0.9),
         ObstacleSpec(center=(4.8, -2.2), radius=1.2),
