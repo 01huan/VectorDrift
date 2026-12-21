@@ -376,6 +376,7 @@ class GameFlightMixin:
         """
         xp_before = self._xp_before = self.session.xp_total
         paid_before = self.session.xp_rewarded_level
+        shards_paid_before = self.session.shards_rewarded_level
         self._pay_clear_reward()
         if is_daily_level(self.level.id):
             # The day's own record keeps the best time, not session.records.
@@ -400,8 +401,10 @@ class GameFlightMixin:
         self._report_clear()
         self._xp_gained = self.session.xp_total - xp_before
         paid_now = self.session.xp_rewarded_level
+        shards = config.SHARDS_PER_LEVEL_UP * max(
+            0, self.session.shards_rewarded_level - shards_paid_before)
         self._level_up = (progression.LevelUp(paid_before, paid_now,
-                                              xp.coins_for_levels(paid_before, paid_now))
+                                              xp.coins_for_levels(paid_before, paid_now), shards)
                           if paid_now > paid_before else None)
 
     def _daily_streak_bonus(self):

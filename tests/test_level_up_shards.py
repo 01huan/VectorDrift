@@ -49,3 +49,47 @@ def test_an_old_profile_compares_as_it_loads():
                                              stats={**stats, "shards_rewarded_level": 14}))
     assert not profiles_equal(old, PlayerProfile(user_id="u",
                                                  stats={**stats, "shards_rewarded_level": 1}))
+
+
+# --- paying the shards ----------------------------------------------------------------
+from vector_drift import config, progression  # noqa: E402
+
+
+def test_each_level_reached_pays_two_shards_once():
+    session = Session()
+    session.xp_total = _xp_for_level(2)
+    level_up = progression.pay_level_ups(session)
+    assert level_up.shards == config.SHARDS_PER_LEVEL_UP == 2
+    assert session.chest_shards == 2
+    assert session.shards_rewarded_level == 2
+    assert progression.pay_level_ups(session) is None
+    assert session.chest_shards == 2
+
+
+def test_several_levels_at_once_pay_several_shares():
+    session = Session()
+    session.xp_total = _xp_for_level(6)
+    level_up = progression.pay_level_ups(session)
+    assert (level_up.from_level, level_up.to_level, level_up.shards) == (1, 6, 10)
+    assert (session.chest_shards, session.chests_ready) == (0, 1)
+
+
+def test_shards_are_counted_apart_from_the_coins():
+    session = Session()
+    session.xp_total = _xp_for_level(5)
+    session.xp_rewarded_level = 5                 # coins already paid
+    session.shards_rewarded_level = 3             # shards only up to Lv 3
+    assert progression.pay_level_ups(session) is None
+    assert session.chest_shards == 4
+    assert int(session.money) == 0
+    assert session.shards_rewarded_level == 5
+
+
+def test_an_old_save_gets_shards_only_for_later_levels():
+    session = Session()
+    _apply_profile_stats(session, {"xp_total": _xp_for_level(14), "xp_rewarded_level": 14})
+    assert progression.pay_level_ups(session) is None
+    assert session.chest_shards == 0
+    session.xp_total = _xp_for_level(15)
+    assert progression.pay_level_ups(session).shards == 2
+    assert session.chest_shards == 2

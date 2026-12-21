@@ -175,9 +175,10 @@ def _xp_at_level(level):
 def test_reaching_level_five_pays_twelve_coins_once():
     session = Session()
     session.xp_total, session.xp_rewarded_level = _xp_at_level(4), 4
+    session.shards_rewarded_level = 4
     session.xp_total = _xp_at_level(5)
     level_up = progression.pay_level_ups(session)
-    assert level_up == progression.LevelUp(4, 5, 12)
+    assert level_up == progression.LevelUp(4, 5, 12, 2)
     assert int(session.money) == 12
     assert session.xp_rewarded_level == 5
 
@@ -188,7 +189,7 @@ def test_reaching_level_five_pays_twelve_coins_once():
 def test_jumping_from_level_one_to_nine_pays_every_level_between():
     session = Session()
     session.xp_total = _xp_at_level(9)
-    assert progression.pay_level_ups(session) == progression.LevelUp(1, 9, 40)
+    assert progression.pay_level_ups(session) == progression.LevelUp(1, 9, 40, 16)
     assert int(session.money) == 40
     assert session.xp_rewarded_level == 9
 
@@ -201,14 +202,16 @@ def test_no_level_up_pays_nothing():
 
 
 def test_level_up_reads_as_win_stats():
-    assert progression.LevelUp(4, 5, 15).as_stats() == {"from": 4, "to": 5, "coins": 15}
+    assert progression.LevelUp(4, 5, 15).as_stats() == {"from": 4, "to": 5, "coins": 15,
+                                                         "shards": 0}
+    assert progression.LevelUp(4, 5, 15, 2).as_stats()["shards"] == 2
 
 
 @pytest.mark.usefixtures("no_achievements")
 def test_a_clear_that_levels_up_pays_and_shows_it():
     manager = _manager()
     stats = _win(_scene(1, manager))                    # 100 XP: Lv 1 -> Lv 2
-    assert stats["level_up"] == {"from": 1, "to": 2, "coins": 4}
+    assert stats["level_up"] == {"from": 1, "to": 2, "coins": 4, "shards": 2}
     assert int(manager.session.money) == config.CLEAR_REWARD + 4
     assert manager.session.xp_rewarded_level == 2
 
@@ -243,7 +246,7 @@ def test_random_map_clears_level_up_too():
     from vector_drift.level_presets import RANDOM_LEVEL_ID
     manager = _manager()
     stats = _arrive(_scene(RANDOM_LEVEL_ID, manager, seed=123))
-    assert stats["level_up"] == {"from": 1, "to": 2, "coins": 4}
+    assert stats["level_up"] == {"from": 1, "to": 2, "coins": 4, "shards": 2}
 
 
 def test_random_map_clear_counts_are_not_saved():

@@ -362,9 +362,10 @@ def test_a_clear_that_levels_up_pops_one_level_up():
     manager = SceneManager(_Audio())
     manager.session.xp_total = 240                           # Lv 2; the clear and its
     manager.session.xp_rewarded_level = 2                    # achievements reach Lv 3
+    manager.session.shards_rewarded_level = 2
     _win(_scene(1, manager))
     assert _level_ups(manager.toasts) == [LevelUpToast(3, 4)]
-    assert manager.session.stats["level_up"] == {"from": 2, "to": 3, "coins": 4}
+    assert manager.session.stats["level_up"] == {"from": 2, "to": 3, "coins": 4, "shards": 2}
 
 
 def test_backfilled_levels_pop_nothing():

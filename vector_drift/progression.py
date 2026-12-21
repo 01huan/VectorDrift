@@ -13,14 +13,16 @@ from . import config, daily_records, xp
 
 @dataclass(frozen=True)
 class LevelUp:
-    """Levels reached at once and the coins they paid."""
+    """Levels reached at once and the coins and chest shards they paid."""
     from_level: int     # the highest level paid before
     to_level: int       # the level reached now
     coins: int          # coins paid for every level in between
+    shards: int = 0     # chest shards paid for them (SHARDS_PER_LEVEL_UP each)
 
     def as_stats(self):
         """The form the win stats keep (session.stats["level_up"])."""
-        return {"from": self.from_level, "to": self.to_level, "coins": self.coins}
+        return {"from": self.from_level, "to": self.to_level, "coins": self.coins,
+                "shards": self.shards}
 
 
 def add_xp(session, amount: int) -> int:
@@ -112,20 +114,38 @@ def clear_xp(session, level_id: int, kind: str, seed=None) -> int:
     return 0
 
 
+def level_up_shards(session, level):
+    """Pay the chest shards of every level up to ``level`` not paid yet; returns them.
+
+    shards_rewarded_level remembers the payout on its own (apart from the
+    coins' xp_rewarded_level), so calling again pays nothing twice.
+    """
+    paid = int(getattr(session, "shards_rewarded_level", 1) or 1)
+    if level <= paid:
+        return 0
+    shards = config.SHARDS_PER_LEVEL_UP * (level - paid)
+    from .chests import add_shards
+    add_shards(session, shards)
+    session.shards_rewarded_level = level
+    return shards
+
+
 def pay_level_ups(session):
-    """Pay the coins of every level reached but not paid yet.
+    """Pay the coins and chest shards of every level reached but not paid yet.
 
     Returns a LevelUp, or None when the current level was already paid.
-    Safe to call any number of times: xp_rewarded_level remembers the payout.
+    Safe to call any number of times: xp_rewarded_level and
+    shards_rewarded_level remember the payouts.
     """
     level = xp.level_progress(int(getattr(session, "xp_total", 0) or 0)).level
     paid = int(getattr(session, "xp_rewarded_level", 1) or 1)
+    shards = level_up_shards(session, level)
     if level <= paid:
         return None
     coins = xp.coins_for_levels(paid, level)
     session.money.add(coins)
     session.xp_rewarded_level = level
-    return LevelUp(paid, level, coins)
+    return LevelUp(paid, level, coins, shards)
 
 
 def achievement_xp(session, key) -> int:
