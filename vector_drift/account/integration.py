@@ -111,6 +111,16 @@ RANDOM_MAPS_CLEARED_KEY = "random_maps_cleared"
 # the achievements, applying a save replaces the session's with that copy's;
 # a save without the key (made before the daily challenge) has none.
 DAILY_RECORDS_KEY = "daily_records"
+# Daily check-in and chests (Session.chest_shards, ...), saved the same way.
+# Like the XP, applying a save replaces the session's with that copy's; a
+# save without the keys (made before check-in existed) loads the defaults.
+CHEST_SHARDS_KEY = "chest_shards"
+CHESTS_READY_KEY = "chests_ready"
+CHECKIN_DAYS_KEY = "checkin_days"
+SHARDS_REWARDED_LEVEL_KEY = "shards_rewarded_level"
+CHESTS_OPENED_KEY = "chests_opened"
+CHEST_KEYS = (CHEST_SHARDS_KEY, CHESTS_READY_KEY, CHECKIN_DAYS_KEY,
+              SHARDS_REWARDED_LEVEL_KEY, CHESTS_OPENED_KEY)
 # Application preferences that must travel with a user's cloud/guest profile.
 LANGUAGE_KEY = "language"
 
@@ -221,6 +231,30 @@ def _random_maps_cleared_from(stats: dict, records: Any) -> int:
     return 0
 
 
+def _chest_fields_from_stats(stats: dict) -> tuple[int, int, dict, int, int]:
+    """The check-in and chest fields saved in a profile's stats, as the Session holds them.
+
+    Returns (chest_shards, chests_ready, checkin_days, shards_rewarded_level,
+    chests_opened); a missing field gives its default.
+    """
+    days = stats.get(CHECKIN_DAYS_KEY) or {}
+    return (stats.get(CHEST_SHARDS_KEY, 0),
+            stats.get(CHESTS_READY_KEY, 0),
+            {day: dict(reward) for day, reward in days.items()},
+            stats.get(SHARDS_REWARDED_LEVEL_KEY, 1),
+            stats.get(CHESTS_OPENED_KEY, 0))
+
+
+def _chest_fields_to_stats(session: Any) -> dict:
+    """The session's check-in and chest fields for the profile's stats."""
+    days = getattr(session, "checkin_days", None) or {}
+    return {CHEST_SHARDS_KEY: int(getattr(session, "chest_shards", 0) or 0),
+            CHESTS_READY_KEY: int(getattr(session, "chests_ready", 0) or 0),
+            CHECKIN_DAYS_KEY: {day: dict(reward) for day, reward in days.items()},
+            SHARDS_REWARDED_LEVEL_KEY: int(getattr(session, "shards_rewarded_level", 1) or 1),
+            CHESTS_OPENED_KEY: int(getattr(session, "chests_opened", 0) or 0)}
+
+
 def _page_ids(raw):
     """Saved page ids as a set of non-empty strings; anything else is dropped.
 
@@ -304,6 +338,10 @@ def _apply_profile_stats(session: Any, stats: dict | None) -> None:
     stats.pop(RANDOM_MAPS_CLEARED_KEY, None)
     from ..daily_records import records_from_saved
     session.daily_records = records_from_saved(stats.pop(DAILY_RECORDS_KEY, None))
+    (session.chest_shards, session.chests_ready, session.checkin_days,
+     session.shards_rewarded_level, session.chests_opened) = _chest_fields_from_stats(stats)
+    for key in CHEST_KEYS:
+        stats.pop(key, None)
     _restore_custom_levels(session, stats.pop(CUSTOM_LEVELS_KEY, None))
     _restore_function_library(session, stats.pop(FUNCTION_LIBRARY_KEY, None))
     imported_id = stats.pop(IMPORTED_FUNCTION_KEY, None)
@@ -546,6 +584,7 @@ def session_to_profile(session: Any, user_id: str) -> PlayerProfile:
              XP_REWARDED_LEVEL_KEY: int(getattr(session, "xp_rewarded_level", 1) or 1),
              RANDOM_MAPS_CLEARED_KEY: int(getattr(session, "random_maps_cleared", 0) or 0),
              DAILY_RECORDS_KEY: records_to_saved(getattr(session, "daily_records", None) or {}),
+             **_chest_fields_to_stats(session),
              CUSTOM_LEVELS_KEY: _custom_levels_to_rows(getattr(session, "custom_levels", ())),
              FUNCTION_LIBRARY_KEY: library_to_rows(getattr(session, "function_library", ())),
              IMPORTED_FUNCTION_KEY: getattr(session, "imported_function_id", None),
