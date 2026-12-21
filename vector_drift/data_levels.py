@@ -1208,6 +1208,24 @@ _LEVEL_26 = LevelSpec(
 )
 
 
+# Leash, section 1: F = (1.5, -4y), First Pull's swing. The ship swings up over a
+# rock on the bottom edge, down to the Shockwave at the bottom of the swing, whose
+# blast opens the lower half of a wall from edge to edge, and up through the gap
+# to the checkpoint in the top-right corner (4.51 s). One Swirl cannot go over the
+# rock and then turn up again at the Shockwave.
+_LEVEL_27_SECTION_1 = SectionSpec(
+    start=(-8.0, -5.0), target_center=(8.4, 4.8), target_radius=1.0, time_limit=9.0,
+    obstacles=(
+        # On the bottom edge, under the first top of the swing.
+        ObstacleSpec(center=(-5.0, -5.4), radius=2.6),
+        ObstacleSpec(center=(-5.1, -1.4), radius=1.2),
+    ) + tuple(
+        # The wall, from edge to edge; the Shockwave opens it below y = -1.6.
+        ObstacleSpec(center=(1.4, y), radius=0.8) for y in (-6.95, -5.4, -3.85, -2.3, -0.75, 0.8, 2.35, 3.9, 5.45, 7.0)
+    ),
+    pickups=(PickupSpec(center=(-0.4, -4.9), radius=0.45, kind="shockwave"),),
+)
+
 # Leash (id 27), to go between Shortcut and Winding Road: a Swirl that a Pull holds
 # back. Section 2 (designed first): F = (-(y - 1), x - 2 + 4(1 - y)), a Swirl round
 # (2, 1) held to the line y = 1. The ship climbs left of a column that stands on the
