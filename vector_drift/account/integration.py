@@ -621,7 +621,6 @@ def reset_session_to_guest(session: Any) -> None:
     session.sync_status = "idle"
     session.last_sync_error = None
     _set_quietly(session, "cloud_save_pending", False)
-    session.cloud_save_pending = False
     session.fx_text = ""
     session.fy_text = ""
     session.blocks = []
@@ -805,8 +804,7 @@ def _save_cloud_profile(account: Any, session: Any, local_error: Exception | Non
                 "Cloud profile is newer; local progress was not uploaded")
 
     def _on_error(exc):
-        session.sync_status = "error"
-        session.last_sync_error = str(exc)
+        _mark_sync_error(session, exc)
 
     account.save_profile_async(
         profile, on_success=_on_saved, on_error=_on_error, on_skipped=_on_skipped)

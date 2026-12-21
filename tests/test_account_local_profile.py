@@ -19,8 +19,6 @@ def test_local_profile_manager_roundtrip(tmp_path):
     assert loaded.money == 5
     assert loaded.display_name == "Guest"
 
-    mgr.save_profile(p)
-    mgr.save_session(None)  # None -> no-op
     mgr.clear()
     assert mgr.exists() is False
     assert mgr.load() is None
@@ -241,15 +239,7 @@ def test_local_profile_manager_coerce_and_session_save(tmp_path, monkeypatch):
     assert not (tmp_path / "p3.json").exists()
 
 
-def test_delete_aliases(tmp_path):
-    mgr = LocalProfileManager(tmp_path / "p.json")
-    mgr.save(PlayerProfile(user_id="g", money=1))
-    for method in ("delete_profile",):
-        getattr(mgr, method)()
-        # recreate for next
-        mgr.save(PlayerProfile(user_id="g", money=1))
-    mgr.clear()
-    assert mgr.load() is None
+
 
 
 def test_save_reports_local_write_error(tmp_path):

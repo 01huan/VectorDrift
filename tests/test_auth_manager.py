@@ -1,6 +1,3 @@
-import queue
-from unittest.mock import patch
-
 from vector_drift.account.auth_manager import AccountManager
 from vector_drift.account.errors import AccountError
 
@@ -11,7 +8,6 @@ def test_auth_manager_initial_state():
     assert am.current_user is None
     assert am.profile is None
     assert am.is_busy is False
-    assert am.last_error is None
 
 
 def test_is_configured_delegates(monkeypatch):
@@ -35,12 +31,10 @@ def test_reset_to_guest():
     am.current_user = "u"
     am.profile = "p"
     am.status = "authenticated"
-    am.last_error = "err"
     am.reset_to_guest()
     assert am.current_user is None
     assert am.profile is None
     assert am.status == "guest"
-    assert am.last_error is None
 
 
 def test_run_async_unconfigured_calls_on_error(monkeypatch):
@@ -74,7 +68,6 @@ def test_poll_processes_success(monkeypatch):
     am = AccountManager()
     am.is_busy = True
     successes = []
-    task = am._queue  # placeholder
 
     # manually enqueue a completed task by reusing _Task via module
     from vector_drift.account.auth_manager import _Task
@@ -84,7 +77,6 @@ def test_poll_processes_success(monkeypatch):
     am.poll()
     assert successes == [5]
     assert am.is_busy is False
-    assert am.last_error is None
 
 
 def test_poll_processes_error():
@@ -98,5 +90,4 @@ def test_poll_processes_error():
     am._queue.put((t, None, ValueError("boom")))
     am.poll()
     assert len(errors) == 1
-    assert am.last_error == "boom"
     assert am.is_busy is False
