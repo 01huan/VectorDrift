@@ -118,7 +118,9 @@ class EditorFilesMixin:
                 high_water = int(getattr(self.session, "next_custom_level_id", 1000) or 1000)
             except (TypeError, ValueError, OverflowError):
                 high_water = 1000
-            level_id = max([999, high_water - 1, *(ref_ids or [999])]) + 1
+            from ..level_presets import dynamic_ids
+            reserved = max(dynamic_ids(), default=999)    # never collide with a random card
+            level_id = max([reserved, high_water - 1, *(ref_ids or [reserved])]) + 1
             self.session.next_custom_level_id = level_id + 1
 
         from vector_drift.data import HoleSpec, SectionSpec, multi_section_level
