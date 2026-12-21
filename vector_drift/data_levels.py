@@ -1150,4 +1150,28 @@ LEVELS = [
 ]
 
 
+# --- levels being designed ------------------------------------------------------------
+# Not in LEVELS yet: a level joins the campaign only when all of its sections are
+# done (docs/level-design-notes.md records every round). Until then each one is a
+# module constant that its tests fly directly.
+
+# Seesaw (id 25), to go between First Pull and First Blast: two Pulls, one on x
+# and one on y, around a column of rocks. Reference solution: F = (-1 - x,
+# 4(-1 - y)).
+_LEVEL_25 = LevelSpec(
+    id=25,
+    name="Seesaw",
+    start=(-8.0, -5.0),
+    target_center=(6.0, -5.0),
+    target_radius=1.0,
+    ship_id="ship01",
+    time_limit=9.0,
+    obstacles=(
+        ObstacleSpec(center=(-1.0, -6.7), radius=1.3),
+        ObstacleSpec(center=(-1.0, -4.1), radius=1.3),
+        ObstacleSpec(center=(-1.0, -1.5), radius=1.3),
+    ),
+)
+
+
 __all__ = ["LEVELS"]
