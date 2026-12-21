@@ -56,3 +56,21 @@ def test_no_single_swirl_of_a_finer_grid_arrives():
 def test_random_answers_hardly_ever_arrive():
     found = check.answers_that_arrive(LEVEL, check.random_answers(200))
     assert len(found) < check.RANDOM_LIMIT * 200
+
+
+# --- criteria 5 and 7: small changes, spare time -------------------------------------------
+def test_half_of_the_neighbours_of_the_reference_answer_arrive():
+    near = [check.arrives(LEVEL, blocks) for blocks in check.neighbours(BLOCKS)]
+    assert len(near) == 12 and 2 * sum(near) >= len(near)
+
+
+def test_the_reference_answer_has_a_second_to_spare():
+    flight = check.fly(LEVEL, *FORMULA)
+    assert flight.time <= LEVEL.time_limit - check.SPARE_SECONDS
+
+
+def test_the_reference_answer_goes_over_the_rock_under_the_column_and_up():
+    path = list(check.fly(LEVEL, *FORMULA).trail)
+    assert max(y for x, y in path if x < -3) > 2                # over the rock on the bottom edge
+    assert min(y for x, y in path if 2 < x < 4) < -4            # under the hanging column
+    assert path[-1][1] > path[-20][1]                           # rising into the planet
