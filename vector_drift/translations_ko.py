@@ -1338,4 +1338,10 @@ KO: dict[str, str] = {
     "+{count} Chest Shards": "+{count} 상자 조각",
     "+{amount} XP": "+{amount} XP",
     "+{count} {ability}": "{ability} +{count}",
+    # reward_cards.py / levels.py — the chest card and what opening chests gives
+    "Tap to open!": "탭해서 열기!",
+    "Open all": "모두 열기",
+    "Chest opened": "상자를 열었습니다",
+    "{count} chests opened": "상자 {count}개를 열었습니다",
+    "{ability} ×{count}": "{ability} ×{count}",
 }

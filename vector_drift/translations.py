@@ -1181,4 +1181,10 @@ ZH_TW: dict[str, str] = {
     "+{count} Chest Shards": "+{count} 寶箱碎片",
     "+{amount} XP": "+{amount} XP",
     "+{count} {ability}": "+{count} {ability}",
+    # reward_cards.py / levels.py — the chest card and what opening chests gives
+    "Tap to open!": "點擊開啟！",
+    "Open all": "全部開啟",
+    "Chest opened": "寶箱已開啟",
+    "{count} chests opened": "已開啟 {count} 個寶箱",
+    "{ability} ×{count}": "{ability} ×{count}",
 }

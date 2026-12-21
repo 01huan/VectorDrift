@@ -1369,4 +1369,10 @@ JA: dict[str, str] = {
     "+{count} Chest Shards": "+{count} 宝箱のかけら",
     "+{amount} XP": "+{amount} XP",
     "+{count} {ability}": "{ability} +{count}",
+    # reward_cards.py / levels.py — the chest card and what opening chests gives
+    "Tap to open!": "タップして開けよう！",
+    "Open all": "すべて開ける",
+    "Chest opened": "宝箱を開けました",
+    "{count} chests opened": "宝箱を {count} 個開けました",
+    "{ability} ×{count}": "{ability} ×{count}",
 }
