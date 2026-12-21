@@ -10,7 +10,7 @@ from .physics_core import (
     segment_hits_circle,
 )
 from .pickups import (
-    EXTRATIME_DURATION, SHIELD_DURATION, check_pickups_segment,
+    EXTRATIME_DURATION, SHIELD_DURATION, PickupState, check_pickups_segment,
     extratime_bonus_steps,
 )
 
@@ -155,7 +155,6 @@ class Flight:
         self.trail = [(self.x, self.y)]
         self._accumulator = 0.0
         self.shield_remaining = 0.0  # seconds of shield left (next bumper passed / edge bounced)
-        self.hole_teleported = False  # True if this step's hole teleport moved the ship
         self.teleports = 0            # black-hole passes so far (the scene plays "warp" per pass)
         self.jumps = 0                # trail breaks so far: black-hole passes and blinks
         self.flings = 0               # times a point of infinite force flung the ship
@@ -178,7 +177,6 @@ class Flight:
         # Shared by reference when the caller passes them (GameScene passes
         # its run-level list so consumed pickups persist across lives);
         # otherwise built fresh from level.pickups. No config = no pickups.
-        from .pickups import PickupState
         if pickups is None:
             specs = getattr(level, "pickups", ()) or ()
             self.pickups = tuple(PickupState.from_spec(s) for s in specs)
@@ -308,7 +306,6 @@ class Flight:
         )
         # A black hole teleports the ship to the paired white hole with the
         # velocity it went in with, unless the target came first on the path.
-        self.hole_teleported = False
         if white is not None and not reached:
             self._teleport(white)
         # Pickups use the same segment test (no tunneling); one shared call
@@ -440,7 +437,6 @@ class Flight:
         self.trail_breaks.append(len(self.trail))
         self.x, self.y = white[0], white[1]
         self.trail.append((self.x, self.y))
-        self.hole_teleported = True
         self.teleports += 1
         self.jumps += 1
 

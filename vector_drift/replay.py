@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import bisect
 import json
 import math
 import time
@@ -46,15 +47,15 @@ class ReplayFrame:
 
     @staticmethod
     def from_dict(data):
-        data = data or {}
+        # One shape check, then plain lookups: a non-mapping reads as empty.
+        data = data if isinstance(data, dict) else {}
         def _f(key, default=0.0):
             try:
-                v = data.get(key, default) if isinstance(data, dict) else default
-                v = float(v)
+                v = float(data.get(key, default))
                 return v if math.isfinite(v) else default
             except (TypeError, ValueError, AttributeError, OverflowError):
                 return default
-        warp = isinstance(data, dict) and data.get("warp") is True
+        warp = data.get("warp") is True
         return ReplayFrame(t=_f("t"), x=_f("x"), y=_f("y"),
                           vx=_f("vx"), vy=_f("vy"), fx=_f("fx"), fy=_f("fy"), warp=warp)
 
@@ -78,8 +79,6 @@ def cap_frames(frames, limit=None):
     uses up one ordinary frame, so a record made of warp frames costs no
     more than a couple of passes over the list.
     """
-    import bisect
-
     frames = list(frames or [])
     limit = MAX_REPLAY_FRAMES if limit is None else limit
     try:
@@ -235,10 +234,12 @@ class ReplayRecord:
 
     @staticmethod
     def from_dict(data):
-        data = data or {}
         if isinstance(data, ReplayRecord):
             return data
-        frames_raw = data.get("frames") if isinstance(data, dict) else None
+        # One shape check, then plain lookups: a non-mapping reads as empty
+        # (the repeated isinstance checks it replaces all had that default).
+        data = data if isinstance(data, dict) else {}
+        frames_raw = data.get("frames")
         if not isinstance(frames_raw, (list, tuple)):
             frames_raw = []
         elif len(frames_raw) > MAX_RAW_FRAMES:
@@ -252,23 +253,23 @@ class ReplayRecord:
             if isinstance(f, dict)
         ])
         try:
-            level_id = int(data.get("level_id", 0)) if isinstance(data, dict) else 0
+            level_id = int(data.get("level_id", 0))
         except (TypeError, ValueError, OverflowError):
             level_id = 0
-        created = data.get("created_at") if isinstance(data, dict) else None
+        created = data.get("created_at")
         try:
             created = float(created) if created is not None else time.time()
         except (TypeError, ValueError, OverflowError):
             created = time.time()
         if not math.isfinite(created):
             created = time.time()       # a NaN/inf sort key would scramble the list
-        seed = data.get("seed") if isinstance(data, dict) else None
+        seed = data.get("seed")
         try:
             seed = int(seed) if seed is not None else None
         except (TypeError, ValueError, OverflowError):
             seed = None
-        consumed = data.get("consumed_pickups") if isinstance(data, dict) else None
-        obstacles = data.get("obstacle_centers") if isinstance(data, dict) else None
+        consumed = data.get("consumed_pickups")
+        obstacles = data.get("obstacle_centers")
 
         def _iterables(value):
             out = []
@@ -277,18 +278,18 @@ class ReplayRecord:
                     out.append(list(item))
             return out
 
-        pickup_events_raw = data.get("pickup_events") if isinstance(data, dict) else None
-        daily_day = data.get("daily_day") if isinstance(data, dict) else None
-        daily_version = data.get("daily_version") if isinstance(data, dict) else None
-        random_version = data.get("random_version") if isinstance(data, dict) else None
+        pickup_events_raw = data.get("pickup_events")
+        daily_day = data.get("daily_day")
+        daily_version = data.get("daily_version")
+        random_version = data.get("random_version")
         pickup_events = [
             e for e in (pickup_events_raw or []) if isinstance(e, dict)
         ] if isinstance(pickup_events_raw, (list, tuple)) else []
         def _text(key):
-            value = data.get(key) if isinstance(data, dict) else None
+            value = data.get(key)
             return value if isinstance(value, str) else ("" if value is None else str(value))
 
-        ship_id = data.get("ship_id") if isinstance(data, dict) else None
+        ship_id = data.get("ship_id")
         return ReplayRecord(
             level_id=level_id,
             ship_id=None if ship_id is None else str(ship_id),
@@ -301,12 +302,11 @@ class ReplayRecord:
             consumed_pickups=_iterables(consumed),
             obstacle_centers=_iterables(obstacles),
             level_snapshot=(dict(data["level_snapshot"])
-                            if isinstance(data, dict) and isinstance(data.get("level_snapshot"), dict)
+                            if isinstance(data.get("level_snapshot"), dict)
                             else None),
             pickup_events=pickup_events,
-            ability_events=normalize_ability_events(
-                data.get("ability_events") if isinstance(data, dict) else None),
-            section_index=section_index_from(data.get("section_index") if isinstance(data, dict) else None),
+            ability_events=normalize_ability_events(data.get("ability_events")),
+            section_index=section_index_from(data.get("section_index")),
             daily_day=daily_day if isinstance(daily_day, str) else None,
             daily_version=(daily_version if isinstance(daily_version, int)
                            and not isinstance(daily_version, bool) else None),
@@ -318,45 +318,6 @@ class ReplayRecord:
                 else (-1 if random_version is not None else None)),
         )
 
-
-
-
-
-class ReplayBuffer:
-    def __init__(self, capacity=MAX_REPLAYS):
-        self.capacity = max(1, int(capacity))
-        self.records = []
-
-    def add(self, record):
-        r = record if isinstance(record, ReplayRecord) else ReplayRecord.from_dict(record)
-        self.records.append(r)
-        if len(self.records) > self.capacity:
-            self.records = self.records[-self.capacity:]
-
-    def append(self, record):
-        self.add(record)
-
-    def push(self, record):
-        self.add(record)
-
-    def extend(self, records):
-        for r in (records or []):
-            self.add(r)
-
-    def clear(self):
-        self.records = []
-
-    def __len__(self):
-        return len(self.records)
-
-    def __iter__(self):
-        return iter(self.records)
-
-    def __getitem__(self, index):
-        return self.records[index]
-
-    def to_list(self):
-        return [r.to_dict() for r in self.records]
 
 
 
@@ -395,8 +356,6 @@ def newest_records(data, capacity=MAX_REPLAYS):
 def normalize_records(data, capacity=MAX_REPLAYS):
     if data is None:
         data = []
-    if isinstance(data, ReplayBuffer):
-        data = data.to_list()
     if isinstance(data, (str, bytes)):
         try:
             data = json.loads(data)
@@ -428,24 +387,12 @@ class ReplayPlayer:
                 self.record.frames = [f if isinstance(f, ReplayFrame) else ReplayFrame.from_dict(f) for f in frames]
         self.index = 0
         self.paused = False
-        self.playing = True
         self.speed = 1.0
         self.MIN_SPEED = 0.1
         self.MAX_SPEED = 2.0
 
     def pause(self):
         self.paused = True
-        self.playing = False
-
-    def resume(self, play=True):
-        self.paused = False
-        self.playing = bool(play)
-
-    def play(self):
-        self.resume(True)
-
-    def stop(self):
-        self.playing = False
 
     def step(self, delta=1):
         if self.record is None or not self.record.frames:
@@ -470,24 +417,6 @@ class ReplayPlayer:
     @property
     def frame(self):
         return self.current()
-
-    @property
-    def position(self):
-        c = self.current()
-        return (c["x"], c["y"]) if c else None
-
-    @property
-    def velocity(self):
-        c = self.current()
-        return (c["vx"], c["vy"]) if c else None
-
-    @property
-    def force(self):
-        c = self.current()
-        return (c["fx"], c["fy"]) if c else None
-
-    def update(self, dt):
-        return None
 
     def set_speed(self, speed):
         self.speed = max(self.MIN_SPEED, min(self.MAX_SPEED, speed))

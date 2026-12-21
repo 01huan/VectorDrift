@@ -67,7 +67,7 @@ def test_a_target_before_the_hole_is_reached_without_a_teleport():
     flight = _straight(holes=(HoleSpec(black_center=(0.6, 0.0), white_center=WHITE, radius=0.1),),
                        target=(0.0, 0.0))
     assert flight.outcome is Outcome.REACHED
-    assert flight.teleports == 0 and not flight.hole_teleported
+    assert flight.teleports == 0
     assert flight.trail_breaks == []
 
 
