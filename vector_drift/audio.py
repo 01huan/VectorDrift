@@ -103,18 +103,9 @@ class SoundBank:
         if not callable(busy):
             return True
         try:
-            if channel.get_busy():
-                return True
+            return bool(channel.get_busy())
         except Exception:
             return True
-        paused = getattr(channel, "get_pause", None)
-        if callable(paused):
-            try:
-                if channel.get_pause():
-                    return True
-            except Exception:
-                pass
-        return False
 
     def start_loop(self, name):
         sound = self.sounds.get(name)
