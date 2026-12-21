@@ -50,11 +50,6 @@ def _significant_digits(raw: str) -> int:
     s = text.replace(".", "").lstrip("0")
     if not s:
         return 1  # literal is zero
-    # Strip exponent suffix if a future _NUMBER_RE ever captures one.
-    for sep in ("e", "E"):
-        if sep in text:
-            s = s.split(sep)[0].lstrip("0") or "1"
-            break
     return len(s)
 
 
@@ -242,15 +237,8 @@ def _tokenize_compact(text):
     return expanded
 
 
-# Backward-compatible private alias.
-_tokenize = tokenize
-
-
 __all__ = [
-    "Token", "_Token", "_tokenize", "tokenize", "_significant_digits",
+    "Token", "tokenize", "_significant_digits",
     "ends_atom", "starts_atom", "name_pieces", "is_unknown_call",
     "_NUMBER_RE", "_IDENT_RE",
 ]
-
-# Private alias used by older imports.
-_Token = Token
