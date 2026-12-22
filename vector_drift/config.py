@@ -258,6 +258,8 @@ DAILY_ANSWER_COST = 25              # coins to see a day's reference answer, onc
 # Check-in and chests are a supplement to playing, not a second income: on
 # average a day's check-in is worth less than one clear reward, and one chest
 # takes a while to build. Keep their coin payouts small when retuning.
+# Retuning rule: a check-in's average value stays below one CLEAR_REWARD, but
+# its smallest coin reward stays at 3 or more, so no draw looks like nothing.
 CHECKIN_REWARDS = (
     ("coins", 3, 20),
     ("coins", 5, 16),
