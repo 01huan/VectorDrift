@@ -1648,3 +1648,97 @@ radius 1.8, (-3.5, -2.8) radius 1.8, (-3.5, 0.4) radius 2. The column: (2.9, 6) 
 | 5 | neighbours | 10 of 10 | met |
 | 6 | random answers | 0 of 2,000 | met |
 | 7 | time | 4.94 s of 9.00 s | met |
+
+### Section 2: rounds
+
+**Teaches:** an Extratime that the clock needs, taken with time to spare. Rush Hour takes
+its three Extratimes 1.10, 0.44 and 0.16 s before the clock runs out; here the margin is
+meant to be at least 0.8 s, so the player first meets the idea without the rush.
+
+**The natural solution:** F = (1.5, 8(-3.5 - y)), a steady push right and a strong Pull
+toward y = -3.5. From rest on the bottom edge at (-8.5, -6.9) the ship swings up to y = 0,
+comes down into the gap at the bottom of the wall, where the Extratime lies (taken after
+2.06 s of the 3.5 s, 1.44 s to spare), swings up over the pillar and down to the planet in
+the bottom right corner (4.21 s). Key element: the Extratime, so criterion 3 is flown with
+`--timed`. k = 8 is near the end of its slider: every force times 1.25 puts it at 10, and
+the same path then takes 3.74 s, still longer than the limit. A stronger field cannot do
+without the Extratime; another path can only if it is much shorter, and the wall and the
+pillar leave no shorter one.
+
+**Where the Extratime is:** in the only gap of a wall that runs from the top edge down, at
+the bottom edge. A straight flight from the start would take it along the bottom edge and
+go on to the planet along the same edge; from round 5 on, a rock on the bottom edge stands
+in that straight way (design hint 6).
+
+| Round | Change | Constants | Without the Extratime, in time | Single | Near | Random | Score |
+|---|---|---|---|---|---|---|---|
+| 1 | F = (1.5, 8(-0.2x - y)), Extratime at the top of a swing over a pillar | 0 | 1 of 7,000; 4,257 single; 42 of 20,000; a way past | 4,332 | 10/10 | 1 | 6.94 |
+| 2 | Two rocks close the pillar into a wall with one gap | 0 | 0; 1,489; 11 | 1,888 | 10/10 | 0 | 7.20 |
+| 3 | The column moves to x = 2.4 | 0 | 0; 2,728; 8 | 3,221 | 10/10 | 0 | 7.20 |
+| 4 | New start: the gap at the bottom edge, F = (1.5, 8(-3.5 - y)) | 0 | 0; 6; 1 | 12 | 8/10 | 0 | 7.60 |
+| 5 | A rock on the bottom edge, (-6.2, -7.4) r 0.5 | 0 | 1; 3; 1 | 6 | 8/10 | 0 | 7.60 |
+| 6 | That rock to (-6.0, -7.2), r 0.6 | 0 | 0; 1; 0 | 3 | 8/10 | 0 | 7.60 |
+| 7 | A rock above the way down to the planet, (5.6, -3.8) r 0.8 | 0 | 0; 1; 0 | 1 | 8/10 | 0 | 7.60 |
+| 8 | A rock between the wall and the pillar, (-2.8, 0.2) r 0.8 | **0** | **0; 0; 0** | **0** | **8/10** | **0** | **7.60** |
+
+"Without the Extratime, in time" lists, in order, the answers like the reference one (of
+7,000), the single blocks (of 13,267,701) and the two-block answers (of 20,000) that arrive
+before the 3.5 s run out when the Extratime is taken away.
+
+- **Rounds 1 to 3** put the gap and its Extratime in the middle of the map, at the top of
+  the second swing. Round 1 left the map open above the pillar; closing it into a wall
+  (round 2) stopped the way past, but whatever came through the gap at a wrong angle
+  bounced between the wall and the column until it found the planet, and moving the
+  column away (round 3) only gave the Swirls more room: 3,221 single blocks.
+- **Round 4** started over, as Rush Hour does: the gap at the edge of the map, so that a ship
+  that comes in wrong leaves the map instead of bouncing on. The same push and the same
+  strength of Pull, flown low around y = -3.5. Single blocks fell from 3,221 to 12, all of
+  them anticlockwise Swirls that ran along the bottom edge from the start, took the
+  Extratime in the gap, hit the foot of the pillar and dropped onto the planet.
+- **Rounds 5 and 6** put a small rock on the bottom edge in that straight way; the answer
+  comes down into the gap from above and passes 0.34 m from it. It also keeps a constant
+  push from taking the Extratime. Round 5's rock was a little too small: five of its six
+  single blocks slid just over it.
+- **Round 7:** the three single blocks left each bounced 9 times around the gap and then
+  dropped onto the planet more steeply than the answer comes down; a rock above that way
+  down turned back two of them.
+- **Round 8:** the last one, a Pull on x, climbed the empty space between the wall and the
+  pillar to the top edge and came back down along the answer's own way to the planet,
+  where nothing can stop it without stopping the answer. A rock in that climb, 1.01 m
+  above the answer's way up from the gap, stops it. Of three places tried for this rock,
+  (-2.6, 2.6) let 18 single blocks through and (-3.0, 1.5) one; (-2.8, 0.2) none.
+
+### Section 2: result
+
+Start (-8.5, -6.9), planet (6.0, -6.3) with radius 1, limit 3.5 s (6.5 s with the
+Extratime). The wall: (-4.8, -5.6) radius 0.6 and (-4.8, y) radius 0.8 for y = -4.25,
+-2.7, -1.15, 0.4, 1.95, 3.5, 5.05 and 6.6. The pillar: (-0.2, y) radius 0.8 for y = -1.9,
+-3.45, -5.0 and -6.55. On the bottom edge before the gap: (-6.0, -7.2) radius 0.6. Above
+the way down to the planet: (5.6, -3.8) radius 0.8. Between the wall and the pillar:
+(-2.8, 0.2) radius 0.8. The Extratime: (-4.8, -6.95). The answer passes 0.32 m from the
+nearest rock (the pillar).
+
+| | Criterion | Result | |
+|---|---|---|---|
+| 1 | F = (1.5, 8(-3.5 - y)) | arrives, no bounce, Extratime after 2.06 s of 3.5 s | met |
+| 2 | constant forces | 0 of 1,681 | met |
+| 3 | without the Extratime (`--timed`) | 0 of 7,000; 0 of 13,267,701 single blocks; 0 of 20,000 two-block answers; no way past the wall but through it | met |
+| 4 | single blocks | 0 of 13,267,701 | met |
+| 5 | neighbours | 8 of 10 | met |
+| 6 | random answers | 0 of 2,000 | met |
+| 7 | time | 4.21 s of 6.50 s | met |
+| 8 | index | 7.60 + 0.4 = 8.00 (section 1: 5.20) | met |
+
+The Extratime is taken 1.44 s before the 3.5 s run out, against Rush Hour's 1.10, 0.44 and
+0.16 s.
+
+### Tried and dropped
+
+- Rocks right behind the answer's dive to the planet, at (3.2, -5.4) and nearby: the answer
+  itself hit them.
+- The planet moved up to (4.8, -5.2) with a pillar of 2 or 3 rocks: constant forces (up to 15)
+  and thousands of single blocks arrived.
+- The round 6 rock a little bigger, (-5.9, -7.3) radius 0.7: 5 single blocks, more than
+  with radius 0.6.
+- Other roofs over the planet ((6.3, -4.2), (6.0, -4.0) radius 1, (7.0, -4.6), (6.6, -3.9)
+  radius 1.2): each turned back fewer of round 6's single blocks than (5.6, -3.8).
