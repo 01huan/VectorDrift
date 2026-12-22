@@ -1294,7 +1294,7 @@ _LEVEL_28_SECTION_2 = SectionSpec(
         ObstacleSpec(center=(-0.2, round(-1.9 - 1.55 * i, 2)), radius=0.8) for i in range(4)
     ) + (
         # On the bottom edge, in the straight way from the start to the gap.
-        ObstacleSpec(center=(-6.2, -7.4), radius=0.5),
+        ObstacleSpec(center=(-6.0, -7.2), radius=0.6),
     ),
     pickups=(PickupSpec(center=(-4.8, -6.95), radius=0.45, kind="extratime"),),
 )
