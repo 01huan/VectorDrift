@@ -237,6 +237,15 @@ KO: dict[str, str] = {
     "The wall goes from edge to edge, so the wormhole is the only way across. A wormhole keeps the ship's speed and direction: how the ship falls in is how it comes out of the white hole behind the wall.": "벽이 끝에서 끝까지 이어져 있으므로 웜홀이 유일한 길입니다. 웜홀은 우주선의 속도와 방향을 그대로 유지합니다. 어떻게 빠져 들어가느냐에 따라 벽 뒤의 화이트홀에서 어떻게 나오는지가 정해집니다.",
     "The black hole is above the ship. Swing up to it with the pull from {level:15}: Fy = -4y swings the ship from 4 m below the line y = 0 to 4 m above it and back down. Fall into the black hole on the way down, moving down and to the right.": "블랙홀은 우주선 위쪽에 있습니다. {level:15}의 당기는 힘으로 흔들어 올라가세요. Fy = -4y는 우주선을 y = 0 선보다 4 m 아래에서 4 m 위까지 흔들었다가 다시 내립니다. 내려오는 길에 오른쪽 아래로 움직이면서 블랙홀에 빠집니다.",
     "Fx = 1 carries the ship to the right just fast enough to meet the black hole on its way down. Behind the wall it keeps falling, dips under the column and the same swing brings it up to the planet.": "Fx = 1은 내려오는 길에 블랙홀을 딱 만날 만큼의 속도로 우주선을 오른쪽으로 옮깁니다. 벽 뒤에서도 계속 떨어져 기둥 아래를 지나고, 같은 흔들림이 우주선을 행성까지 올려 줍니다.",
+    # hints.toml — level 27, section 1
+    "The wall runs from edge to edge. The Shockwave below it blasts away its lower part, so fly down to it first and then up through the gap to the checkpoint.": "벽이 끝에서 끝까지 이어져 있습니다. 그 아래의 충격파가 벽의 아랫부분을 날려 버리므로, 먼저 충격파까지 내려간 다음 틈을 지나 체크포인트로 올라가세요.",
+    "The swing from {level:15} does it: Fy = -4y takes the ship from 5 m below the line y = 0 up over the rock in front of it, down to the Shockwave and up again through the gap. A steady Fx = 1.5 brings it to the Shockwave at the low point of its swing.": "{level:15}의 흔들림으로 됩니다. Fy = -4y는 우주선을 y = 0 선보다 5 m 아래에서 앞의 바위 너머로 올리고, 충격파로 내린 다음, 다시 틈을 지나 올립니다. 일정한 Fx = 1.5로 흔들림의 가장 낮은 곳에서 충격파에 닿습니다.",
+
+    # hints.toml — level 27, section 2
+    "Climb left of the low column, drop straight down between the two columns and rise right of the high one to the planet. The path turns one way and then the other.": "낮은 기둥의 왼쪽으로 올라가, 두 기둥 사이로 곧장 떨어진 뒤, 높은 기둥의 오른쪽으로 올라가 행성에 닿습니다. 경로는 한쪽으로 돌았다가 반대쪽으로 돕니다.",
+    "One swirl turns one way only, and from rest it spirals out wider and wider, as in {level:2}. Hold it back with a pull toward a line through its center: the pull keeps the ship near that line, so it turns back.": "소용돌이 하나는 한쪽으로만 돌고, 정지 상태에서 시작하면 {level:2}처럼 점점 넓게 퍼져 나갑니다. 소용돌이 중심을 지나는 선 쪽으로 당기는 힘으로 붙잡으세요. 당기는 힘이 우주선을 그 선 가까이에 두므로 다시 돌아옵니다.",
+    "Center the swirl at (2, 1): F = (-(y - 1), x - 2). Add a pull toward the line y = 1 that is 4 times as strong, Fy += 4(1 - y). Together they fly the ship over the low column, straight down between the two and up to the planet.": "소용돌이 중심을 (2, 1)에 두세요: F = (-(y - 1), x - 2). y = 1 선 쪽으로 4배 강하게 당기는 힘 Fy += 4(1 - y)를 더하세요. 함께 쓰면 우주선이 낮은 기둥을 넘고, 두 기둥 사이로 곧장 내려간 뒤, 행성으로 올라갑니다.",
+    "A swirl around (2, 1), held by a pull toward y = 1:": "(2, 1)을 중심으로 한 소용돌이를 y = 1 쪽으로 당기는 힘으로 붙잡기:",
 
     # tutorial.toml — the vector field lesson
     "Story": "스토리", "Basics": "기초",
@@ -363,6 +372,7 @@ KO: dict[str, str] = {
     "Change of Course": "항로 변경",
     "Rush Hour": "러시아워",
     "Boomerang": "부메랑",
+    "Leash": "목줄",
     "Jump Start": "점프 스타트",
     "Seesaw": "시소",
     # level_presets.py — random theme names and card blurbs

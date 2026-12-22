@@ -4,6 +4,8 @@ The sections live in module constants until both are done. The grids here are
 thin; tools/check_level_design.py flies the full ones (see docs/level-design-notes.md).
 """
 
+import pytest
+
 from tools import check_level_design as check
 from tools import difficulty_index
 from vector_drift.data import LevelSpec
@@ -157,3 +159,10 @@ def test_section_two_scores_under_the_top_of_the_range():
     score = difficulty_index.section_score(SECTION_2, HintAnswer(*FORMULA_2, blocks=tuple(BLOCKS_2)))
     assert (score.blocks, score.nz, score.frac, score.key, score.timed) == (2, 6, 0, 0, 0)
     assert 6.2 <= score.total <= 7.5          # 6.97; the level adds 0.4 for its second section
+
+
+# --- translations -----------------------------------------------------------------------------------------
+@pytest.mark.parametrize("language", ["zh-TW", "ja", "ko"])
+def test_leash_has_a_name_in_every_language(language):
+    from vector_drift import i18n
+    assert "Leash" in i18n._CATALOGS[language]
