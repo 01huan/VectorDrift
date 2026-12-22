@@ -166,3 +166,81 @@ def test_section_two_scores_under_the_top_of_the_range():
 def test_leash_has_a_name_in_every_language(language):
     from vector_drift import i18n
     assert "Leash" in i18n._CATALOGS[language]
+
+
+# --- the whole level: checkpoint, pan, win ----------------------------------------------------------------------
+def _leash():
+    from vector_drift.data_models import multi_section_level
+    return multi_section_level(id=27, name="Leash", ship_id="ship01", sections=(S1, S2))
+
+
+def test_each_section_of_leash_needs_its_own_answer():
+    sections, formulas = (SECTION_1, SECTION_2), (FORMULA_1, FORMULA_2)
+    for k, section in enumerate(sections):
+        for j, formula in enumerate(formulas):
+            assert (check.fly(section, *formula).outcome is Outcome.REACHED) == (j == k)
+
+
+def test_the_strip_both_screens_show_holds_only_the_checkpoint():
+    from vector_drift import config
+    from vector_drift.data import section_shift
+    level = _leash()
+    dx, dy = section_shift(level, 0)
+    assert (dx, dy) == pytest.approx((14.4, 11.3))
+    # Section 2's corner that section 1 also shows, in section 2's coordinates.
+    left, bottom = -config.WORLD_HALF_W, -config.WORLD_HALF_H
+    right, top = config.WORLD_HALF_W - dx, config.WORLD_HALF_H - dy
+    for rock in S2.obstacles:
+        (x, y), r = rock.center, rock.radius
+        assert x - r > right or y - r > top or x + r < left or y + r < bottom
+    for rock in S1.obstacles:                       # the same corner in section 1's coordinates
+        (x, y), r = rock.center, rock.radius
+        assert x + r < left + dx or y + r < bottom + dy
+
+
+@pytest.mark.usefixtures("pygame_display")
+def test_leash_plays_through_its_checkpoint_to_the_win(monkeypatch):
+    import math
+    from types import SimpleNamespace
+
+    import pygame
+
+    from vector_drift import config, data
+    from vector_drift.scenes.base import SceneManager
+    from vector_drift.scenes.game import ARRIVED, FLIGHT, PANNING, GameScene
+
+    level = _leash()
+    if all(entry.id != 27 for entry in data.LEVELS):
+        monkeypatch.setattr(data, "LEVELS", [*data.LEVELS, level])
+    audio = SimpleNamespace(play=lambda *a, **k: None, start_loop=lambda *a, **k: None,
+                            stop_loop=lambda *a, **k: None)
+    manager = SceneManager(audio)
+    manager.session.level_id = 27
+    scene = GameScene(manager)
+    manager.switch(scene)
+    surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
+    sections, formulas = (SECTION_1, SECTION_2), (FORMULA_1, FORMULA_2)
+    for k, expected in enumerate((PANNING, ARRIVED)):
+        assert scene.section_index == k and scene.level.start == sections[k].start
+        scene.editor.set_lines(list(formulas[k]))
+        scene._on_text_change(scene.editor)
+        scene._try_launch()
+        flight = scene.flight
+        assert (flight.x, flight.y) == sections[k].start        # its own coordinates
+        assert (flight.vx, flight.vy) == (0.0, 0.0)
+        assert flight.pickup_events == []                       # nothing is left of the section before
+        assert flight.max_steps * config.DT == pytest.approx(sections[k].time_limit, abs=0.01)
+        for _ in range(400):
+            if scene.state != FLIGHT:
+                break
+            scene.update(0.05)
+            assert all(math.isfinite(v) for v in (flight.x, flight.y, flight.vx, flight.vy))
+        assert scene.state == expected                          # it never got stuck
+        assert flight.time <= sections[k].time_limit - 1        # a second to spare on each screen
+        for _ in range(400):
+            if scene.state != PANNING:
+                break
+            scene.update(0.05)
+            scene.draw(surface)
+    assert scene.section_index == 1 and scene.lives == level.lives
+    assert scene.total_time == pytest.approx(4.51 + 4.17, abs=0.2)
