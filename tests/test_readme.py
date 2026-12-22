@@ -231,3 +231,10 @@ def test_readme_documents_the_play_log():
                  "**Settings → Data → Log: Off**", "Delete the file", "python tools/play_report.py",
                  "--since", "--level"):
         assert fact in section, fact
+
+
+def test_readme_counts_the_test_modules():
+    modules = len(list((README.parent / "tests").glob("test_*.py")))
+    text = README.read_text(encoding="utf-8")
+    assert f"{modules} test modules + conftest" in text
+    assert f"The suite contains {modules} test modules plus a shared conftest" in text
