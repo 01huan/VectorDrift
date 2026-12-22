@@ -71,7 +71,7 @@ def test_several_levels_at_once_pay_several_shares():
     session.xp_total = _xp_for_level(11)
     level_up = progression.pay_level_ups(session)
     assert (level_up.from_level, level_up.to_level, level_up.shards) == (1, 11, 20)
-    assert (session.chest_shards, session.chests_ready) == (5, 1)
+    assert (session.chest_shards, session.chests_ready) == (0, 1)
 
 
 def test_shards_are_counted_apart_from_the_coins():

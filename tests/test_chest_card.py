@@ -249,7 +249,7 @@ def test_waiting_chest_pops_on_entry_when_checked_in():
 def test_shards_from_the_check_in_open_their_chest_right_after(monkeypatch):
     _force(monkeypatch, Reward("shards", 8), Reward("coins", 15))
     manager = SceneManager(Audio())
-    manager.session.chest_shards = 7
+    manager.session.chest_shards = 12
     scene = _visit(manager)
     _click(scene, scene.overlay.check_button.rect.center)
     assert scene.session.chests_ready == 1 and scene.session.chest_shards == 0

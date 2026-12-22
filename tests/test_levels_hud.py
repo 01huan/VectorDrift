@@ -44,8 +44,8 @@ def _top_buttons(scene):
 
 
 def test_counter_shows_shards_of_a_full_set():
-    assert levels_hud.shard_text(7) == "7 / 15"
-    assert levels_hud.shard_text(0) == "0 / 15"
+    assert levels_hud.shard_text(7) == "7 / 20"
+    assert levels_hud.shard_text(0) == "0 / 20"
 
 
 @pytest.mark.parametrize("xp_total", [0, 290, 2699, 20_000, 10 ** 6])
@@ -86,7 +86,7 @@ def _hover(scene, pos):
 
 def test_tooltip_lists_the_chest_and_every_source():
     lines = levels_hud.shard_tooltip_lines()
-    assert lines == ["Every 15 Chest Shards make a chest.",
+    assert lines == ["Every 20 Chest Shards make a chest.",
                      "Daily check-in: sometimes 3, 5 or 8 shards",
                      "Daily challenge: 2 shards for each day's first clear",
                      "Level up: 2 shards per level"]

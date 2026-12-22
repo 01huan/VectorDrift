@@ -332,20 +332,22 @@ Older saves are credited automatically for clears recorded before the XP system 
 
 ## Daily Check-in and Chests
 
-The level select's top-left corner has three rows: the coin balance followed by the **chest shard counter** (`7 / 15`; hover it for where shards come from), the player level with its XP bar, and the **Check-in** button. The button carries a red dot while today's check-in is waiting; once claimed it is dimmed and a press only says "Today's reward claimed".
+The level select's top-left corner has three rows: the coin balance followed by the **chest shard counter** (`7 / 20`; hover it for where shards come from), the player level with its XP bar, and the **Check-in** button. The button carries a red dot while today's check-in is waiting; once claimed it is dimmed and a press only says "Today's reward claimed".
 
 **Daily check-in.** Once per calendar day, counted in Taiwan time like the Daily Challenge, the check-in card pops up on the first visit to the level select (or opens from the button). Pressing **Check in** draws one reward from the pool below and pays and saves it at that moment; **Claim**, the close mark and Esc only close the card, so quitting there loses nothing. The corner numbers count up and the XP bar grows after the card closes.
 
 | Check-in reward | Weight (= chance in %) |
 |---|---|
-| +3 coins | 20 |
-| +5 coins | 16 |
-| +8 coins | 8 |
-| +3 chest shards | 14 |
-| +5 chest shards | 9 |
-| +8 chest shards | 4 |
-| +1 ability charge | 12 |
-| +50 XP | 12 |
+| +1 coin | 18 |
+| +2 coins | 14 |
+| +3 coins | 11 |
+| +4 coins | 7 |
+| +5 coins | 5 |
+| +3 chest shards | 12 |
+| +5 chest shards | 7 |
+| +8 chest shards | 3 |
+| +1 ability charge | 8 |
+| +50 XP | 10 |
 | +100 XP | 5 |
 
 **Chest shards** come from three places, and nowhere else (tutorials, custom and community maps never pay any; fixed levels and random maps only through the level ups their XP brings):
@@ -356,16 +358,16 @@ The level select's top-left corner has three rows: the coin balance followed by 
 | Daily Challenge | `SHARDS_DAILY_FIRST_CLEAR` = 2 for each challenge day's first clear, also after viewing the answer |
 | Level up | `SHARDS_PER_LEVEL_UP` = 2 for every player level reached; older saves start counting from their current level, earlier levels are not paid back |
 
-Every `SHARDS_PER_CHEST` = 15 shards turn into one **chest** at once. Waiting chests pop up only on the level select and cannot be dismissed: tap the chest to open it, or **Open all** when two or more wait. Each chest draws one reward:
+Every `SHARDS_PER_CHEST` = 20 shards turn into one **chest** at once. Waiting chests pop up only on the level select and cannot be dismissed: tap the chest to open it, or **Open all** when two or more wait. Each chest draws one reward:
 
 | Chest reward | Weight (= chance in %) |
 |---|---|
-| +15 coins | 28 |
-| +25 coins | 20 |
-| +40 coins | 8 |
+| +10 coins | 28 |
+| +15 coins | 20 |
+| +25 coins | 8 |
 | 1 ability charge | 24 |
-| 2 ability charges | 14 |
-| 3 ability charges | 6 |
+| 3 ability charges | 14 |
+| 5 ability charges | 6 |
 
 Every ability charge is drawn on its own, with all seven consumable abilities equally likely, so a 3-charge chest can give two of the same ability; the card shows them merged ("Blink ×2"). The weights live in `CHECKIN_REWARDS` and `CHEST_REWARDS` in `vector_drift/config.py` and add up to 100; the game itself never shows the odds. Shards, waiting chests, check-in days and the level the shards were last paid for are saved with the rest of the profile, locally and in the cloud.
 

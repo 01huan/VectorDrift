@@ -104,7 +104,7 @@ def test_xp_reward_reports_the_level_up():
 
 def test_shards_reward_reports_the_chests_it_made():
     session = Session()
-    session.chest_shards = 7
+    session.chest_shards = 12
     result = checkin.check_in(session, DAY, _roll_for("shards", 8))
     assert result.chests == 1
     assert (session.chest_shards, session.chests_ready) == (0, 1)
