@@ -165,3 +165,24 @@ def test_the_extratime_of_section_two_is_not_on_a_straight_way():
         for dx, dy in ((side, 0.0), (0.0, side)):
             fx, fy = px + dx - sx, py + dy - sy
             assert check.fly(SECTION_2, str(fx), str(fy)).pickup_events == []
+
+
+# --- section 2, criteria 4 and 6: simpler answers and random ones ------------------------------------
+def test_one_block_of_a_thin_grid_does_not_arrive_in_section_two():
+    # The full grid (13,267,701): none.
+    size, found = check.single_blocks(SECTION_2, every=32)
+    assert size > 3000 and found == []
+
+
+def test_the_rocks_of_rounds_7_and_8_turn_back_the_last_single_blocks():
+    # The three single blocks of round 6, each after 9 bounces; the first one was
+    # still left in round 7.
+    for blocks in ([Block("pull", {"axis": "x"}, {"c": 1.6, "m": -5.0, "k": 8.85})],
+                   [Block("swirl", {"direction": "ccw"}, {"a": -2.0, "b": -2.4, "sx": 4.85, "sy": 0.25})],
+                   [Block("pull", {"axis": "x"}, {"c": -2.0, "m": -1.4, "k": 4.45})]):
+        assert not check.arrives(SECTION_2, blocks)
+
+
+def test_random_answers_hardly_ever_arrive_in_section_two():
+    found = check.answers_that_arrive(SECTION_2, check.random_answers(200))
+    assert len(found) < check.RANDOM_LIMIT * 200
