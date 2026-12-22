@@ -2,8 +2,9 @@
 
 Three rows from the top left:
 
-1. the coin balance, then the chest shard counter ("7 / 20") right after it,
-   so a longer balance pushes the counter along instead of running into it;
+1. the coin balance, then the chest shard counter ("N / SHARDS_PER_CHEST")
+   right after it, so a longer balance pushes the counter along instead of
+   running into it;
 2. the player level and its XP bar (xp_ui.draw_level_row);
 3. the Check-in button.
 """
@@ -25,7 +26,10 @@ def shard_text(shards):
 
 
 def draw_shard_counter(surface, shards, balance_rect):
-    """The shard icon and "N / 20" on the balance's row, just right of it. Returns its rect."""
+    """The shard icon and "N / SHARDS_PER_CHEST" on the balance's row, just right of it.
+
+    Returns its rect.
+    """
     pos = (balance_rect.right + px(SHARD_GAP), balance_rect.centery)
     return draw_icon_row(surface, [CHEST_SHARD_ICON, (shard_text(shards), config.TEXT)], pos,
                          FONT_SIZE, anchor="midleft")
