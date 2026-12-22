@@ -209,3 +209,80 @@ def test_the_index_of_second_wind_lies_between_change_of_course_and_rush_hour():
     assert (two.blocks, two.nz, two.frac, two.key, two.timed) == (2, 3, 2, 1, 1)
     assert one.total < two.total                                       # 5.20 and 7.60
     assert 7.3 <= difficulty_index.level_index([one.total, two.total]) <= 8.7     # 8.00
+
+
+# --- the whole level: checkpoint, pan, win ----------------------------------------------------------------------
+def _second_wind():
+    from vector_drift.data_models import multi_section_level
+    return multi_section_level(id=28, name="Second Wind", ship_id="ship01", sections=(S1, S2))
+
+
+def test_each_section_of_second_wind_needs_its_own_answer():
+    sections, formulas = (SECTION_1, SECTION_2), (FORMULA_1, FORMULA_2)
+    for k, section in enumerate(sections):
+        for j, formula in enumerate(formulas):
+            assert (check.fly(section, *formula).outcome is Outcome.REACHED) == (j == k)
+
+
+def test_the_strip_both_screens_of_second_wind_show_holds_only_the_checkpoint():
+    from vector_drift.data import section_shift
+    level = _second_wind()
+    dx, dy = section_shift(level, 0)
+    assert (dx, dy) == pytest.approx((16.9, 10.3))
+    # Section 2's corner that section 1 also shows, in section 2's coordinates.
+    left, bottom = -config.WORLD_HALF_W, -config.WORLD_HALF_H
+    right, top = config.WORLD_HALF_W - dx, config.WORLD_HALF_H - dy
+    for thing in (*S2.obstacles, *S2.pickups):
+        (x, y), r = thing.center, thing.radius
+        assert x - r > right or y - r > top or x + r < left or y + r < bottom
+    for rock in S1.obstacles:                       # the same corner in section 1's coordinates
+        (x, y), r = rock.center, rock.radius
+        assert x + r < left + dx or y + r < bottom + dy
+
+
+@pytest.mark.usefixtures("pygame_display")
+def test_second_wind_plays_through_its_checkpoint_to_the_win(monkeypatch):
+    from types import SimpleNamespace
+
+    import pygame
+
+    from vector_drift import data
+    from vector_drift.scenes.base import SceneManager
+    from vector_drift.scenes.game import ARRIVED, FLIGHT, PANNING, GameScene
+
+    level = _second_wind()
+    if all(entry.id != 28 for entry in data.LEVELS):
+        monkeypatch.setattr(data, "LEVELS", [*data.LEVELS, level])
+    audio = SimpleNamespace(play=lambda *a, **k: None, start_loop=lambda *a, **k: None,
+                            stop_loop=lambda *a, **k: None)
+    manager = SceneManager(audio)
+    manager.session.level_id = 28
+    scene = GameScene(manager)
+    manager.switch(scene)
+    surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
+    sections, formulas = (SECTION_1, SECTION_2), (FORMULA_1, FORMULA_2)
+    for k, expected in enumerate((PANNING, ARRIVED)):
+        assert scene.section_index == k and scene.level.start == sections[k].start
+        scene.editor.set_lines(list(formulas[k]))
+        scene._on_text_change(scene.editor)
+        scene._try_launch()
+        flight = scene.flight
+        assert (flight.x, flight.y) == sections[k].start        # its own coordinates
+        assert (flight.vx, flight.vy) == (0.0, 0.0)
+        assert flight.pickup_events == []                       # nothing is left of the section before
+        assert flight.max_steps * config.DT == pytest.approx(sections[k].time_limit, abs=0.01)  # no old bonus
+        for _ in range(400):
+            if scene.state != FLIGHT:
+                break
+            scene.update(0.05)
+            assert all(math.isfinite(v) for v in (flight.x, flight.y, flight.vx, flight.vy))
+        assert scene.state == expected                          # it never got stuck
+        # A second to spare on each screen, the Extratime's 3 s included on the second.
+        assert flight.time <= flight.max_steps * config.DT - 1
+        for _ in range(400):
+            if scene.state != PANNING:
+                break
+            scene.update(0.05)
+            scene.draw(surface)
+    assert scene.section_index == 1 and scene.lives == level.lives
+    assert scene.total_time == pytest.approx(4.94 + 4.21, abs=0.2)
