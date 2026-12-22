@@ -135,3 +135,33 @@ def test_the_limit_of_section_two_is_too_short_for_the_same_path_at_full_strengt
 # --- section 2, criterion 2: constant forces -----------------------------------------------------
 def test_no_constant_force_arrives_in_section_two():
     assert check.arrivals(SECTION_2, check.constant_pushes()) == []
+
+
+# --- section 2, criterion 3: the Extratime ---------------------------------------------------------------
+BARE_2 = replace(SECTION_2, pickups=())
+
+
+def test_the_extratime_of_section_two_fills_the_only_way():
+    (pickup,) = SECTION_2.pickups
+    assert pickup.kind == "extratime"
+    assert not check.open_way(SECTION_2)            # no flight gets home without touching it
+    assert check.open_way(BARE_2)                   # it is a gap, not a wall: only the clock needs it
+
+
+def test_no_answer_tried_arrives_in_section_two_without_the_extratime():
+    # --level 28 --timed: 0 of 7,000 answers like the reference one, 0 of the 13,267,701
+    # single blocks and 0 of 20,000 answers of two blocks.
+    answers = check.random_answers(1000, sizes=(2, 2)) + check.same_kind_answers(BLOCKS_2, 300)
+    assert check.answers_that_arrive(BARE_2, answers) == []
+    assert len(check.answers_that_arrive(SECTION_2, answers)) > 5       # the set does hold answers
+    _size, found = check.single_blocks(BARE_2, every=32)
+    assert found == []
+
+
+def test_the_extratime_of_section_two_is_not_on_a_straight_way():
+    # A rock on the bottom edge stands between the start and the gap.
+    (sx, sy), (px, py) = SECTION_2.start, SECTION_2.pickups[0].center
+    for side in (-0.65, -0.4, -0.2, 0.0, 0.2, 0.4, 0.65):
+        for dx, dy in ((side, 0.0), (0.0, side)):
+            fx, fy = px + dx - sx, py + dy - sy
+            assert check.fly(SECTION_2, str(fx), str(fy)).pickup_events == []
