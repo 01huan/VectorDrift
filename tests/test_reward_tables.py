@@ -29,7 +29,7 @@ def test_checkin_table_matches_the_spec():
 
 def test_chest_table_matches_the_spec():
     assert config.CHEST_REWARDS == (
-        ("coins", 10, 28), ("coins", 15, 20), ("coins", 25, 8),
+        ("coins", 15, 28), ("coins", 25, 20), ("coins", 40, 8),
         ("abilities", 1, 24), ("abilities", 3, 14), ("abilities", 5, 6))
 
 

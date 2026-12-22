@@ -360,9 +360,9 @@ Every `SHARDS_PER_CHEST` = 20 shards turn into one **chest** at once. Waiting ch
 
 | Chest reward | Weight (= chance in %) |
 |---|---|
-| +10 coins | 28 |
-| +15 coins | 20 |
-| +25 coins | 8 |
+| +15 coins | 28 |
+| +25 coins | 20 |
+| +40 coins | 8 |
 | 1 ability charge | 24 |
 | 3 ability charges | 14 |
 | 5 ability charges | 6 |
