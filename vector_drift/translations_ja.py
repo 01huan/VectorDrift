@@ -432,6 +432,17 @@ JA: dict[str, str] = {
     "One swirl turns one way only, and from rest it spirals out wider and wider, as in {level:2}. Hold it back with a pull toward a line through its center: the pull keeps the ship near that line, so it turns back.": "渦は一方向にしか回らず、静止状態からだと{level:2}のようにどんどん広がっていきます。渦の中心を通る直線への引力で引き止めましょう。引力が宇宙船をその直線の近くに保つので、向きが戻ります。",
     "Center the swirl at (2, 1): F = (-(y - 1), x - 2). Add a pull toward the line y = 1 that is 4 times as strong, Fy += 4(1 - y). Together they fly the ship over the low column, straight down between the two and up to the planet.": "渦の中心を (2, 1) に置きます：F = (-(y - 1), x - 2)。直線 y = 1 への 4 倍強い引力 Fy += 4(1 - y) を加えます。合わせると、宇宙船は低い柱を越え、2 本の間をまっすぐ下り、惑星へ上ります。",
     "A swirl around (2, 1), held by a pull toward y = 1:": "(2, 1) を中心とする渦を、y = 1 への引力で引き止める：",
+    # hints.toml — level 28, section 1
+    "The pillar stands under the top of the first swing and the column hangs over the bottom of the next one, so the swings have to be evenly spaced. A steady push cannot do that: it carries the ship farther in every second than in the one before, so each swing is longer than the last.": "柱は 1 回目の揺れの頂点の下に立ち、もう 1 本の柱は次の揺れの底の上に垂れ下がっているので、揺れは等間隔でなければなりません。一定の力ではできません。1 秒ごとに前の 1 秒より遠くへ運ぶので、揺れは前より長くなっていきます。",
+    "So give the ship one kick and let it coast. A Switch that works on the left of its line, as in {level:12}, does it: Fx = -(x + 6) + abs(x + 6) pushes right until x = -6 and is 0 after that. From there the ship keeps a steady speed.": "そこで、宇宙船を 1 回だけ押して、あとは惰性で進ませます。{level:12}のように直線の左側で働くスイッチがそれをします。Fx = -(x + 6) + abs(x + 6) は x = -6 まで右へ押し、その先は 0 です。そこからは一定の速さのままです。",
+    "Fy = -3y swings the ship from 4 m below the line y = 0 to 4 m above it and back: over the pillar, under the column and up to the checkpoint.": "Fy = -3y は宇宙船を直線 y = 0 の 4 m 下から 4 m 上まで揺らして戻します。下の柱を越え、上の柱の下をくぐり、チェックポイントへ上ります。",
+    "A Switch that pushes right only left of x = -6, with a pull toward y = 0:": "x = -6 の左だけ右へ押すスイッチと、y = 0 への引力：",
+
+    # hints.toml — level 28, section 2
+    "The clock gives you 3.5 seconds, and this way is longer than that even with every slider at its end. The Extratime adds 3 seconds. It lies in the only gap of the wall, at the bottom edge, so take it on the way and you have time to spare.": "制限時間は 3.5 秒で、スライダーをすべて端まで動かしても、この道はそれより長くかかります。時間延長は 3 秒増やします。壁の唯一の隙間、下の端にあるので、途中で取れば時間に余裕ができます。",
+    "Swing low with the pull from {level:15}: Fy = 8(-3.5 - y) swings the ship from the bottom edge up to y = 0 and back down, 3.4 m on each side of the line y = -3.5. A steady Fx = 1.5 brings it down into the gap at the bottom of its second swing.": "{level:15}の引力で低く揺れましょう。Fy = 8(-3.5 - y) は宇宙船を下の端から y = 0 まで揺らして戻します。直線 y = -3.5 の上下 3.4 m ずつです。一定の Fx = 1.5 で、2 回目の揺れの底で隙間に降ります。",
+    "Keep both. A steady push carries the ship 4 times as far in twice the time, so the next swing is longer: over the pillar and down to the planet in the corner.": "どちらもそのままにします。一定の力は 2 倍の時間で 4 倍遠くまで運ぶので、次の揺れはもっと長くなります。柱を越え、角の惑星へ下ります。",
+    "A steady push right, with a strong pull toward y = -3.5:": "一定の右向きの力と、y = -3.5 への強い引力：",
 
     # tutorial.toml — basics
     "Your ship has no engine. You can't push it - but you can shape the space around it.\nFx and Fy are the two parts of the force at every point of the map. The arrows show that force. The ship starts at rest and follows the arrows. Your ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.\nType **5** in the Fx box. Press **Tab** (or click the Fy box) and type **0**. The green **Play** button at the top right of the Fx/Fy box lights up once both lines have a formula.": "あなたの宇宙船にはエンジンがありません。自分で押すことはできませんが、周囲の空間を形づくることができます。\nFx と Fy はマップ上の各地点における力の 2 つの成分です。矢印がその力を示します。宇宙船は静止状態から始まり、矢印に従って動きます。宇宙船の質量は 1 kg なので、1 N の力で 1 m/s² の加速度が生じます。\n**Fx** ボックスに **5** を入力します。**Tab** を押して（または Fy ボックスをクリックして）**0** を入力します。両方の行に式が入ると、右上の緑色の **プレイ** ボタンが点灯します。",
@@ -572,6 +583,7 @@ JA: dict[str, str] = {
     "Change of Course": "航路変更",
     "Rush Hour": "ラッシュアワー",
     "Boomerang": "ブーメラン",
+    "Second Wind": "セカンドウィンド",
     "Leash": "引き綱",
     "Jump Start": "ジャンプスタート",
     "Seesaw": "シーソー",

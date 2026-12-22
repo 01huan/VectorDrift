@@ -240,6 +240,17 @@ ZH_TW: dict[str, str] = {
     "One swirl turns one way only, and from rest it spirals out wider and wider, as in {level:2}. Hold it back with a pull toward a line through its center: the pull keeps the ship near that line, so it turns back.": "一個漩渦只會往一個方向轉，而且從靜止開始時會像{level:2}那樣越轉越大。用一個朝著通過漩渦中心的線的拉力拉住它：拉力讓飛船留在那條線附近，所以它會轉回來。",
     "Center the swirl at (2, 1): F = (-(y - 1), x - 2). Add a pull toward the line y = 1 that is 4 times as strong, Fy += 4(1 - y). Together they fly the ship over the low column, straight down between the two and up to the planet.": "把漩渦的中心放在 (2, 1)：F = (-(y - 1), x - 2)。再加上朝 y = 1 這條線、強 4 倍的拉力，Fy += 4(1 - y)。兩者一起讓飛船越過低石柱，在兩根石柱之間直直往下，再往上到星球。",
     "A swirl around (2, 1), held by a pull toward y = 1:": "以 (2, 1) 為中心的漩渦，用朝 y = 1 的拉力拉住：",
+    # hints.toml — level 28, section 1
+    "The pillar stands under the top of the first swing and the column hangs over the bottom of the next one, so the swings have to be evenly spaced. A steady push cannot do that: it carries the ship farther in every second than in the one before, so each swing is longer than the last.": "石柱立在第一次擺盪的最高點下方，另一根石柱垂在下一次擺盪的最低點上方，所以每次擺盪的間隔要一樣。固定的推力做不到：它每一秒都把飛船帶得比前一秒更遠，所以每次擺盪都比上一次長。",
+    "So give the ship one kick and let it coast. A Switch that works on the left of its line, as in {level:12}, does it: Fx = -(x + 6) + abs(x + 6) pushes right until x = -6 and is 0 after that. From there the ship keeps a steady speed.": "所以只推飛船一下，然後讓它滑行。像{level:12}那樣，用在線的左側起作用的開關就做得到：Fx = -(x + 6) + abs(x + 6) 在到 x = -6 之前往右推，之後就是 0。從那裡開始，飛船保持固定的速度。",
+    "Fy = -3y swings the ship from 4 m below the line y = 0 to 4 m above it and back: over the pillar, under the column and up to the checkpoint.": "Fy = -3y 讓飛船從 y = 0 這條線下方 4 m 盪到上方 4 m 再回來：越過下方的石柱，從上方的石柱下穿過，再往上到檢查點。",
+    "A Switch that pushes right only left of x = -6, with a pull toward y = 0:": "只在 x = -6 左側往右推的開關，再加上朝 y = 0 的拉力：",
+
+    # hints.toml — level 28, section 2
+    "The clock gives you 3.5 seconds, and this way is longer than that even with every slider at its end. The Extratime adds 3 seconds. It lies in the only gap of the wall, at the bottom edge, so take it on the way and you have time to spare.": "時間只有 3.5 秒，就算每個滑桿都拉到底，這條路也比 3.5 秒長。延長時間會多給 3 秒。它就在牆唯一的缺口裡，位在下緣，所以順路拿到它，時間就綽綽有餘。",
+    "Swing low with the pull from {level:15}: Fy = 8(-3.5 - y) swings the ship from the bottom edge up to y = 0 and back down, 3.4 m on each side of the line y = -3.5. A steady Fx = 1.5 brings it down into the gap at the bottom of its second swing.": "用{level:15}的拉力低低地擺盪：Fy = 8(-3.5 - y) 讓飛船從下緣盪到 y = 0 再回來，在 y = -3.5 這條線上下各 3.4 m。固定的 Fx = 1.5 讓飛船在第二次擺盪的最低點落進缺口。",
+    "Keep both. A steady push carries the ship 4 times as far in twice the time, so the next swing is longer: over the pillar and down to the planet in the corner.": "兩個都保留。固定的推力在兩倍的時間裡會把飛船帶到 4 倍遠，所以下一次擺盪更長：越過石柱，再往下到角落的星球。",
+    "A steady push right, with a strong pull toward y = -3.5:": "固定的向右推力，再加上朝 y = -3.5 的強拉力：",
 
     # tutorial.toml — basics (multi-line strings keep their newlines)
     "Your ship has no engine. You can't push it - but you can shape the space around it.\nFx and Fy are the two parts of the force at every point of the map. The arrows show that force. The ship starts at rest and follows the arrows. Your ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.\nType **5** in the Fx box. Press **Tab** (or click the Fy box) and type **0**. The green **Play** button at the top right of the Fx/Fy box lights up once both lines have a formula.": "你的飛船沒有引擎，無法自己推進——但你可以塑造它周圍的空間。\nFx 與 Fy 是地圖上每一點的力分量，箭頭顯示的就是這個力。飛船一開始是靜止的，會順著箭頭移動。飛船質量為 1 kg，所以 1 N 的力會產生 1 m/s² 的加速度。\n在 **Fx** 方框輸入 **5**。按 **Tab**（或點一下 Fy 方框）輸入 **0**。兩行都有公式後，右上角的綠色 **開始遊玩** 按鈕才會亮起。",
@@ -380,6 +391,7 @@ ZH_TW: dict[str, str] = {
     "Change of Course": "改變航向",
     "Rush Hour": "尖峰時刻",
     "Boomerang": "迴力鏢",
+    "Second Wind": "回氣",
     "Leash": "牽繩",
     "Jump Start": "一躍而起",
     "Seesaw": "翹翹板",

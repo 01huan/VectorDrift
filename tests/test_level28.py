@@ -286,3 +286,10 @@ def test_second_wind_plays_through_its_checkpoint_to_the_win(monkeypatch):
             scene.draw(surface)
     assert scene.section_index == 1 and scene.lives == level.lives
     assert scene.total_time == pytest.approx(4.94 + 4.21, abs=0.2)
+
+
+# --- translations -----------------------------------------------------------------------------------------
+@pytest.mark.parametrize("language", ["zh-TW", "ja", "ko"])
+def test_second_wind_has_a_name_in_every_language(language):
+    from vector_drift import i18n
+    assert "Second Wind" in i18n._CATALOGS[language]

@@ -246,6 +246,17 @@ KO: dict[str, str] = {
     "One swirl turns one way only, and from rest it spirals out wider and wider, as in {level:2}. Hold it back with a pull toward a line through its center: the pull keeps the ship near that line, so it turns back.": "소용돌이 하나는 한쪽으로만 돌고, 정지 상태에서 시작하면 {level:2}처럼 점점 넓게 퍼져 나갑니다. 소용돌이 중심을 지나는 선 쪽으로 당기는 힘으로 붙잡으세요. 당기는 힘이 우주선을 그 선 가까이에 두므로 다시 돌아옵니다.",
     "Center the swirl at (2, 1): F = (-(y - 1), x - 2). Add a pull toward the line y = 1 that is 4 times as strong, Fy += 4(1 - y). Together they fly the ship over the low column, straight down between the two and up to the planet.": "소용돌이 중심을 (2, 1)에 두세요: F = (-(y - 1), x - 2). y = 1 선 쪽으로 4배 강하게 당기는 힘 Fy += 4(1 - y)를 더하세요. 함께 쓰면 우주선이 낮은 기둥을 넘고, 두 기둥 사이로 곧장 내려간 뒤, 행성으로 올라갑니다.",
     "A swirl around (2, 1), held by a pull toward y = 1:": "(2, 1)을 중심으로 한 소용돌이를 y = 1 쪽으로 당기는 힘으로 붙잡기:",
+    # hints.toml — level 28, section 1
+    "The pillar stands under the top of the first swing and the column hangs over the bottom of the next one, so the swings have to be evenly spaced. A steady push cannot do that: it carries the ship farther in every second than in the one before, so each swing is longer than the last.": "기둥은 첫 번째 흔들림의 꼭대기 아래에 서 있고, 다른 기둥은 다음 흔들림의 바닥 위에 매달려 있으므로 흔들림의 간격이 같아야 합니다. 일정한 힘으로는 안 됩니다. 매초 앞의 1초보다 더 멀리 옮기므로 흔들림이 점점 길어집니다.",
+    "So give the ship one kick and let it coast. A Switch that works on the left of its line, as in {level:12}, does it: Fx = -(x + 6) + abs(x + 6) pushes right until x = -6 and is 0 after that. From there the ship keeps a steady speed.": "그래서 우주선을 한 번만 밀고 그다음은 관성으로 가게 합니다. {level:12}에서처럼 선의 왼쪽에서 작동하는 스위치가 그렇게 합니다. Fx = -(x + 6) + abs(x + 6)는 x = -6까지 오른쪽으로 밀고 그 뒤로는 0입니다. 거기서부터 우주선은 일정한 속도를 유지합니다.",
+    "Fy = -3y swings the ship from 4 m below the line y = 0 to 4 m above it and back: over the pillar, under the column and up to the checkpoint.": "Fy = -3y는 우주선을 y = 0 선보다 4 m 아래에서 4 m 위까지 흔들었다가 돌아오게 합니다. 아래 기둥을 넘고, 위 기둥 밑을 지나, 체크포인트로 올라갑니다.",
+    "A Switch that pushes right only left of x = -6, with a pull toward y = 0:": "x = -6 왼쪽에서만 오른쪽으로 미는 스위치와 y = 0 쪽으로 당기는 힘:",
+
+    # hints.toml — level 28, section 2
+    "The clock gives you 3.5 seconds, and this way is longer than that even with every slider at its end. The Extratime adds 3 seconds. It lies in the only gap of the wall, at the bottom edge, so take it on the way and you have time to spare.": "제한 시간은 3.5초이고, 슬라이더를 모두 끝까지 올려도 이 길은 그보다 오래 걸립니다. 시간 연장은 3초를 더해 줍니다. 벽의 유일한 틈, 아래쪽 가장자리에 있으니 가는 길에 획득하면 시간이 넉넉합니다.",
+    "Swing low with the pull from {level:15}: Fy = 8(-3.5 - y) swings the ship from the bottom edge up to y = 0 and back down, 3.4 m on each side of the line y = -3.5. A steady Fx = 1.5 brings it down into the gap at the bottom of its second swing.": "{level:15}의 당기는 힘으로 낮게 흔드세요. Fy = 8(-3.5 - y)는 우주선을 아래쪽 가장자리에서 y = 0까지 흔들었다가 돌아오게 합니다. y = -3.5 선 위아래로 3.4 m씩입니다. 일정한 Fx = 1.5로 두 번째 흔들림의 바닥에서 틈으로 내려갑니다.",
+    "Keep both. A steady push carries the ship 4 times as far in twice the time, so the next swing is longer: over the pillar and down to the planet in the corner.": "둘 다 그대로 두세요. 일정한 힘은 2배의 시간에 4배 멀리 옮기므로 다음 흔들림은 더 깁니다. 기둥을 넘어 모서리의 행성으로 내려갑니다.",
+    "A steady push right, with a strong pull toward y = -3.5:": "일정하게 오른쪽으로 미는 힘과 y = -3.5 쪽으로 강하게 당기는 힘:",
 
     # tutorial.toml — the vector field lesson
     "Story": "스토리", "Basics": "기초",
@@ -372,6 +383,7 @@ KO: dict[str, str] = {
     "Change of Course": "항로 변경",
     "Rush Hour": "러시아워",
     "Boomerang": "부메랑",
+    "Second Wind": "세컨드 윈드",
     "Leash": "목줄",
     "Jump Start": "점프 스타트",
     "Seesaw": "시소",
