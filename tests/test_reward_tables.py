@@ -22,15 +22,15 @@ def test_every_entry_is_a_known_kind_with_positive_numbers(name):
 
 def test_checkin_table_matches_the_spec():
     assert config.CHECKIN_REWARDS == (
-        ("coins", 1, 18), ("coins", 2, 14), ("coins", 3, 11), ("coins", 4, 7),
-        ("coins", 5, 5), ("shards", 3, 12), ("shards", 5, 7), ("shards", 8, 3),
-        ("abilities", 1, 8), ("xp", 50, 10), ("xp", 100, 5))
+        ("coins", 3, 20), ("coins", 5, 16), ("coins", 8, 8),
+        ("shards", 3, 14), ("shards", 5, 9), ("shards", 8, 4),
+        ("abilities", 1, 12), ("xp", 50, 12), ("xp", 100, 5))
 
 
 def test_chest_table_matches_the_spec():
     assert config.CHEST_REWARDS == (
-        ("coins", 10, 28), ("coins", 15, 20), ("coins", 25, 8),
-        ("abilities", 1, 24), ("abilities", 3, 14), ("abilities", 5, 6))
+        ("coins", 15, 28), ("coins", 25, 20), ("coins", 40, 8),
+        ("abilities", 1, 24), ("abilities", 2, 14), ("abilities", 3, 6))
 
 
 def test_chest_never_gives_shards_or_xp():
@@ -38,6 +38,6 @@ def test_chest_never_gives_shards_or_xp():
 
 
 def test_shard_numbers():
-    assert config.SHARDS_PER_CHEST == 20
+    assert config.SHARDS_PER_CHEST == 15
     assert config.SHARDS_DAILY_FIRST_CLEAR == 2
     assert config.SHARDS_PER_LEVEL_UP == 2
