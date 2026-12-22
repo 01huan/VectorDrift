@@ -60,7 +60,7 @@ without touching the element, whatever the force.
   lost, and line the rocks up with the start so that a straight shot comes
   straight back.
 
-## Borrowed Time (id 16, level 10)
+## Borrowed Time (id 16, level 12)
 
 **Teaches:** a curved flight against the clock. The Extratime, optional in First
 Extratime, is now a must.
@@ -141,7 +141,7 @@ whose center is within 0.65 m of it, which covers the whole gap.
 - *Only a short limit, with the Extratime anywhere:* stronger forces beat it.
 - *Solid rock everywhere except the path:* more surfaces, more lucky bounces.
 
-## U-Turn (id 17, level 11)
+## U-Turn (id 17, level 13)
 
 **Teaches:** a wormhole keeps the ship's speed and its direction, so the field
 has to work on both sides of it. First Wormhole could be passed with a plain
@@ -200,7 +200,7 @@ its rocks overlap, so the flood fill finds no way across without the wormhole.
   it gave a result. A layout that a person can explain is easier to fix: each of
   the two changes above answers one thing that the round before had shown.
 
-## Winding Road (id 18, level 16, two screens)
+## Winding Road (id 18, level 19, two screens)
 
 **Teaches:** choosing the kind of field. Both screens have a closed wall and one
 Shield, which passes one rock, but the first needs a swing and the second a turn.
@@ -300,7 +300,7 @@ and that neither section gets stuck.
 - *Walls in the strip that both screens share:* a rule of the game keeps it empty
   apart from the checkpoint, so both walls end below or above it.
 
-## First Ramp (id 19, level 9)
+## First Ramp (id 19, level 11)
 
 From here on the notes are about three more levels, with ids 19 to 21. They were
 put in between the others, so the level numbers in the headings above, written
@@ -408,7 +408,7 @@ with x.
 - *An S-shaped way,* which no Swirl can fly: a Ramp with a Push cannot fly it either
   with two or three tidy blocks, and it is what the next levels ask for.
 
-## Back Door (id 20, level 22, two screens)
+## Back Door (id 20, level 26, two screens)
 
 **Teaches:** using a pickup as part of the way instead of as a bonus. Each screen
 has a target that rocks close off completely. On the first one a Shockwave makes
@@ -513,7 +513,7 @@ lower left corner.
 - *The Unbound in the lower left corner,* close to the ship: the screens share that
   corner during the pan, so nothing may stand there.
 
-## Grand Tour (id 21, level 24, three screens)
+## Grand Tour (id 21, level 28, three screens)
 
 **Teaches:** choosing the right tool. Each screen asks for another one of the newer
 blocks: a force that grows along the way (Ramp), a force that comes on after a
@@ -738,7 +738,7 @@ x >= 7.2, y >= -2.5 of section 2, with nothing but the checkpoint in it.
 - *An exit in the lower half in section 3:* more than ten times as many Swirls find the planet
   from there, because the hard Pull throws everything across y = 0 again.
 
-## First Switch (id 22, level 18)
+## First Switch (id 22, level 21)
 
 From here on the notes are about the three levels that made the campaign 24 long, with
 ids 22 to 24. They were put in between the others too. All headings on this page,
@@ -831,7 +831,7 @@ Only on an empty map, before the first round:
 - *A Pull plus a Switch:* three things to set at once, too much for the first Switch.
 - *The Switch's line away from 0:* the paths were no better, and x = 0 needs no number.
 
-## Breakthrough (id 23, level 14, two screens)
+## Breakthrough (id 23, level 16, two screens)
 
 **Teaches:** what First Ramp and First Wormhole showed, now together: a force that
 grows with the place turns round when a wormhole changes the place. Then a Shield
@@ -946,7 +946,7 @@ Only on an empty map, before the first rounds:
 - *The swing of section 2 upside down,* from (-9, 4): the same path, but a worse overlap
   with section 1.
 
-## Rush Hour (id 24, level 21, three screens)
+## Rush Hour (id 24, level 25, three screens)
 
 **Teaches:** planning a whole flight against the clock. Borrowed Time asked for one
 Extratime; here every screen does, and each one wants another kind of field.
@@ -1275,7 +1275,7 @@ Push, Pull and rocks; id 26 (eighth) those and Swirl, Shockwave, wormholes and
 Extratime; id 27 (eighteenth) everything but Switch and operators; id 28
 (twenty-fourth) everything but operators.
 
-## Seesaw (id 25, to go between First Pull and First Blast)
+## Seesaw (id 25, level 3)
 
 **Teaches:** two Pulls at once, one on x and one on y. First Pull swung the ship
 about one line while a Push carried it along; here the second Pull does the
@@ -1367,7 +1367,7 @@ First Blast, as the index says; First Blast's slanted line is still the bigger i
 - *A planet that only a level ship can enter:* the ships that bounce back off its
   hood come in along the line of the answer itself.
 
-## Jump Start (id 26, to go between First Extratime and First Unbound)
+## Jump Start (id 26, level 8)
 
 **Reviews:** First Pull's swing and First Wormhole's jump, together. It may use
 Push, Pull, Swirl, rocks, Shockwave, wormholes and Extratime, what the player has
@@ -1476,7 +1476,7 @@ First Unbound's, as it should be.
 - *A planet where the answer comes in flat (round 9):* the Swirls that were left
   were not choosing the planet but the black hole.
 
-## Leash (id 27, to go between Shortcut and Winding Road, two screens)
+## Leash (id 27, level 18, two screens)
 
 Winding Road's second screen was the first to ask for three blocks at once: a Swirl
 held back by two Pulls. Leash comes before it and teaches the step with two blocks, a
@@ -1598,7 +1598,7 @@ at (-0.4, -4.9).
 
 Section score 5.90 (section 2: 6.97), so the level's index is 6.97 + 0.4 = 7.37.
 
-## Second Wind (id 28, to go between Change of Course and Rush Hour, two screens)
+## Second Wind (id 28, level 24, two screens)
 
 Rush Hour asks for two things at once on every screen: a field that flies the right
 path, and an Extratime against a clock far shorter than usual. Second Wind comes before
@@ -1648,3 +1648,97 @@ radius 1.8, (-3.5, -2.8) radius 1.8, (-3.5, 0.4) radius 2. The column: (2.9, 6) 
 | 5 | neighbours | 10 of 10 | met |
 | 6 | random answers | 0 of 2,000 | met |
 | 7 | time | 4.94 s of 9.00 s | met |
+
+### Section 2: rounds
+
+**Teaches:** an Extratime that the clock needs, taken with time to spare. Rush Hour takes
+its three Extratimes 1.10, 0.44 and 0.16 s before the clock runs out; here the margin is
+meant to be at least 0.8 s, so the player first meets the idea without the rush.
+
+**The natural solution:** F = (1.5, 8(-3.5 - y)), a steady push right and a strong Pull
+toward y = -3.5. From rest on the bottom edge at (-8.5, -6.9) the ship swings up to y = 0,
+comes down into the gap at the bottom of the wall, where the Extratime lies (taken after
+2.06 s of the 3.5 s, 1.44 s to spare), swings up over the pillar and down to the planet in
+the bottom right corner (4.21 s). Key element: the Extratime, so criterion 3 is flown with
+`--timed`. k = 8 is near the end of its slider: every force times 1.25 puts it at 10, and
+the same path then takes 3.74 s, still longer than the limit. A stronger field cannot do
+without the Extratime; another path can only if it is much shorter, and the wall and the
+pillar leave no shorter one.
+
+**Where the Extratime is:** in the only gap of a wall that runs from the top edge down, at
+the bottom edge. A straight flight from the start would take it along the bottom edge and
+go on to the planet along the same edge; from round 5 on, a rock on the bottom edge stands
+in that straight way (design hint 6).
+
+| Round | Change | Constants | Without the Extratime, in time | Single | Near | Random | Score |
+|---|---|---|---|---|---|---|---|
+| 1 | F = (1.5, 8(-0.2x - y)), Extratime at the top of a swing over a pillar | 0 | 1 of 7,000; 4,257 single; 42 of 20,000; a way past | 4,332 | 10/10 | 1 | 6.94 |
+| 2 | Two rocks close the pillar into a wall with one gap | 0 | 0; 1,489; 11 | 1,888 | 10/10 | 0 | 7.20 |
+| 3 | The column moves to x = 2.4 | 0 | 0; 2,728; 8 | 3,221 | 10/10 | 0 | 7.20 |
+| 4 | New start: the gap at the bottom edge, F = (1.5, 8(-3.5 - y)) | 0 | 0; 6; 1 | 12 | 8/10 | 0 | 7.60 |
+| 5 | A rock on the bottom edge, (-6.2, -7.4) r 0.5 | 0 | 1; 3; 1 | 6 | 8/10 | 0 | 7.60 |
+| 6 | That rock to (-6.0, -7.2), r 0.6 | 0 | 0; 1; 0 | 3 | 8/10 | 0 | 7.60 |
+| 7 | A rock above the way down to the planet, (5.6, -3.8) r 0.8 | 0 | 0; 1; 0 | 1 | 8/10 | 0 | 7.60 |
+| 8 | A rock between the wall and the pillar, (-2.8, 0.2) r 0.8 | **0** | **0; 0; 0** | **0** | **8/10** | **0** | **7.60** |
+
+"Without the Extratime, in time" lists, in order, the answers like the reference one (of
+7,000), the single blocks (of 13,267,701) and the two-block answers (of 20,000) that arrive
+before the 3.5 s run out when the Extratime is taken away.
+
+- **Rounds 1 to 3** put the gap and its Extratime in the middle of the map, at the top of
+  the second swing. Round 1 left the map open above the pillar; closing it into a wall
+  (round 2) stopped the way past, but whatever came through the gap at a wrong angle
+  bounced between the wall and the column until it found the planet, and moving the
+  column away (round 3) only gave the Swirls more room: 3,221 single blocks.
+- **Round 4** started over, as Rush Hour does: the gap at the edge of the map, so that a ship
+  that comes in wrong leaves the map instead of bouncing on. The same push and the same
+  strength of Pull, flown low around y = -3.5. Single blocks fell from 3,221 to 12, all of
+  them anticlockwise Swirls that ran along the bottom edge from the start, took the
+  Extratime in the gap, hit the foot of the pillar and dropped onto the planet.
+- **Rounds 5 and 6** put a small rock on the bottom edge in that straight way; the answer
+  comes down into the gap from above and passes 0.34 m from it. It also keeps a constant
+  push from taking the Extratime. Round 5's rock was a little too small: five of its six
+  single blocks slid just over it.
+- **Round 7:** the three single blocks left each bounced 9 times around the gap and then
+  dropped onto the planet more steeply than the answer comes down; a rock above that way
+  down turned back two of them.
+- **Round 8:** the last one, a Pull on x, climbed the empty space between the wall and the
+  pillar to the top edge and came back down along the answer's own way to the planet,
+  where nothing can stop it without stopping the answer. A rock in that climb, 1.01 m
+  above the answer's way up from the gap, stops it. Of three places tried for this rock,
+  (-2.6, 2.6) let 18 single blocks through and (-3.0, 1.5) one; (-2.8, 0.2) none.
+
+### Section 2: result
+
+Start (-8.5, -6.9), planet (6.0, -6.3) with radius 1, limit 3.5 s (6.5 s with the
+Extratime). The wall: (-4.8, -5.6) radius 0.6 and (-4.8, y) radius 0.8 for y = -4.25,
+-2.7, -1.15, 0.4, 1.95, 3.5, 5.05 and 6.6. The pillar: (-0.2, y) radius 0.8 for y = -1.9,
+-3.45, -5.0 and -6.55. On the bottom edge before the gap: (-6.0, -7.2) radius 0.6. Above
+the way down to the planet: (5.6, -3.8) radius 0.8. Between the wall and the pillar:
+(-2.8, 0.2) radius 0.8. The Extratime: (-4.8, -6.95). The answer passes 0.32 m from the
+nearest rock (the pillar).
+
+| | Criterion | Result | |
+|---|---|---|---|
+| 1 | F = (1.5, 8(-3.5 - y)) | arrives, no bounce, Extratime after 2.06 s of 3.5 s | met |
+| 2 | constant forces | 0 of 1,681 | met |
+| 3 | without the Extratime (`--timed`) | 0 of 7,000; 0 of 13,267,701 single blocks; 0 of 20,000 two-block answers; no way past the wall but through it | met |
+| 4 | single blocks | 0 of 13,267,701 | met |
+| 5 | neighbours | 8 of 10 | met |
+| 6 | random answers | 0 of 2,000 | met |
+| 7 | time | 4.21 s of 6.50 s | met |
+| 8 | index | 7.60 + 0.4 = 8.00 (section 1: 5.20) | met |
+
+The Extratime is taken 1.44 s before the 3.5 s run out, against Rush Hour's 1.10, 0.44 and
+0.16 s.
+
+### Tried and dropped
+
+- Rocks right behind the answer's dive to the planet, at (3.2, -5.4) and nearby: the answer
+  itself hit them.
+- The planet moved up to (4.8, -5.2) with a pillar of 2 or 3 rocks: constant forces (up to 15)
+  and thousands of single blocks arrived.
+- The round 6 rock a little bigger, (-5.9, -7.3) radius 0.7: 5 single blocks, more than
+  with radius 0.6.
+- Other roofs over the planet ((6.3, -4.2), (6.0, -4.0) radius 1, (7.0, -4.6), (6.6, -3.9)
+  radius 1.2): each turned back fewer of round 6's single blocks than (5.6, -3.8).

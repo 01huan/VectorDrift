@@ -34,9 +34,16 @@ def test_next_campaign_level_id_follows_the_campaign():
         assert data.next_campaign_level_id(level_id) == after
     assert data.next_campaign_level_id(order[-1]) is None
     assert data.next_campaign_level_id(1) == 15             # First Drift -> First Pull
-    assert data.next_campaign_level_id(15) == 3             # -> First Blast
+    assert data.next_campaign_level_id(15) == 25            # -> Seesaw
+    assert data.next_campaign_level_id(25) == 3             # -> First Blast
     assert data.next_campaign_level_id(4) == 2              # First Wormhole -> the swirl
     assert data.next_campaign_level_id(2) == 5
+    assert data.next_campaign_level_id(5) == 26            # First Extratime -> Jump Start
+    assert data.next_campaign_level_id(26) == 6            # -> First Unbound
+    assert data.next_campaign_level_id(10) == 27           # Shortcut -> Leash
+    assert data.next_campaign_level_id(27) == 18           # -> Winding Road
+    assert data.next_campaign_level_id(13) == 28           # Change of Course -> Second Wind
+    assert data.next_campaign_level_id(28) == 24           # -> Rush Hour
 
 
 def test_only_fixed_campaign_levels_have_a_next():

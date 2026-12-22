@@ -200,19 +200,23 @@ These are real, tested answers from the campaign, included to show how much vari
 |---|---|---|---|
 | 1 — First Drift | `5` | `0` | A constant push to the right. |
 | 2 — First Pull | `3` | `2 - y` | A pull toward the line `y = 2` swings the ship over a rock. |
-| 3 — First Blast | `3` | `-x - 2y` | A spring toward a slanted line, with a shockwave. |
-| 5 — First Swirl | `-y` | `x + 6` | A swirl that curls under the rocks. |
-| 9 — First Ramp | `2` | `2(x + 5.5)` | A push that turns from down to up on the way dives under a wall. |
-| 10 — Borrowed Time | `1.5` | `-7.5y` | A fast swing around `y = 0` that has to pass through the Extratime. |
-| 11 — U-Turn | `-0.2x` | `-3y` | Two pulls that keep working after the wormhole. |
-| 14 — Breakthrough, section 1 | `y + 3` | `1.5(x + 1)` | One field that pushes down into a wormhole and up again behind it. |
-| 16 — Winding Road, section 2 | `-0.5y - 2x` | `0.5x - 2y` | A weak swirl held back by a pull toward the same point. |
-| 18 — First Switch | `2` | `2 - 4(x + abs(x))` | A pull down that only comes on behind the wall at `x = 0`. |
-| 19 — Turning Point | `-x + abs(x)` | `-10(x + abs(x))` | `abs(x)` acts as a switch at `x = 0`. |
-| 21 — Rush Hour, section 2 | `1.5` | `4(-3 - 0.5x - y)` | A fast swing around a line that slopes down, against the clock. |
-| 22 — Back Door, section 1 | `-0.5x` | `-4.5y` | Two pulls at different speeds: through the Shockwave, then up the gap it blasts. |
-| 23 — Boomerang | `4 - x` | `0.25((x - 10) + abs(x - 10))` | Push upward only beyond the right edge. |
-| 24 — Grand Tour, section 3 | `2` | `-0.5y * (x + 9)` | A pull that gets harder along the way, through a wormhole. |
+| 3 — Seesaw | `-1 - x` | `9(-1 - y)` | Two pulls, the one on `y` nine times as strong: over a rock, under a column, up. |
+| 4 — First Blast | `3` | `-x - 2y` | A spring toward a slanted line, with a shockwave. |
+| 6 — First Swirl | `-y` | `x + 6` | A swirl that curls under the rocks. |
+| 8 — Jump Start | `1` | `-4y` | A swing that falls into a black hole on its way down. |
+| 11 — First Ramp | `2` | `2(x + 5.5)` | A push that turns from down to up on the way dives under a wall. |
+| 12 — Borrowed Time | `1.5` | `-7.5y` | A fast swing around `y = 0` that has to pass through the Extratime. |
+| 13 — U-Turn | `-0.2x` | `-3y` | Two pulls that keep working after the wormhole. |
+| 16 — Breakthrough, section 1 | `y + 3` | `1.5(x + 1)` | One field that pushes down into a wormhole and up again behind it. |
+| 18 — Leash, section 2 | `-(y - 1)` | `x - 2 + 4(1 - y)` | A swirl that a pull toward the line `y = 1` holds back. |
+| 19 — Winding Road, section 2 | `-0.5y - 2x` | `0.5x - 2y` | A weak swirl held back by a pull toward the same point. |
+| 21 — First Switch | `2` | `2 - 4(x + abs(x))` | A pull down that only comes on behind the wall at `x = 0`. |
+| 22 — Turning Point | `-x + abs(x)` | `-10(x + abs(x))` | `abs(x)` acts as a switch at `x = 0`. |
+| 24 — Second Wind, section 1 | `-(x + 6) + abs(x + 6)` | `-3y` | One kick from a switch, then the ship coasts at a steady speed. |
+| 25 — Rush Hour, section 2 | `1.5` | `4(-3 - 0.5x - y)` | A fast swing around a line that slopes down, against the clock. |
+| 26 — Back Door, section 1 | `-0.5x` | `-4.5y` | Two pulls at different speeds: through the Shockwave, then up the gap it blasts. |
+| 27 — Boomerang | `4 - x` | `0.25((x - 10) + abs(x - 10))` | Push upward only beyond the right edge. |
+| 28 — Grand Tour, section 3 | `2` | `-0.5y * (x + 9)` | A pull that gets harder along the way, through a wormhole. |
 
 The editor shows syntax colours, underlines the first error, and limits typed input to 1,000 characters. A preview can run a flight without spending a life, and the "Save" action in the Block Workshop stores a named `Fx`/`Fy` pair for reuse in any level.
 
@@ -243,14 +247,14 @@ The same solver has a second job behind the scenes: the procedural level validat
 
 | Kind | Id | How it appears |
 |---|---|---|
-| Campaign | `1`–`24` | Hand-designed levels, from "First Drift" to the three-screen finale; twelve of them span multiple screens, for 41 playable screens in total. |
+| Campaign | `1`–`28` | Hand-designed levels, from "First Drift" to the three-screen finale; fourteen of them span multiple screens, for 47 playable screens in total. |
 | Random Drift: Easy | `999` | A fresh map from the easier half of the theme pool: open corridors, fast clocks, ring gates. |
 | Random Drift: Hard | `998` | A fresh map from the harder half: sealed maze, wormhole gates, switchbacks, blast doors. |
 | Daily Challenge | `900` | One generated map per day, identical for every player. |
 | Custom | `1000` and above | Levels you build in the editor and save to your profile. |
 | Community | negative ids | Levels downloaded from other players; kept in a separate registry so they can never overwrite your own work. |
 
-Campaign levels introduce one idea at a time — a pull toward a line (First Pull), shockwaves, wormholes, a swirl around a point (First Swirl), extratime, Unbound, shields, a push that grows along the way (First Ramp), a flight that needs the Extratime (Borrowed Time), a wormhole with a turn on either side (U-Turn), then multi-screen courses, among them a Ramp that a wormhole turns around (Breakthrough), a force that only comes on after a line (First Switch, one more single screen), three screens against the clock (Rush Hour) and one that asks for another kind of field block on each of its three screens (Grand Tour). The level selector would show "Coming soon" cards for planned levels that do not exist yet (`PLANNED_LEVELS`, 24, all of them made by now), and a level's **id** is its permanent identity in saves while its **number** is just its position on the selector: the campaign is played in the order of `LEVELS` in `data_levels.py`, so First Pull (id 15) is level 2 and First Swirl (id 2) is level 5, after the three levels that pull toward a line. The two Random Drift cards come right after the last campaign level, as levels 25 (Easy) and 26 (Hard).
+Campaign levels introduce one idea at a time — a pull toward a line (First Pull), two pulls that swing at different speeds (Seesaw), shockwaves, wormholes, a swirl around a point (First Swirl), extratime, a review of the swing and the wormhole (Jump Start), Unbound, shields, a push that grows along the way (First Ramp), a flight that needs the Extratime (Borrowed Time), a wormhole with a turn on either side (U-Turn), then multi-screen courses, among them a Ramp that a wormhole turns around (Breakthrough), a Swirl that a Pull holds back (Leash), a force that only comes on after a line (First Switch, one more single screen), a Switch's single kick and an Extratime with time to spare (Second Wind), three screens against the clock (Rush Hour) and one that asks for another kind of field block on each of its three screens (Grand Tour). The level selector would show "Coming soon" cards for planned levels that do not exist yet (`PLANNED_LEVELS`, 24, all of them made by now), and a level's **id** is its permanent identity in saves while its **number** is just its position on the selector: the campaign is played in the order of `LEVELS` in `data_levels.py`, so First Pull (id 15) is level 2 and First Swirl (id 2) is level 6, after the four levels that pull toward a line. The two Random Drift cards come right after the last campaign level, as levels 29 (Easy) and 30 (Hard).
 
 Random levels are not hand-placed. `level_presets.py` holds all the difficulty knobs (targets, rocks, portals, pickups, time limits and eight themes — two corridor flavours, wormhole network, maze, extreme time, switchback, ring and blast door), `random_level.py` lays out one or more screens from them, `level_merge.py` merges the screens (up to three on each card, a theme repeated only when the pool has fewer themes than screens), and `level_validator.py` checks the result **before you ever see it**. Validation has two layers: a fast geometric pass (occupancy grid plus A* reachability, required pickups, sealed wormholes, intended route clear) and a short deterministic solver probe. Difficulty warnings flag maps that may be too easy or too hard, but never reject one outright. The eight themes are split between two cards by measurement (`tools/measure_random_level.py`, which counts how many simple answers arrive; a separate short solver-probe comparison tells a clock-filtered theme from a sealed one), plus one key-pickup rule: a theme that cannot be finished without a required pickup is Hard whatever its rates. Easy keeps the two corridor themes, the extreme-time slalom and the ring; Hard keeps the sealed maze, the wormhole network, the switchback and the blast door. Both cards use the same generator and validation budget, and the solver probe is skipped on them, so an opening takes well under a second. Adding a new random difficulty is a data change, not a code change.
 
@@ -653,7 +657,7 @@ VectorDrift/
 │   ├── fast_flight.py          Flies many force fields at once for that check
 │   ├── daily_report.py         Template mix and timing of either daily generator version
 │   └── play_report.py          Summarizes the local play log
-├── tests/                      300 test modules + conftest, 7,014 collected tests
+├── tests/                      322 test modules + conftest, 7,490 collected tests
 └── vector_drift/
     ├── config.py               Layout, physics, economy and daily constants
     ├── expr_lexer/parser/grammar/evaluator/registry.py   The formula language
@@ -688,7 +692,7 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The suite contains 300 test modules plus a shared conftest; `pytest` collects 7,014 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`), which is how CI runs the suite.
+The suite contains 322 test modules plus a shared conftest; `pytest` collects 7,490 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`), which is how CI runs the suite.
 
 To extend the game: add fixed levels to `data_levels.py`; add a random difficulty in `level_presets.py`; add a pickup with one effect function, one renderer and one placement rule; add a solver template to `solver/templates.py`; add a translation in `translations.py` (and the Japanese/Korean catalogues); add art or audio to `assets/` using the slot names documented in the asset READMEs. Each of these is designed as a registry or a data table, so new content does not require rewriting the game loop.
 

@@ -37,19 +37,19 @@ def test_first_pull_is_a_fixed_level_right_after_first_drift():
 
 def test_the_campaign_order():
     # Ids are save identities; the order of LEVELS is the order of play. The
-    # swirl level (id 2) comes after three levels that pull toward a line.
-    assert [level.id for level in data.LEVELS] == [1, 15, 3, 4, 2, 5, 6, 7, 19, 16, 17, 8, 9,
-                                                   23, 10, 18, 11, 22, 12, 13, 24, 20, 14, 21]
-    assert level_number(2) == 5
+    # swirl level (id 2) comes after four levels that pull toward a line.
+    assert [level.id for level in data.LEVELS] == [1, 15, 25, 3, 4, 2, 5, 26, 6, 7, 19, 16, 17, 8, 9,
+                                                   23, 10, 27, 18, 11, 22, 12, 13, 28, 24, 20, 14, 21]
+    assert level_number(2) == 6
 
 
 @pytest.mark.parametrize("language, name", [
     ("zh-TW", "初次漩渦"), ("ja", "初めての渦"), ("ko", "첫 소용돌이"),
 ])
-def test_the_swirl_level_is_level_five_first_swirl(language, name):
+def test_the_swirl_level_is_first_swirl_after_the_pulls(language, name):
     from vector_drift import i18n
     assert get_level(2).name == "First Swirl"
-    assert level_number(2) == 5 and data.LEVELS[4].id == 2
+    assert level_number(2) == 6 and data.LEVELS[5].id == 2
     catalog = i18n._CATALOGS[language]
     assert catalog["First Swirl"] == name
     assert "First Bounce" not in catalog

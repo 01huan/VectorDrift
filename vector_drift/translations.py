@@ -136,7 +136,7 @@ ZH_TW: dict[str, str] = {
     "Only the ratio matters: y + 7 against 2 bends the path just right. Doubling both, 2y + 14 and 4, flies the same path faster.": "只有比例重要：y + 7 與 2 搭配，路徑的彎曲程度剛好。兩者都加倍成 2y + 14 與 4，會沿相同路徑以更快的速率飛行。",
     "Straight up first, then bending right:": "先筆直向上，再向右彎：",
     # hints.toml — level 14, section 3
-    "The finale: a wall from top to bottom, a wormhole through it, and the planet sealed in by rocks in the top-right corner. Fly straight up into the black hole; from the white hole, grab the Shield and crash into the corner.": "最終關：一面從上到下的牆、穿越其中的蟲洞，以及被岩石封在右上角的星球。筆直往上飛進黑洞；從白洞出來後拿取護盾，直接撞進角落。",
+    "The last screen: a wall from top to bottom, a wormhole through it, and the planet sealed in by rocks in the top-right corner. Fly straight up into the black hole; from the white hole, grab the Shield and crash into the corner.": "最後一個畫面：一面從上到下的牆、穿越其中的蟲洞，以及被岩石封在右上角的星球。筆直往上飛進黑洞；從白洞出來後拿取護盾，直接撞進角落。",
     "Left of the wall you need no sideways force; right of it, a push to the right. That is a switch at x = -2: (x + 2) + abs(x + 2) is 0 left of x = -2 and 2(x + 2) right of it.": "牆左側不需要側向力，右側則要往右推。這正是 x = -2 處的開關：(x + 2) + abs(x + 2) 在 x = -2 左側為 0，右側為 2(x + 2)。",
     "Fy = 3 pushes up everywhere, so the ship rises straight into the black hole and leaves the white hole still moving up at about 6.9 m/s. Fx = (x + 2) + abs(x + 2) then bends it right through the Shield and the corner wall into the planet.": "Fy = 3 在所有地方都往上推，因此飛船會筆直升進黑洞，並以約 6.9 m/s 的速率從白洞繼續向上。接著 Fx = (x + 2) + abs(x + 2) 會讓它向右彎，穿過護盾與角落的牆壁，抵達星球。",
     "A switch at x = -2 with a steady push up:": "在 x = -2 設開關，搭配穩定的向上推力：",
@@ -222,6 +222,35 @@ ZH_TW: dict[str, str] = {
     "Center a swirl near the gap, at (1, 2). Below the floor and right of the gap it pushes right and up, which is just the turn the ship needs there. From the start, though, the same swirl pushes the ship right and down, off the map.": "在缺口附近的 (1, 2) 放一個漩渦的中心。在岩石下方、缺口右側，它會往右上推，正是飛船在那裡需要的轉彎。不過在出發點，同一個漩渦會把飛船往右下推，飛出地圖。",
     "So add a strong pull toward y = 2, the height of the center: Fy = 1.5(x - 1) + 5(2 - y). It lifts the ship from the corner high over the wall, pulls it down again through the gap, and turns it up below the floor.": "所以再加上一個朝 y = 2（中心的高度）的強拉力：Fy = 1.5(x - 1) + 5(2 - y)。它把飛船從角落抬起，高高越過牆，再往下拉過缺口，並在岩石下方讓它轉往上。",
     "A swirl around (1, 2), held by a strong pull toward y = 2:": "以 (1, 2) 為中心的漩渦，用朝 y = 2 的強拉力拉住：",
+    # hints.toml — level 25
+    "A big rock sits on the bottom edge and a column hangs from the top edge. The way is an S: over the rock, under the column, up to the planet. No single force bends both ways like that, so use two pulls.": "下緣有一顆大岩石，上緣垂下一根石柱。路線是一個 S：越過岩石，從石柱下方穿過，再往上到星球。沒有任何單一的力能像這樣往兩邊彎，所以要用兩個拉力。",
+    "The pull from {level:15} swings the ship around a line. Use one on x and one on y. Fx = -1 - x swings the ship from x = -9 across to x = 7, just once in the time the map needs.": "{level:15}的拉力會讓飛船繞著一條線擺盪。x 和 y 各用一個。Fx = -1 - x 讓飛船從 x = -9 擺到 x = 7，在飛越地圖的這段時間裡只擺這一次。",
+    "Fy = k(-1 - y) swings it around the line y = -1 at the same time: from y = -5 up to y = 3 and back. A pull that is 4 times as strong swings twice as fast. With k = 9 it swings three times as fast as the pull on x: up over the rock, down under the column, up again into the planet.": "同時，Fy = k(-1 - y) 讓飛船繞著 y = -1 這條線擺盪：從 y = -5 上到 y = 3 再回來。強 4 倍的拉力擺得快 2 倍。k = 9 時，它擺得比 x 方向的拉力快 3 倍：往上越過岩石，往下穿過石柱下方，再往上進入星球。",
+    "A pull toward x = -1 and one nine times as strong toward y = -1:": "朝 x = -1 的拉力，加上強 9 倍、朝 y = -1 的拉力：",
+    # hints.toml — level 26
+    "The wall goes from edge to edge, so the wormhole is the only way across. A wormhole keeps the ship's speed and direction: how the ship falls in is how it comes out of the white hole behind the wall.": "牆從上緣延伸到下緣，所以蟲洞是唯一的通路。蟲洞會保留飛船的速度和方向：飛船怎麼掉進去，就會怎麼從牆後的白洞出來。",
+    "The black hole is above the ship. Swing up to it with the pull from {level:15}: Fy = -4y swings the ship from 4 m below the line y = 0 to 4 m above it and back down. Fall into the black hole on the way down, moving down and to the right.": "黑洞在飛船上方。用{level:15}的拉力盪上去：Fy = -4y 讓飛船從 y = 0 這條線下方 4 m 盪到上方 4 m，再往下回來。在往下的途中掉進黑洞，這時飛船正往右下移動。",
+    "Fx = 1 carries the ship to the right just fast enough to meet the black hole on its way down. Behind the wall it keeps falling, dips under the column and the same swing brings it up to the planet.": "Fx = 1 把飛船往右帶，速度剛好讓它在往下的途中遇到黑洞。到了牆後，飛船繼續往下掉，從石柱下方穿過，同一個擺盪再把它帶上去，到達星球。",
+    # hints.toml — level 27, section 1
+    "The wall runs from edge to edge. The Shockwave below it blasts away its lower part, so fly down to it first and then up through the gap to the checkpoint.": "牆從上緣延伸到下緣。牆下方的震波會炸掉牆的下半部，所以先飛下去拿它，再往上穿過缺口到檢查點。",
+    "The swing from {level:15} does it: Fy = -4y takes the ship from 5 m below the line y = 0 up over the rock in front of it, down to the Shockwave and up again through the gap. A steady Fx = 1.5 brings it to the Shockwave at the low point of its swing.": "{level:15}的擺盪就做得到：Fy = -4y 讓飛船從 y = 0 這條線下方 5 m 往上越過前方的岩石，往下到震波，再往上穿過缺口。固定的 Fx = 1.5 讓飛船在擺盪的最低點到達震波。",
+
+    # hints.toml — level 27, section 2
+    "Climb left of the low column, drop straight down between the two columns and rise right of the high one to the planet. The path turns one way and then the other.": "從低石柱的左側爬升，在兩根石柱之間直直往下掉，再從高石柱的右側往上到星球。路線先往一邊轉，再往另一邊轉。",
+    "One swirl turns one way only, and from rest it spirals out wider and wider, as in {level:2}. Hold it back with a pull toward a line through its center: the pull keeps the ship near that line, so it turns back.": "一個漩渦只會往一個方向轉，而且從靜止開始時會像{level:2}那樣越轉越大。用一個朝著通過漩渦中心的線的拉力拉住它：拉力讓飛船留在那條線附近，所以它會轉回來。",
+    "Center the swirl at (2, 1): F = (-(y - 1), x - 2). Add a pull toward the line y = 1 that is 4 times as strong, Fy += 4(1 - y). Together they fly the ship over the low column, straight down between the two and up to the planet.": "把漩渦的中心放在 (2, 1)：F = (-(y - 1), x - 2)。再加上朝 y = 1 這條線、強 4 倍的拉力，Fy += 4(1 - y)。兩者一起讓飛船越過低石柱，在兩根石柱之間直直往下，再往上到星球。",
+    "A swirl around (2, 1), held by a pull toward y = 1:": "以 (2, 1) 為中心的漩渦，用朝 y = 1 的拉力拉住：",
+    # hints.toml — level 28, section 1
+    "The pillar stands under the top of the first swing and the column hangs over the bottom of the next one, so the swings have to be evenly spaced. A steady push cannot do that: it carries the ship farther in every second than in the one before, so each swing is longer than the last.": "石柱立在第一次擺盪的最高點下方，另一根石柱垂在下一次擺盪的最低點上方，所以每次擺盪的間隔要一樣。固定的推力做不到：它每一秒都把飛船帶得比前一秒更遠，所以每次擺盪都比上一次長。",
+    "So give the ship one kick and let it coast. A Switch that works on the left of its line, as in {level:12}, does it: Fx = -(x + 6) + abs(x + 6) pushes right until x = -6 and is 0 after that. From there the ship keeps a steady speed.": "所以只推飛船一下，然後讓它滑行。像{level:12}那樣，用在線的左側起作用的開關就做得到：Fx = -(x + 6) + abs(x + 6) 在到 x = -6 之前往右推，之後就是 0。從那裡開始，飛船保持固定的速度。",
+    "Fy = -3y swings the ship from 4 m below the line y = 0 to 4 m above it and back: over the pillar, under the column and up to the checkpoint.": "Fy = -3y 讓飛船從 y = 0 這條線下方 4 m 盪到上方 4 m 再回來：越過下方的石柱，從上方的石柱下穿過，再往上到檢查點。",
+    "A Switch that pushes right only left of x = -6, with a pull toward y = 0:": "只在 x = -6 左側往右推的開關，再加上朝 y = 0 的拉力：",
+
+    # hints.toml — level 28, section 2
+    "The clock gives you 3.5 seconds, and this way is longer than that even with every slider at its end. The Extratime adds 3 seconds. It lies in the only gap of the wall, at the bottom edge, so take it on the way and you have time to spare.": "時間只有 3.5 秒，就算每個滑桿都拉到底，這條路也比 3.5 秒長。延長時間會多給 3 秒。它就在牆唯一的缺口裡，位在下緣，所以順路拿到它，時間就綽綽有餘。",
+    "Swing low with the pull from {level:15}: Fy = 8(-3.5 - y) swings the ship from the bottom edge up to y = 0 and back down, 3.4 m on each side of the line y = -3.5. A steady Fx = 1.5 brings it down into the gap at the bottom of its second swing.": "用{level:15}的拉力低低地擺盪：Fy = 8(-3.5 - y) 讓飛船從下緣盪到 y = 0 再回來，在 y = -3.5 這條線上下各 3.4 m。固定的 Fx = 1.5 讓飛船在第二次擺盪的最低點落進缺口。",
+    "Keep both. A steady push carries the ship 4 times as far in twice the time, so the next swing is longer: over the pillar and down to the planet in the corner.": "兩個都保留。固定的推力在兩倍的時間裡會把飛船帶到 4 倍遠，所以下一次擺盪更長：越過石柱，再往下到角落的星球。",
+    "A steady push right, with a strong pull toward y = -3.5:": "固定的向右推力，再加上朝 y = -3.5 的強拉力：",
 
     # tutorial.toml — basics (multi-line strings keep their newlines)
     "Your ship has no engine. You can't push it - but you can shape the space around it.\nFx and Fy are the two parts of the force at every point of the map. The arrows show that force. The ship starts at rest and follows the arrows. Your ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.\nType **5** in the Fx box. Press **Tab** (or click the Fy box) and type **0**. The green **Play** button at the top right of the Fx/Fy box lights up once both lines have a formula.": "你的飛船沒有引擎，無法自己推進——但你可以塑造它周圍的空間。\nFx 與 Fy 是地圖上每一點的力分量，箭頭顯示的就是這個力。飛船一開始是靜止的，會順著箭頭移動。飛船質量為 1 kg，所以 1 N 的力會產生 1 m/s² 的加速度。\n在 **Fx** 方框輸入 **5**。按 **Tab**（或點一下 Fy 方框）輸入 **0**。兩行都有公式後，右上角的綠色 **開始遊玩** 按鈕才會亮起。",
@@ -362,6 +391,10 @@ ZH_TW: dict[str, str] = {
     "Change of Course": "改變航向",
     "Rush Hour": "尖峰時刻",
     "Boomerang": "迴力鏢",
+    "Second Wind": "回氣",
+    "Leash": "牽繩",
+    "Jump Start": "一躍而起",
+    "Seesaw": "翹翹板",
 
     # level_presets.py — random theme names and card blurbs
     "Random Drift I": "隨機漂移 I",

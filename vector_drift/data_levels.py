@@ -53,6 +53,29 @@ LEVELS = [
             ObstacleSpec(center=(0.0, 2.0), radius=1.2),
         ),
     ),
+    # Seesaw: two Pulls, one on x and one on y. The pull on y is nine times as strong,
+    # so it swings three times as fast: up, down and up again while x swings across
+    # once. Reference solution: F = (-1 - x, 9(-1 - y)). The ship goes over the rock
+    # on the bottom edge, under the column that hangs from the top edge and up to
+    # the planet (2.88 s). One swirl turns one way only: it can go over the first
+    # or under the second, not both. Its id is 25, the next free one; its place in
+    # LEVELS makes it Level 3.
+    LevelSpec(
+        id=25,
+        name="Seesaw",
+        start=(-9.0, -5.0),
+        target_center=(7.0, 3.0),
+        target_radius=1.0,
+        ship_id="ship01",
+        time_limit=9.0,
+        obstacles=(
+            # Over this one, from the bottom edge up.
+            ObstacleSpec(center=(-3.5, -4.4), radius=3.0),
+            # Under this column, from the top edge down.
+            ObstacleSpec(center=(3.0, -0.4), radius=2.4),
+            ObstacleSpec(center=(3.0, 4.8), radius=2.8),
+        ),
+    ),
     # Shockwave intro: a ring of 9 bumpers (r 2.6 m around the target, every
     # 40 deg from 180 deg) seals the target until one shockwave blasts a gap.
     # Reference solutions: Fx = 3, Fy = -x - 2y (top shockwave) or
@@ -180,6 +203,34 @@ LEVELS = [
             PickupSpec(center=(-4.2, 0.4), radius=0.45, kind="extratime"),
         ),
     ),
+    # Jump Start: a review of First Pull's swing and First Wormhole's jump. The wall
+    # goes from edge to edge. Reference solution: F = (1, -4y): the ship swings up
+    # and, on its way down, falls into the black hole. It comes out of the white
+    # hole behind the wall still moving down, dips under the line y = 0 and swings
+    # up to the planet. Its id is 26, the next free one; its place in LEVELS makes
+    # it Level 8.
+    LevelSpec(
+        id=26,
+        name="Jump Start",
+        start=(-9.0, -4.0),
+        target_center=(6.6, 3.7),
+        target_radius=1.0,
+        ship_id="ship01",
+        time_limit=9.0,
+        obstacles=tuple(
+            # The wall, from edge to edge.
+            ObstacleSpec(center=(-4.5, y), radius=1.6) for y in (-6.0, -3.0, 0.0, 3.0, 6.0)
+        ) + tuple(
+            # A column from the top edge down: under it, then up to the planet.
+            ObstacleSpec(center=(1.0, y), radius=1.6) for y in (0.4, 3.6, 6.8)
+        ) + (
+            # Under the black hole, closing the gap to the wall: it is entered only from above.
+            ObstacleSpec(center=(-7.0, 0.2), radius=1.0),
+            # Under the column: a ship skimming its foot meets this; the answer swings deeper.
+            ObstacleSpec(center=(1.0, -1.6), radius=0.75),
+        ),
+        holes=(HoleSpec.from_centers((-6.4, 1.6), (-2.0, 2.0), 0.5),),
+    ),
     # Unbound intro: 11 rocks in an arc across the middle of the map, bulging
     # left (x = -1 at y = 0) and curving right toward the top and bottom
     # edges, where the outermost rocks sit on y = +-7.5. Neighbours are about
@@ -253,7 +304,7 @@ LEVELS = [
     #   takes the ones that dive too deep, the wall leans to the right to stop the
     #   ones that climb too early, and the rock at (-5.7, -4.0) stands where they go
     #   down. Two single swirls on the design grid still arrive, off a rock.
-    # Its id is 19, the next free one; its place in LEVELS makes it Level 9.
+    # Its id is 19, the next free one; its place in LEVELS makes it Level 11.
     LevelSpec(
         id=19,
         name="First Ramp",
@@ -291,7 +342,7 @@ LEVELS = [
     #   that without a lucky bounce, because it always turns the same way.
     # - 3 s: a field k times as strong flies the same path sqrt(k) times as fast,
     #   so a longer limit could be beaten by just pushing harder.
-    # Its id is 16, the next free one; its place in LEVELS makes it Level 10.
+    # Its id is 16, the next free one; its place in LEVELS makes it Level 12.
     LevelSpec(
         id=16,
         name="Borrowed Time",
@@ -340,7 +391,7 @@ LEVELS = [
     #   its rocks is at the ship's own height, so a level push comes straight back.
     # - The column at x = 5.7 hangs from the top edge: the ship has to fly down,
     #   round its lower end and up again to reach the planet.
-    # Its id is 17, the next free one; its place in LEVELS makes it Level 11.
+    # Its id is 17, the next free one; its place in LEVELS makes it Level 13.
     LevelSpec(
         id=17,
         name="U-Turn",
@@ -444,7 +495,7 @@ LEVELS = [
     # - Section 2: F = (2, -4y). The ship swings over the wall, takes the Shield at
     #   the bottom of the swing and goes up through the corner of the box (4.09 s).
     #   The box is two rocks thick everywhere else, and a Shield passes one.
-    # Its id is 23, the next free one; its place in LEVELS makes it Level 14.
+    # Its id is 23, the next free one; its place in LEVELS makes it Level 16.
     multi_section_level(
         id=23,
         name="Breakthrough",
@@ -560,6 +611,62 @@ LEVELS = [
             ),
         ),
     ),
+    # Leash: two screens on First Pull's swing, the second one a Swirl that a Pull
+    # holds back. The pan is (14.4, 11.3), so the checkpoint (8.4, 4.8) is (-6, -6.5)
+    # of section 2; the strip both screens show, x >= 4.4, y >= 3.8 of section 1
+    # (x <= -4.4, y <= -3.8 of section 2), holds only the checkpoint. No coins: the
+    # coin ids of a multi-section level do not carry the section number yet.
+    # - Section 1: F = (1.5, -4y), First Pull's swing. The ship swings up over a rock
+    #   on the bottom edge, down to the Shockwave at the bottom of the swing, whose
+    #   blast opens the lower half of a wall from edge to edge, and up through the
+    #   gap to the checkpoint in the top-right corner (4.51 s). One Swirl cannot go
+    #   over the rock and then turn up again at the Shockwave.
+    # - Section 2: F = (-(y - 1), x - 2 + 4(1 - y)), a Swirl round (2, 1) held to the
+    #   line y = 1. The ship climbs left of a column that stands on the bottom edge,
+    #   turns sharply over it, drops straight down between it and a column that
+    #   hangs from the top edge, and rises right of that one to the planet
+    #   (4.17 s). One Swirl turns one way only, and this path turns both ways.
+    # Each section is cleared only by its own answer (tests/test_level27.py). Its
+    # id is 27, the next free one; its place in LEVELS makes it Level 18.
+    multi_section_level(
+        id=27,
+        name="Leash",
+        ship_id="ship01",
+        sections=(
+            SectionSpec(
+                start=(-8.0, -5.0), target_center=(8.4, 4.8), target_radius=1.0, time_limit=9.0,
+                obstacles=(
+                    # On the bottom edge, under the first top of the swing.
+                    ObstacleSpec(center=(-5.0, -5.4), radius=2.6),
+                    ObstacleSpec(center=(-5.1, -1.2), radius=1.2),
+                    # Fills the mouth of the notch between those two, where Swirls rattle.
+                    ObstacleSpec(center=(-5.6, -2.4), radius=0.6),
+                    # In front of the middle of the wall, against ships thrown up at it.
+                    ObstacleSpec(center=(-2.0, 1.5), radius=0.8),
+                    # A roof over the Shockwave: it is taken from the left, not from above.
+                    ObstacleSpec(center=(-0.8, -2.4), radius=0.7),
+                ) + tuple(
+                    # The wall, from edge to edge; the Shockwave opens it below y = -1.6.
+                    ObstacleSpec(center=(1.4, y), radius=0.8) for y in (-6.95, -5.4, -3.85, -2.3, -0.75, 0.8, 2.35, 3.9, 5.45, 7.0)
+                ),
+                pickups=(PickupSpec(center=(-0.4, -4.9), radius=0.45, kind="shockwave"),),
+            ),
+            SectionSpec(
+                start=(-6.0, -6.5), target_center=(6.4, 4.2), target_radius=1.0, time_limit=9.0,
+                obstacles=(
+                    # The low column, from the bottom edge up, left of the drop.
+                    ObstacleSpec(center=(-2.2, -6.8), radius=1.6),
+                    ObstacleSpec(center=(-2.2, -3.4), radius=2.0),
+                    ObstacleSpec(center=(-1.9, -0.6), radius=1.0),
+                    ObstacleSpec(center=(-1.5, 1.6), radius=0.9),
+                    # The high column, from the top edge down, right of the drop.
+                    ObstacleSpec(center=(2.2, 0.0), radius=1.3),
+                    ObstacleSpec(center=(2.6, 3.2), radius=1.6),
+                    ObstacleSpec(center=(2.8, 6.4), radius=1.6),
+                ),
+            ),
+        ),
+    ),
     # Winding Road: two screens, each with a Shield and a wall that only a
     # Shield gets through, and each with its own kind of field. The pan is
     # (6, 12): world (6, 6) (checkpoint) is (0, -6) of section 2. The screens
@@ -578,7 +685,7 @@ LEVELS = [
     #   (0, 2.3) makes the ship go round on the right side.
     # One swirl alone cannot pass either of them: its path never bends back the
     # other way (section 1), and it grows too fast to come back (section 2).
-    # Its id is 18, the next free one; its place in LEVELS makes it Level 16.
+    # Its id is 18, the next free one; its place in LEVELS makes it Level 19.
     multi_section_level(
         id=18,
         name="Winding Road",
@@ -715,7 +822,7 @@ LEVELS = [
     # right of x = 0 the Switch pulls it down, harder and harder, to the planet
     # behind the wall (4.18 s). Five single swirls get through too, after 3 to 8
     # bounces (docs/level-design-notes.md).
-    # Its id is 22, the next free one; its place in LEVELS makes it Level 18.
+    # Its id is 22, the next free one; its place in LEVELS makes it Level 21.
     LevelSpec(
         id=22,
         name="First Switch",
@@ -860,6 +967,67 @@ LEVELS = [
             ),
         ),
     ),
+    # Second Wind: two screens on the Switch's kick, first without a clock, then with
+    # an Extratime that the clock needs. The pan is (16.9, 10.3), so the checkpoint
+    # (8.4, 3.4) is (-8.5, -6.9) of section 2; the strip both screens show, x >= 6.9,
+    # y >= 2.8 of section 1 (x <= -6.9, y <= -2.8 of section 2), holds only the
+    # checkpoint. No coins: the coin ids of a multi-section level do not carry the
+    # section number yet.
+    # - Section 1: F = (-(x + 6) + |x + 6|, -3y), a Switch that pushes right only left
+    #   of x = -6 and a Pull toward y = 0. One kick, then the ship coasts at a steady
+    #   speed while it swings over a pillar on the bottom edge and under a column
+    #   from the top edge, to the checkpoint (4.94 s). A steady push makes each swing
+    #   longer than the one before, so it cannot be at the top over the pillar and
+    #   at the bottom under the column.
+    # - Section 2: F = (1.5, 8(-3.5 - y)), a Push and a strong Pull toward y = -3.5.
+    #   From rest on the bottom edge the ship swings up, down into the gap at the
+    #   bottom edge where the Extratime lies (taken after 2.06 s of the 3.5 s), up
+    #   over a pillar and down to the planet in the bottom right corner (4.21 s).
+    #   k = 8 is near the end of its slider: at full strength the same path takes
+    #   3.74 s, still longer than the limit.
+    # Each section is cleared only by its own answer (tests/test_level28.py). Its
+    # id is 28, the next free one; its place in LEVELS makes it Level 24.
+    multi_section_level(
+        id=28,
+        name="Second Wind",
+        ship_id="ship01",
+        sections=(
+            SectionSpec(
+                start=(-8.5, -4.0), target_center=(8.4, 3.4), target_radius=1.0, time_limit=9.0,
+                obstacles=(
+                    # The pillar, from the bottom edge up, under the top of the first swing.
+                    ObstacleSpec(center=(-3.5, -6.2), radius=1.8),
+                    ObstacleSpec(center=(-3.5, -2.8), radius=1.8),
+                    ObstacleSpec(center=(-3.5, 0.4), radius=2.0),
+                    # The column, from the top edge down, over the bottom of the next one.
+                    ObstacleSpec(center=(2.9, 6.0), radius=1.8),
+                    ObstacleSpec(center=(2.9, 2.6), radius=1.8),
+                    ObstacleSpec(center=(2.9, -0.4), radius=1.8),
+                ),
+            ),
+            SectionSpec(
+                start=(-8.5, -6.9), target_center=(6.0, -6.3), target_radius=1.0, time_limit=3.5,
+                obstacles=(
+                    # The wall, from the top edge down to the gap at the bottom edge; its last rock
+                    # is smaller, clear of the swing down into the gap.
+                    ObstacleSpec(center=(-4.8, -5.6), radius=0.6),
+                ) + tuple(
+                    ObstacleSpec(center=(-4.8, round(-4.25 + 1.55 * i, 2)), radius=0.8) for i in range(8)
+                ) + tuple(
+                    # The pillar, from the bottom edge up, under the next top of the swing.
+                    ObstacleSpec(center=(-0.2, round(-1.9 - 1.55 * i, 2)), radius=0.8) for i in range(4)
+                ) + (
+                    # On the bottom edge, in the straight way from the start to the gap.
+                    ObstacleSpec(center=(-6.0, -7.2), radius=0.6),
+                    # Above the way down to the planet, against ships that drop on it from high up.
+                    ObstacleSpec(center=(5.6, -3.8), radius=0.8),
+                    # Between the wall and the pillar, high over the way up from the gap.
+                    ObstacleSpec(center=(-2.8, 0.2), radius=0.8),
+                ),
+                pickups=(PickupSpec(center=(-4.8, -6.95), radius=0.45, kind="extratime"),),
+            ),
+        ),
+    ),
     # Rush Hour: three screens against the clock, each with an Extratime in the only gap
     # of a wall. A stronger field flies the same path faster, so every limit is
     # shorter than the answer's path takes at full slider strength: nobody does
@@ -877,7 +1045,7 @@ LEVELS = [
     # - Section 3: F = (-1.5(y - 2), 1.5(x - 1) + 5(2 - y)), a swirl around (1, 2) and a Pull
     #   toward y = 2 that keeps it from flinging the ship out. Over the wall, down
     #   through the gap in the floor, up to the planet (3.30 s; 2.33 s at full strength).
-    # Its id is 24, the next free one; its place in LEVELS makes it Level 21.
+    # Its id is 24, the next free one; its place in LEVELS makes it Level 25.
     multi_section_level(
         id=24,
         name="Rush Hour",
@@ -954,7 +1122,7 @@ LEVELS = [
     #   most) and comes in over the top edge (3.24 s). The row goes from edge to
     #   edge, and the column right of the planet stops the ships that come back
     #   through the right edge, as one swirl alone can.
-    # Its id is 20, the next free one; its place in LEVELS makes it Level 22.
+    # Its id is 20, the next free one; its place in LEVELS makes it Level 26.
     multi_section_level(
         id=20,
         name="Back Door",
@@ -1090,7 +1258,7 @@ LEVELS = [
     #   the right, where it must turn down under the top edge (3.33 s). Twelve
     #   single swirls also get through, after 6 bounces or more.
     # Each section is cleared only by its own answer (tests/test_level21.py). Its
-    # id is 21, the next free one; its place in LEVELS makes it Level 24.
+    # id is 21, the next free one; its place in LEVELS makes it Level 28.
     multi_section_level(
         id=21,
         name="Grand Tour",
@@ -1149,130 +1317,5 @@ LEVELS = [
     ),
 ]
 
-
-# --- levels being designed ------------------------------------------------------------
-# Not in LEVELS yet: a level joins the campaign only when all of its sections are
-# done (docs/level-design-notes.md records every round). Until then each one is a
-# module constant that its tests fly directly.
-
-# Seesaw (id 25), to go between First Pull and First Blast: two Pulls, one on x
-# and one on y. The pull on y is nine times as strong, so it swings three times
-# as fast: up, down and up again while x swings across once.
-# Reference solution: F = (-1 - x, 9(-1 - y)). The ship goes over the rock on the
-# bottom edge, under the column that hangs from the top edge and up to the
-# planet (2.88 s). One swirl turns one way only: it can go over the first or
-# under the second, not both.
-_LEVEL_25 = LevelSpec(
-    id=25,
-    name="Seesaw",
-    start=(-9.0, -5.0),
-    target_center=(7.0, 3.0),
-    target_radius=1.0,
-    ship_id="ship01",
-    time_limit=9.0,
-    obstacles=(
-        # Over this one, from the bottom edge up.
-        ObstacleSpec(center=(-3.5, -4.4), radius=3.0),
-        # Under this column, from the top edge down.
-        ObstacleSpec(center=(3.0, -0.4), radius=2.4),
-        ObstacleSpec(center=(3.0, 4.8), radius=2.8),
-    ),
-)
-
-# Jump Start (id 26), to go between First Extratime and First Unbound: a review of
-# First Pull's swing and First Wormhole's jump. The wall goes from edge to edge.
-# Reference solution: F = (1, -4y): the ship swings up and, on its way down,
-# falls into the black hole. It comes out of the white hole behind the wall
-# still moving down, dips under the line y = 0 and swings up to the planet.
-_LEVEL_26 = LevelSpec(
-    id=26,
-    name="Jump Start",
-    start=(-9.0, -4.0),
-    target_center=(6.6, 3.7),
-    target_radius=1.0,
-    ship_id="ship01",
-    time_limit=9.0,
-    obstacles=tuple(
-        # The wall, from edge to edge.
-        ObstacleSpec(center=(-4.5, y), radius=1.6) for y in (-6.0, -3.0, 0.0, 3.0, 6.0)
-    ) + tuple(
-        # A column from the top edge down: under it, then up to the planet.
-        ObstacleSpec(center=(1.0, y), radius=1.6) for y in (0.4, 3.6, 6.8)
-    ) + (
-        # Under the black hole, closing the gap to the wall: it is entered only from above.
-        ObstacleSpec(center=(-7.0, 0.2), radius=1.0),
-        # Under the column: a ship skimming its foot meets this; the answer swings deeper.
-        ObstacleSpec(center=(1.0, -1.6), radius=0.75),
-    ),
-    holes=(HoleSpec.from_centers((-6.4, 1.6), (-2.0, 2.0), 0.5),),
-)
-
-
-# Leash, section 1: F = (1.5, -4y), First Pull's swing. The ship swings up over a
-# rock on the bottom edge, down to the Shockwave at the bottom of the swing, whose
-# blast opens the lower half of a wall from edge to edge, and up through the gap
-# to the checkpoint in the top-right corner (4.51 s). One Swirl cannot go over the
-# rock and then turn up again at the Shockwave.
-_LEVEL_27_SECTION_1 = SectionSpec(
-    start=(-8.0, -5.0), target_center=(8.4, 4.8), target_radius=1.0, time_limit=9.0,
-    obstacles=(
-        # On the bottom edge, under the first top of the swing.
-        ObstacleSpec(center=(-5.0, -5.4), radius=2.6),
-        ObstacleSpec(center=(-5.1, -1.2), radius=1.2),
-        # Fills the mouth of the notch between those two, where Swirls rattle.
-        ObstacleSpec(center=(-5.6, -2.4), radius=0.6),
-        # In front of the middle of the wall, against ships thrown up at it.
-        ObstacleSpec(center=(-2.0, 1.5), radius=0.8),
-        # A roof over the Shockwave: it is taken from the left, not from above.
-        ObstacleSpec(center=(-0.8, -2.4), radius=0.7),
-    ) + tuple(
-        # The wall, from edge to edge; the Shockwave opens it below y = -1.6.
-        ObstacleSpec(center=(1.4, y), radius=0.8) for y in (-6.95, -5.4, -3.85, -2.3, -0.75, 0.8, 2.35, 3.9, 5.45, 7.0)
-    ),
-    pickups=(PickupSpec(center=(-0.4, -4.9), radius=0.45, kind="shockwave"),),
-)
-
-# Leash (id 27), to go between Shortcut and Winding Road: a Swirl that a Pull holds
-# back. Section 2 (designed first): F = (-(y - 1), x - 2 + 4(1 - y)), a Swirl round
-# (2, 1) held to the line y = 1. The ship climbs left of a column that stands on the
-# bottom edge, turns sharply over it, drops straight down between it and a column
-# that hangs from the top edge, and rises right of that one to the planet (4.17 s).
-# One Swirl turns one way only, and this path turns both ways.
-_LEVEL_27_SECTION_2 = SectionSpec(
-    start=(-6.0, -6.5), target_center=(6.4, 4.2), target_radius=1.0, time_limit=9.0,
-    obstacles=(
-        # The low column, from the bottom edge up, left of the drop.
-        ObstacleSpec(center=(-2.2, -6.8), radius=1.6),
-        ObstacleSpec(center=(-2.2, -3.4), radius=2.0),
-        ObstacleSpec(center=(-1.9, -0.6), radius=1.0),
-        ObstacleSpec(center=(-1.5, 1.6), radius=0.9),
-        # The high column, from the top edge down, right of the drop.
-        ObstacleSpec(center=(2.2, 0.0), radius=1.3),
-        ObstacleSpec(center=(2.6, 3.2), radius=1.6),
-        ObstacleSpec(center=(2.8, 6.4), radius=1.6),
-    ),
-)
-
-# Second Wind (id 28), to go between Change of Course and Rush Hour: the Switch's
-# kick, first without a clock, then an Extratime that the clock needs.
-# Section 1: F = (-(x + 6) + |x + 6|, -3y), a Switch that pushes right only left of
-# x = -6 and a Pull toward y = 0. One kick, then the ship coasts at a steady speed
-# while it swings over a pillar on the bottom edge and under a column from the top
-# edge, to the checkpoint (4.94 s). A steady push makes each swing longer than the
-# one before, so it cannot be at the top over the pillar and at the bottom under
-# the column.
-_LEVEL_28_SECTION_1 = SectionSpec(
-    start=(-8.5, -4.0), target_center=(8.4, 3.4), target_radius=1.0, time_limit=9.0,
-    obstacles=(
-        # The pillar, from the bottom edge up, under the top of the first swing.
-        ObstacleSpec(center=(-3.5, -6.2), radius=1.8),
-        ObstacleSpec(center=(-3.5, -2.8), radius=1.8),
-        ObstacleSpec(center=(-3.5, 0.4), radius=2.0),
-        # The column, from the top edge down, over the bottom of the next one.
-        ObstacleSpec(center=(2.9, 6.0), radius=1.8),
-        ObstacleSpec(center=(2.9, 2.6), radius=1.8),
-        ObstacleSpec(center=(2.9, -0.4), radius=1.8),
-    ),
-)
 
 __all__ = ["LEVELS"]

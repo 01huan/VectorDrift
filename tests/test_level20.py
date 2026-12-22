@@ -49,7 +49,7 @@ def test_back_door_is_a_fixed_two_section_level_between_rush_hour_and_boomerang(
     ids = [level.id for level in data.LEVELS]
     place = ids.index(20)
     assert ids[place - 1:place + 2] == [24, 20, 14]
-    assert level_number(20) == 22
+    assert level_number(20) == 26
     assert LEVEL.lives == 5
 
 
@@ -221,7 +221,7 @@ def test_back_door_plays_through_its_checkpoint_to_the_win():
 # --- rewards --------------------------------------------------------------------------------------------
 def test_back_door_gives_the_xp_of_its_number():
     from vector_drift.progression import fixed_level_base_xp
-    assert fixed_level_base_xp(20) == 520
+    assert fixed_level_base_xp(20) == 600
 
 
 def test_back_door_flies_the_first_ship_again():
