@@ -92,10 +92,11 @@ def test_the_cards_show_the_difficulty_and_maps_cleared(monkeypatch):
                         lambda surface, text, *a, **k: drawn.append(str(text)) or real(
                             surface, text, *a, **k))
     mgr = _manager()
-    mgr.session.random_maps_cleared = 4
+    mgr.session.random_maps_cleared = {RANDOM_LEVEL_ID: 4, RANDOM_HARD_LEVEL_ID: 2}
     _draw(_page(mgr))
     assert "Random Drift: Easy" in drawn and "Random Drift: Hard" in drawn
-    assert drawn.count("Maps cleared 4") == 2       # the count is shared by both cards
+    # Each card shows only its own count.
+    assert drawn.count("Maps cleared 4") == 1 and drawn.count("Maps cleared 2") == 1
 
 
 def test_the_page_draws():
@@ -116,7 +117,7 @@ def test_a_card_shows_not_cleared_until_a_map_is_cleared(monkeypatch):
     assert "Not cleared yet" in texts
     assert not any("Best" in text or "Maps cleared" in text for text in texts)
 
-    mgr.session.random_maps_cleared = 1
+    mgr.session.random_maps_cleared = {RANDOM_LEVEL_ID: 1}
     texts.clear()
     page._draw_card(surface, 0, page.cards[0][1])
     assert "Maps cleared 1" in texts

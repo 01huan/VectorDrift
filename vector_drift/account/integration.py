@@ -102,10 +102,12 @@ FIXED_CLEAR_COUNTS_KEY = "fixed_clear_counts"
 XP_ACHIEVEMENTS_KEY = "xp_achievements"
 XP_REWARDED_LEVEL_KEY = "xp_rewarded_level"
 XP_KEYS = (XP_TOTAL_KEY, FIXED_CLEAR_COUNTS_KEY, XP_ACHIEVEMENTS_KEY, XP_REWARDED_LEVEL_KEY)
-# How many random maps were cleared (Session.random_maps_cleared), saved the
-# same way: applying a save replaces the session's count.  A save without the
-# key (made before the count existed) or with a broken value counts one map if
-# its records hold a random level's best time, else none.
+# How many maps of each random level were cleared (Session.random_maps_cleared,
+# random level id -> count), saved the same way: applying a save replaces the
+# session's counts.  An int is the old count shared by both difficulties: it is
+# split over the cards (see _random_maps_cleared_from).  A save without the key
+# (made before the count existed) or with a broken value counts one map if its
+# records hold a random level's best time, else none.
 RANDOM_MAPS_CLEARED_KEY = "random_maps_cleared"
 # Daily challenge records (Session.daily_records), saved the same way. Like
 # the achievements, applying a save replaces the session's with that copy's;
@@ -212,23 +214,69 @@ def _xp_from_stats(stats: dict) -> tuple[int, dict, set, int]:
     return total, counts, achievement_ids, rewarded
 
 
-def _random_maps_cleared_from(stats: dict, records: Any) -> int:
-    """The saved random map count, as the Session holds it.
-
-    A missing or broken count (from a save made before the count existed)
-    becomes 1 when ``records`` holds a random level's best time, else 0.
-    """
-    count = _plain_int(stats.get(RANDOM_MAPS_CLEARED_KEY))
-    if count is not None and count >= 0:
-        return count
-    from vector_drift.level_presets import is_dynamic_level
+def _played_random_ids(records: Any) -> list:
+    """Ids of the random levels with a best time in ``records``, in card order."""
+    from vector_drift.level_presets import dynamic_ids, is_dynamic_level
+    played = set()
     for key in (records if isinstance(records, dict) else {}):
         try:
-            if is_dynamic_level(int(key)):
-                return 1
+            level_id = int(key)
         except (TypeError, ValueError, OverflowError):
             continue
-    return 0
+        if is_dynamic_level(level_id):
+            played.add(level_id)
+    order = list(dynamic_ids())
+    return [level_id for level_id in order if level_id in played] + sorted(
+        played - set(order))
+
+
+def _legacy_random_counts(total: int, records: Any) -> dict:
+    """The old shared map count split over the random cards.
+
+    The old save kept one number for both difficulties and nothing says how
+    it split them, so it is shared as evenly as possible over the random
+    levels with a best time (the earlier card takes the remainder).  With no
+    record at all, the whole count goes to the first card.
+    """
+    from vector_drift.level_presets import RANDOM_LEVEL_ID
+    ids = _played_random_ids(records) or [RANDOM_LEVEL_ID]
+    share, extra = divmod(int(total), len(ids))
+    counts = {}
+    for index, level_id in enumerate(ids):
+        count = share + (1 if index < extra else 0)
+        if count > 0:
+            counts[level_id] = count
+    return counts
+
+
+def _random_maps_cleared_from(stats: dict, records: Any) -> dict:
+    """The saved cleared-map counts per random level, as the Session holds them.
+
+    New saves keep a dict (random level id -> maps cleared; JSON turns the
+    keys into text, so they are read back as ints).  An int is the old count
+    shared by both difficulties, split by _legacy_random_counts.  A missing
+    or broken value counts one map when ``records`` holds a random level's
+    best time, else none.
+    """
+    raw = stats.get(RANDOM_MAPS_CLEARED_KEY)
+    if isinstance(raw, dict):
+        counts = {}
+        for key, value in raw.items():
+            if isinstance(key, bool):
+                continue
+            try:
+                level_id = int(key)
+            except (TypeError, ValueError, OverflowError):
+                continue
+            count = _plain_int(value)
+            if count is not None and count > 0:
+                counts[level_id] = count
+        return counts
+    total = _plain_int(raw)
+    if total is not None and total >= 0:
+        return _legacy_random_counts(total, records)
+    played = _played_random_ids(records)
+    return {played[0]: 1} if played else {}
 
 
 # A damaged or edited save could ask for any number of chests; Open all opens
@@ -629,7 +677,7 @@ def session_to_profile(session: Any, user_id: str) -> PlayerProfile:
              FIXED_CLEAR_COUNTS_KEY: dict(getattr(session, "fixed_clear_counts", None) or {}),
              XP_ACHIEVEMENTS_KEY: sorted(getattr(session, "xp_achievements", None) or ()),
              XP_REWARDED_LEVEL_KEY: int(getattr(session, "xp_rewarded_level", 1) or 1),
-             RANDOM_MAPS_CLEARED_KEY: int(getattr(session, "random_maps_cleared", 0) or 0),
+             RANDOM_MAPS_CLEARED_KEY: dict(getattr(session, "random_maps_cleared", None) or {}),
              DAILY_RECORDS_KEY: records_to_saved(getattr(session, "daily_records", None) or {}),
              **_chest_fields_to_stats(session),
              CUSTOM_LEVELS_KEY: _custom_levels_to_rows(getattr(session, "custom_levels", ())),
@@ -689,7 +737,7 @@ def reset_session_to_guest(session: Any) -> None:
     session.fixed_clear_counts = {}
     session.xp_achievements = set()
     session.xp_rewarded_level = 1
-    session.random_maps_cleared = 0
+    session.random_maps_cleared = {}
     session.daily_records = {}
     session.chest_shards = 0
     session.chests_ready = 0

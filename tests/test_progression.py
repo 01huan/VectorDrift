@@ -345,18 +345,29 @@ def test_a_tutorial_demo_screen_clear_gives_no_xp():
 
 # --- task 18: cleared random maps --------------------------------------------------------
 def test_a_new_session_has_no_cleared_random_maps():
-    assert Session().random_maps_cleared == 0
+    assert Session().random_maps_cleared == {}
 
 
 def test_each_random_map_counts_once_per_launch():
     from vector_drift.level_presets import RANDOM_LEVEL_ID
     session = Session()
     progression.random_map_clear_xp(session, RANDOM_LEVEL_ID, 123)
-    assert session.random_maps_cleared == 1
+    assert session.random_maps_cleared == {RANDOM_LEVEL_ID: 1}
     progression.random_map_clear_xp(session, RANDOM_LEVEL_ID, 123)
-    assert session.random_maps_cleared == 1
+    assert session.random_maps_cleared == {RANDOM_LEVEL_ID: 1}
     progression.random_map_clear_xp(session, RANDOM_LEVEL_ID, 456)
-    assert session.random_maps_cleared == 2
+    assert session.random_maps_cleared == {RANDOM_LEVEL_ID: 2}
+
+
+def test_the_two_random_difficulties_count_their_maps_separately():
+    from vector_drift.level_presets import RANDOM_HARD_LEVEL_ID, RANDOM_LEVEL_ID
+    session = Session()
+    progression.random_map_clear_xp(session, RANDOM_LEVEL_ID, 123)
+    assert session.random_maps_cleared == {RANDOM_LEVEL_ID: 1}
+    progression.random_map_clear_xp(session, RANDOM_HARD_LEVEL_ID, 456)
+    assert session.random_maps_cleared == {RANDOM_LEVEL_ID: 1, RANDOM_HARD_LEVEL_ID: 1}
+    progression.random_map_clear_xp(session, RANDOM_HARD_LEVEL_ID, 789)
+    assert session.random_maps_cleared == {RANDOM_LEVEL_ID: 1, RANDOM_HARD_LEVEL_ID: 2}
 
 
 @pytest.mark.usefixtures("no_achievements")
@@ -365,7 +376,7 @@ def test_clearing_random_maps_counts_the_maps():
     manager = _manager()
     for seed in (123, 123, 456):
         _arrive(_scene(RANDOM_LEVEL_ID, manager, seed=seed))
-    assert manager.session.random_maps_cleared == 2
+    assert manager.session.random_maps_cleared == {RANDOM_LEVEL_ID: 2}
 
 
 @pytest.mark.usefixtures("no_achievements")
@@ -382,4 +393,4 @@ def test_fixed_custom_and_daily_clears_do_not_count_as_random_maps(monkeypatch):
     monkeypatch.setattr(daily_level, "daily_today", lambda now=None: day)
     manager.session.daily_day = day
     _arrive(_scene(config.DAILY_LEVEL_ID, manager))
-    assert manager.session.random_maps_cleared == 0
+    assert manager.session.random_maps_cleared == {}

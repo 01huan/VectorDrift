@@ -1,8 +1,8 @@
 """Random Drift page: choose a difficulty, then fly a freshly generated map.
 
 Reached from the level select's Random Drift button, next to Daily.  The two
-difficulty cards show what their maps are like (level_presets) and the maps
-cleared count that both share; one card is selected at a time (hover or the
+difficulty cards show what their maps are like (level_presets) and how many
+of their own maps were cleared; one card is selected at a time (hover or the
 arrow keys) and Play (or Enter) starts it with a new random seed.  Back and
 Esc return to the level select.
 """
@@ -146,7 +146,7 @@ class RandomDriftScene(Scene):
         for line in wrap_text(preset.card_blurb, CARD_BLURB_SIZE, rect.w - 2 * px(CARD_PAD))[:2]:
             draw_text(surface, line, (rect.x + px(CARD_PAD), y), CARD_BLURB_SIZE, config.ACCENT)
             y += px(19)
-        maps = int(getattr(self.session, "random_maps_cleared", 0) or 0)
+        maps = int(self.session.random_maps_cleared.get(self.level_ids[index], 0))
         status_y = rect.bottom - px(26)
         if maps > 0:
             check = icon_surface("check", px(16), config.SUCCESS)

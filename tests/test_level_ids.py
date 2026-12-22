@@ -140,7 +140,7 @@ def test_a_new_fixed_level_does_not_show_the_random_levels_progress(monkeypatch,
 
     manager = _manager()
     manager.session.records[RANDOM_LEVEL_ID] = RANDOM_BEST
-    manager.session.random_maps_cleared = 3
+    manager.session.random_maps_cleared = {RANDOM_LEVEL_ID: 3}
     new_card = _card_texts(monkeypatch, LevelSelectScene(manager), next_fixed_level.id)
     assert "Not cleared yet" in new_card
     assert not any("Best" in text or "Maps cleared" in text for text in new_card)
@@ -296,4 +296,4 @@ def test_a_random_clear_still_writes_its_best_time():
     scene.flight = SimpleNamespace(time=1.0, trail=[], x=0.0, y=0.0)
     scene._end_flight(Outcome.REACHED)
     assert RANDOM_LEVEL_ID in manager.session.records
-    assert manager.session.random_maps_cleared == 1
+    assert manager.session.random_maps_cleared == {RANDOM_LEVEL_ID: 1}
