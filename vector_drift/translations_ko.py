@@ -363,6 +363,7 @@ KO: dict[str, str] = {
     "Random Drift": "무작위 항해",
     "Random Drift: Easy": "무작위 항해: 쉬움",
     "Random Drift: Hard": "무작위 항해: 어려움",
+    "Choose a difficulty": "난이도 선택",
     "Open corridors, fast clocks": "탁 트인 회랑, 짧은 제한 시간",
     "Sealed maze, wormhole gates": "밀폐된 미로, 웜홀 게이트",
     "New maze every visit": "방문할 때마다 새로운 미로",
