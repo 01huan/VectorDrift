@@ -60,7 +60,7 @@ def test_the_level_row_sits_under_the_balance_clear_of_everything(coins):
     balance = scene.balance_rect
     assert row.top >= balance.bottom
     assert row.left == balance.left
-    buttons = [scene.daily_button, scene.tutorial_button, scene.lab_button,
+    buttons = [scene.random_button, scene.daily_button, scene.tutorial_button, scene.lab_button,
                scene.editor_button, scene.shop_button, scene.menu_button]
     for button in buttons:
         assert not row.colliderect(button.rect), button.label if hasattr(button, "label") else button

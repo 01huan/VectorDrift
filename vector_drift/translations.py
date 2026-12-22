@@ -408,6 +408,7 @@ ZH_TW: dict[str, str] = {
     "Random Drift": "隨機漂移",
     "Random Drift: Easy": "隨機漂移：簡單",
     "Random Drift: Hard": "隨機漂移：困難",
+    "Choose a difficulty": "選擇難度",
     "Open corridors, fast clocks": "開闊的走廊、緊湊的時限",
     "Sealed maze, wormhole gates": "封閉迷宮、蟲洞閘門",
     "Open corridors, fast clocks, ring gates": "開闊的走廊、緊湊的時限、環形閘門",

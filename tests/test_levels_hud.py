@@ -39,13 +39,24 @@ def _drawn(manager):
 
 
 def _top_buttons(scene):
-    return [scene.daily_button, scene.tutorial_button, scene.lab_button, scene.editor_button,
-            scene.shop_button]
+    return [scene.random_button, scene.daily_button, scene.tutorial_button, scene.lab_button,
+            scene.editor_button, scene.shop_button]
 
 
 def test_counter_shows_shards_of_a_full_set():
     assert levels_hud.shard_text(7) == "7 / 20"
     assert levels_hud.shard_text(0) == "0 / 20"
+
+
+@pytest.mark.parametrize("xp_total", [0, 290, 2699, 20_000, 10 ** 6])
+@pytest.mark.parametrize("language", ["en", "zh-TW", "ja", "ko"])
+def test_the_level_row_never_runs_into_the_top_buttons(scale, xp_total, language, monkeypatch):
+    """The XP numbers go under the bar, so a high level or a CJK font cannot widen the row."""
+    from vector_drift import i18n
+
+    monkeypatch.setattr(i18n, "_preferences", SimpleNamespace(language=language))
+    scene = _drawn(_manager(xp_total=xp_total))
+    assert scene.level_row_rect.right < min(b.rect.left for b in _top_buttons(scene))
 
 
 @pytest.mark.parametrize("coins", [5, 55, 555, 5555, 9_999_999])

@@ -51,7 +51,8 @@ def _enter_daily(mgr):
 
 def test_daily_button_sits_in_the_top_row_without_overlapping():
     scene = LevelSelectScene(_manager())
-    others = [scene.tutorial_button, scene.lab_button, scene.editor_button, scene.shop_button]
+    others = [scene.random_button, scene.tutorial_button, scene.lab_button, scene.editor_button,
+              scene.shop_button]
     daily = scene.daily_button
 
     assert daily.label == "Daily"

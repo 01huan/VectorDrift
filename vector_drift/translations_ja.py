@@ -601,6 +601,7 @@ JA: dict[str, str] = {
     "Random Drift": "ランダムドリフト",
     "Random Drift: Easy": "ランダムドリフト：かんたん",
     "Random Drift: Hard": "ランダムドリフト：むずかしい",
+    "Choose a difficulty": "難易度を選ぶ",
     "Open corridors, fast clocks": "開けた回廊、短い制限時間",
     "Sealed maze, wormhole gates": "閉ざされた迷宮、ワームホールの門",
     "Open corridors, fast clocks, ring gates": "開けた回廊、短い制限時間、リングの門",

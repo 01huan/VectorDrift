@@ -16,7 +16,7 @@ from dataclasses import dataclass, field, replace
 # The random level's id is its identity in saves (best time, achievements,
 # replays) and never changes. Where it is shown is a separate number:
 # data.level_number puts it right after the last campaign level, so adding a
-# campaign level moves its card along without handing the new level its
+# campaign level moves its number along without handing the new level its
 # saves. Fixed ids count up from 1 and editor ids start at 1000, so 998 and
 # 999 are free.
 RANDOM_LEVEL_ID = 999

@@ -142,9 +142,11 @@ def checkin_button_top(level_row_rect):
 
 
 def first_checkin_button_top():
-    """checkin_button_top before anything is drawn: two rows of FONT_SIZE bold text above it."""
+    """checkin_button_top before anything is drawn: the balance row, then the level row."""
+    from .xp_ui import level_row_height
+
     row = get_font(FONT_SIZE, "bold").get_height()
-    return (px(12), px(12) + row + px(8) + row + px(CHECKIN_GAP))
+    return (px(12), px(12) + row + px(8) + level_row_height() + px(CHECKIN_GAP))
 
 
 CLAIMED_NOTICE = "Today's reward claimed"

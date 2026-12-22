@@ -3,8 +3,10 @@
 A level's id is its identity in saves (best times, clear rewards,
 achievements, replays) and never changes once given. Its number is only its
 place on the level select. The random level keeps id RANDOM_LEVEL_ID (999)
-and is shown right after the last fixed level, so adding a fixed level moves
-its number, never its id, and the new level cannot inherit its save data.
+and is numbered right after the last fixed level, so adding a fixed level
+moves its number, never its id, and the new level cannot inherit its save
+data. (The selector shows the random levels on their own page, not as cards
+in the campaign grid.)
 
 The tests add a made-up fixed level to the shared LEVELS list for one test
 only (the ``next_fixed_level`` fixture); data_levels.py is not changed.
@@ -144,12 +146,6 @@ def test_a_new_fixed_level_does_not_show_the_random_levels_progress(monkeypatch,
     assert not any("Best" in text or "Maps cleared" in text for text in new_card)
     assert str(level_number(next_fixed_level.id)) in new_card
 
-    random_card = _card_texts(monkeypatch, LevelSelectScene(manager), RANDOM_LEVEL_ID)
-    assert "Maps cleared 3" in random_card
-    assert not any("Best" in text for text in random_card)
-    assert str(level_number(next_fixed_level.id) + 1) in random_card      # shown after the new level
-    assert str(RANDOM_LEVEL_ID) not in random_card
-
 
 @pytest.mark.usefixtures("pygame_display")
 def test_the_level_select_lists_every_number_once_in_order(next_fixed_level):
@@ -158,10 +154,11 @@ def test_the_level_select_lists_every_number_once_in_order(next_fixed_level):
     scene = LevelSelectScene(_manager())
     shown = [scene.level_numbers[lid] for lid in scene.level_ids]
     assert shown == list(range(1, len(shown) + 1))
-    assert len(shown) == max(config.PLANNED_LEVELS, level_number(dynamic_ids()[-1]))
+    # Random Drift is its own page, so the campaign pages end at the last fixed level.
     new_number = level_number(next_fixed_level.id)
+    assert len(shown) == max(config.PLANNED_LEVELS, new_number)
     assert scene.level_ids[new_number - 1] == next_fixed_level.id
-    assert scene.level_ids[new_number] == RANDOM_LEVEL_ID
+    assert RANDOM_LEVEL_ID not in scene.level_ids
 
 
 def test_the_random_record_does_not_complete_the_campaign(next_fixed_level):
@@ -276,22 +273,6 @@ def test_a_random_level_replay_rebuilds_its_map_after_a_new_fixed_level():
         assert [(tuple(p.center), p.kind) for p in replay._pickups] == [
             (tuple(p.center), p.kind) for p in flown.pickups]
         replay.draw(surface)
-
-
-@pytest.mark.usefixtures("pygame_display")
-def test_the_random_card_shows_not_cleared_until_a_map_is_cleared(monkeypatch):
-    from vector_drift.scenes.levels import LevelSelectScene
-
-    manager = _manager()
-    manager.session.records[RANDOM_LEVEL_ID] = RANDOM_BEST      # kept, but not shown
-    card = _card_texts(monkeypatch, LevelSelectScene(manager), RANDOM_LEVEL_ID)
-    assert "Not cleared yet" in card
-    assert not any("Best" in text or "Maps cleared" in text for text in card)
-
-    manager.session.random_maps_cleared = 1
-    card = _card_texts(monkeypatch, LevelSelectScene(manager), RANDOM_LEVEL_ID)
-    assert "Maps cleared 1" in card
-    assert "Not cleared yet" not in card
 
 
 @pytest.mark.usefixtures("pygame_display")

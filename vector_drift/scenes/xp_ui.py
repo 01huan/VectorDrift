@@ -4,7 +4,7 @@ import pygame
 
 from .. import config
 from ..config import px
-from ..ui import draw_text
+from ..ui import draw_text, get_font
 from ..xp import level_progress, xp_to_next
 
 XP_FILL = config.ACCENT
@@ -15,6 +15,11 @@ XP_BAR_S = 1.0                      # the win screen bar grows for this long (ea
 
 def xp_text(into, needed):
     return f"{into} / {needed} XP"
+
+
+def level_row_height():
+    """Height of draw_level_row's row: the label line, then the numbers under the bar."""
+    return get_font(16, "bold").get_height() // 2 + px(8) + get_font(13).get_height()
 
 
 def bar_fill_width(rect, fraction):
@@ -36,7 +41,11 @@ def draw_xp_bar(surface, rect, fraction):
 
 
 def draw_level_row(surface, total_xp, pos, state=None):
-    """"Lv N", a short bar and "into / needed XP" in a row from ``pos`` (top left).
+    """"Lv N", a short bar and "into / needed XP" under the bar, from ``pos``.
+
+    The numbers sit under the bar instead of beside it, so the row stays
+    narrow however large the XP values get: the level select's top row of
+    buttons never runs into the HUD.
 
     ``state`` (level, fraction filled), when given, is shown instead of
     ``total_xp``'s own: the bar while it grows (xp_bar_state).
@@ -54,7 +63,7 @@ def draw_level_row(surface, total_xp, pos, state=None):
                       px(ROW_BAR_W), px(ROW_BAR_H))
     draw_xp_bar(surface, bar, into / needed)
     numbers = draw_text(surface, xp_text(into, needed),
-                        (bar.right + px(10), label.centery), 13, config.TEXT_DIM, anchor="midleft")
+                        (bar.left, bar.bottom + px(4)), 13, config.TEXT_DIM, anchor="topleft")
     return label.union(bar).union(numbers)
 
 
