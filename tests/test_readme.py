@@ -186,9 +186,28 @@ def test_readme_follows_the_campaign_order():
     assert "First Bounce" not in text
     formulas = _section(text, "The Formula Language")
     assert "| 2 — First Pull | `3` | `2 - y` |" in formulas
-    assert "| 5 — First Swirl | `-y` | `x + 6` |" in formulas
+    assert "| 6 — First Swirl | `-y` | `x + 6` |" in formulas
     levels = _section(text, "Levels and Procedural Generation")
     assert f"`1`–`{len(data.LEVELS)}`" in levels
+
+
+def test_every_answer_in_the_readme_table_names_its_level_number_and_arrives():
+    import re
+
+    from tools import check_level_design as check
+    from vector_drift import data
+    from vector_drift.data import level_number, section_level
+    from vector_drift.physics import Outcome
+    text = README.read_text(encoding="utf-8").replace("\r\n", "\n")
+    rows = re.findall(r"^\| (\d+) — ([^|,]+?)(?:, section (\d))? \| `([^`]+)` \| `([^`]+)` \|",
+                      _section(text, "The Formula Language"), flags=re.M)
+    assert len(rows) >= 15
+    by_name = {level.name: level for level in data.LEVELS}
+    for number, name, section, fx, fy in rows:
+        level = by_name[name]
+        assert level_number(level.id) == int(number), name
+        screen = section_level(level, int(section) - 1) if section else level
+        assert check.fly(screen, fx, fy).outcome is Outcome.REACHED, name
 
 
 def test_readme_tells_developers_how_levels_are_numbered():

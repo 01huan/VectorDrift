@@ -200,19 +200,23 @@ These are real, tested answers from the campaign, included to show how much vari
 |---|---|---|---|
 | 1 — First Drift | `5` | `0` | A constant push to the right. |
 | 2 — First Pull | `3` | `2 - y` | A pull toward the line `y = 2` swings the ship over a rock. |
-| 3 — First Blast | `3` | `-x - 2y` | A spring toward a slanted line, with a shockwave. |
-| 5 — First Swirl | `-y` | `x + 6` | A swirl that curls under the rocks. |
-| 9 — First Ramp | `2` | `2(x + 5.5)` | A push that turns from down to up on the way dives under a wall. |
-| 10 — Borrowed Time | `1.5` | `-7.5y` | A fast swing around `y = 0` that has to pass through the Extratime. |
-| 11 — U-Turn | `-0.2x` | `-3y` | Two pulls that keep working after the wormhole. |
-| 14 — Breakthrough, section 1 | `y + 3` | `1.5(x + 1)` | One field that pushes down into a wormhole and up again behind it. |
-| 16 — Winding Road, section 2 | `-0.5y - 2x` | `0.5x - 2y` | A weak swirl held back by a pull toward the same point. |
-| 18 — First Switch | `2` | `2 - 4(x + abs(x))` | A pull down that only comes on behind the wall at `x = 0`. |
-| 19 — Turning Point | `-x + abs(x)` | `-10(x + abs(x))` | `abs(x)` acts as a switch at `x = 0`. |
-| 21 — Rush Hour, section 2 | `1.5` | `4(-3 - 0.5x - y)` | A fast swing around a line that slopes down, against the clock. |
-| 22 — Back Door, section 1 | `-0.5x` | `-4.5y` | Two pulls at different speeds: through the Shockwave, then up the gap it blasts. |
-| 23 — Boomerang | `4 - x` | `0.25((x - 10) + abs(x - 10))` | Push upward only beyond the right edge. |
-| 24 — Grand Tour, section 3 | `2` | `-0.5y * (x + 9)` | A pull that gets harder along the way, through a wormhole. |
+| 3 — Seesaw | `-1 - x` | `9(-1 - y)` | Two pulls, the one on `y` nine times as strong: over a rock, under a column, up. |
+| 4 — First Blast | `3` | `-x - 2y` | A spring toward a slanted line, with a shockwave. |
+| 6 — First Swirl | `-y` | `x + 6` | A swirl that curls under the rocks. |
+| 8 — Jump Start | `1` | `-4y` | A swing that falls into a black hole on its way down. |
+| 11 — First Ramp | `2` | `2(x + 5.5)` | A push that turns from down to up on the way dives under a wall. |
+| 12 — Borrowed Time | `1.5` | `-7.5y` | A fast swing around `y = 0` that has to pass through the Extratime. |
+| 13 — U-Turn | `-0.2x` | `-3y` | Two pulls that keep working after the wormhole. |
+| 16 — Breakthrough, section 1 | `y + 3` | `1.5(x + 1)` | One field that pushes down into a wormhole and up again behind it. |
+| 18 — Leash, section 2 | `-(y - 1)` | `x - 2 + 4(1 - y)` | A swirl that a pull toward the line `y = 1` holds back. |
+| 19 — Winding Road, section 2 | `-0.5y - 2x` | `0.5x - 2y` | A weak swirl held back by a pull toward the same point. |
+| 21 — First Switch | `2` | `2 - 4(x + abs(x))` | A pull down that only comes on behind the wall at `x = 0`. |
+| 22 — Turning Point | `-x + abs(x)` | `-10(x + abs(x))` | `abs(x)` acts as a switch at `x = 0`. |
+| 24 — Second Wind, section 1 | `-(x + 6) + abs(x + 6)` | `-3y` | One kick from a switch, then the ship coasts at a steady speed. |
+| 25 — Rush Hour, section 2 | `1.5` | `4(-3 - 0.5x - y)` | A fast swing around a line that slopes down, against the clock. |
+| 26 — Back Door, section 1 | `-0.5x` | `-4.5y` | Two pulls at different speeds: through the Shockwave, then up the gap it blasts. |
+| 27 — Boomerang | `4 - x` | `0.25((x - 10) + abs(x - 10))` | Push upward only beyond the right edge. |
+| 28 — Grand Tour, section 3 | `2` | `-0.5y * (x + 9)` | A pull that gets harder along the way, through a wormhole. |
 
 The editor shows syntax colours, underlines the first error, and limits typed input to 1,000 characters. A preview can run a flight without spending a life, and the "Save" action in the Block Workshop stores a named `Fx`/`Fy` pair for reuse in any level.
 
