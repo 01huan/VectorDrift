@@ -1109,13 +1109,13 @@ I/II/V/VII and on 998 K = 0/1/2/3 is theme IV/III/VI/VIII). Arrival rates:
 | Random Drift IV (maze) | 0.37 % | 0.62 % | 0.70 % |
 | Random Drift V (extreme time) | 0.00 % | 0.23 % | 0.30 % |
 | Random Drift VI (switchback) | 0.12 % | 0.17 % | 0.35 % |
-| Random Drift VII (ring) | 9.85 % | 10.97 % | 10.88 % |
-| Random Drift VIII (blast door) | 3.64 % | 1.52 % | 2.00 % |
+| Random Drift VII (ring) | 2.04 % | 4.02 % | 3.85 % |
+| Random Drift VIII (blast door) | 0.85 % | 0.33 % | 0.43 % |
 
 The 95 % Wilson intervals of the three new rows (constant pushes / random
 single / random 1-2 blocks) are: switchback 0.06-0.23 / 0.09-0.31 / 0.23-0.53
-%, ring 9.16-10.58 / 10.20-11.78 / 10.12-11.70 %, blast door 3.22-4.12 /
-1.24-1.86 / 1.68-2.39 %.
+%, ring 1.73-2.40 / 3.55-4.54 / 3.39-4.37 %, blast door 0.65-1.10 / 0.22-0.51 /
+0.30-0.63 %.
 
 Fewer arriving answers means a harder map. Answers within one map are not
 independent samples (they share its rocks), so these numbers describe the
@@ -1146,14 +1146,18 @@ screen can also be passed (3 of 5), though it needs seconds of flight while
 extreme time's clock is half a second. That is why extreme time is on the Easy
 card.
 
-The three new themes: the ring is Easy on arrival alone -- at 9.85 / 10.97 /
-10.88 % it is the most open theme measured (one bumper circle with one or two
-gates leaves the planet approach wide). The switchback lands in the Hard
-cluster (0.12 / 0.17 / 0.35 %, below the maze on every answer space) and the
-120-step card probe with a small particle budget confirmed 0 of 5 switchback
-screens, so it is Hard. The blast door measures in the Easy cluster (3.64 /
-1.52 / 2.00 %), but the shockwave is a required key element -- the ring around
-the planet cannot be opened without it -- so it is Hard as well.
+The three new themes: the ring sits with the Easy themes -- 2.04 / 4.02 /
+3.85 %, in the band of the two corridors (the gate used to be placed on the
+start's side and the approach was a straight line; the gate is now drawn
+anywhere on the ring, so the ship has to go around to it). The switchback
+lands in the Hard cluster (0.12 / 0.17 / 0.35 %, below the maze on every
+answer space) and the 120-step card probe with a small particle budget
+confirmed 0 of 5 switchback screens, so it is Hard. The blast door (0.85 /
+0.33 / 0.43 %) is now in the Hard cluster too -- its shockwave used to sit on
+the start -> target line just outside the ring, and is now drawn anywhere
+around the ring that its blast still reaches the rocks -- and the shockwave is
+a required key element anyway: the ring around the planet cannot be opened
+without it. So it stays Hard.
 
 Both cards allow up to three screens: level_merge draws distinct themes
 unless the draw asks for more screens than the pool has themes (each card
@@ -1182,6 +1186,15 @@ intervals (again per answer, not per map):
 The intervals do not overlap for constant pushes or single blocks (they only
 touch for one-or-two-block answers): the Easy card is roughly two to four
 times as likely to be passed by a simple answer as the Hard card.
+
+The same comparison after the ring/blast-door placement change (three
+generated levels per card again) separates on every answer space:
+
+| Answer space | Easy (999) | Hard (998) |
+|---|---|---|
+| constant pushes (exhaustive) | 3.85 % [3.42-4.34] | 0.30 % [0.19-0.46] |
+| random single blocks | 1.68 % [1.32-2.12] | 0.40 % [0.25-0.65] |
+| random one or two blocks | 2.02 % [1.63-2.51] | 0.55 % [0.36-0.83] |
 
 A third, independent signal is the game's own AI Solver with a deliberately
 tight budget (`general_poly`, 10 particles, 400 simulations, 3 runs per

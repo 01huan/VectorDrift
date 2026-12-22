@@ -179,7 +179,9 @@ def test_switchback_walls_are_sealed_and_the_route_threads_their_gaps(seed):
 def test_ring_wraps_the_target_with_a_gated_circle(seed):
     layout = _module_layout("ring", seed)
     hull = SHIPS[layout.level.ship_id].hull_radius
-    start, gap, target = layout.route
+    # The route may skirt the ring before entering the gate: it starts at the
+    # ship, ends on the planet and goes through the gate on its last leg.
+    start, gap, target = layout.route[0], layout.route[-2], layout.route[-1]
     assert target == layout.level.target_center
     assert math.dist(start, target) > math.dist(gap, target)
     ring_r, count = Counter(
@@ -215,6 +217,57 @@ def test_ring_wraps_the_target_with_a_gated_circle(seed):
     assert report.ok, f"ring seed {seed}: {[c.message for c in report.errors]}"
 
 
+def _direction(point, center):
+    return math.atan2(point[1] - center[1], point[0] - center[0])
+
+
+def _angle_gap(a, b):
+    return abs((a - b + math.pi) % (2 * math.pi) - math.pi)
+
+
+def test_the_ring_gate_is_placed_independently_of_the_start():
+    """The gate used to sit on the start's side: a straight line through it."""
+    separations = []
+    for seed in range(16):
+        layout = _module_layout("ring", seed)
+        target = layout.level.target_center
+        separations.append(_angle_gap(_direction(layout.route[0], target),
+                                      _direction(layout.route[-2], target)))
+    assert max(separations) > 2.5      # gates across the ring from the start
+    assert min(separations) < 0.3      # and gates right next to it
+    assert len({round(sep, 1) for sep in separations}) >= 6
+
+
+@pytest.mark.parametrize("seed", range(8))
+def test_the_blast_door_shockwave_always_blasts_the_ring(seed):
+    from vector_drift.pickups import SHOCKWAVE_BLAST_RADIUS, obstacles_hit_by_blast
+
+    layout = _module_layout("bomb", seed)
+    start, shock, target = layout.route[0], layout.route[-2], layout.route[-1]
+    ring_r = Counter(round(math.dist(target, ob.center), 2)
+                     for ob in layout.level.obstacles).most_common(1)[0][0]
+    # Both the ship and the shockwave stay outside the sealed ring (clear of
+    # the rocks, not just of their center line).
+    assert math.dist(start, target) > ring_r + 1.0
+    assert math.dist(shock, target) > ring_r + 1.0
+    # Whatever angle the shockwave was drawn at, its blast hits ring rocks.
+    destroyed = obstacles_hit_by_blast(shock, SHOCKWAVE_BLAST_RADIUS,
+                                       layout.level.obstacles)[1]
+    assert destroyed
+
+
+def test_the_blast_door_shockwave_is_not_always_on_the_start_target_line():
+    offsets = []
+    for seed in range(16):
+        layout = _module_layout("bomb", seed)
+        start, shock, target = layout.route[0], layout.route[-2], layout.route[-1]
+        dist = math.dist(start, target) or 1.0
+        ux, uy = (target[0] - start[0]) / dist, (target[1] - start[1]) / dist
+        vx, vy = shock[0] - target[0], shock[1] - target[1]
+        offsets.append(abs(vx * uy - vy * ux))
+    assert max(offsets) > 3.0          # the old placement never went past 1.3
+
+
 @pytest.mark.parametrize("seed", (5, 16, 55, 127))
 def test_bomb_module_requires_a_shockwave(seed):
     layout = _module_layout("bomb", seed)
@@ -224,8 +277,10 @@ def test_bomb_module_requires_a_shockwave(seed):
     target = layout.level.target_center
     for shock in shocks:
         assert math.dist(shock.center, target) >= 4.0
-    # The intended route collects it before entering the ring.
-    assert layout.segments[0][1] == pytest.approx(shocks[0].center)
+    # The intended route collects it before entering the ring (the last leg
+    # is the one that crosses the ring, by design).
+    assert layout.segments[-2][1] == pytest.approx(shocks[0].center)
+    assert layout.segments[-1][1] == pytest.approx(target)
     _, report = _validate("bomb", seed)
     assert report.ok
     # The ring is sealed: no plain path reaches the target, the shockwave is
