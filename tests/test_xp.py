@@ -18,10 +18,10 @@ def test_every_campaign_level_has_a_first_clear_xp():
 def test_first_clear_xp_in_the_campaign_order():
     # Level n gives 100 + 20(n - 1), whatever its id: First Pull (id 15) is Level 2,
     # First Swirl (id 2) Level 6.
-    expected = {1: 100, 15: 120, 25: 140, 3: 160, 4: 180, 2: 200, 5: 220, 6: 240}
-    expected.update({7: 260, 19: 280, 16: 300, 17: 320, 8: 340, 9: 360, 23: 380, 10: 400})
-    expected.update({18: 420, 11: 440, 22: 460, 12: 480, 13: 500, 24: 520, 20: 540, 14: 560})
-    expected.update({21: 580})
+    expected = {1: 100, 15: 120, 25: 140, 3: 160, 4: 180, 2: 200, 5: 220, 26: 240}
+    expected.update({6: 260, 7: 280, 19: 300, 16: 320, 17: 340, 8: 360, 9: 380, 23: 400})
+    expected.update({10: 420, 18: 440, 11: 460, 22: 480, 12: 500, 13: 520, 24: 540, 20: 560})
+    expected.update({14: 580, 21: 600})
     assert {level_id: fixed_level_base_xp(level_id) for level_id in expected} == expected
 
 

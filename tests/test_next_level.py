@@ -38,6 +38,8 @@ def test_next_campaign_level_id_follows_the_campaign():
     assert data.next_campaign_level_id(25) == 3             # -> First Blast
     assert data.next_campaign_level_id(4) == 2              # First Wormhole -> the swirl
     assert data.next_campaign_level_id(2) == 5
+    assert data.next_campaign_level_id(5) == 26            # First Extratime -> Jump Start
+    assert data.next_campaign_level_id(26) == 6            # -> First Unbound
 
 
 def test_only_fixed_campaign_levels_have_a_next():

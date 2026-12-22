@@ -621,3 +621,17 @@ answers = [
     { kind = "pull", options = { axis = "y" }, params = { c = -1, m = 0, k = 9 } },
   ] },
 ]
+
+[level.26]
+steps = [
+  "The wall goes from edge to edge, so the wormhole is the only way across. A wormhole keeps the ship's speed and direction: how the ship falls in is how it comes out of the white hole behind the wall.",
+  "The black hole is above the ship. Swing up to it with the pull from {level:15}: Fy = -4y swings the ship from 4 m below the line y = 0 to 4 m above it and back down. Fall into the black hole on the way down, moving down and to the right.",
+  "Fx = 1 carries the ship to the right just fast enough to meet the black hole on its way down. Behind the wall it keeps falling, dips under the column and the same swing brings it up to the planet.",
+]
+answer_note = "Push right while swinging around the line y = 0:"
+answers = [
+  { fx = "1", fy = "-4y", blocks = [
+    { kind = "push", options = {}, params = { fx = 1, fy = 0 } },
+    { kind = "pull", options = { axis = "y" }, params = { c = 0, m = 0, k = 4 } },
+  ] },
+]

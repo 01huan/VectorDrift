@@ -53,7 +53,7 @@ def test_grand_tour_is_a_fixed_three_section_level_at_the_end_of_the_campaign():
     assert isinstance(LEVEL, LevelSpec) and LEVEL.name == "Grand Tour"
     assert not is_dynamic_level(21) and section_count(LEVEL) == 3
     assert [level.id for level in data.LEVELS][-2:] == [14, 21]
-    assert level_number(21) == 25
+    assert level_number(21) == 26
     assert LEVEL.lives == 5
 
 
@@ -235,7 +235,7 @@ def test_grand_tour_plays_through_its_checkpoints_to_the_win():
 # --- rewards --------------------------------------------------------------------------------------------
 def test_grand_tour_gives_the_xp_of_its_number():
     from vector_drift.progression import fixed_level_base_xp
-    assert fixed_level_base_xp(21) == 580
+    assert fixed_level_base_xp(21) == 600
 
 
 def test_grand_tour_flies_the_first_ship_again():
