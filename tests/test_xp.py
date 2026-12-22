@@ -20,8 +20,8 @@ def test_first_clear_xp_in_the_campaign_order():
     # First Swirl (id 2) Level 6.
     expected = {1: 100, 15: 120, 25: 140, 3: 160, 4: 180, 2: 200, 5: 220, 26: 240}
     expected.update({6: 260, 7: 280, 19: 300, 16: 320, 17: 340, 8: 360, 9: 380, 23: 400})
-    expected.update({10: 420, 27: 440, 18: 460, 11: 480, 22: 500, 12: 520, 13: 540, 24: 560})
-    expected.update({20: 580, 14: 600, 21: 620})
+    expected.update({10: 420, 27: 440, 18: 460, 11: 480, 22: 500, 12: 520, 13: 540, 28: 560})
+    expected.update({24: 580, 20: 600, 14: 620, 21: 640})
     assert {level_id: fixed_level_base_xp(level_id) for level_id in expected} == expected
 
 

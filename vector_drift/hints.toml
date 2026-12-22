@@ -662,3 +662,31 @@ answers = [
     { kind = "pull", options = { axis = "y" }, params = { c = 1, m = 0, k = 4 } },
   ] },
 ]
+
+[level.28.section.1]
+steps = [
+  "The pillar stands under the top of the first swing and the column hangs over the bottom of the next one, so the swings have to be evenly spaced. A steady push cannot do that: it carries the ship farther in every second than in the one before, so each swing is longer than the last.",
+  "So give the ship one kick and let it coast. A Switch that works on the left of its line, as in {level:12}, does it: Fx = -(x + 6) + abs(x + 6) pushes right until x = -6 and is 0 after that. From there the ship keeps a steady speed.",
+  "Fy = -3y swings the ship from 4 m below the line y = 0 to 4 m above it and back: over the pillar, under the column and up to the checkpoint.",
+]
+answer_note = "A Switch that pushes right only left of x = -6, with a pull toward y = 0:"
+answers = [
+  { fx = "-(x + 6) + abs(x + 6)", fy = "-3y", blocks = [
+    { kind = "switch", options = { target = "fx", var = "x", side = "below" }, params = { c = -6, k = 1 } },
+    { kind = "pull", options = { axis = "y" }, params = { c = 0, m = 0, k = 3 } },
+  ] },
+]
+
+[level.28.section.2]
+steps = [
+  "The clock gives you 3.5 seconds, and this way is longer than that even with every slider at its end. The Extratime adds 3 seconds. It lies in the only gap of the wall, at the bottom edge, so take it on the way and you have time to spare.",
+  "Swing low with the pull from {level:15}: Fy = 8(-3.5 - y) swings the ship from the bottom edge up to y = 0 and back down, 3.4 m on each side of the line y = -3.5. A steady Fx = 1.5 brings it down into the gap at the bottom of its second swing.",
+  "Keep both. A steady push carries the ship 4 times as far in twice the time, so the next swing is longer: over the pillar and down to the planet in the corner.",
+]
+answer_note = "A steady push right, with a strong pull toward y = -3.5:"
+answers = [
+  { fx = "1.5", fy = "8(-3.5 - y)", blocks = [
+    { kind = "push", options = {}, params = { fx = 1.5, fy = 0 } },
+    { kind = "pull", options = { axis = "y" }, params = { c = -3.5, m = 0, k = 8 } },
+  ] },
+]

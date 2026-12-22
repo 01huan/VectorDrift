@@ -1,7 +1,7 @@
-"""Second Wind (id 28, between Change of Course and Rush Hour): a Switch's kick without a clock, then an Extratime that the clock needs.
+"""Second Wind (id 28, Level 24, between Change of Course and Rush Hour): a Switch's kick without a clock, then an Extratime that the clock needs.
 
-The sections live in module constants until both are done. The grids here are
-thin; tools/check_level_design.py flies the full ones (see docs/level-design-notes.md).
+The grids here are thin; tools/check_level_design.py --level 28 --timed flies
+the full ones (see docs/level-design-notes.md).
 """
 
 import math
@@ -12,23 +12,22 @@ import pytest
 from tools import check_level_design as check
 from tools import difficulty_index
 from vector_drift import config
-from vector_drift.data import LevelSpec
-from vector_drift.data_levels import _LEVEL_28_SECTION_1 as S1
-from vector_drift.data_levels import _LEVEL_28_SECTION_2 as S2
+from vector_drift import data
+from vector_drift.data import (LevelSpec, default_ship_id, get_level, level_number, section_count,
+                               section_level)
 from vector_drift.field_blocks import Block
-from vector_drift.hints import HintAnswer
+from vector_drift.hints import HintAnswer, get_hint
+from vector_drift.level_presets import is_dynamic_level
 from vector_drift.physics import Outcome
 
-SECTION_1 = LevelSpec(id=28, name="Second Wind", ship_id="ship01", start=S1.start, target_center=S1.target_center,
-                      target_radius=S1.target_radius, time_limit=S1.time_limit, obstacles=S1.obstacles,
-                      pickups=S1.pickups, holes=S1.holes)
+LEVEL = get_level(28)
+S1, S2 = LEVEL.sections
+SECTION_1 = section_level(LEVEL, 0)
 FORMULA_1 = ("-(x + 6) + abs(x + 6)", "-3y")
 BLOCKS_1 = [Block("switch", {"target": "fx", "var": "x", "side": "below"}, {"c": -6.0, "k": 1.0}),
             Block("pull", {"axis": "y"}, {"c": 0.0, "m": 0.0, "k": 3.0})]
 
-SECTION_2 = LevelSpec(id=28, name="Second Wind", ship_id="ship01", start=S2.start, target_center=S2.target_center,
-                      target_radius=S2.target_radius, time_limit=S2.time_limit, obstacles=S2.obstacles,
-                      pickups=S2.pickups, holes=S2.holes)
+SECTION_2 = section_level(LEVEL, 1)
 FORMULA_2 = ("1.5", "8(-3.5 - y)")
 BLOCKS_2 = [Block("push", {}, {"fx": 1.5, "fy": 0.0}),
             Block("pull", {"axis": "y"}, {"c": -3.5, "m": 0.0, "k": 8.0})]
@@ -41,6 +40,30 @@ def pickup_time(level, formula):
     step = flight.time / (len(path) - 1)
     (px, py), reach = level.pickups[0].center, level.pickups[0].radius + 0.2
     return next(i * step for i, (x, y) in enumerate(path) if math.hypot(x - px, y - py) <= reach), flight
+
+
+# --- the level ------------------------------------------------------------------------------
+def test_second_wind_is_a_fixed_two_section_level_between_change_of_course_and_rush_hour():
+    assert isinstance(LEVEL, LevelSpec) and LEVEL.name == "Second Wind"
+    assert not is_dynamic_level(28) and section_count(LEVEL) == 2
+    ids = [level.id for level in data.LEVELS]
+    place = ids.index(28)
+    assert ids[place - 1:place + 2] == [13, 28, 24]
+    assert level_number(28) == 24
+    assert LEVEL.lives == 5
+
+
+def test_second_wind_uses_no_operator():
+    for k in range(2):
+        for answer in get_hint(28, k).answers:
+            assert all(block.op == "+" for block in answer.blocks)
+
+
+def test_the_hint_answers_are_the_reference_answers():
+    for k, (formula, blocks) in enumerate(((FORMULA_1, BLOCKS_1), (FORMULA_2, BLOCKS_2))):
+        (answer,) = get_hint(28, k).answers
+        assert (answer.fx, answer.fy) == formula
+        assert list(answer.blocks) == blocks
 
 
 # --- section 1, criterion 1: the reference answer ----------------------------------------------
@@ -212,11 +235,6 @@ def test_the_index_of_second_wind_lies_between_change_of_course_and_rush_hour():
 
 
 # --- the whole level: checkpoint, pan, win ----------------------------------------------------------------------
-def _second_wind():
-    from vector_drift.data_models import multi_section_level
-    return multi_section_level(id=28, name="Second Wind", ship_id="ship01", sections=(S1, S2))
-
-
 def test_each_section_of_second_wind_needs_its_own_answer():
     sections, formulas = (SECTION_1, SECTION_2), (FORMULA_1, FORMULA_2)
     for k, section in enumerate(sections):
@@ -226,8 +244,7 @@ def test_each_section_of_second_wind_needs_its_own_answer():
 
 def test_the_strip_both_screens_of_second_wind_show_holds_only_the_checkpoint():
     from vector_drift.data import section_shift
-    level = _second_wind()
-    dx, dy = section_shift(level, 0)
+    dx, dy = section_shift(LEVEL, 0)
     assert (dx, dy) == pytest.approx((16.9, 10.3))
     # Section 2's corner that section 1 also shows, in section 2's coordinates.
     left, bottom = -config.WORLD_HALF_W, -config.WORLD_HALF_H
@@ -241,18 +258,14 @@ def test_the_strip_both_screens_of_second_wind_show_holds_only_the_checkpoint():
 
 
 @pytest.mark.usefixtures("pygame_display")
-def test_second_wind_plays_through_its_checkpoint_to_the_win(monkeypatch):
+def test_second_wind_plays_through_its_checkpoint_to_the_win():
     from types import SimpleNamespace
 
     import pygame
 
-    from vector_drift import data
     from vector_drift.scenes.base import SceneManager
     from vector_drift.scenes.game import ARRIVED, FLIGHT, PANNING, GameScene
 
-    level = _second_wind()
-    if all(entry.id != 28 for entry in data.LEVELS):
-        monkeypatch.setattr(data, "LEVELS", [*data.LEVELS, level])
     audio = SimpleNamespace(play=lambda *a, **k: None, start_loop=lambda *a, **k: None,
                             stop_loop=lambda *a, **k: None)
     manager = SceneManager(audio)
@@ -284,7 +297,7 @@ def test_second_wind_plays_through_its_checkpoint_to_the_win(monkeypatch):
                 break
             scene.update(0.05)
             scene.draw(surface)
-    assert scene.section_index == 1 and scene.lives == level.lives
+    assert scene.section_index == 1 and scene.lives == LEVEL.lives
     assert scene.total_time == pytest.approx(4.94 + 4.21, abs=0.2)
 
 
@@ -293,3 +306,23 @@ def test_second_wind_plays_through_its_checkpoint_to_the_win(monkeypatch):
 def test_second_wind_has_a_name_in_every_language(language):
     from vector_drift import i18n
     assert "Second Wind" in i18n._CATALOGS[language]
+
+
+@pytest.mark.parametrize("language", ["zh-TW", "ja", "ko"])
+def test_the_hints_of_second_wind_are_translated(language):
+    from vector_drift import i18n
+    catalog = i18n._CATALOGS[language]
+    texts = []
+    for k in range(2):
+        texts += [*get_hint(28, k).steps, get_hint(28, k).answer_note]
+    assert [text for text in texts if text not in catalog] == []
+
+
+# --- rewards and ship -----------------------------------------------------------------------------------
+def test_second_wind_gives_the_xp_of_its_number():
+    from vector_drift.progression import fixed_level_base_xp
+    assert fixed_level_base_xp(28) == 560
+
+
+def test_second_wind_flies_the_first_ship_again():
+    assert default_ship_id(28) == "ship01"              # there are 15 ships for the first 15 levels

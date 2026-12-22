@@ -967,6 +967,67 @@ LEVELS = [
             ),
         ),
     ),
+    # Second Wind: two screens on the Switch's kick, first without a clock, then with
+    # an Extratime that the clock needs. The pan is (16.9, 10.3), so the checkpoint
+    # (8.4, 3.4) is (-8.5, -6.9) of section 2; the strip both screens show, x >= 6.9,
+    # y >= 2.8 of section 1 (x <= -6.9, y <= -2.8 of section 2), holds only the
+    # checkpoint. No coins: the coin ids of a multi-section level do not carry the
+    # section number yet.
+    # - Section 1: F = (-(x + 6) + |x + 6|, -3y), a Switch that pushes right only left
+    #   of x = -6 and a Pull toward y = 0. One kick, then the ship coasts at a steady
+    #   speed while it swings over a pillar on the bottom edge and under a column
+    #   from the top edge, to the checkpoint (4.94 s). A steady push makes each swing
+    #   longer than the one before, so it cannot be at the top over the pillar and
+    #   at the bottom under the column.
+    # - Section 2: F = (1.5, 8(-3.5 - y)), a Push and a strong Pull toward y = -3.5.
+    #   From rest on the bottom edge the ship swings up, down into the gap at the
+    #   bottom edge where the Extratime lies (taken after 2.06 s of the 3.5 s), up
+    #   over a pillar and down to the planet in the bottom right corner (4.21 s).
+    #   k = 8 is near the end of its slider: at full strength the same path takes
+    #   3.74 s, still longer than the limit.
+    # Each section is cleared only by its own answer (tests/test_level28.py). Its
+    # id is 28, the next free one; its place in LEVELS makes it Level 24.
+    multi_section_level(
+        id=28,
+        name="Second Wind",
+        ship_id="ship01",
+        sections=(
+            SectionSpec(
+                start=(-8.5, -4.0), target_center=(8.4, 3.4), target_radius=1.0, time_limit=9.0,
+                obstacles=(
+                    # The pillar, from the bottom edge up, under the top of the first swing.
+                    ObstacleSpec(center=(-3.5, -6.2), radius=1.8),
+                    ObstacleSpec(center=(-3.5, -2.8), radius=1.8),
+                    ObstacleSpec(center=(-3.5, 0.4), radius=2.0),
+                    # The column, from the top edge down, over the bottom of the next one.
+                    ObstacleSpec(center=(2.9, 6.0), radius=1.8),
+                    ObstacleSpec(center=(2.9, 2.6), radius=1.8),
+                    ObstacleSpec(center=(2.9, -0.4), radius=1.8),
+                ),
+            ),
+            SectionSpec(
+                start=(-8.5, -6.9), target_center=(6.0, -6.3), target_radius=1.0, time_limit=3.5,
+                obstacles=(
+                    # The wall, from the top edge down to the gap at the bottom edge; its last rock
+                    # is smaller, clear of the swing down into the gap.
+                    ObstacleSpec(center=(-4.8, -5.6), radius=0.6),
+                ) + tuple(
+                    ObstacleSpec(center=(-4.8, round(-4.25 + 1.55 * i, 2)), radius=0.8) for i in range(8)
+                ) + tuple(
+                    # The pillar, from the bottom edge up, under the next top of the swing.
+                    ObstacleSpec(center=(-0.2, round(-1.9 - 1.55 * i, 2)), radius=0.8) for i in range(4)
+                ) + (
+                    # On the bottom edge, in the straight way from the start to the gap.
+                    ObstacleSpec(center=(-6.0, -7.2), radius=0.6),
+                    # Above the way down to the planet, against ships that drop on it from high up.
+                    ObstacleSpec(center=(5.6, -3.8), radius=0.8),
+                    # Between the wall and the pillar, high over the way up from the gap.
+                    ObstacleSpec(center=(-2.8, 0.2), radius=0.8),
+                ),
+                pickups=(PickupSpec(center=(-4.8, -6.95), radius=0.45, kind="extratime"),),
+            ),
+        ),
+    ),
     # Rush Hour: three screens against the clock, each with an Extratime in the only gap
     # of a wall. A stronger field flies the same path faster, so every limit is
     # shorter than the answer's path takes at full slider strength: nobody does
@@ -984,7 +1045,7 @@ LEVELS = [
     # - Section 3: F = (-1.5(y - 2), 1.5(x - 1) + 5(2 - y)), a swirl around (1, 2) and a Pull
     #   toward y = 2 that keeps it from flinging the ship out. Over the wall, down
     #   through the gap in the floor, up to the planet (3.30 s; 2.33 s at full strength).
-    # Its id is 24, the next free one; its place in LEVELS makes it Level 24.
+    # Its id is 24, the next free one; its place in LEVELS makes it Level 25.
     multi_section_level(
         id=24,
         name="Rush Hour",
@@ -1061,7 +1122,7 @@ LEVELS = [
     #   most) and comes in over the top edge (3.24 s). The row goes from edge to
     #   edge, and the column right of the planet stops the ships that come back
     #   through the right edge, as one swirl alone can.
-    # Its id is 20, the next free one; its place in LEVELS makes it Level 25.
+    # Its id is 20, the next free one; its place in LEVELS makes it Level 26.
     multi_section_level(
         id=20,
         name="Back Door",
@@ -1197,7 +1258,7 @@ LEVELS = [
     #   the right, where it must turn down under the top edge (3.33 s). Twelve
     #   single swirls also get through, after 6 bounces or more.
     # Each section is cleared only by its own answer (tests/test_level21.py). Its
-    # id is 21, the next free one; its place in LEVELS makes it Level 27.
+    # id is 21, the next free one; its place in LEVELS makes it Level 28.
     multi_section_level(
         id=21,
         name="Grand Tour",
@@ -1256,60 +1317,5 @@ LEVELS = [
     ),
 ]
 
-
-# --- levels being designed ------------------------------------------------------------
-# Not in LEVELS yet: a level joins the campaign only when all of its sections are
-# done (docs/level-design-notes.md records every round). Until then each one is a
-# module constant that its tests fly directly.
-
-# Second Wind (id 28), to go between Change of Course and Rush Hour: the Switch's
-# kick, first without a clock, then an Extratime that the clock needs.
-# Section 1: F = (-(x + 6) + |x + 6|, -3y), a Switch that pushes right only left of
-# x = -6 and a Pull toward y = 0. One kick, then the ship coasts at a steady speed
-# while it swings over a pillar on the bottom edge and under a column from the top
-# edge, to the checkpoint (4.94 s). A steady push makes each swing longer than the
-# one before, so it cannot be at the top over the pillar and at the bottom under
-# the column.
-_LEVEL_28_SECTION_1 = SectionSpec(
-    start=(-8.5, -4.0), target_center=(8.4, 3.4), target_radius=1.0, time_limit=9.0,
-    obstacles=(
-        # The pillar, from the bottom edge up, under the top of the first swing.
-        ObstacleSpec(center=(-3.5, -6.2), radius=1.8),
-        ObstacleSpec(center=(-3.5, -2.8), radius=1.8),
-        ObstacleSpec(center=(-3.5, 0.4), radius=2.0),
-        # The column, from the top edge down, over the bottom of the next one.
-        ObstacleSpec(center=(2.9, 6.0), radius=1.8),
-        ObstacleSpec(center=(2.9, 2.6), radius=1.8),
-        ObstacleSpec(center=(2.9, -0.4), radius=1.8),
-    ),
-)
-
-# Second Wind, section 2: F = (1.5, 8(-3.5 - y)), a Push and a strong Pull toward
-# y = -3.5. From rest on the bottom edge the ship swings up, down into the gap at
-# the bottom edge where the Extratime lies (taken after 2.06 s of the 3.5 s), up
-# over a pillar and down to the planet in the bottom right corner (4.21 s). k = 8
-# is near the end of its slider: at full strength the same path takes 3.74 s,
-# still longer than the limit.
-_LEVEL_28_SECTION_2 = SectionSpec(
-    start=(-8.5, -6.9), target_center=(6.0, -6.3), target_radius=1.0, time_limit=3.5,
-    obstacles=(
-        # The wall, from the top edge down to the gap at the bottom edge; its last rock
-        # is smaller, clear of the swing down into the gap.
-        ObstacleSpec(center=(-4.8, -5.6), radius=0.6),
-    ) + tuple(
-        ObstacleSpec(center=(-4.8, round(-4.25 + 1.55 * i, 2)), radius=0.8) for i in range(8)
-    ) + tuple(
-        # The pillar, from the bottom edge up, under the next top of the swing.
-        ObstacleSpec(center=(-0.2, round(-1.9 - 1.55 * i, 2)), radius=0.8) for i in range(4)
-    ) + (
-        # On the bottom edge, in the straight way from the start to the gap.
-        ObstacleSpec(center=(-6.0, -7.2), radius=0.6),
-        # Above the way down to the planet, against ships that drop on it from high up.
-        ObstacleSpec(center=(5.6, -3.8), radius=0.8),
-        # Between the wall and the pillar, high over the way up from the gap.
-        ObstacleSpec(center=(-2.8, 0.2), radius=0.8),
-    ),
-    pickups=(PickupSpec(center=(-4.8, -6.95), radius=0.45, kind="extratime"),),
-)
 
 __all__ = ["LEVELS"]

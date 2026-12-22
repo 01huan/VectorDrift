@@ -42,6 +42,8 @@ def test_next_campaign_level_id_follows_the_campaign():
     assert data.next_campaign_level_id(26) == 6            # -> First Unbound
     assert data.next_campaign_level_id(10) == 27           # Shortcut -> Leash
     assert data.next_campaign_level_id(27) == 18           # -> Winding Road
+    assert data.next_campaign_level_id(13) == 28           # Change of Course -> Second Wind
+    assert data.next_campaign_level_id(28) == 24           # -> Rush Hour
 
 
 def test_only_fixed_campaign_levels_have_a_next():
