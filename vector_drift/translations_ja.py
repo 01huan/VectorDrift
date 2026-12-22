@@ -414,6 +414,11 @@ JA: dict[str, str] = {
     "Center a swirl near the gap, at (1, 2). Below the floor and right of the gap it pushes right and up, which is just the turn the ship needs there. From the start, though, the same swirl pushes the ship right and down, off the map.": "渦の中心を隙間の近く、(1, 2) に置きましょう。床の下で隙間の右側では、渦は右上へ押します。宇宙船がそこで必要とする曲がり方です。ただし出発点では、同じ渦が宇宙船を右下へ押し、マップの外へ出してしまいます。",
     "So add a strong pull toward y = 2, the height of the center: Fy = 1.5(x - 1) + 5(2 - y). It lifts the ship from the corner high over the wall, pulls it down again through the gap, and turns it up below the floor.": "そこで、中心の高さ y = 2 へ向かう強い引力を加えます。Fy = 1.5(x - 1) + 5(2 - y) です。宇宙船を隅から壁の上高くへ持ち上げ、隙間を通してまた引き下ろし、床の下で上へ向けます。",
     "A swirl around (1, 2), held by a strong pull toward y = 2:": "(1, 2) を中心とする渦を、y = 2 へ向かう強い引力で引き止めます：",
+    # hints.toml — level 25
+    "A big rock sits on the bottom edge and a column hangs from the top edge. The way is an S: over the rock, under the column, up to the planet. No single force bends both ways like that, so use two pulls.": "下の端に大きな岩があり、上の端から岩の柱が垂れ下がっています。進路は S の字です。岩を越え、柱の下をくぐり、惑星へ上ります。こんなふうに両方へ曲がれる力は 1 つではないので、引力を 2 つ使いましょう。",
+    "The pull from {level:15} swings the ship around a line. Use one on x and one on y. Fx = -1 - x swings the ship from x = -9 across to x = 7, just once in the time the map needs.": "{level:15}の引力は、宇宙船を直線のまわりで揺らします。x と y に 1 つずつ使いましょう。Fx = -1 - x は宇宙船を x = -9 から x = 7 まで揺らします。マップを渡る間に、ちょうど 1 回だけです。",
+    "Fy = k(-1 - y) swings it around the line y = -1 at the same time: from y = -5 up to y = 3 and back. A pull that is 4 times as strong swings twice as fast. With k = 9 it swings three times as fast as the pull on x: up over the rock, down under the column, up again into the planet.": "同時に、Fy = k(-1 - y) は宇宙船を直線 y = -1 のまわりで揺らします。y = -5 から y = 3 まで上がって戻ります。4 倍強い引力は 2 倍速く揺れます。k = 9 なら x の引力の 3 倍速く揺れます。上へ岩を越え、下へ柱の下をくぐり、また上へ惑星に入ります。",
+    "A pull toward x = -1 and one nine times as strong toward y = -1:": "x = -1 への引力と、その 9 倍強い y = -1 への引力：",
 
     # tutorial.toml — basics
     "Your ship has no engine. You can't push it - but you can shape the space around it.\nFx and Fy are the two parts of the force at every point of the map. The arrows show that force. The ship starts at rest and follows the arrows. Your ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.\nType **5** in the Fx box. Press **Tab** (or click the Fy box) and type **0**. The green **Play** button at the top right of the Fx/Fy box lights up once both lines have a formula.": "あなたの宇宙船にはエンジンがありません。自分で押すことはできませんが、周囲の空間を形づくることができます。\nFx と Fy はマップ上の各地点における力の 2 つの成分です。矢印がその力を示します。宇宙船は静止状態から始まり、矢印に従って動きます。宇宙船の質量は 1 kg なので、1 N の力で 1 m/s² の加速度が生じます。\n**Fx** ボックスに **5** を入力します。**Tab** を押して（または Fy ボックスをクリックして）**0** を入力します。両方の行に式が入ると、右上の緑色の **プレイ** ボタンが点灯します。",
@@ -554,6 +559,7 @@ JA: dict[str, str] = {
     "Change of Course": "航路変更",
     "Rush Hour": "ラッシュアワー",
     "Boomerang": "ブーメラン",
+    "Seesaw": "シーソー",
 
     # level_presets.py — random theme names and card blurbs
     "Random Drift I": "ランダムドリフト I",

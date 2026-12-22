@@ -4,6 +4,8 @@ The grids here are thin; the full ones are flown by hand with
 tools/check_level_design.py (see docs/level-design-notes.md).
 """
 
+import pytest
+
 from tools import check_level_design as check
 from tools import difficulty_index
 from vector_drift.data_levels import _LEVEL_25 as LEVEL
@@ -83,3 +85,10 @@ def test_the_index_lies_between_first_pull_and_first_blast():
     score = difficulty_index.section_score(LEVEL, HintAnswer(*FORMULA, blocks=tuple(BLOCKS)))
     assert (score.blocks, score.nz, score.frac, score.key, score.timed) == (2, 4, 0, 0, 0)
     assert 5.0 <= difficulty_index.level_index([score.total]) <= 6.3          # 5.60
+
+
+# --- translations -----------------------------------------------------------------------------------------
+@pytest.mark.parametrize("language", ["zh-TW", "ja", "ko"])
+def test_seesaw_has_a_name_in_every_language(language):
+    from vector_drift import i18n
+    assert "Seesaw" in i18n._CATALOGS[language]

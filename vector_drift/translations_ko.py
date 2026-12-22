@@ -228,6 +228,11 @@ KO: dict[str, str] = {
     "Center a swirl near the gap, at (1, 2). Below the floor and right of the gap it pushes right and up, which is just the turn the ship needs there. From the start, though, the same swirl pushes the ship right and down, off the map.": "틈 근처인 (1, 2)에 소용돌이의 중심을 두세요. 바닥 아래, 틈의 오른쪽에서는 소용돌이가 오른쪽 위로 밉니다. 우주선이 그곳에서 필요한 회전입니다. 하지만 출발점에서는 같은 소용돌이가 우주선을 오른쪽 아래로 밀어 지도 밖으로 내보냅니다.",
     "So add a strong pull toward y = 2, the height of the center: Fy = 1.5(x - 1) + 5(2 - y). It lifts the ship from the corner high over the wall, pulls it down again through the gap, and turns it up below the floor.": "그래서 중심의 높이인 y = 2로 세게 당기는 힘을 더하세요. Fy = 1.5(x - 1) + 5(2 - y)입니다. 우주선을 구석에서 벽 위로 높이 들어 올리고, 틈을 지나 다시 끌어내리고, 바닥 아래에서 위로 돌립니다.",
     "A swirl around (1, 2), held by a strong pull toward y = 2:": "(1, 2)를 중심으로 도는 소용돌이를 y = 2로 세게 당기는 힘이 붙잡습니다:",
+    # hints.toml — level 25
+    "A big rock sits on the bottom edge and a column hangs from the top edge. The way is an S: over the rock, under the column, up to the planet. No single force bends both ways like that, so use two pulls.": "아래쪽 가장자리에 큰 바위가 있고, 위쪽 가장자리에서 바위 기둥이 내려와 있습니다. 경로는 S자입니다. 바위를 넘고, 기둥 아래로 지나, 행성으로 올라갑니다. 이렇게 양쪽으로 휘는 힘은 하나로는 없으니 당기는 힘 두 개를 쓰세요.",
+    "The pull from {level:15} swings the ship around a line. Use one on x and one on y. Fx = -1 - x swings the ship from x = -9 across to x = 7, just once in the time the map needs.": "{level:15}의 당기는 힘은 우주선을 선을 중심으로 흔듭니다. x와 y에 하나씩 쓰세요. Fx = -1 - x는 우주선을 x = -9에서 x = 7까지 흔듭니다. 맵을 건너는 동안 딱 한 번입니다.",
+    "Fy = k(-1 - y) swings it around the line y = -1 at the same time: from y = -5 up to y = 3 and back. A pull that is 4 times as strong swings twice as fast. With k = 9 it swings three times as fast as the pull on x: up over the rock, down under the column, up again into the planet.": "동시에 Fy = k(-1 - y)는 우주선을 y = -1 선을 중심으로 흔듭니다. y = -5에서 y = 3까지 올라갔다가 돌아옵니다. 4배 강한 당기는 힘은 2배 빨리 흔들립니다. k = 9이면 x의 당기는 힘보다 3배 빨리 흔들립니다. 위로 바위를 넘고, 아래로 기둥 밑을 지나, 다시 위로 행성에 들어갑니다.",
+    "A pull toward x = -1 and one nine times as strong toward y = -1:": "x = -1 쪽으로 당기는 힘과, 9배 강하게 y = -1 쪽으로 당기는 힘:",
 
     # tutorial.toml — the vector field lesson
     "Story": "스토리", "Basics": "기초",
@@ -354,6 +359,7 @@ KO: dict[str, str] = {
     "Change of Course": "항로 변경",
     "Rush Hour": "러시아워",
     "Boomerang": "부메랑",
+    "Seesaw": "시소",
     # level_presets.py — random theme names and card blurbs
     "Random Drift I": "무작위 항해 I",
     "Random Drift II": "무작위 항해 II",
