@@ -233,6 +233,10 @@ KO: dict[str, str] = {
     "The pull from {level:15} swings the ship around a line. Use one on x and one on y. Fx = -1 - x swings the ship from x = -9 across to x = 7, just once in the time the map needs.": "{level:15}의 당기는 힘은 우주선을 선을 중심으로 흔듭니다. x와 y에 하나씩 쓰세요. Fx = -1 - x는 우주선을 x = -9에서 x = 7까지 흔듭니다. 맵을 건너는 동안 딱 한 번입니다.",
     "Fy = k(-1 - y) swings it around the line y = -1 at the same time: from y = -5 up to y = 3 and back. A pull that is 4 times as strong swings twice as fast. With k = 9 it swings three times as fast as the pull on x: up over the rock, down under the column, up again into the planet.": "동시에 Fy = k(-1 - y)는 우주선을 y = -1 선을 중심으로 흔듭니다. y = -5에서 y = 3까지 올라갔다가 돌아옵니다. 4배 강한 당기는 힘은 2배 빨리 흔들립니다. k = 9이면 x의 당기는 힘보다 3배 빨리 흔들립니다. 위로 바위를 넘고, 아래로 기둥 밑을 지나, 다시 위로 행성에 들어갑니다.",
     "A pull toward x = -1 and one nine times as strong toward y = -1:": "x = -1 쪽으로 당기는 힘과, 9배 강하게 y = -1 쪽으로 당기는 힘:",
+    # hints.toml — level 26
+    "The wall goes from edge to edge, so the wormhole is the only way across. A wormhole keeps the ship's speed and direction: how the ship falls in is how it comes out of the white hole behind the wall.": "벽이 끝에서 끝까지 이어져 있으므로 웜홀이 유일한 길입니다. 웜홀은 우주선의 속도와 방향을 그대로 유지합니다. 어떻게 빠져 들어가느냐에 따라 벽 뒤의 화이트홀에서 어떻게 나오는지가 정해집니다.",
+    "The black hole is above the ship. Swing up to it with the pull from {level:15}: Fy = -4y swings the ship from 4 m below the line y = 0 to 4 m above it and back down. Fall into the black hole on the way down, moving down and to the right.": "블랙홀은 우주선 위쪽에 있습니다. {level:15}의 당기는 힘으로 흔들어 올라가세요. Fy = -4y는 우주선을 y = 0 선보다 4 m 아래에서 4 m 위까지 흔들었다가 다시 내립니다. 내려오는 길에 오른쪽 아래로 움직이면서 블랙홀에 빠집니다.",
+    "Fx = 1 carries the ship to the right just fast enough to meet the black hole on its way down. Behind the wall it keeps falling, dips under the column and the same swing brings it up to the planet.": "Fx = 1은 내려오는 길에 블랙홀을 딱 만날 만큼의 속도로 우주선을 오른쪽으로 옮깁니다. 벽 뒤에서도 계속 떨어져 기둥 아래를 지나고, 같은 흔들림이 우주선을 행성까지 올려 줍니다.",
 
     # tutorial.toml — the vector field lesson
     "Story": "스토리", "Basics": "기초",
@@ -359,6 +363,7 @@ KO: dict[str, str] = {
     "Change of Course": "항로 변경",
     "Rush Hour": "러시아워",
     "Boomerang": "부메랑",
+    "Jump Start": "점프 스타트",
     "Seesaw": "시소",
     # level_presets.py — random theme names and card blurbs
     "Random Drift I": "무작위 항해 I",

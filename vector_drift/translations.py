@@ -227,6 +227,10 @@ ZH_TW: dict[str, str] = {
     "The pull from {level:15} swings the ship around a line. Use one on x and one on y. Fx = -1 - x swings the ship from x = -9 across to x = 7, just once in the time the map needs.": "{level:15}的拉力會讓飛船繞著一條線擺盪。x 和 y 各用一個。Fx = -1 - x 讓飛船從 x = -9 擺到 x = 7，在飛越地圖的這段時間裡只擺這一次。",
     "Fy = k(-1 - y) swings it around the line y = -1 at the same time: from y = -5 up to y = 3 and back. A pull that is 4 times as strong swings twice as fast. With k = 9 it swings three times as fast as the pull on x: up over the rock, down under the column, up again into the planet.": "同時，Fy = k(-1 - y) 讓飛船繞著 y = -1 這條線擺盪：從 y = -5 上到 y = 3 再回來。強 4 倍的拉力擺得快 2 倍。k = 9 時，它擺得比 x 方向的拉力快 3 倍：往上越過岩石，往下穿過石柱下方，再往上進入星球。",
     "A pull toward x = -1 and one nine times as strong toward y = -1:": "朝 x = -1 的拉力，加上強 9 倍、朝 y = -1 的拉力：",
+    # hints.toml — level 26
+    "The wall goes from edge to edge, so the wormhole is the only way across. A wormhole keeps the ship's speed and direction: how the ship falls in is how it comes out of the white hole behind the wall.": "牆從上緣延伸到下緣，所以蟲洞是唯一的通路。蟲洞會保留飛船的速度和方向：飛船怎麼掉進去，就會怎麼從牆後的白洞出來。",
+    "The black hole is above the ship. Swing up to it with the pull from {level:15}: Fy = -4y swings the ship from 4 m below the line y = 0 to 4 m above it and back down. Fall into the black hole on the way down, moving down and to the right.": "黑洞在飛船上方。用{level:15}的拉力盪上去：Fy = -4y 讓飛船從 y = 0 這條線下方 4 m 盪到上方 4 m，再往下回來。在往下的途中掉進黑洞，這時飛船正往右下移動。",
+    "Fx = 1 carries the ship to the right just fast enough to meet the black hole on its way down. Behind the wall it keeps falling, dips under the column and the same swing brings it up to the planet.": "Fx = 1 把飛船往右帶，速度剛好讓它在往下的途中遇到黑洞。到了牆後，飛船繼續往下掉，從石柱下方穿過，同一個擺盪再把它帶上去，到達星球。",
 
     # tutorial.toml — basics (multi-line strings keep their newlines)
     "Your ship has no engine. You can't push it - but you can shape the space around it.\nFx and Fy are the two parts of the force at every point of the map. The arrows show that force. The ship starts at rest and follows the arrows. Your ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.\nType **5** in the Fx box. Press **Tab** (or click the Fy box) and type **0**. The green **Play** button at the top right of the Fx/Fy box lights up once both lines have a formula.": "你的飛船沒有引擎，無法自己推進——但你可以塑造它周圍的空間。\nFx 與 Fy 是地圖上每一點的力分量，箭頭顯示的就是這個力。飛船一開始是靜止的，會順著箭頭移動。飛船質量為 1 kg，所以 1 N 的力會產生 1 m/s² 的加速度。\n在 **Fx** 方框輸入 **5**。按 **Tab**（或點一下 Fy 方框）輸入 **0**。兩行都有公式後，右上角的綠色 **開始遊玩** 按鈕才會亮起。",
@@ -367,6 +371,7 @@ ZH_TW: dict[str, str] = {
     "Change of Course": "改變航向",
     "Rush Hour": "尖峰時刻",
     "Boomerang": "迴力鏢",
+    "Jump Start": "一躍而起",
     "Seesaw": "翹翹板",
 
     # level_presets.py — random theme names and card blurbs

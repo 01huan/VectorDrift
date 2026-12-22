@@ -419,6 +419,10 @@ JA: dict[str, str] = {
     "The pull from {level:15} swings the ship around a line. Use one on x and one on y. Fx = -1 - x swings the ship from x = -9 across to x = 7, just once in the time the map needs.": "{level:15}の引力は、宇宙船を直線のまわりで揺らします。x と y に 1 つずつ使いましょう。Fx = -1 - x は宇宙船を x = -9 から x = 7 まで揺らします。マップを渡る間に、ちょうど 1 回だけです。",
     "Fy = k(-1 - y) swings it around the line y = -1 at the same time: from y = -5 up to y = 3 and back. A pull that is 4 times as strong swings twice as fast. With k = 9 it swings three times as fast as the pull on x: up over the rock, down under the column, up again into the planet.": "同時に、Fy = k(-1 - y) は宇宙船を直線 y = -1 のまわりで揺らします。y = -5 から y = 3 まで上がって戻ります。4 倍強い引力は 2 倍速く揺れます。k = 9 なら x の引力の 3 倍速く揺れます。上へ岩を越え、下へ柱の下をくぐり、また上へ惑星に入ります。",
     "A pull toward x = -1 and one nine times as strong toward y = -1:": "x = -1 への引力と、その 9 倍強い y = -1 への引力：",
+    # hints.toml — level 26
+    "The wall goes from edge to edge, so the wormhole is the only way across. A wormhole keeps the ship's speed and direction: how the ship falls in is how it comes out of the white hole behind the wall.": "壁は端から端まで続いているので、ワームホールが唯一の道です。ワームホールは宇宙船の速さと向きを保ちます。どう落ち込んだかで、壁の向こうのホワイトホールからどう出てくるかが決まります。",
+    "The black hole is above the ship. Swing up to it with the pull from {level:15}: Fy = -4y swings the ship from 4 m below the line y = 0 to 4 m above it and back down. Fall into the black hole on the way down, moving down and to the right.": "ブラックホールは宇宙船の上にあります。{level:15}の引力で揺れて上がりましょう。Fy = -4y は宇宙船を直線 y = 0 の 4 m 下から 4 m 上まで揺らし、また下ろします。下りの途中、右下へ動きながらブラックホールに落ちます。",
+    "Fx = 1 carries the ship to the right just fast enough to meet the black hole on its way down. Behind the wall it keeps falling, dips under the column and the same swing brings it up to the planet.": "Fx = 1 は、下りの途中でちょうどブラックホールに出会う速さで宇宙船を右へ運びます。壁の向こうでも落ち続け、柱の下をくぐり、同じ揺れで惑星まで上がります。",
 
     # tutorial.toml — basics
     "Your ship has no engine. You can't push it - but you can shape the space around it.\nFx and Fy are the two parts of the force at every point of the map. The arrows show that force. The ship starts at rest and follows the arrows. Your ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.\nType **5** in the Fx box. Press **Tab** (or click the Fy box) and type **0**. The green **Play** button at the top right of the Fx/Fy box lights up once both lines have a formula.": "あなたの宇宙船にはエンジンがありません。自分で押すことはできませんが、周囲の空間を形づくることができます。\nFx と Fy はマップ上の各地点における力の 2 つの成分です。矢印がその力を示します。宇宙船は静止状態から始まり、矢印に従って動きます。宇宙船の質量は 1 kg なので、1 N の力で 1 m/s² の加速度が生じます。\n**Fx** ボックスに **5** を入力します。**Tab** を押して（または Fy ボックスをクリックして）**0** を入力します。両方の行に式が入ると、右上の緑色の **プレイ** ボタンが点灯します。",
@@ -559,6 +563,7 @@ JA: dict[str, str] = {
     "Change of Course": "航路変更",
     "Rush Hour": "ラッシュアワー",
     "Boomerang": "ブーメラン",
+    "Jump Start": "ジャンプスタート",
     "Seesaw": "シーソー",
 
     # level_presets.py — random theme names and card blurbs

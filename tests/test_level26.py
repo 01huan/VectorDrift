@@ -6,6 +6,8 @@ tools/check_level_design.py --level 26 (see docs/level-design-notes.md).
 
 from dataclasses import replace
 
+import pytest
+
 from tools import check_level_design as check
 from tools import difficulty_index
 from vector_drift.data_levels import _LEVEL_26 as LEVEL
@@ -104,3 +106,10 @@ def test_the_index_lies_between_first_extratime_and_first_unbound():
     score = difficulty_index.section_score(LEVEL, HintAnswer(*FORMULA, blocks=tuple(BLOCKS)))
     assert (score.blocks, score.nz, score.frac, score.key, score.timed) == (2, 2, 0, 1, 0)
     assert 4.0 <= difficulty_index.level_index([score.total]) <= 5.3          # 5.30
+
+
+# --- translations -----------------------------------------------------------------------------------------
+@pytest.mark.parametrize("language", ["zh-TW", "ja", "ko"])
+def test_jump_start_has_a_name_in_every_language(language):
+    from vector_drift import i18n
+    assert "Jump Start" in i18n._CATALOGS[language]
