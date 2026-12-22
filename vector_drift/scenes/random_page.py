@@ -20,14 +20,26 @@ from .xp_ui import draw_level_row
 # Layout in logical pixels (1280 x 720).
 TITLE_Y = 64
 SUBTITLE_Y = 106
+BODY_TOP = 150              # the choice block is centred between the subtitle ...
+BODY_BOTTOM = 600           # ... and the Back button (y 634)
 CARD_W, CARD_H, CARD_GAP = 430, 190, 40
-CARDS_TOP = 160
 CARD_PAD = 24
 CARD_TITLE_SIZE = 21
 CARD_BLURB_SIZE = 14
 PLAY_W, PLAY_H = 240, 54
-PLAY_Y = CARDS_TOP + CARD_H + 34
+CARD_PLAY_GAP = 34
 PAGE_MAX_W = 1160           # the card row keeps a 60 px margin on each side
+
+
+def cards_top():
+    """Top of the difficulty cards: the cards and Play centred in the page body."""
+    block = CARD_H + CARD_PLAY_GAP + PLAY_H
+    return BODY_TOP + max(0, (BODY_BOTTOM - BODY_TOP - block) // 2)
+
+
+def play_top():
+    """Top of the Play button, CARD_PLAY_GAP under the cards."""
+    return cards_top() + CARD_H + CARD_PLAY_GAP
 
 
 def card_rects(count):
@@ -41,7 +53,7 @@ def card_rects(count):
     card_w = min(CARD_W, max(1, (PAGE_MAX_W - (count - 1) * CARD_GAP) // count))
     total = count * card_w + (count - 1) * CARD_GAP
     left = (config.BASE_W - total) // 2
-    return [(k, pygame.Rect(px(left + k * (card_w + CARD_GAP)), px(CARDS_TOP),
+    return [(k, pygame.Rect(px(left + k * (card_w + CARD_GAP)), px(cards_top()),
                             px(card_w), px(CARD_H)))
             for k in range(count)]
 
@@ -58,7 +70,7 @@ class RandomDriftScene(Scene):
         self.selected = 0
         self.hover = None
         self.play_button = Button(
-            (config.WINDOW_W // 2 - px(PLAY_W) // 2, px(PLAY_Y), px(PLAY_W), px(PLAY_H)),
+            (config.WINDOW_W // 2 - px(PLAY_W) // 2, px(play_top()), px(PLAY_W), px(PLAY_H)),
             "Play", style="primary", font_size=20)
         self.play_button.enabled = bool(self.level_ids)
         self.back_button = Button((px(40), config.WINDOW_H - px(86), px(180), px(46)), "Back",

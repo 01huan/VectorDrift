@@ -72,6 +72,17 @@ def test_the_cards_sit_side_by_side_clear_of_the_buttons(scale):
             assert not rect.colliderect(button.rect)
 
 
+def test_the_choice_block_is_centred_between_the_title_and_the_back_button():
+    from vector_drift.scenes import random_page
+
+    page = _page()
+    top = min(rect.top for _, rect in page.cards)
+    bottom = page.play_button.rect.bottom
+    body_mid = (random_page.BODY_TOP + random_page.BODY_BOTTOM) // 2
+    assert abs((top + bottom) // 2 - body_mid) <= 2
+    assert bottom < page.back_button.rect.top
+
+
 def test_the_cards_show_the_difficulty_and_maps_cleared(monkeypatch):
     from vector_drift.scenes import random_page
 
