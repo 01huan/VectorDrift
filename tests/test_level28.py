@@ -11,6 +11,7 @@ import pytest
 
 from tools import check_level_design as check
 from tools import difficulty_index
+from vector_drift import config
 from vector_drift.data import LevelSpec
 from vector_drift.data_levels import _LEVEL_28_SECTION_1 as S1
 from vector_drift.data_levels import _LEVEL_28_SECTION_2 as S2
@@ -186,3 +187,16 @@ def test_the_rocks_of_rounds_7_and_8_turn_back_the_last_single_blocks():
 def test_random_answers_hardly_ever_arrive_in_section_two():
     found = check.answers_that_arrive(SECTION_2, check.random_answers(200))
     assert len(found) < check.RANDOM_LIMIT * 200
+
+
+# --- section 2, criteria 5 and 7: small changes, spare time ------------------------------------------
+def test_half_of_the_neighbours_of_section_two_arrive():
+    near = [check.arrives(SECTION_2, blocks) for blocks in check.neighbours(BLOCKS_2)]
+    assert len(near) == 10 and 2 * sum(near) >= len(near)          # 8 of 10
+
+
+def test_the_reference_answer_of_section_two_has_a_second_to_spare():
+    flight = check.fly(SECTION_2, *FORMULA_2)
+    limit = flight.max_steps * config.DT              # with the 3 s of the Extratime
+    assert limit == pytest.approx(SECTION_2.time_limit + 3.0, abs=0.01)
+    assert flight.time <= limit - check.SPARE_SECONDS
