@@ -259,16 +259,14 @@ DAILY_ANSWER_COST = 25              # coins to see a day's reference answer, onc
 # average a day's check-in is worth less than one clear reward, and one chest
 # takes a while to build. Keep their coin payouts small when retuning.
 CHECKIN_REWARDS = (
-    ("coins", 1, 18),
-    ("coins", 2, 14),
-    ("coins", 3, 11),
-    ("coins", 4, 7),
-    ("coins", 5, 5),
-    ("shards", 3, 12),
-    ("shards", 5, 7),
-    ("shards", 8, 3),
-    ("abilities", 1, 8),
-    ("xp", 50, 10),
+    ("coins", 3, 20),
+    ("coins", 5, 16),
+    ("coins", 8, 8),
+    ("shards", 3, 14),
+    ("shards", 5, 9),
+    ("shards", 8, 4),
+    ("abilities", 1, 12),
+    ("xp", 50, 12),
     ("xp", 100, 5),
 )
 CHEST_REWARDS = (

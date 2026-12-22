@@ -22,9 +22,9 @@ def test_every_entry_is_a_known_kind_with_positive_numbers(name):
 
 def test_checkin_table_matches_the_spec():
     assert config.CHECKIN_REWARDS == (
-        ("coins", 1, 18), ("coins", 2, 14), ("coins", 3, 11), ("coins", 4, 7),
-        ("coins", 5, 5), ("shards", 3, 12), ("shards", 5, 7), ("shards", 8, 3),
-        ("abilities", 1, 8), ("xp", 50, 10), ("xp", 100, 5))
+        ("coins", 3, 20), ("coins", 5, 16), ("coins", 8, 8),
+        ("shards", 3, 14), ("shards", 5, 9), ("shards", 8, 4),
+        ("abilities", 1, 12), ("xp", 50, 12), ("xp", 100, 5))
 
 
 def test_chest_table_matches_the_spec():

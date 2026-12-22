@@ -338,16 +338,14 @@ The level select's top-left corner has three rows: the coin balance followed by 
 
 | Check-in reward | Weight (= chance in %) |
 |---|---|
-| +1 coin | 18 |
-| +2 coins | 14 |
-| +3 coins | 11 |
-| +4 coins | 7 |
-| +5 coins | 5 |
-| +3 chest shards | 12 |
-| +5 chest shards | 7 |
-| +8 chest shards | 3 |
-| +1 ability charge | 8 |
-| +50 XP | 10 |
+| +3 coins | 20 |
+| +5 coins | 16 |
+| +8 coins | 8 |
+| +3 chest shards | 14 |
+| +5 chest shards | 9 |
+| +8 chest shards | 4 |
+| +1 ability charge | 12 |
+| +50 XP | 12 |
 | +100 XP | 5 |
 
 **Chest shards** come from three places, and nowhere else (tutorials, custom and community maps never pay any; fixed levels and random maps only through the level ups their XP brings):

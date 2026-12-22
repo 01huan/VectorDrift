@@ -20,14 +20,14 @@ class FixedRoll:
 
 
 @pytest.mark.parametrize("value, expected", [
-    (0, ("coins", 1, 18)),
-    (17, ("coins", 1, 18)),
-    (18, ("coins", 2, 14)),
-    (31, ("coins", 2, 14)),
-    (32, ("coins", 3, 11)),
+    (0, ("coins", 3, 20)),
+    (19, ("coins", 3, 20)),
+    (20, ("coins", 5, 16)),
+    (35, ("coins", 5, 16)),
+    (36, ("coins", 8, 8)),
     (99, ("xp", 100, 5)),
     (95, ("xp", 100, 5)),
-    (94, ("xp", 50, 10)),
+    (94, ("xp", 50, 12)),
 ])
 def test_entry_boundaries_follow_the_weights(value, expected):
     assert rewards.pick_entry(config.CHECKIN_REWARDS, FixedRoll(value)) == expected
@@ -42,7 +42,7 @@ def test_same_seed_same_draws():
 
 def test_roll_reward_gives_kind_and_amount():
     reward = rewards.roll_reward(config.CHECKIN_REWARDS, FixedRoll(40))
-    assert reward == rewards.Reward("coins", 3)
+    assert reward == rewards.Reward("coins", 8)
 
 
 @pytest.mark.parametrize("table", [config.CHECKIN_REWARDS, config.CHEST_REWARDS])
