@@ -30,7 +30,7 @@ def test_checkin_table_matches_the_spec():
 def test_chest_table_matches_the_spec():
     assert config.CHEST_REWARDS == (
         ("coins", 15, 28), ("coins", 25, 20), ("coins", 40, 8),
-        ("abilities", 1, 24), ("abilities", 3, 14), ("abilities", 5, 6))
+        ("abilities", 1, 24), ("abilities", 2, 14), ("abilities", 3, 6))
 
 
 def test_chest_never_gives_shards_or_xp():

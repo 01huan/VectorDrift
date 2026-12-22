@@ -364,8 +364,8 @@ Every `SHARDS_PER_CHEST` = 20 shards turn into one **chest** at once. Waiting ch
 | +25 coins | 20 |
 | +40 coins | 8 |
 | 1 ability charge | 24 |
-| 3 ability charges | 14 |
-| 5 ability charges | 6 |
+| 2 ability charges | 14 |
+| 3 ability charges | 6 |
 
 Every ability charge is drawn on its own, with all seven consumable abilities equally likely, so a 3-charge chest can give two of the same ability; the card shows them merged ("Blink ×2"). The weights live in `CHECKIN_REWARDS` and `CHEST_REWARDS` in `vector_drift/config.py` and add up to 100; the game itself never shows the odds. Shards, waiting chests, check-in days and the level the shards were last paid for are saved with the rest of the profile, locally and in the cloud.
 

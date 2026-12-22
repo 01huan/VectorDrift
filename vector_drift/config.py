@@ -274,8 +274,8 @@ CHEST_REWARDS = (
     ("coins", 25, 20),
     ("coins", 40, 8),
     ("abilities", 1, 24),
-    ("abilities", 3, 14),
-    ("abilities", 5, 6),
+    ("abilities", 2, 14),
+    ("abilities", 3, 6),
 )
 SHARDS_PER_CHEST = 20               # chest shards that make one chest
 SHARDS_DAILY_FIRST_CLEAR = 2        # shards for a challenge day's first daily clear
