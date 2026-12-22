@@ -189,6 +189,12 @@ def test_readme_follows_the_campaign_order():
     assert "| 6 — First Swirl | `-y` | `x + 6` |" in formulas
     levels = _section(text, "Levels and Procedural Generation")
     assert f"`1`–`{len(data.LEVELS)}`" in levels
+    screens = sum(len(level.sections) or 1 for level in data.LEVELS)
+    multi = sum(1 for level in data.LEVELS if level.sections)
+    words = {14: "fourteen"}
+    assert f"{words[multi]} of them span multiple screens, for {screens} playable screens" in levels
+    count = len(data.LEVELS)
+    assert f"as levels {count + 1} (Easy) and {count + 2} (Hard)" in levels
 
 
 def test_every_answer_in_the_readme_table_names_its_level_number_and_arrives():
