@@ -30,10 +30,14 @@ RANDOM_LEVEL_IDS = (RANDOM_LEVEL_ID, RANDOM_HARD_LEVEL_ID)
 # original single pool (five themes, up to three screens), 2 the two cards
 # (999 Easy, 998 Hard, distinct themes only), 3 the two cards with repeated
 # themes allowed (both can fill three screens), 4 the expanded pools
-# (switchback, ring and blast door themes added).  Bump it whenever a change
-# would make an old seed build a different map (a new pool, a template edit, a
-# screen cap).
-RANDOM_PRESET_VERSION = 4
+# (switchback, ring and blast door themes added), 5 the ring gate and the
+# blast-door shockwave placed randomly around the ring instead of on the
+# start -> target line.  Bump it whenever a change would make an old seed
+# build a different map (a new pool, a template edit, a screen cap, a
+# generator change).  The frozen pools keep a version's template data, not the
+# generator code: a replay recorded before a generator change can still
+# rebuild a different map.
+RANDOM_PRESET_VERSION = 5
 # Note: the base fields of a card preset (time_limit, lives, target_radius)
 # are only the lobby's starting tuning values -- the template chosen for a
 # screen overrides them during generation.
@@ -337,8 +341,8 @@ _RANDOM_BLAST_DOOR = RandomPreset(
 # (docs/level-design-notes.md has the table and the intervals), constant
 # pushes / random single blocks, are: open corridor 3.29 / 2.47 %, dense
 # corridor 2.57 / 0.88 %, extreme time 0.00 / 0.23 %, wormhole 0.94 / 0.93 %,
-# maze 0.37 / 0.62 %, switchback 0.12 / 0.17 %, ring 9.85 / 10.97 % and blast
-# door 3.64 / 1.52 %.
+# maze 0.37 / 0.62 %, switchback 0.12 / 0.17 %, ring 2.04 / 4.02 % and blast
+# door 0.85 / 0.33 %.
 #
 # Arrival alone would call extreme time the hardest, but a short clock only
 # filters weak answers: the attraction family (1x-32x) reaches every
@@ -350,12 +354,13 @@ _RANDOM_BLAST_DOOR = RandomPreset(
 # whose simple answers arrive often, or whose attraction probe passes easily.
 # One exception overrides the rates: a theme that requires a key pickup is
 # Hard, because no answer can reach the target without it.  So Easy keeps the
-# two corridors, the extreme clock and the ring (the most open theme
-# measured), and Hard keeps the sealed maze, the wormhole network, the
-# switchback (Hard cluster; the 120-step card probe confirmed 0 of 5 screens) and
-# the blast door (measured in the Easy cluster, but its shockwave is a
-# required key element).  The split is data: move a template between the
-# tuples to rebalance.
+# two corridors, the extreme clock and the ring (now in the Easy corridor
+# band: its gate is placed at random instead of facing the start), and Hard
+# keeps the sealed maze, the wormhole network, the switchback (Hard cluster;
+# the 120-step card probe confirmed 0 of 5 screens) and the blast door (now
+# measured in the Hard cluster as well, and its shockwave is a required key
+# element).  The split is data: move a template between the tuples to
+# rebalance.
 #
 # The validation knobs are shared by every card template.  The AI Solver probe
 # is OFF on the cards: it is informational (require_solver_confirmed is False)
@@ -419,6 +424,13 @@ RANDOM_HARD_PRESET = replace(
     RANDOM_HARD_PRESET, templates=_HARD_TEMPLATES,
     card_blurb="Sealed maze, wormhole gates, switchbacks, blast doors")
 
+# Version 4 as it shipped, before the ring/blast-door placement change: frozen
+# so a saved replay of that version still resolves to its own pool.
+_VERSION_4_CARDS = {
+    RANDOM_LEVEL_ID: RANDOM_PRESET,
+    RANDOM_HARD_LEVEL_ID: RANDOM_HARD_PRESET,
+}
+
 PRESETS = {RANDOM_LEVEL_ID: RANDOM_PRESET, RANDOM_HARD_LEVEL_ID: RANDOM_HARD_PRESET}
 
 # The pool version 1 generated from: kept ONLY to rebuild old replays (see
@@ -454,6 +466,7 @@ _OLD_RANDOM_POOLS = {
     1: lambda level_id: replace(LEGACY_RANDOM_PRESET, level_id=level_id),
     2: lambda level_id: _frozen_pool(_VERSION_2_CARDS, 2, level_id),
     3: lambda level_id: _frozen_pool(_VERSION_3_CARDS, 3, level_id),
+    4: lambda level_id: _frozen_pool(_VERSION_4_CARDS, 4, level_id),
 }
 
 

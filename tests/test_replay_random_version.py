@@ -123,6 +123,15 @@ def test_the_version_3_cards_keep_their_old_pools():
         t.generator for t in (*easy.templates, *hard.templates)}
 
 
+def test_the_version_4_cards_keep_their_old_pools():
+    easy = random_preset_for_version(4, RANDOM_LEVEL_ID)
+    hard = random_preset_for_version(4, RANDOM_HARD_LEVEL_ID)
+    easy_themes = {t.generator for t in easy.templates}
+    hard_themes = {t.generator for t in hard.templates}
+    assert {"corridor", "extreme_time", "ring"} == easy_themes
+    assert {"maze", "wormhole_network", "switchback", "bomb"} == hard_themes
+
+
 @pytest.mark.parametrize("level_id, seed, screens, digest", [
     (RANDOM_LEVEL_ID, 1, 1,
      "0f6e1fe09624132a4d4a9878bd75efb35a647b708db728624b392b67f9dbd329"),

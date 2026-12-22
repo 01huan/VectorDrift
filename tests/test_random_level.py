@@ -65,7 +65,7 @@ def test_the_measured_split_is_pinned():
     """The Easy/Hard assignment follows the measurements, not chance."""
     easy = {t.generator for t in RANDOM_PRESET.templates}
     hard = {t.generator for t in RANDOM_HARD_PRESET.templates}
-    assert "ring" in easy                       # the most open theme measured
+    assert "ring" in easy                       # measured in the Easy band
     assert {"switchback", "bomb"} <= hard       # Hard cluster, required shockwave
 
 

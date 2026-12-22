@@ -30,7 +30,7 @@ import random
 from dataclasses import dataclass
 
 from . import config
-from .data import HoleSpec, LevelSpec, ObstacleSpec, PickupSpec
+from .data import HoleSpec, LevelSpec, ObstacleSpec, PickupSpec, SHIPS
 from .random_level_rules import _rand_point
 
 
@@ -468,9 +468,49 @@ def generate_switchback_layout(rng, preset):
 
 
 # ----------------------------------------------------------------- ring
+_RING_ARC_STEP = math.pi / 6.0   # waypoint spacing of a route around a ring
+
+
 def _angular_gap(a, b):
     """Smallest absolute angle between two directions (radians)."""
     return abs((a - b + math.pi) % (2.0 * math.pi) - math.pi)
+
+
+def _angle_to(center, point):
+    """Direction of ``point`` seen from ``center`` (radians)."""
+    return math.atan2(point[1] - center[1], point[0] - center[0])
+
+
+def _around_ring(start, end, target, ring_r, rock_r, hull):
+    """Waypoints from ``start`` to ``end`` that skirt a rock ring.
+
+    A straight leg is kept when it clears the rocks (the ring radius plus the
+    rock and hull radii).  Otherwise -- and always for an ``end`` on the ring,
+    which lies inside that clearance -- the route follows the shorter arc just
+    outside the ring, then goes radially to ``end``.  ``end`` may lie on the
+    ring (a gate) or outside it (a pickup).
+    """
+    from .physics_core import segment_hits_circle
+
+    clearance = ring_r + rock_r + hull + 0.15
+
+    def clear(a, b):
+        return not segment_hits_circle(a, b, target, clearance)
+
+    if clear(start, end):
+        return [start, end]
+    a_from = _angle_to(target, start)
+    a_to = _angle_to(target, end)
+    delta = (a_to - a_from + math.pi) % (2.0 * math.pi) - math.pi
+    radius = ring_r + rock_r + hull + 0.6
+    steps = max(1, math.ceil(abs(delta) / _RING_ARC_STEP))
+    points = [start]
+    for i in range(steps + 1):
+        angle = a_from + delta * i / steps
+        points.append((target[0] + radius * math.cos(angle),
+                       target[1] + radius * math.sin(angle)))
+    points.append(end)
+    return points
 
 
 def generate_ring_layout(rng, preset):
@@ -480,15 +520,17 @@ def generate_ring_layout(rng, preset):
     target = (rng.uniform(-1.5, 1.5), rng.uniform(-1.0, 1.0))
     ring_r = rng.uniform(3.0, 4.0)
     gap_count = rng.choice((1, 1, 2))
-    a0 = rng.uniform(0.0, 2.0 * math.pi)
-    gap_angles = [a0]
+    # The gates sit anywhere on the ring, independent of the start: keeping
+    # them on the start's side turned the theme into a straight line through
+    # the opening.
+    gap_angles = [rng.uniform(0.0, 2.0 * math.pi)]
     if gap_count == 2:
-        gap_angles.append(a0 + math.pi + rng.uniform(-0.6, 0.6))
+        gap_angles.append(gap_angles[0] + math.pi + rng.uniform(-0.6, 0.6))
 
     margin = 0.8
     start = None
     for _ in range(preset.max_endpoint_attempts):
-        angle = a0 + rng.uniform(-0.5, 0.5)
+        angle = rng.uniform(0.0, 2.0 * math.pi)
         distance = ring_r + rng.uniform(3.5, 5.5)
         start = (
             _clamp(target[0] + distance * math.cos(angle),
@@ -502,11 +544,11 @@ def generate_ring_layout(rng, preset):
         target = (0.0, 0.0)
         ring_r = 3.2
         start = (-8.4, 0.0)
-        # Face the gate at the fallback start (the sampled direction is lost):
-        # rotate the gaps so the first one sits on the start side.
-        shift = math.pi - a0
-        a0 = math.pi
-        gap_angles = [angle + shift for angle in gap_angles]
+        # The fallback start is fixed, but the gates stay random: no rotating
+        # them onto the start side.
+        gap_angles = [rng.uniform(0.0, 2.0 * math.pi)]
+        if gap_count == 2:
+            gap_angles.append(gap_angles[0] + math.pi + rng.uniform(-0.6, 0.6))
 
     gap_half_angle = math.asin(min(1.0, 1.5 / ring_r))
     count = max(10, math.ceil(2.0 * math.pi * ring_r / 1.3))
@@ -522,10 +564,16 @@ def generate_ring_layout(rng, preset):
                     target[1] + ring_r * math.sin(angle)),
             radius=rock_r, restitution=preset.restitution))
 
-    gap_center = (target[0] + ring_r * math.cos(a0),
-                  target[1] + ring_r * math.sin(a0))
-    route = (start, gap_center, target)
-    segments = ((start, gap_center), (gap_center, target))
+    # The intended route enters through the gate nearest the start (the other
+    # gate, when there is one, stays a second opening).
+    start_angle = _angle_to(target, start)
+    gate_angle = min(gap_angles, key=lambda gap: _angular_gap(gap, start_angle))
+    gap_center = (target[0] + ring_r * math.cos(gate_angle),
+                  target[1] + ring_r * math.sin(gate_angle))
+    hull = SHIPS.get(preset.ship_id, SHIPS["ship01"]).hull_radius
+    approach = _around_ring(start, gap_center, target, ring_r, rock_r, hull)
+    route = tuple(approach) + (target,)
+    segments = tuple(zip(route[:-1], route[1:]))
     ring_peers = _peers(ring_obstacles)
     free = rl.place_obstacles(rng, segments, start, target,
                               preset=preset, placed=ring_peers)
@@ -543,66 +591,106 @@ def generate_ring_layout(rng, preset):
 
 
 # ----------------------------------------------------------------- bomb
-def _sample_bomb_endpoints(rng, preset):
-    """Sample (start, target) with the target central enough that the whole
-    blast ring stays inside the world."""
-    best = None
+_BOMB_ROCK_R = 0.75
+_BOMB_RING_STEP = 1.3
+
+
+def _bomb_ring(target, ring_r, preset):
+    """The sealed bumper ring around the target."""
+    count = max(10, math.ceil(2.0 * math.pi * ring_r / _BOMB_RING_STEP))
+    return [ObstacleSpec(
+        center=(target[0] + ring_r * math.cos(2.0 * math.pi * k / count),
+                target[1] + ring_r * math.sin(2.0 * math.pi * k / count)),
+        radius=_BOMB_ROCK_R, restitution=preset.restitution)
+        for k in range(count)]
+
+
+def _bomb_blast_hits(center, obstacles):
+    """How many obstacles a shockwave at ``center`` would destroy."""
+    from .pickups import SHOCKWAVE_BLAST_RADIUS, obstacles_hit_by_blast
+    return len(obstacles_hit_by_blast(center, SHOCKWAVE_BLAST_RADIUS, obstacles)[1])
+
+
+def _sample_bomb_endpoints(rng, preset, ring_r):
+    """Sample (start, target) with the start outside the blast ring."""
+    minimum = max(preset.min_start_target_dist, ring_r + 2.0)
     for _ in range(preset.max_endpoint_attempts * 2):
-        target = (rng.uniform(-5.5, 5.5), rng.uniform(-3.0, 3.0))
+        target = (rng.uniform(-5.0, 5.0), rng.uniform(-3.0, 3.0))
         start = _rand_point(rng, preset.endpoint_margin)
-        span = math.dist(start, target)
-        if span >= preset.min_start_target_dist:
+        if math.dist(start, target) >= minimum:
             return start, target
-        if best is None or span > math.dist(best[0], best[1]):
-            best = (start, target)
-    start, target = best
-    if math.dist(start, target) < preset.min_start_target_dist:
-        start, target = (-8.5, 0.0), (5.0, 0.0)
-    return start, target
+    # The fixed fallback is 13.5 m apart, always more than ``minimum``.
+    return (-8.5, 0.0), (5.0, 0.0)
+
+
+def _place_bomb_shockwave(rng, target, ring_r, obstacles, start, preset):
+    """A shockwave anywhere outside the ring that surely blasts it open.
+
+    Placing it on the start -> target line made the theme a straight shot, so
+    the angle is drawn from the full circle.  The distance from the ring is
+    kept in the band where the 3 m blast still destroys ring rocks, and the
+    pickup stays inside the world and away from the start pad.
+    """
+    margin = 0.7
+    for _ in range(preset.max_place_attempts):
+        angle = rng.uniform(0.0, 2.0 * math.pi)
+        reach = ring_r + rng.uniform(2.0, 2.7)
+        center = (target[0] + reach * math.cos(angle),
+                  target[1] + reach * math.sin(angle))
+        if (abs(center[0]) > config.WORLD_HALF_W - margin or
+                abs(center[1]) > config.WORLD_HALF_H - margin):
+            continue
+        if math.dist(center, start) < 2.5:
+            continue
+        if _bomb_blast_hits(center, obstacles) == 0:
+            continue
+        return center
+    # Deterministic last resort: at this distance the nearest ring rock is at
+    # most sqrt(reach^2 + spacing^2) < blast + rock, so any in-world point
+    # still blasts; pick the one farthest from the start.
+    best = None
+    for k in range(72):
+        angle = 2.0 * math.pi * k / 72
+        center = (target[0] + (ring_r + 2.4) * math.cos(angle),
+                  target[1] + (ring_r + 2.4) * math.sin(angle))
+        if (abs(center[0]) > config.WORLD_HALF_W - margin or
+                abs(center[1]) > config.WORLD_HALF_H - margin):
+            continue
+        if best is None or math.dist(center, start) > math.dist(best, start):
+            best = center
+    if best is not None:
+        return best
+    raise RuntimeError("could not place a shockwave that blasts the ring")
 
 
 def generate_bomb_layout(rng, preset):
     """The target sealed by a bumper ring; a shockwave pickup opens it."""
     from . import random_level as rl
 
-    start, target = _sample_bomb_endpoints(rng, preset)
-    dist = math.dist(start, target) or 1.0
-    ux, uy = (target[0] - start[0]) / dist, (target[1] - start[1]) / dist
-    perp = (-uy, ux)
-
     ring_r = rng.uniform(2.7, 3.5)
-    rock_r = 0.75
-    # Spacing well under the rock diameter: neighbouring rocks overlap, so the
-    # ring is sealed and only the shockwave can open the target.  A per-rock
-    # angular jitter used to leave ship-sized holes between two rocks.
-    count = max(10, math.ceil(2 * math.pi * ring_r / 1.3))
-    obstacles = []
-    for k in range(count):
-        angle = 2 * math.pi * k / count
-        center = (target[0] + ring_r * math.cos(angle),
-                  target[1] + ring_r * math.sin(angle))
-        obstacles.append(ObstacleSpec(center=center, radius=rock_r,
-                                      restitution=preset.restitution))
-
-    # Shockwave pickup on the way in, just outside the ring.
-    reach = ring_r + 2.4
-    jitter = rng.uniform(-1.3, 1.3)
-    shock_center = (target[0] - ux * reach + perp[0] * jitter,
-                    target[1] - uy * reach + perp[1] * jitter)
+    start, target = _sample_bomb_endpoints(rng, preset, ring_r)
+    obstacles = _bomb_ring(target, ring_r, preset)
+    shock_center = _place_bomb_shockwave(rng, target, ring_r, obstacles,
+                                        start, preset)
     pickups = [PickupSpec(center=shock_center, radius=0.5, kind="shockwave")]
 
+    hull = SHIPS.get(preset.ship_id, SHIPS["ship01"]).hull_radius
+    approach = _around_ring(start, shock_center, target, ring_r,
+                            _BOMB_ROCK_R, hull)
+    route = tuple(approach) + (target,)
+    segments = tuple(zip(route[:-1], route[1:]))
+    approach_segments = segments[:-1]
+
     # Scatter a few rocks away from the route for texture.
-    route = (start, shock_center, target)
-    segments = ((start, shock_center), (shock_center, target))
     peers = _peers(obstacles) + [(shock_center, 0.5)]
-    extra = rl.place_obstacles(rng, (segments[0],), start, target,
+    extra = rl.place_obstacles(rng, approach_segments, start, target,
                                preset=preset, placed=peers)
     obstacles.extend(extra)
 
     peers = _peers(obstacles) + [(p.center, p.radius) for p in pickups]
-    # Extra pickups only on the start -> shockwave leg (inside the ring is a
-    # dead zone until the ring is blasted).
-    extra_pickups = rl.place_pickups(rng, (segments[0],), start, target,
+    # Extra pickups only on the approach (inside the ring is a dead zone
+    # until the ring is blasted).
+    extra_pickups = rl.place_pickups(rng, approach_segments, start, target,
                                      placed=peers, preset=preset)
     pickups.extend(extra_pickups)
 
