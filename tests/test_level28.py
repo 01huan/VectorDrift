@@ -200,3 +200,12 @@ def test_the_reference_answer_of_section_two_has_a_second_to_spare():
     limit = flight.max_steps * config.DT              # with the 3 s of the Extratime
     assert limit == pytest.approx(SECTION_2.time_limit + 3.0, abs=0.01)
     assert flight.time <= limit - check.SPARE_SECONDS
+
+
+# --- criterion 8: the difficulty index ----------------------------------------------------------------
+def test_the_index_of_second_wind_lies_between_change_of_course_and_rush_hour():
+    one = difficulty_index.section_score(SECTION_1, HintAnswer(*FORMULA_1, blocks=tuple(BLOCKS_1)))
+    two = difficulty_index.section_score(SECTION_2, HintAnswer(*FORMULA_2, blocks=tuple(BLOCKS_2)))
+    assert (two.blocks, two.nz, two.frac, two.key, two.timed) == (2, 3, 2, 1, 1)
+    assert one.total < two.total                                       # 5.20 and 7.60
+    assert 7.3 <= difficulty_index.level_index([one.total, two.total]) <= 8.7     # 8.00
