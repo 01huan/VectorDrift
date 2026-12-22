@@ -1296,6 +1296,8 @@ _LEVEL_28_SECTION_2 = SectionSpec(
         ObstacleSpec(center=(-6.0, -7.2), radius=0.6),
         # Above the way down to the planet, against ships that drop on it from high up.
         ObstacleSpec(center=(5.6, -3.8), radius=0.8),
+        # Between the wall and the pillar, high over the way up from the gap.
+        ObstacleSpec(center=(-2.8, 0.2), radius=0.8),
     ),
     pickups=(PickupSpec(center=(-4.8, -6.95), radius=0.45, kind="extratime"),),
 )
