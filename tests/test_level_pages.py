@@ -9,6 +9,7 @@ from vector_drift import config, data
 from vector_drift.config import px
 from vector_drift.data import all_levels, level_number
 from vector_drift.level_pages import WHEEL_COOLDOWN
+from vector_drift.level_presets import RANDOM_LEVEL_ID, is_dynamic_level
 from vector_drift.scenes import levels as levels_module
 from vector_drift.scenes.base import SceneManager
 from vector_drift.scenes.levels import LevelSelectScene
@@ -79,7 +80,8 @@ def _wheel(scene, y, now, monkeypatch):
 
 # --- every slot is a level -------------------------------------------------------------
 def test_real_levels_show_up_to_the_planned_count():
-    highest = max(level_number(lv.id) for lv in all_levels())
+    # Random Drift has its own page now, not a slot in the campaign grid.
+    highest = max(level_number(lv.id) for lv in all_levels() if not is_dynamic_level(lv.id))
     pages = _walk_pages(_scene())
     _assert_covers(pages, max(highest, config.PLANNED_LEVELS))
 
@@ -191,7 +193,7 @@ def test_arrows_sit_at_the_screen_sides_centred_on_the_grid():
 def test_arrows_do_not_overlap_the_other_buttons():
     scene = _scene()
     others = [scene.menu_button, scene.shop_button, scene.editor_button, scene.tutorial_button,
-              scene.continue_button]
+              scene.daily_button, scene.random_button, scene.continue_button]
     for arrow in (scene.prev_arrow, scene.next_arrow):
         assert 0 <= arrow.rect.left and arrow.rect.right <= config.WINDOW_W
         for button in others:
@@ -210,6 +212,70 @@ def test_hover_brightens_an_enabled_arrow(monkeypatch):
     assert scene.next_arrow.color() != levels_module.PageArrow(1, scene.next_arrow.rect).color()
     motion((config.WINDOW_W // 2, px(20)))
     assert not scene.next_arrow.hover
+
+
+# --- Random Drift entry ----------------------------------------------------------------
+def test_the_random_drift_button_sits_in_the_top_row():
+    scene = _scene()
+    button = scene.random_button
+    assert button.label == "Random Drift"
+    assert button.rect.right <= scene.daily_button.rect.left
+    assert button.rect.y == scene.daily_button.rect.y
+    assert button.rect.size == scene.daily_button.rect.size
+    for other in (scene.daily_button, scene.tutorial_button, scene.lab_button,
+                  scene.editor_button, scene.shop_button):
+        assert not button.rect.colliderect(other.rect), other.label
+    assert not button.rect.colliderect(scene.grid_rect())
+    for arrow in (scene.prev_arrow, scene.next_arrow):
+        assert not button.rect.colliderect(arrow.rect)
+
+
+def test_the_random_drift_button_opens_the_difficulty_page():
+    from vector_drift.scenes.random_page import RandomDriftScene
+
+    manager = _manager()
+    scene = _scene(manager)
+    _click(scene, scene.random_button.rect.center)
+    assert isinstance(manager.scene, RandomDriftScene)
+
+
+def test_a_checkin_overlay_keeps_the_random_drift_button_from_acting():
+    manager = _manager()
+    scene = _scene(manager)
+    scene.open_checkin_card()
+    _click(scene, scene.random_button.rect.center)
+    assert manager.scene is scene
+    assert scene.page == 0
+
+
+def test_enter_after_a_random_level_opens_the_random_page():
+    from vector_drift.scenes.random_page import RandomDriftScene
+
+    manager = _manager()
+    scene = _scene(manager)
+    manager.session.level_id = RANDOM_LEVEL_ID
+    _key(scene, pygame.K_RETURN)
+    assert isinstance(manager.scene, RandomDriftScene)
+
+
+def test_enter_resumes_a_campaign_level(monkeypatch):
+    from vector_drift.scenes import game as game_module
+
+    monkeypatch.setattr(game_module, "GameScene", lambda manager: SimpleNamespace(music=None))
+    manager = _manager()
+    scene = _scene(manager)
+    manager.session.level_id = 5
+    _key(scene, pygame.K_RETURN)
+    assert manager.session.level_id == 5
+    assert manager.scene is not scene
+
+
+def test_coming_back_from_a_random_level_shows_the_page_the_player_left():
+    manager = _manager()
+    scene = _scene(manager)
+    scene._turn(1)
+    manager.session.level_id = RANDOM_LEVEL_ID
+    assert _scene(manager).page == 1
 
 
 # --- keys and wheel --------------------------------------------------------------------

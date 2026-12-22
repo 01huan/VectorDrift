@@ -10,9 +10,9 @@ from ..daily_records import get_record
 from ..data import all_levels, is_custom_level, level_number
 from ..level_pages import (PER_PAGE, can_next, can_prev, clamp_page, levels_on_page,
                            page_count, restore_page, wheel_step)
-from ..level_presets import get_preset, is_dynamic_level
+from ..level_presets import is_dynamic_level
 from ..image_assets import COIN_BALANCE
-from ..ui import Button, draw_coins, draw_text, icon_surface, wrap_text
+from ..ui import Button, draw_coins, draw_text, icon_surface
 from .base import Scene
 from .levels_hud import (CheckinButton, ClaimedNotice, HudNumbers, checkin_button_top,
                          draw_shard_counter, draw_tooltip, first_checkin_button_top,
@@ -43,7 +43,7 @@ DOTS_BELOW_GRID = 14         # from the grid bottom to the dots' centre
 
 
 def grid_origin():
-    """Top-left of the 3x3 card grid, in base px."""
+    """Top-left of the level-card grid, in base px."""
     grid_w = COLS * CARD_W + (COLS - 1) * GAP
     return (config.BASE_W - grid_w) // 2, GRID_TOP
 
@@ -153,12 +153,14 @@ class LevelSelectScene(Scene):
             lv.id for lv in all_levels()
             if not is_custom_level(lv.id) and lv.id not in custom_ids
         ]
-        # Cards go by the number shown (data.level_number), not the id: the
-        # random levels' ids are 999 (Easy) and 998 (Hard), their cards sit
-        # after the last fixed level.
+        # The campaign grid pages through the fixed levels only; the random
+        # levels have their own Random Drift page, reached from the top row
+        # like the Daily Challenge, so they are not paginated here.
+        campaign_ids = [lid for lid in base_level_ids if not is_dynamic_level(lid)]
+        # Cards go by the number shown (data.level_number), not the id.
         # level_ids lists the card keys in that order: a level's id, or the
         # slot number itself for a "Coming soon" placeholder.
-        by_number = {level_number(lid): lid for lid in base_level_ids}
+        by_number = {level_number(lid): lid for lid in campaign_ids}
         highest = max(max(by_number, default=0), config.PLANNED_LEVELS)
         self.level_ids = [by_number.get(n, n) for n in range(1, highest + 1)]
         self.level_numbers = {key: n for n, key in enumerate(self.level_ids, start=1)}
@@ -175,16 +177,23 @@ class LevelSelectScene(Scene):
         self._last_wheel = None     # time of the last wheel event (one gesture, one page)
         self.menu_button = Button((px(40), config.WINDOW_H - px(86), px(180), px(46)), "Main Menu",
                                   style="plain", font_size=17)
-        self.shop_button = Button((config.WINDOW_W - px(180), px(20), px(160), px(40)), "Shop",
-                                 style="primary", font_size=17)
-        self.editor_button = Button((config.WINDOW_W - px(360), px(20), px(160), px(40)), "Level Editor",
-                                   style="plain", font_size=17)
-        self.lab_button = Button((config.WINDOW_W - px(540), px(20), px(160), px(40)), "Workshop",
-                                 style="plain", font_size=17)
-        self.tutorial_button = Button((config.WINDOW_W - px(720), px(20), px(160), px(40)), TUTORIAL_LABEL,
-                                     style="plain", font_size=17)
-        self.daily_button = Button((config.WINDOW_W - px(900), px(20), px(160), px(40)), "Daily",
-                                   style="plain", font_size=17)
+        # Top-right button row: 150-wide buttons with a 12 px gap, right
+        # margin 20.  Random Drift sits next to Daily: both are their own
+        # pages, so the random levels are not buried on the last grid page.
+        # Font 16 (like the main menu's corner buttons) keeps the longest
+        # Japanese labels inside their button at every UI scale.
+        self.shop_button = Button((config.WINDOW_W - px(170), px(20), px(150), px(40)), "Shop",
+                                 style="primary", font_size=16)
+        self.editor_button = Button((config.WINDOW_W - px(332), px(20), px(150), px(40)), "Level Editor",
+                                   style="plain", font_size=16)
+        self.lab_button = Button((config.WINDOW_W - px(494), px(20), px(150), px(40)), "Workshop",
+                                 style="plain", font_size=16)
+        self.tutorial_button = Button((config.WINDOW_W - px(656), px(20), px(150), px(40)), TUTORIAL_LABEL,
+                                     style="plain", font_size=16)
+        self.daily_button = Button((config.WINDOW_W - px(818), px(20), px(150), px(40)), "Daily",
+                                   style="plain", font_size=16)
+        self.random_button = Button((config.WINDOW_W - px(980), px(20), px(150), px(40)), "Random Drift",
+                                    style="plain", font_size=16)
         # Placed for real under the level row on every draw; this first guess
         # is the same spot, so a click before the first frame still lands.
         self.checkin_button = CheckinButton(first_checkin_button_top())
@@ -243,6 +252,12 @@ class LevelSelectScene(Scene):
         self.audio.play("click")
         from .daily_page import DailyScene
         self.manager.switch(DailyScene(self.manager))
+
+    def _open_random(self):
+        """The Random Drift button: the page where a difficulty is chosen."""
+        self.audio.play("click")
+        from .random_page import RandomDriftScene
+        self.manager.switch(RandomDriftScene(self.manager))
 
     def daily_check_rect(self):
         """Where the Daily button shows today's clear (a check mark), else None.
@@ -418,6 +433,7 @@ class LevelSelectScene(Scene):
             self.lab_button.handle_event(event)
             self.tutorial_button.handle_event(event)
             self.daily_button.handle_event(event)
+            self.random_button.handle_event(event)
             self.checkin_button.handle_event(event)
             self.continue_button.handle_event(event)
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
@@ -431,6 +447,9 @@ class LevelSelectScene(Scene):
                     else:
                         self.audio.play("error")
                     return
+            if self.random_button.handle_event(event) == "click":
+                self._open_random()
+                return
             for arrow in (self.prev_arrow, self.next_arrow):
                 if arrow.rect.collidepoint(event.pos):
                     self._turn(arrow.direction)     # a disabled arrow does nothing
@@ -465,8 +484,15 @@ class LevelSelectScene(Scene):
                 self._to_menu()
                 return
             if event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
-                fallback = next(iter(self.levels))
-                self._start(self.session.level_id if self.session.level_id in self.levels else fallback)
+                # Resume the level the player was on; a random level lives on
+                # its own page, so it opens that instead of an invisible card.
+                current = self.session.level_id
+                if current in self.level_ids and current in self.levels:
+                    self._start(current)
+                elif is_dynamic_level(current):
+                    self._open_random()
+                else:
+                    self._start(next(iter(self.levels)))
                 return
         if self.continue_button.handle_event(event) == "click":
             self._start_continue()
@@ -503,6 +529,7 @@ class LevelSelectScene(Scene):
         self.tutorial_button.draw(surface)
         self.daily_button.draw(surface)
         self._draw_daily_check(surface)
+        self.random_button.draw(surface)
         self.editor_button.draw(surface)
         self.lab_button.draw(surface)
         self.shop_button.draw(surface)
@@ -525,7 +552,7 @@ class LevelSelectScene(Scene):
         return time.monotonic()
 
     def grid_rect(self):
-        """The 3x3 card grid on screen (whole grid, even on a short last page)."""
+        """The level-card grid on screen (whole grid, even on a short last page)."""
         left, top = grid_origin()
         w, h = _grid_size()
         return pygame.Rect(px(left), px(top), px(w), px(h))
@@ -600,33 +627,9 @@ class LevelSelectScene(Scene):
         draw_text(surface, str(self.level_numbers.get(lid, lid)), (rect.x + px(18), rect.y + px(10)), 44,
                   config.TEXT, kind="bold")
         name_y, status_y = rect.y + px(78), rect.y + px(116)
-        lines, size = [], 13
-        if is_dynamic_level(lid):
-            try:
-                blurb = get_preset(lid).card_blurb
-            except KeyError:
-                blurb = "New maze every visit"
-            # Wrap to the card (two lines at most, shrinking the font if needed);
-            # a second line lifts the name and pushes the status down.
-            width = rect.w - px(36)
-            while size > 10 and len(wrap_text(blurb, size, width)) > 2:
-                size -= 1
-            lines = wrap_text(blurb, size, width)[:2]
-            extra = (len(lines) - 1) * (size + 2)
-            name_y -= px(extra // 2)
-            status_y = name_y + px(46 + extra)
         draw_text(surface, level.name, (rect.x + px(18), name_y), 17, config.TEXT, kind="bold")
-        for k, line in enumerate(lines):
-            draw_text(surface, line, (rect.x + px(18), name_y + px(22 + k * (size + 2))), size,
-                      config.ACCENT)
-        if is_dynamic_level(lid):
-            # A new map every visit: how many were cleared, not one best time
-            # (session.records still keeps it, it is just not shown).
-            maps = int(getattr(self.session, "random_maps_cleared", 0) or 0)
-            status = f"Maps cleared {maps}" if maps > 0 else None
-        else:
-            best = self.session.records.get(lid)
-            status = f"Best {best:.2f} s" if best is not None else None
+        best = self.session.records.get(lid)
+        status = f"Best {best:.2f} s" if best is not None else None
         if status is None:
             draw_text(surface, "Not cleared yet", (rect.x + px(18), status_y), 13, config.TEXT_DIM, anchor="midleft")
         else:

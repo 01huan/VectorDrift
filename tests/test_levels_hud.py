@@ -39,8 +39,8 @@ def _drawn(manager):
 
 
 def _top_buttons(scene):
-    return [scene.daily_button, scene.tutorial_button, scene.lab_button, scene.editor_button,
-            scene.shop_button]
+    return [scene.random_button, scene.daily_button, scene.tutorial_button, scene.lab_button,
+            scene.editor_button, scene.shop_button]
 
 
 def test_counter_shows_shards_out_of_ten():
