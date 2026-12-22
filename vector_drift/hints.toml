@@ -635,3 +635,30 @@ answers = [
     { kind = "pull", options = { axis = "y" }, params = { c = 0, m = 0, k = 4 } },
   ] },
 ]
+
+[level.27.section.1]
+steps = [
+  "The wall runs from edge to edge. The Shockwave below it blasts away its lower part, so fly down to it first and then up through the gap to the checkpoint.",
+  "The swing from {level:15} does it: Fy = -4y takes the ship from 5 m below the line y = 0 up over the rock in front of it, down to the Shockwave and up again through the gap. A steady Fx = 1.5 brings it to the Shockwave at the low point of its swing.",
+]
+answer_note = "Push right while swinging around the line y = 0:"
+answers = [
+  { fx = "1.5", fy = "-4y", blocks = [
+    { kind = "push", options = {}, params = { fx = 1.5, fy = 0 } },
+    { kind = "pull", options = { axis = "y" }, params = { c = 0, m = 0, k = 4 } },
+  ] },
+]
+
+[level.27.section.2]
+steps = [
+  "Climb left of the low column, drop straight down between the two columns and rise right of the high one to the planet. The path turns one way and then the other.",
+  "One swirl turns one way only, and from rest it spirals out wider and wider, as in {level:2}. Hold it back with a pull toward a line through its center: the pull keeps the ship near that line, so it turns back.",
+  "Center the swirl at (2, 1): F = (-(y - 1), x - 2). Add a pull toward the line y = 1 that is 4 times as strong, Fy += 4(1 - y). Together they fly the ship over the low column, straight down between the two and up to the planet.",
+]
+answer_note = "A swirl around (2, 1), held by a pull toward y = 1:"
+answers = [
+  { fx = "-(y - 1)", fy = "x - 2 + 4(1 - y)", blocks = [
+    { kind = "swirl", options = { direction = "ccw" }, params = { a = 2, b = 1, sx = 1, sy = 1 } },
+    { kind = "pull", options = { axis = "y" }, params = { c = 1, m = 0, k = 4 } },
+  ] },
+]

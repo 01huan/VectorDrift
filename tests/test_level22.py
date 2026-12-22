@@ -28,7 +28,7 @@ def test_first_switch_is_a_fixed_one_screen_level_between_off_the_map_and_turnin
     ids = [level.id for level in data.LEVELS]
     place = ids.index(22)
     assert ids[place - 1:place + 2] == [11, 22, 12]
-    assert level_number(22) == 20
+    assert level_number(22) == 21
     assert LEVEL.lives == 5
 
 
@@ -114,7 +114,7 @@ def test_the_reference_answer_has_a_second_to_spare():
 # --- rewards --------------------------------------------------------------------------------------------
 def test_first_switch_gives_the_xp_of_its_number():
     from vector_drift.progression import fixed_level_base_xp
-    assert fixed_level_base_xp(22) == 480
+    assert fixed_level_base_xp(22) == 500
 
 
 def test_first_switch_flies_the_first_ship_again():

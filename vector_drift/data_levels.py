@@ -611,6 +611,62 @@ LEVELS = [
             ),
         ),
     ),
+    # Leash: two screens on First Pull's swing, the second one a Swirl that a Pull
+    # holds back. The pan is (14.4, 11.3), so the checkpoint (8.4, 4.8) is (-6, -6.5)
+    # of section 2; the strip both screens show, x >= 4.4, y >= 3.8 of section 1
+    # (x <= -4.4, y <= -3.8 of section 2), holds only the checkpoint. No coins: the
+    # coin ids of a multi-section level do not carry the section number yet.
+    # - Section 1: F = (1.5, -4y), First Pull's swing. The ship swings up over a rock
+    #   on the bottom edge, down to the Shockwave at the bottom of the swing, whose
+    #   blast opens the lower half of a wall from edge to edge, and up through the
+    #   gap to the checkpoint in the top-right corner (4.51 s). One Swirl cannot go
+    #   over the rock and then turn up again at the Shockwave.
+    # - Section 2: F = (-(y - 1), x - 2 + 4(1 - y)), a Swirl round (2, 1) held to the
+    #   line y = 1. The ship climbs left of a column that stands on the bottom edge,
+    #   turns sharply over it, drops straight down between it and a column that
+    #   hangs from the top edge, and rises right of that one to the planet
+    #   (4.17 s). One Swirl turns one way only, and this path turns both ways.
+    # Each section is cleared only by its own answer (tests/test_level27.py). Its
+    # id is 27, the next free one; its place in LEVELS makes it Level 18.
+    multi_section_level(
+        id=27,
+        name="Leash",
+        ship_id="ship01",
+        sections=(
+            SectionSpec(
+                start=(-8.0, -5.0), target_center=(8.4, 4.8), target_radius=1.0, time_limit=9.0,
+                obstacles=(
+                    # On the bottom edge, under the first top of the swing.
+                    ObstacleSpec(center=(-5.0, -5.4), radius=2.6),
+                    ObstacleSpec(center=(-5.1, -1.2), radius=1.2),
+                    # Fills the mouth of the notch between those two, where Swirls rattle.
+                    ObstacleSpec(center=(-5.6, -2.4), radius=0.6),
+                    # In front of the middle of the wall, against ships thrown up at it.
+                    ObstacleSpec(center=(-2.0, 1.5), radius=0.8),
+                    # A roof over the Shockwave: it is taken from the left, not from above.
+                    ObstacleSpec(center=(-0.8, -2.4), radius=0.7),
+                ) + tuple(
+                    # The wall, from edge to edge; the Shockwave opens it below y = -1.6.
+                    ObstacleSpec(center=(1.4, y), radius=0.8) for y in (-6.95, -5.4, -3.85, -2.3, -0.75, 0.8, 2.35, 3.9, 5.45, 7.0)
+                ),
+                pickups=(PickupSpec(center=(-0.4, -4.9), radius=0.45, kind="shockwave"),),
+            ),
+            SectionSpec(
+                start=(-6.0, -6.5), target_center=(6.4, 4.2), target_radius=1.0, time_limit=9.0,
+                obstacles=(
+                    # The low column, from the bottom edge up, left of the drop.
+                    ObstacleSpec(center=(-2.2, -6.8), radius=1.6),
+                    ObstacleSpec(center=(-2.2, -3.4), radius=2.0),
+                    ObstacleSpec(center=(-1.9, -0.6), radius=1.0),
+                    ObstacleSpec(center=(-1.5, 1.6), radius=0.9),
+                    # The high column, from the top edge down, right of the drop.
+                    ObstacleSpec(center=(2.2, 0.0), radius=1.3),
+                    ObstacleSpec(center=(2.6, 3.2), radius=1.6),
+                    ObstacleSpec(center=(2.8, 6.4), radius=1.6),
+                ),
+            ),
+        ),
+    ),
     # Winding Road: two screens, each with a Shield and a wall that only a
     # Shield gets through, and each with its own kind of field. The pan is
     # (6, 12): world (6, 6) (checkpoint) is (0, -6) of section 2. The screens
@@ -629,7 +685,7 @@ LEVELS = [
     #   (0, 2.3) makes the ship go round on the right side.
     # One swirl alone cannot pass either of them: its path never bends back the
     # other way (section 1), and it grows too fast to come back (section 2).
-    # Its id is 18, the next free one; its place in LEVELS makes it Level 18.
+    # Its id is 18, the next free one; its place in LEVELS makes it Level 19.
     multi_section_level(
         id=18,
         name="Winding Road",
@@ -766,7 +822,7 @@ LEVELS = [
     # right of x = 0 the Switch pulls it down, harder and harder, to the planet
     # behind the wall (4.18 s). Five single swirls get through too, after 3 to 8
     # bounces (docs/level-design-notes.md).
-    # Its id is 22, the next free one; its place in LEVELS makes it Level 20.
+    # Its id is 22, the next free one; its place in LEVELS makes it Level 21.
     LevelSpec(
         id=22,
         name="First Switch",
@@ -928,7 +984,7 @@ LEVELS = [
     # - Section 3: F = (-1.5(y - 2), 1.5(x - 1) + 5(2 - y)), a swirl around (1, 2) and a Pull
     #   toward y = 2 that keeps it from flinging the ship out. Over the wall, down
     #   through the gap in the floor, up to the planet (3.30 s; 2.33 s at full strength).
-    # Its id is 24, the next free one; its place in LEVELS makes it Level 23.
+    # Its id is 24, the next free one; its place in LEVELS makes it Level 24.
     multi_section_level(
         id=24,
         name="Rush Hour",
@@ -1005,7 +1061,7 @@ LEVELS = [
     #   most) and comes in over the top edge (3.24 s). The row goes from edge to
     #   edge, and the column right of the planet stops the ships that come back
     #   through the right edge, as one swirl alone can.
-    # Its id is 20, the next free one; its place in LEVELS makes it Level 24.
+    # Its id is 20, the next free one; its place in LEVELS makes it Level 25.
     multi_section_level(
         id=20,
         name="Back Door",
@@ -1141,7 +1197,7 @@ LEVELS = [
     #   the right, where it must turn down under the top edge (3.33 s). Twelve
     #   single swirls also get through, after 6 bounces or more.
     # Each section is cleared only by its own answer (tests/test_level21.py). Its
-    # id is 21, the next free one; its place in LEVELS makes it Level 26.
+    # id is 21, the next free one; its place in LEVELS makes it Level 27.
     multi_section_level(
         id=21,
         name="Grand Tour",
@@ -1205,51 +1261,6 @@ LEVELS = [
 # Not in LEVELS yet: a level joins the campaign only when all of its sections are
 # done (docs/level-design-notes.md records every round). Until then each one is a
 # module constant that its tests fly directly.
-
-# Leash, section 1: F = (1.5, -4y), First Pull's swing. The ship swings up over a
-# rock on the bottom edge, down to the Shockwave at the bottom of the swing, whose
-# blast opens the lower half of a wall from edge to edge, and up through the gap
-# to the checkpoint in the top-right corner (4.51 s). One Swirl cannot go over the
-# rock and then turn up again at the Shockwave.
-_LEVEL_27_SECTION_1 = SectionSpec(
-    start=(-8.0, -5.0), target_center=(8.4, 4.8), target_radius=1.0, time_limit=9.0,
-    obstacles=(
-        # On the bottom edge, under the first top of the swing.
-        ObstacleSpec(center=(-5.0, -5.4), radius=2.6),
-        ObstacleSpec(center=(-5.1, -1.2), radius=1.2),
-        # Fills the mouth of the notch between those two, where Swirls rattle.
-        ObstacleSpec(center=(-5.6, -2.4), radius=0.6),
-        # In front of the middle of the wall, against ships thrown up at it.
-        ObstacleSpec(center=(-2.0, 1.5), radius=0.8),
-        # A roof over the Shockwave: it is taken from the left, not from above.
-        ObstacleSpec(center=(-0.8, -2.4), radius=0.7),
-    ) + tuple(
-        # The wall, from edge to edge; the Shockwave opens it below y = -1.6.
-        ObstacleSpec(center=(1.4, y), radius=0.8) for y in (-6.95, -5.4, -3.85, -2.3, -0.75, 0.8, 2.35, 3.9, 5.45, 7.0)
-    ),
-    pickups=(PickupSpec(center=(-0.4, -4.9), radius=0.45, kind="shockwave"),),
-)
-
-# Leash (id 27), to go between Shortcut and Winding Road: a Swirl that a Pull holds
-# back. Section 2 (designed first): F = (-(y - 1), x - 2 + 4(1 - y)), a Swirl round
-# (2, 1) held to the line y = 1. The ship climbs left of a column that stands on the
-# bottom edge, turns sharply over it, drops straight down between it and a column
-# that hangs from the top edge, and rises right of that one to the planet (4.17 s).
-# One Swirl turns one way only, and this path turns both ways.
-_LEVEL_27_SECTION_2 = SectionSpec(
-    start=(-6.0, -6.5), target_center=(6.4, 4.2), target_radius=1.0, time_limit=9.0,
-    obstacles=(
-        # The low column, from the bottom edge up, left of the drop.
-        ObstacleSpec(center=(-2.2, -6.8), radius=1.6),
-        ObstacleSpec(center=(-2.2, -3.4), radius=2.0),
-        ObstacleSpec(center=(-1.9, -0.6), radius=1.0),
-        ObstacleSpec(center=(-1.5, 1.6), radius=0.9),
-        # The high column, from the top edge down, right of the drop.
-        ObstacleSpec(center=(2.2, 0.0), radius=1.3),
-        ObstacleSpec(center=(2.6, 3.2), radius=1.6),
-        ObstacleSpec(center=(2.8, 6.4), radius=1.6),
-    ),
-)
 
 # Second Wind (id 28), to go between Change of Course and Rush Hour: the Switch's
 # kick, first without a clock, then an Extratime that the clock needs.

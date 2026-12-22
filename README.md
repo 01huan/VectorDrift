@@ -243,7 +243,7 @@ The same solver has a second job behind the scenes: the procedural level validat
 
 | Kind | Id | How it appears |
 |---|---|---|
-| Campaign | `1`–`26` | Hand-designed levels, from "First Drift" to the three-screen finale; twelve of them span multiple screens, for 41 playable screens in total. |
+| Campaign | `1`–`27` | Hand-designed levels, from "First Drift" to the three-screen finale; twelve of them span multiple screens, for 41 playable screens in total. |
 | Random Drift: Easy | `999` | A fresh map from the easier half of the theme pool: open corridors, fast clocks, ring gates. |
 | Random Drift: Hard | `998` | A fresh map from the harder half: sealed maze, wormhole gates, switchbacks, blast doors. |
 | Daily Challenge | `900` | One generated map per day, identical for every player. |

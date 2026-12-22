@@ -40,6 +40,8 @@ def test_next_campaign_level_id_follows_the_campaign():
     assert data.next_campaign_level_id(2) == 5
     assert data.next_campaign_level_id(5) == 26            # First Extratime -> Jump Start
     assert data.next_campaign_level_id(26) == 6            # -> First Unbound
+    assert data.next_campaign_level_id(10) == 27           # Shortcut -> Leash
+    assert data.next_campaign_level_id(27) == 18           # -> Winding Road
 
 
 def test_only_fixed_campaign_levels_have_a_next():
