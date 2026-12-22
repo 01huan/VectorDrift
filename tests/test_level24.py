@@ -42,7 +42,7 @@ def test_rush_hour_is_a_fixed_three_section_level_between_change_of_course_and_b
     ids = [level.id for level in data.LEVELS]
     place = ids.index(24)
     assert ids[place - 1:place + 2] == [13, 24, 20]
-    assert level_number(24) == 21
+    assert level_number(24) == 22
     assert LEVEL.lives == 5
     assert section_shift(LEVEL, 0) == pytest.approx((17.8, 0.8))
     assert section_shift(LEVEL, 1) == pytest.approx((17.6, 3.8))
@@ -228,7 +228,7 @@ def test_rush_hour_plays_through_its_checkpoints_to_the_win():
 # --- rewards --------------------------------------------------------------------------------------------
 def test_rush_hour_gives_the_xp_of_its_number():
     from vector_drift.progression import fixed_level_base_xp
-    assert fixed_level_base_xp(24) == 500
+    assert fixed_level_base_xp(24) == 520
 
 
 def test_rush_hour_flies_the_first_ship_again():

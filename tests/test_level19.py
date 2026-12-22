@@ -29,7 +29,7 @@ def test_first_ramp_is_a_fixed_level_between_first_shield_and_borrowed_time():
     ids = [level.id for level in data.LEVELS]
     place = ids.index(19)
     assert ids[place - 1:place + 2] == [7, 19, 16]
-    assert level_number(19) == 9
+    assert level_number(19) == 10
 
 
 def test_start_planet_and_clock():
@@ -116,13 +116,13 @@ def test_the_reference_answer_has_a_second_to_spare():
 
 
 # --- rewards --------------------------------------------------------------------------------------------
-def test_first_ramp_gives_level_nine_xp():
+def test_first_ramp_gives_the_xp_of_its_number():
     from vector_drift.progression import fixed_level_base_xp
-    assert fixed_level_base_xp(19) == 260
+    assert fixed_level_base_xp(19) == 280
 
 
-def test_first_ramp_flies_the_level_nine_ship():
-    assert default_ship_id(19) == "ship09"
+def test_first_ramp_flies_the_ship_of_its_number():
+    assert default_ship_id(19) == "ship10"
 
 
 # --- translations -----------------------------------------------------------------------------------------

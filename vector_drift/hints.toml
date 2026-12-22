@@ -607,3 +607,17 @@ answers = [
     { kind = "pull", options = { axis = "y" }, params = { c = 2, m = 0, k = 5 } },
   ] },
 ]
+
+[level.25]
+steps = [
+  "A big rock sits on the bottom edge and a column hangs from the top edge. The way is an S: over the rock, under the column, up to the planet. No single force bends both ways like that, so use two pulls.",
+  "The pull from {level:15} swings the ship around a line. Use one on x and one on y. Fx = -1 - x swings the ship from x = -9 across to x = 7, just once in the time the map needs.",
+  "Fy = k(-1 - y) swings it around the line y = -1 at the same time: from y = -5 up to y = 3 and back. A pull that is 4 times as strong swings twice as fast. With k = 9 it swings three times as fast as the pull on x: up over the rock, down under the column, up again into the planet.",
+]
+answer_note = "A pull toward x = -1 and one nine times as strong toward y = -1:"
+answers = [
+  { fx = "-1 - x", fy = "9(-1 - y)", blocks = [
+    { kind = "pull", options = { axis = "x" }, params = { c = -1, m = 0, k = 1 } },
+    { kind = "pull", options = { axis = "y" }, params = { c = -1, m = 0, k = 9 } },
+  ] },
+]

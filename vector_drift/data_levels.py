@@ -53,6 +53,29 @@ LEVELS = [
             ObstacleSpec(center=(0.0, 2.0), radius=1.2),
         ),
     ),
+    # Seesaw: two Pulls, one on x and one on y. The pull on y is nine times as strong,
+    # so it swings three times as fast: up, down and up again while x swings across
+    # once. Reference solution: F = (-1 - x, 9(-1 - y)). The ship goes over the rock
+    # on the bottom edge, under the column that hangs from the top edge and up to
+    # the planet (2.88 s). One swirl turns one way only: it can go over the first
+    # or under the second, not both. Its id is 25, the next free one; its place in
+    # LEVELS makes it Level 3.
+    LevelSpec(
+        id=25,
+        name="Seesaw",
+        start=(-9.0, -5.0),
+        target_center=(7.0, 3.0),
+        target_radius=1.0,
+        ship_id="ship01",
+        time_limit=9.0,
+        obstacles=(
+            # Over this one, from the bottom edge up.
+            ObstacleSpec(center=(-3.5, -4.4), radius=3.0),
+            # Under this column, from the top edge down.
+            ObstacleSpec(center=(3.0, -0.4), radius=2.4),
+            ObstacleSpec(center=(3.0, 4.8), radius=2.8),
+        ),
+    ),
     # Shockwave intro: a ring of 9 bumpers (r 2.6 m around the target, every
     # 40 deg from 180 deg) seals the target until one shockwave blasts a gap.
     # Reference solutions: Fx = 3, Fy = -x - 2y (top shockwave) or
@@ -253,7 +276,7 @@ LEVELS = [
     #   takes the ones that dive too deep, the wall leans to the right to stop the
     #   ones that climb too early, and the rock at (-5.7, -4.0) stands where they go
     #   down. Two single swirls on the design grid still arrive, off a rock.
-    # Its id is 19, the next free one; its place in LEVELS makes it Level 9.
+    # Its id is 19, the next free one; its place in LEVELS makes it Level 10.
     LevelSpec(
         id=19,
         name="First Ramp",
@@ -291,7 +314,7 @@ LEVELS = [
     #   that without a lucky bounce, because it always turns the same way.
     # - 3 s: a field k times as strong flies the same path sqrt(k) times as fast,
     #   so a longer limit could be beaten by just pushing harder.
-    # Its id is 16, the next free one; its place in LEVELS makes it Level 10.
+    # Its id is 16, the next free one; its place in LEVELS makes it Level 11.
     LevelSpec(
         id=16,
         name="Borrowed Time",
@@ -340,7 +363,7 @@ LEVELS = [
     #   its rocks is at the ship's own height, so a level push comes straight back.
     # - The column at x = 5.7 hangs from the top edge: the ship has to fly down,
     #   round its lower end and up again to reach the planet.
-    # Its id is 17, the next free one; its place in LEVELS makes it Level 11.
+    # Its id is 17, the next free one; its place in LEVELS makes it Level 12.
     LevelSpec(
         id=17,
         name="U-Turn",
@@ -444,7 +467,7 @@ LEVELS = [
     # - Section 2: F = (2, -4y). The ship swings over the wall, takes the Shield at
     #   the bottom of the swing and goes up through the corner of the box (4.09 s).
     #   The box is two rocks thick everywhere else, and a Shield passes one.
-    # Its id is 23, the next free one; its place in LEVELS makes it Level 14.
+    # Its id is 23, the next free one; its place in LEVELS makes it Level 15.
     multi_section_level(
         id=23,
         name="Breakthrough",
@@ -578,7 +601,7 @@ LEVELS = [
     #   (0, 2.3) makes the ship go round on the right side.
     # One swirl alone cannot pass either of them: its path never bends back the
     # other way (section 1), and it grows too fast to come back (section 2).
-    # Its id is 18, the next free one; its place in LEVELS makes it Level 16.
+    # Its id is 18, the next free one; its place in LEVELS makes it Level 17.
     multi_section_level(
         id=18,
         name="Winding Road",
@@ -715,7 +738,7 @@ LEVELS = [
     # right of x = 0 the Switch pulls it down, harder and harder, to the planet
     # behind the wall (4.18 s). Five single swirls get through too, after 3 to 8
     # bounces (docs/level-design-notes.md).
-    # Its id is 22, the next free one; its place in LEVELS makes it Level 18.
+    # Its id is 22, the next free one; its place in LEVELS makes it Level 19.
     LevelSpec(
         id=22,
         name="First Switch",
@@ -877,7 +900,7 @@ LEVELS = [
     # - Section 3: F = (-1.5(y - 2), 1.5(x - 1) + 5(2 - y)), a swirl around (1, 2) and a Pull
     #   toward y = 2 that keeps it from flinging the ship out. Over the wall, down
     #   through the gap in the floor, up to the planet (3.30 s; 2.33 s at full strength).
-    # Its id is 24, the next free one; its place in LEVELS makes it Level 21.
+    # Its id is 24, the next free one; its place in LEVELS makes it Level 22.
     multi_section_level(
         id=24,
         name="Rush Hour",
@@ -954,7 +977,7 @@ LEVELS = [
     #   most) and comes in over the top edge (3.24 s). The row goes from edge to
     #   edge, and the column right of the planet stops the ships that come back
     #   through the right edge, as one swirl alone can.
-    # Its id is 20, the next free one; its place in LEVELS makes it Level 22.
+    # Its id is 20, the next free one; its place in LEVELS makes it Level 23.
     multi_section_level(
         id=20,
         name="Back Door",
@@ -1090,7 +1113,7 @@ LEVELS = [
     #   the right, where it must turn down under the top edge (3.33 s). Twelve
     #   single swirls also get through, after 6 bounces or more.
     # Each section is cleared only by its own answer (tests/test_level21.py). Its
-    # id is 21, the next free one; its place in LEVELS makes it Level 24.
+    # id is 21, the next free one; its place in LEVELS makes it Level 25.
     multi_section_level(
         id=21,
         name="Grand Tour",
@@ -1154,30 +1177,6 @@ LEVELS = [
 # Not in LEVELS yet: a level joins the campaign only when all of its sections are
 # done (docs/level-design-notes.md records every round). Until then each one is a
 # module constant that its tests fly directly.
-
-# Seesaw (id 25), to go between First Pull and First Blast: two Pulls, one on x
-# and one on y. The pull on y is nine times as strong, so it swings three times
-# as fast: up, down and up again while x swings across once.
-# Reference solution: F = (-1 - x, 9(-1 - y)). The ship goes over the rock on the
-# bottom edge, under the column that hangs from the top edge and up to the
-# planet (2.88 s). One swirl turns one way only: it can go over the first or
-# under the second, not both.
-_LEVEL_25 = LevelSpec(
-    id=25,
-    name="Seesaw",
-    start=(-9.0, -5.0),
-    target_center=(7.0, 3.0),
-    target_radius=1.0,
-    ship_id="ship01",
-    time_limit=9.0,
-    obstacles=(
-        # Over this one, from the bottom edge up.
-        ObstacleSpec(center=(-3.5, -4.4), radius=3.0),
-        # Under this column, from the top edge down.
-        ObstacleSpec(center=(3.0, -0.4), radius=2.4),
-        ObstacleSpec(center=(3.0, 4.8), radius=2.8),
-    ),
-)
 
 # Jump Start (id 26), to go between First Extratime and First Unbound: a review of
 # First Pull's swing and First Wormhole's jump. The wall goes from edge to edge.

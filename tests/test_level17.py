@@ -33,7 +33,7 @@ def test_u_turn_is_a_fixed_level_right_after_borrowed_time():
     ids = [level.id for level in data.LEVELS]
     assert ids.index(17) == ids.index(16) + 1
     assert ids.index(17) == ids.index(8) - 1                    # right before New Horizon
-    assert level_number(17) == 11
+    assert level_number(17) == 12
 
 
 def test_start_planet_clock_and_wormhole():
@@ -121,13 +121,13 @@ def test_random_answers_hardly_ever_arrive():
 
 
 # --- rewards --------------------------------------------------------------------------------------------
-def test_u_turn_gives_level_eleven_xp():
+def test_u_turn_gives_the_xp_of_its_number():
     from vector_drift.progression import fixed_level_base_xp
-    assert fixed_level_base_xp(17) == 300
+    assert fixed_level_base_xp(17) == 320
 
 
-def test_u_turn_flies_the_level_eleven_ship():
-    assert default_ship_id(17) == "ship11"
+def test_u_turn_flies_the_ship_of_its_number():
+    assert default_ship_id(17) == "ship12"
 
 
 # --- translations -----------------------------------------------------------------------------------------

@@ -37,7 +37,7 @@ def test_borrowed_time_is_a_fixed_level_right_after_first_ramp():
     assert not is_dynamic_level(16)
     ids = [level.id for level in data.LEVELS]
     assert ids.index(16) == ids.index(19) + 1
-    assert level_number(16) == 10
+    assert level_number(16) == 11
 
 
 def test_start_planet_clock_and_pickup():
@@ -137,13 +137,13 @@ def test_random_answers_hardly_ever_arrive():
 
 
 # --- rewards ------------------------------------------------------------------------------------------
-def test_borrowed_time_gives_level_ten_xp():
+def test_borrowed_time_gives_the_xp_of_its_number():
     from vector_drift.progression import fixed_level_base_xp
-    assert fixed_level_base_xp(16) == 280
+    assert fixed_level_base_xp(16) == 300
 
 
-def test_borrowed_time_flies_the_level_ten_ship():
-    assert default_ship_id(16) == "ship10"
+def test_borrowed_time_flies_the_ship_of_its_number():
+    assert default_ship_id(16) == "ship11"
 
 
 # --- translations -----------------------------------------------------------------------------------------
