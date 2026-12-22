@@ -277,7 +277,7 @@ CHEST_REWARDS = (
     ("abilities", 2, 14),
     ("abilities", 3, 6),
 )
-SHARDS_PER_CHEST = 20               # chest shards that make one chest
+SHARDS_PER_CHEST = 15               # chest shards that make one chest
 SHARDS_DAILY_FIRST_CLEAR = 2        # shards for a challenge day's first daily clear
 SHARDS_PER_LEVEL_UP = 2             # shards for every player level reached
 

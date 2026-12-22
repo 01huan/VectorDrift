@@ -332,7 +332,7 @@ Older saves are credited automatically for clears recorded before the XP system 
 
 ## Daily Check-in and Chests
 
-The level select's top-left corner has three rows: the coin balance followed by the **chest shard counter** (`7 / 20`; hover it for where shards come from), the player level with its XP bar, and the **Check-in** button. The button carries a red dot while today's check-in is waiting; once claimed it is dimmed and a press only says "Today's reward claimed".
+The level select's top-left corner has three rows: the coin balance followed by the **chest shard counter** (`7 / 15`; hover it for where shards come from), the player level with its XP bar, and the **Check-in** button. The button carries a red dot while today's check-in is waiting; once claimed it is dimmed and a press only says "Today's reward claimed".
 
 **Daily check-in.** Once per calendar day, counted in Taiwan time like the Daily Challenge, the check-in card pops up on the first visit to the level select (or opens from the button). Pressing **Check in** draws one reward from the pool below and pays and saves it at that moment; **Claim**, the close mark and Esc only close the card, so quitting there loses nothing. The corner numbers count up and the XP bar grows after the card closes.
 
@@ -356,7 +356,7 @@ The level select's top-left corner has three rows: the coin balance followed by 
 | Daily Challenge | `SHARDS_DAILY_FIRST_CLEAR` = 2 for each challenge day's first clear, also after viewing the answer |
 | Level up | `SHARDS_PER_LEVEL_UP` = 2 for every player level reached; older saves start counting from their current level, earlier levels are not paid back |
 
-Every `SHARDS_PER_CHEST` = 20 shards turn into one **chest** at once. Waiting chests pop up only on the level select and cannot be dismissed: tap the chest to open it, or **Open all** when two or more wait. Each chest draws one reward:
+Every `SHARDS_PER_CHEST` = 15 shards turn into one **chest** at once. Waiting chests pop up only on the level select and cannot be dismissed: tap the chest to open it, or **Open all** when two or more wait. Each chest draws one reward:
 
 | Chest reward | Weight (= chance in %) |
 |---|---|

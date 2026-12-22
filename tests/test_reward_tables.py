@@ -38,6 +38,6 @@ def test_chest_never_gives_shards_or_xp():
 
 
 def test_shard_numbers():
-    assert config.SHARDS_PER_CHEST == 20
+    assert config.SHARDS_PER_CHEST == 15
     assert config.SHARDS_DAILY_FIRST_CLEAR == 2
     assert config.SHARDS_PER_LEVEL_UP == 2

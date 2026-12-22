@@ -9,20 +9,20 @@ from vector_drift.scenes.base import Session
 # --- shards into chests ------------------------------------------------------------
 def test_shards_below_a_full_set_stay_shards():
     session = Session()
-    assert chests.add_shards(session, 19) == 0
-    assert (session.chest_shards, session.chests_ready) == (19, 0)
+    assert chests.add_shards(session, 14) == 0
+    assert (session.chest_shards, session.chests_ready) == (14, 0)
 
 
 def test_a_full_set_makes_one_chest():
     session = Session()
-    session.chest_shards = 19
+    session.chest_shards = 14
     assert chests.add_shards(session, 1) == 1
     assert (session.chest_shards, session.chests_ready) == (0, 1)
 
 
 def test_the_shards_over_a_full_set_stay():
     session = Session()
-    session.chest_shards = 19
+    session.chest_shards = 14
     assert chests.add_shards(session, 5) == 1
     assert (session.chest_shards, session.chests_ready) == (4, 1)
 
@@ -31,13 +31,13 @@ def test_two_full_sets_make_several_chests():
     session = Session()
     session.chest_shards = 6
     session.chests_ready = 1
-    assert chests.add_shards(session, 37) == 2
+    assert chests.add_shards(session, 27) == 2
     assert (session.chest_shards, session.chests_ready) == (3, 3)
 
 
 def test_a_shards_reward_can_complete_a_chest():
     session = Session()
-    session.chest_shards = 12
+    session.chest_shards = 7
     rewards.apply_reward(session, Reward("shards", 8))
     assert (session.chest_shards, session.chests_ready) == (0, 1)
 
@@ -45,7 +45,14 @@ def test_a_shards_reward_can_complete_a_chest():
 def test_a_save_holding_a_full_set_of_shards_loads_with_its_chests():
     session = Session()
     _apply_profile_stats(session, {"chest_shards": 34, "chests_ready": 1})
-    assert (session.chest_shards, session.chests_ready) == (14, 2)
+    assert (session.chest_shards, session.chests_ready) == (4, 3)
+
+
+def test_a_save_from_the_twenty_shard_days_loads_with_its_chest():
+    # Saved while a chest took 20 shards: 17 was short of one then, a full set now.
+    session = Session()
+    _apply_profile_stats(session, {"chest_shards": 17})
+    assert (session.chest_shards, session.chests_ready) == (2, 1)
 
 
 def test_a_save_holding_huge_shards_still_caps_the_chests():
