@@ -1,4 +1,4 @@
-"""Grand Tour (id 21, the last level, after Boomerang): a screen each for Ramp, Switch and an operator.
+"""Grand Tour (id 21, Level 29, between Boomerang and Homecoming): a screen each for Ramp, Switch and an operator.
 
 Section 1 flies a wall with a push that two Ramps turn from down to up, section 2
 goes under one wall and over the next with two Switches, section 3 multiplies a
@@ -49,10 +49,10 @@ EACH = pytest.mark.parametrize("k", range(len(SECTIONS)), ids=lambda k: f"sectio
 
 
 # --- the level ------------------------------------------------------------------------
-def test_grand_tour_is_a_fixed_three_section_level_at_the_end_of_the_campaign():
+def test_grand_tour_is_a_fixed_three_section_level_between_boomerang_and_homecoming():
     assert isinstance(LEVEL, LevelSpec) and LEVEL.name == "Grand Tour"
     assert not is_dynamic_level(21) and section_count(LEVEL) == 3
-    assert [level.id for level in data.LEVELS][-2:] == [14, 21]
+    assert [level.id for level in data.LEVELS][-3:] == [14, 21, 30]
     assert level_number(21) == 29
     assert LEVEL.lives == 5
 

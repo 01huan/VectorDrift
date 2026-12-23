@@ -1362,73 +1362,84 @@ LEVELS = [
             ),
         ),
     ),
+    # Homecoming, the finale: three screens that review the field blocks and the key
+    # elements, each in a pair no level before it has. The pans are (16.1, 10.3) and
+    # (17, -1.8), so world (8.1, 4.3) (checkpoint) is (-8, -6) of section 2 and its
+    # (8.3, -1.8) (checkpoint) is (-8.7, 0) of section 3. The shared strips, x <= -6.1,
+    # y <= -2.8 of section 2 and x <= -7, y >= -5.7 of section 3, hold only the
+    # checkpoints. No coins: the coin ids of a multi-section level do not carry the
+    # section number yet.
+    # - Section 1, two Ramps and an Unbound: F = (1.5(y + 5), 4(x + 3)). A wall goes
+    #   from edge to edge; the ship dives through the Unbound, turns outside the map,
+    #   2 m below the bottom edge, and climbs behind the wall (2.63 s).
+    # - Section 2, a Swirl, a Switch and a wormhole:
+    #   F = (-(y + 2), 2(x + 8) - 4((x - 1) + |x - 1|)). On the left the Swirl alone
+    #   carries the ship up into the black hole; right of the wall it would throw the
+    #   ship off the top edge, so there the Switch bends the climb into an arch over
+    #   the pillar (3.12 s).
+    # - Section 3, a Swirl, a Pull, a Switch, a Shockwave and a Shield:
+    #   F = (-(y + 2) + (-6 - x), x + 8 - 3((y + 1) + |y + 1|)). The planet lies right
+    #   behind the wall beside the start, but the way home is one big loop: down,
+    #   through the gap that the Shockwave blasts into the wall, under the big rock,
+    #   up through the Shield and left through the ring (4.46 s).
+    # Each section is cleared only by its own answer (tests/test_level30.py). Its
+    # id is 30, the next free one; its place in LEVELS makes it Level 30.
+    multi_section_level(
+        id=30,
+        name="Homecoming",
+        ship_id="ship01",
+        sections=(
+            SectionSpec(
+                start=(-8.0, 4.0), target_center=(8.1, 4.3), target_radius=1.0, time_limit=8.0,
+                # The wall, from edge to edge.
+                obstacles=tuple(ObstacleSpec(center=(3.2, round(-7.4 + 1.55 * i, 2)), radius=0.8) for i in range(10)),
+                pickups=(PickupSpec(center=(-0.4, -6.3), radius=0.45, kind="unbound"),),
+            ),
+            SectionSpec(
+                start=(-8.0, -6.0), target_center=(8.3, -1.8), target_radius=1.0, time_limit=8.0,
+                obstacles=tuple(
+                    # The wall, from edge to edge.
+                    ObstacleSpec(center=(0.0, round(-7.0 + 1.55 * i, 2)), radius=0.8) for i in range(10)
+                ) + tuple(
+                    # A column over the way to the black hole.
+                    ObstacleSpec(center=(-5.2, round(-3.9 + 1.55 * i, 2)), radius=0.8) for i in range(8)
+                ) + tuple(
+                    # A pillar under the arch.
+                    ObstacleSpec(center=(6.0, round(0.1 - 1.55 * i, 2)), radius=0.8) for i in range(5)
+                ) + (
+                    # Under the black hole; it closes the hole's right side and the wall's foot.
+                    ObstacleSpec(center=(-1.6, -5.2), radius=1.6),
+                    # Above the white hole, in the way straight up from it.
+                    ObstacleSpec(center=(2.2, 0.6), radius=1.2),
+                ),
+                holes=(HoleSpec.from_centers((-2.5, -3.2), (2.5, -2.0), 0.5),),
+            ),
+            SectionSpec(
+                start=(-8.7, 0.0), target_center=(-2.4, 3.4), target_radius=1.0, time_limit=8.0,
+                obstacles=tuple(
+                    # The wall, from edge to edge; the Shockwave reaches its rocks from y = -6.2 to -1.55.
+                    ObstacleSpec(center=(-5.0, round(1.55 * i, 2)), radius=0.8) for i in range(-5, 6)
+                ) + (
+                    # The ring round the planet, out of the Shockwave's reach.
+                    ObstacleSpec(center=(-1.5, 5.3), radius=0.8),
+                    ObstacleSpec(center=(-3.0, 5.4), radius=0.8),
+                    ObstacleSpec(center=(-4.2, 4.5), radius=0.8),
+                    ObstacleSpec(center=(-4.5, 3.0), radius=0.8),
+                    ObstacleSpec(center=(-3.6, 1.7), radius=0.8),
+                    ObstacleSpec(center=(-2.2, 1.3), radius=0.8),
+                    ObstacleSpec(center=(-0.8, 2.0), radius=0.8),
+                    # Its door: a Shield passes one rock, and this one is wide enough to be the only one met.
+                    ObstacleSpec(center=(0.05, 3.9), radius=1.3),
+                    # Inside the loop, so that nothing cuts it short.
+                    ObstacleSpec(center=(-2.0, -1.4), radius=2.0),
+                ),
+                pickups=(
+                    PickupSpec(center=(-6.4, -4.2), radius=0.45, kind="shockwave"),
+                    PickupSpec(center=(1.0, -0.3), radius=0.45, kind="shield"),
+                ),
+            ),
+        ),
+    ),
 ]
-
-
-# Homecoming (id 30), to go last, after Grand Tour: three screens that review the field
-# blocks and the key elements, each in a pair no level has had yet.
-# Section 1: F = (1.5(y + 5), 4(x + 3)), two Ramps and an Unbound. A wall goes from edge
-# to edge; the ship dives through the Unbound, turns outside the map, 2 m below the
-# bottom edge, and climbs behind the wall to the checkpoint.
-_LEVEL_30_SECTION_1 = SectionSpec(
-    start=(-8.0, 4.0), target_center=(8.1, 4.3), target_radius=1.0, time_limit=8.0,
-    # The wall, from edge to edge.
-    obstacles=tuple(ObstacleSpec(center=(3.2, round(-7.4 + 1.55 * i, 2)), radius=0.8) for i in range(10)),
-    pickups=(PickupSpec(center=(-0.4, -6.3), radius=0.45, kind="unbound"),),
-)
-
-# Section 2: F = (-(y + 2), 2(x + 8) - 4((x - 1) + |x - 1|)), a Swirl round (-8, -2) and a
-# Switch that pulls down right of x = 1, and a wormhole. On the left the Swirl alone
-# carries the ship up into the black hole; right of the wall it would throw the ship off
-# the top edge, so there the Switch bends the climb into an arch over the pillar.
-_LEVEL_30_SECTION_2 = SectionSpec(
-    start=(-8.0, -6.0), target_center=(8.3, -1.8), target_radius=1.0, time_limit=8.0,
-    obstacles=tuple(
-        # The wall, from edge to edge.
-        ObstacleSpec(center=(0.0, round(-7.0 + 1.55 * i, 2)), radius=0.8) for i in range(10)
-    ) + tuple(
-        # A column over the way to the black hole.
-        ObstacleSpec(center=(-5.2, round(-3.9 + 1.55 * i, 2)), radius=0.8) for i in range(8)
-    ) + tuple(
-        # A pillar under the arch.
-        ObstacleSpec(center=(6.0, round(0.1 - 1.55 * i, 2)), radius=0.8) for i in range(5)
-    ) + (
-        # Under the black hole; it closes the hole's right side and the wall's foot.
-        ObstacleSpec(center=(-1.6, -5.2), radius=1.6),
-        # Above the white hole, in the way straight up from it.
-        ObstacleSpec(center=(2.2, 0.6), radius=1.2),
-    ),
-    holes=(HoleSpec.from_centers((-2.5, -3.2), (2.5, -2.0), 0.5),),
-)
-
-# Section 3: F = (-(y + 2) + (-6 - x), x + 8 - 3((y + 1) + |y + 1|)), a Swirl round
-# (-8, -2), a Pull toward x = -6 and a Switch that pulls down above y = -1, with a
-# Shockwave and a Shield. The planet lies right behind the wall beside the start, but the
-# way home is one big loop: down, through the gap that the Shockwave blasts into the
-# wall, under the big rock, up through the Shield and left through the ring.
-_LEVEL_30_SECTION_3 = SectionSpec(
-    start=(-8.7, 0.0), target_center=(-2.4, 3.4), target_radius=1.0, time_limit=8.0,
-    obstacles=tuple(
-        # The wall, from edge to edge; the Shockwave reaches its rocks from y = -6.2 to -1.55.
-        ObstacleSpec(center=(-5.0, round(1.55 * i, 2)), radius=0.8) for i in range(-5, 6)
-    ) + (
-        # The ring round the planet, out of the Shockwave's reach.
-        ObstacleSpec(center=(-1.5, 5.3), radius=0.8),
-        ObstacleSpec(center=(-3.0, 5.4), radius=0.8),
-        ObstacleSpec(center=(-4.2, 4.5), radius=0.8),
-        ObstacleSpec(center=(-4.5, 3.0), radius=0.8),
-        ObstacleSpec(center=(-3.6, 1.7), radius=0.8),
-        ObstacleSpec(center=(-2.2, 1.3), radius=0.8),
-        ObstacleSpec(center=(-0.8, 2.0), radius=0.8),
-        # Its door: a Shield passes one rock, and this one is wide enough to be the only one met.
-        ObstacleSpec(center=(0.05, 3.9), radius=1.3),
-        # Inside the loop, so that nothing cuts it short.
-        ObstacleSpec(center=(-2.0, -1.4), radius=2.0),
-    ),
-    pickups=(
-        PickupSpec(center=(-6.4, -4.2), radius=0.45, kind="shockwave"),
-        PickupSpec(center=(1.0, -0.3), radius=0.45, kind="shield"),
-    ),
-)
 
 __all__ = ["LEVELS"]

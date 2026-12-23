@@ -46,6 +46,8 @@ def test_next_campaign_level_id_follows_the_campaign():
     assert data.next_campaign_level_id(27) == 18           # -> Winding Road
     assert data.next_campaign_level_id(13) == 28           # Change of Course -> Second Wind
     assert data.next_campaign_level_id(28) == 24           # -> Rush Hour
+    assert data.next_campaign_level_id(21) == 30           # Grand Tour -> Homecoming
+    assert data.next_campaign_level_id(30) is None         # the finale
 
 
 def test_only_fixed_campaign_levels_have_a_next():

@@ -21,7 +21,7 @@ def test_first_clear_xp_in_the_campaign_order():
     expected = {1: 100, 15: 120, 25: 140, 3: 160, 4: 180, 2: 200, 5: 220, 26: 240}
     expected.update({6: 260, 7: 280, 19: 300, 16: 320, 17: 340, 8: 360, 29: 380, 9: 400})
     expected.update({23: 420, 10: 440, 27: 460, 18: 480, 11: 500, 22: 520, 12: 540, 13: 560})
-    expected.update({28: 580, 24: 600, 20: 620, 14: 640, 21: 660})
+    expected.update({28: 580, 24: 600, 20: 620, 14: 640, 21: 660, 30: 680})
     assert {level_id: fixed_level_base_xp(level_id) for level_id in expected} == expected
 
 

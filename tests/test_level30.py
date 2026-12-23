@@ -1,7 +1,7 @@
-"""Homecoming (id 30, after Grand Tour): three screens that review the field blocks and the key elements in new pairs.
+"""Homecoming (id 30, the last level, after Grand Tour): the field blocks and the key elements in three new pairs.
 
-The sections live in module constants until all of them are done. The grids here
-are thin; tools/check_level_design.py flies the full ones (see docs/level-design-notes.md).
+The grids here are thin; tools/check_level_design.py --level 30 flies the full
+ones (see docs/level-design-notes.md).
 """
 
 import math
@@ -11,39 +11,52 @@ import pytest
 
 from tools import check_level_design as check
 from tools import difficulty_index
-from vector_drift import config
-from vector_drift.data import LevelSpec
-from vector_drift.data_levels import _LEVEL_30_SECTION_1 as S1
-from vector_drift.data_levels import _LEVEL_30_SECTION_2 as S2
-from vector_drift.data_levels import _LEVEL_30_SECTION_3 as S3
+from vector_drift import config, data
+from vector_drift.data import (LevelSpec, default_ship_id, get_level, level_number, section_count,
+                               section_level)
 from vector_drift.field_blocks import Block
-from vector_drift.hints import HintAnswer
+from vector_drift.hints import HintAnswer, get_hint
+from vector_drift.level_presets import is_dynamic_level
 from vector_drift.physics import Outcome
 from vector_drift.pickups import SHOCKWAVE_BLAST_RADIUS, obstacles_hit_by_blast
 
 
-def screen(section):
-    return LevelSpec(id=30, name="Homecoming", ship_id="ship01", start=section.start,
-                     target_center=section.target_center, target_radius=section.target_radius,
-                     time_limit=section.time_limit, obstacles=section.obstacles,
-                     pickups=section.pickups, holes=section.holes)
-
-
-SECTION_1 = screen(S1)
+LEVEL = get_level(30)
+SECTION_1 = section_level(LEVEL, 0)
 FORMULA_1 = ("1.5(y + 5)", "4(x + 3)")
 BLOCKS_1 = [Block("ramp", {"target": "fx", "var": "y"}, {"c": -5.0, "k": 1.5}),
             Block("ramp", {"target": "fy", "var": "x"}, {"c": -3.0, "k": 4.0})]
 
-SECTION_2 = screen(S2)
+SECTION_2 = section_level(LEVEL, 1)
 FORMULA_2 = ("-(y + 2)", "2(x + 8) - 4((x - 1) + abs(x - 1))")
 BLOCKS_2 = [Block("swirl", {"direction": "ccw"}, {"a": -8.0, "b": -2.0, "sx": 1.0, "sy": 2.0}),
             Block("switch", {"target": "fy", "var": "x", "side": "above"}, {"c": 1.0, "k": -4.0})]
 
-SECTION_3 = screen(S3)
+SECTION_3 = section_level(LEVEL, 2)
 FORMULA_3 = ("-(y + 2) + (-6 - x)", "x + 8 - 3((y + 1) + abs(y + 1))")
 BLOCKS_3 = [Block("swirl", {"direction": "ccw"}, {"a": -8.0, "b": -2.0, "sx": 1.0, "sy": 1.0}),
             Block("pull", {"axis": "x"}, {"c": -6.0, "m": 0.0, "k": 1.0}),
             Block("switch", {"target": "fy", "var": "y", "side": "above"}, {"c": -1.0, "k": -3.0})]
+
+
+# --- the level ------------------------------------------------------------------------------
+def test_homecoming_is_a_fixed_three_section_level_at_the_end_of_the_campaign():
+    assert isinstance(LEVEL, LevelSpec) and LEVEL.name == "Homecoming"
+    assert not is_dynamic_level(30) and section_count(LEVEL) == 3
+    assert [level.id for level in data.LEVELS][-2:] == [21, 30]
+    assert level_number(30) == len(data.LEVELS) == 30
+    assert LEVEL.lives == 5
+    assert {section.time_limit for section in LEVEL.sections} == {8.0}
+
+
+def test_the_hint_answers_are_the_reference_answers():
+    for k, (_level, formula, blocks) in enumerate(SCREENS):
+        (answer,) = get_hint(30, k).answers
+        assert (answer.fx, answer.fy) == formula
+        assert list(answer.blocks) == blocks
+        assert all(block.op == "+" for block in blocks)
+        # Whole numbers and halves only.
+        assert all(2 * value == int(2 * value) for block in blocks for value in block.params.values())
 
 
 # --- section 1, criterion 1: the reference answer ----------------------------------------------
@@ -304,11 +317,6 @@ def test_homecoming_reviews_the_blocks_and_the_key_elements():
 
 
 # --- the whole level: checkpoints, pans, win ----------------------------------------------------------------
-def _homecoming():
-    from vector_drift.data_models import multi_section_level
-    return multi_section_level(id=30, name="Homecoming", ship_id="ship01", sections=(S1, S2, S3))
-
-
 def _discs(section):
     return ([(rock.center, rock.radius) for rock in section.obstacles]
             + [(pickup.center, pickup.radius) for pickup in section.pickups]
@@ -318,27 +326,23 @@ def _discs(section):
 @pytest.mark.parametrize("k, pan", [(0, (16.1, 10.3)), (1, (17.0, -1.8))], ids=["pan1", "pan2"])
 def test_the_strips_two_screens_of_homecoming_show_hold_only_the_checkpoint(k, pan):
     from vector_drift.data import section_shift
-    dx, dy = section_shift(_homecoming(), k)
+    dx, dy = section_shift(LEVEL, k)
     assert (dx, dy) == pytest.approx(pan)
-    for section, sx, sy in ((_homecoming().sections[k], dx, dy), (_homecoming().sections[k + 1], -dx, -dy)):
+    for section, sx, sy in ((LEVEL.sections[k], dx, dy), (LEVEL.sections[k + 1], -dx, -dy)):
         # The other screen's map, in this section's coordinates, touches nothing of it.
         for (x, y), r in _discs(section):
             assert abs(x - sx) - r > config.WORLD_HALF_W or abs(y - sy) - r > config.WORLD_HALF_H
 
 
 @pytest.mark.usefixtures("pygame_display")
-def test_homecoming_plays_through_both_checkpoints_to_the_win(monkeypatch):
+def test_homecoming_plays_through_both_checkpoints_to_the_win():
     from types import SimpleNamespace
 
     import pygame
 
-    from vector_drift import data
     from vector_drift.scenes.base import SceneManager
     from vector_drift.scenes.game import ARRIVED, FLIGHT, PANNING, GameScene
 
-    level = _homecoming()
-    if all(entry.id != 30 for entry in data.LEVELS):
-        monkeypatch.setattr(data, "LEVELS", [*data.LEVELS, level])
     audio = SimpleNamespace(play=lambda *a, **k: None, start_loop=lambda *a, **k: None,
                             stop_loop=lambda *a, **k: None)
     manager = SceneManager(audio)
@@ -368,7 +372,7 @@ def test_homecoming_plays_through_both_checkpoints_to_the_win(monkeypatch):
                 break
             scene.update(0.05)
             scene.draw(surface)
-    assert scene.section_index == 2 and scene.lives == level.lives
+    assert scene.section_index == 2 and scene.lives == LEVEL.lives
     assert scene.total_time == pytest.approx(2.63 + 3.12 + 4.46, abs=0.2)
 
 
@@ -377,3 +381,23 @@ def test_homecoming_plays_through_both_checkpoints_to_the_win(monkeypatch):
 def test_homecoming_has_a_name_in_every_language(language):
     from vector_drift import i18n
     assert "Homecoming" in i18n._CATALOGS[language]
+
+
+@pytest.mark.parametrize("language", ["zh-TW", "ja", "ko"])
+def test_the_hints_of_homecoming_are_translated(language):
+    from vector_drift import i18n
+    catalog = i18n._CATALOGS[language]
+    texts = []
+    for k in range(3):
+        texts += [*get_hint(30, k).steps, get_hint(30, k).answer_note]
+    assert [text for text in texts if text not in catalog] == []
+
+
+# --- rewards and ship -----------------------------------------------------------------------------------
+def test_homecoming_gives_the_xp_of_its_number():
+    from vector_drift.progression import fixed_level_base_xp
+    assert fixed_level_base_xp(30) == 680
+
+
+def test_homecoming_flies_the_first_ship_again():
+    assert default_ship_id(30) == "ship01"               # there are 15 ships for the first 15 levels

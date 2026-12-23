@@ -207,7 +207,7 @@ def test_the_game_panel_calls_the_random_level_random(monkeypatch):
     texts = []
     monkeypatch.setattr(game_module, "draw_text", lambda surface, text, *a, **k: texts.append(str(text)))
     scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
-    # Not a campaign level: "LV29" would read as level 30 of 29 ("第 30 關").
+    # Not a campaign level: "LV29" would read as level 31 of 30 ("第 31 關").
     assert "RANDOM" in texts
     assert not any(text.startswith("LV") for text in texts)
 
