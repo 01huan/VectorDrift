@@ -1345,7 +1345,7 @@ _LEVEL_29_SECTION_1 = SectionSpec(
 # planet behind it. One Swirl is enough, so single Swirls are allowed here, but not
 # many of them, and no other single block.
 _LEVEL_29_SECTION_2 = SectionSpec(
-    start=(8.0, 0.0), target_center=(-6.0, -1.0), target_radius=1.0, time_limit=9.0,
+    start=(8.0, 0.0), target_center=(-5.2, -1.0), target_radius=1.0, time_limit=9.0,
     obstacles=(
         ObstacleSpec(center=(1.6, 0.0), radius=3.4),
         # It closes the way below.
