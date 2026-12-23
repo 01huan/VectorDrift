@@ -10,6 +10,7 @@ from tools import check_level_design as check
 from tools import difficulty_index
 from vector_drift.data import LevelSpec
 from vector_drift.data_levels import _LEVEL_30_SECTION_1 as S1
+from vector_drift.data_levels import _LEVEL_30_SECTION_2 as S2
 from vector_drift.field_blocks import Block
 from vector_drift.hints import HintAnswer
 from vector_drift.physics import Outcome
@@ -26,6 +27,11 @@ SECTION_1 = screen(S1)
 FORMULA_1 = ("1.5(y + 5)", "4(x + 3)")
 BLOCKS_1 = [Block("ramp", {"target": "fx", "var": "y"}, {"c": -5.0, "k": 1.5}),
             Block("ramp", {"target": "fy", "var": "x"}, {"c": -3.0, "k": 4.0})]
+
+SECTION_2 = screen(S2)
+FORMULA_2 = ("-(y + 2)", "2(x + 8) - 4((x - 1) + abs(x - 1))")
+BLOCKS_2 = [Block("swirl", {"direction": "ccw"}, {"a": -8.0, "b": -2.0, "sx": 1.0, "sy": 2.0}),
+            Block("switch", {"target": "fy", "var": "x", "side": "above"}, {"c": 1.0, "k": -4.0})]
 
 
 # --- section 1, criterion 1: the reference answer ----------------------------------------------
@@ -94,3 +100,20 @@ def test_section_one_scores_its_part_of_the_index():
     score = difficulty_index.section_score(SECTION_1, HintAnswer(*FORMULA_1, blocks=tuple(BLOCKS_1)))
     assert (score.blocks, score.nz, score.frac, score.key, score.timed) == (2, 4, 1, 1, 0)
     assert 6 <= score.total <= 8                                   # 6.74
+
+
+# --- section 2, criterion 1: the reference answer ----------------------------------------------
+def test_the_blocks_of_section_two_write_its_formula():
+    assert check.compose(BLOCKS_2) == FORMULA_2
+
+
+def test_the_reference_answer_of_section_two_takes_the_wormhole_and_arrives():
+    flight = check.fly(SECTION_2, *FORMULA_2)
+    assert flight.outcome is Outcome.REACHED and flight.bounces == 0 and flight.teleports == 1
+
+
+def test_section_two_needs_its_switch_behind_the_wormhole():
+    # The Swirl alone gets through the wormhole too, and then leaves the map over the top edge.
+    flight = check.fly(SECTION_2, *check.compose(BLOCKS_2[:1]))
+    assert flight.outcome is Outcome.OUT_OF_BOUNDS and flight.teleports == 1
+    assert flight.y > 7.5

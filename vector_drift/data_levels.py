@@ -1377,4 +1377,23 @@ _LEVEL_30_SECTION_1 = SectionSpec(
     pickups=(PickupSpec(center=(-0.4, -6.3), radius=0.45, kind="unbound"),),
 )
 
+# Section 2: F = (-(y + 2), 2(x + 8) - 4((x - 1) + |x - 1|)), a Swirl round (-8, -2) and a
+# Switch that pulls down right of x = 1, and a wormhole. On the left the Swirl alone
+# carries the ship up into the black hole; right of the wall it would throw the ship off
+# the top edge, so there the Switch bends the climb into an arch over the pillar.
+_LEVEL_30_SECTION_2 = SectionSpec(
+    start=(-8.0, -6.0), target_center=(8.3, -1.8), target_radius=1.0, time_limit=8.0,
+    obstacles=tuple(
+        # The wall, from edge to edge.
+        ObstacleSpec(center=(0.0, round(-7.0 + 1.55 * i, 2)), radius=0.8) for i in range(10)
+    ) + tuple(
+        # A column over the way to the black hole.
+        ObstacleSpec(center=(-5.2, round(-3.9 + 1.55 * i, 2)), radius=0.8) for i in range(8)
+    ) + tuple(
+        # A pillar under the arch.
+        ObstacleSpec(center=(6.0, round(-0.3 - 1.55 * i, 2)), radius=0.8) for i in range(5)
+    ),
+    holes=(HoleSpec.from_centers((-2.5, -3.2), (2.5, -2.0), 0.5),),
+)
+
 __all__ = ["LEVELS"]
