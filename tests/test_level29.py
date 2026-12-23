@@ -113,3 +113,16 @@ def test_section_two_goes_over_the_big_rock():
 # --- section 2, criterion 2: constant forces -----------------------------------------------------
 def test_no_constant_force_arrives_in_section_two():
     assert check.arrivals(SECTION_2, check.constant_pushes()) == []
+
+
+# --- section 2, criterion 3: two blocks without a Swirl ------------------------------------------
+def test_hardly_any_two_blocks_without_a_swirl_arrive_in_section_two():
+    # The full 20,000 of --without swirl: two, F = (-7.5, 8.1(-8.2 + 1.1x - y)) after
+    # 5 bounces and F = (-8.3(x - 1), 10(-1.6 + 0.6x - y)) after 2.
+    answers = check.answers_without("swirl", 2000)
+    assert all(block.kind != "swirl" for answer in answers for block in answer)
+    assert check.answers_that_arrive(SECTION_2, answers) == []
+
+
+def test_section_two_has_no_pickup_or_wormhole_to_take_away():
+    assert check.without_key_element(SECTION_2) is None
