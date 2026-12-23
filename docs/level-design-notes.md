@@ -1952,3 +1952,66 @@ The answer passes 0.83 m from the wall.
 | 7 | time | 2.63 s of 8.00 s | met |
 
 Section score 6.74.
+
+### Section 2: rounds
+
+**Teaches:** one field on both sides of a wormhole. The Swirl that brings the ship to the black
+hole goes on working behind it, and there it is a different thing: a Swirl is stronger
+the farther out the ship is. First Switch showed a force that comes on after a line;
+here that line lies between the two halves of the flight, so the Switch mends the second
+half and leaves the first one alone.
+
+**The natural solution:** F = (-(y + 2), 2(x + 8) - 4((x - 1) + |x - 1|)), a Swirl round (-8, -2)
+and a Switch at x = 1. The ship goes along the bottom edge, past the column's foot and up into the
+black hole, comes out of the white one with its speed, climbs over the pillar and comes
+down on the checkpoint right behind it. With the Swirl alone it goes through the
+wormhole too, and leaves the map over the top edge at (5.9, 7.5). Main blocks: Swirl and
+Switch. Key element: the wormhole.
+
+| Round | Change | Constants | No wormhole | Single | Near | Random | Score |
+|---|---|---|---|---|---|---|---|
+| 1 | A wall from edge to edge, a column over the way to the black hole, a pillar under the arch | 0 | 0 | 105 | 12/12 | 0 | 6.90 |
+| 2 | The wall 0.6 m lower, one rock's middle as high as the start | 0 | 0 | 148 | 12/12 | 1 | 6.64 |
+| 3 | Round 1's wall; a guard rock (-1.6, -4.6) radius 1 at the black hole's right side | 0 | 0 | 15 | 12/12 | 0 | 6.90 |
+| 4 | A second rock below it, (-1.6, -6.4) radius 1 | 0 | 0 | 92 | 12/12 | 0 | 6.90 |
+| 5 | Without that one; a rock above the white hole, (2.2, 0.6) radius 1.2 | 0 | 0 | 14 | 12/12 | 0 | 6.90 |
+| 6 | Without that one; the guard rock bigger, (-1.6, -5.2) radius 1.6 | 0 | 0 | 6 | 11/12 | 0 | 7.07 |
+| 7 | The pillar 0.4 m higher | 0 | 0 | 2 | 11/12 | 0 | 7.07 |
+| 8 | The rock above the white hole again | **0** | **0** | **0** | **12/12** | **0** | **6.90** |
+
+The answer never changed, and it arrived in every round; all eight rounds are about ships that
+bounce their way in. What they taught:
+
+- **The wall is a mirror.** Round 1's 105 single blocks are mostly wide, flat Swirls. They run along
+  the bottom edge, bounce off the wall's foot up into the black hole, and on the other
+  side the same wall drops them onto the checkpoint.
+- **Moving the wall did not help (round 2).** It threw other ships back, Pulls among them.
+- **Closing the hole's right side did (round 3),** 148 to 15. A ship can enter the black hole from
+  the left now, the way the answer does, and hardly any other way.
+- **A rock near the hole can be a worse mirror than the wall (round 4).** The second rock stood
+  right under the hole. One big rock instead of two (round 6) has its middle above the
+  start's height, so it throws the ships that come along the bottom edge down and off the map.
+- **A notch between two rocks throws a ship anywhere (round 7).** Five of the last six Swirls hit
+  the pillar between its two top rocks. 0.4 m higher they meet a rock's middle.
+- **An idea that failed alone can be right later.** The rock above the white hole took away only one
+  of 15 in round 5; in round 8 it took away the last two.
+
+### Section 2: result
+
+Start (-8, -6), checkpoint (8.3, -1.8) with radius 1, limit 8 s, wormhole (-2.5, -3.2) to (2.5, -2),
+radius 0.5. The wall: (0, y) radius 0.8 for y = -7, -5.45, ... 6.95. The column: (-5.2, y) radius 0.8 for
+y = -3.9, -2.35, ... 6.95. The pillar: (6, y) radius 0.8 for y = 0.1, -1.45, ... -6.1. The guard rock
+(-1.6, -5.2) radius 1.6 and the rock above the white hole (2.2, 0.6) radius 1.2. The pan from
+section 1 is (16.1, 10.3).
+
+| | Criterion | Result | |
+|---|---|---|---|
+| 1 | F = (-(y + 2), 2(x + 8) - 4((x - 1) + abs(x - 1))) | arrives, no bounce, one jump | met |
+| 2 | constant forces | 0 of 1,681 | met |
+| 3 | without the wormhole | 0 of 7,000 (333 with it); no way past the wall | met |
+| 4 | single blocks | 0 of 13,267,701 | met |
+| 5 | neighbours | 12 of 12 | met |
+| 6 | random answers | 0 of 2,000 | met |
+| 7 | time | 3.12 s of 8.00 s | met |
+
+Section score 6.90, a little more than section 1's 6.74.
