@@ -241,7 +241,7 @@ BUILDER_TAB = True
 # --- Level select ------------------------------------------------------------
 # Level numbers shown even before they exist (as "Coming soon" cards).  The
 # list always reaches the highest real level number, whichever is larger.
-PLANNED_LEVELS = 24
+PLANNED_LEVELS = 30
 
 # --- Daily challenge ---------------------------------------------------------
 # One generated map per day, the same for every player (see daily_level.py).
