@@ -4,6 +4,8 @@ The sections live in module constants until all of them are done. The grids here
 are thin; tools/check_level_design.py flies the full ones (see docs/level-design-notes.md).
 """
 
+from dataclasses import replace
+
 from tools import check_level_design as check
 from vector_drift.data import LevelSpec
 from vector_drift.data_levels import _LEVEL_30_SECTION_1 as S1
@@ -44,3 +46,19 @@ def test_section_one_turns_outside_the_map_below_the_wall():
 # --- section 1, criterion 2: constant forces -----------------------------------------------------
 def test_no_constant_force_arrives_in_section_one():
     assert check.arrivals(SECTION_1, check.constant_pushes()) == []
+
+
+# --- section 1, criterion 3: the Unbound -----------------------------------------------------------
+BARE_1 = replace(SECTION_1, pickups=())
+
+
+def test_the_wall_of_section_one_closes_every_way_inside_the_map():
+    assert check.without_key_element(SECTION_1) == ("Unbound", BARE_1)
+    assert not check.open_way(BARE_1)               # so the ship has to leave the map
+
+
+def test_no_answer_tried_arrives_in_section_one_without_the_unbound():
+    # The full check: 0 of 7,000 answers, 483 of them with the Unbound.
+    answers = check.random_answers(200) + check.same_kind_answers(BLOCKS_1, 300)
+    assert check.answers_that_arrive(BARE_1, answers) == []
+    assert len(check.answers_that_arrive(SECTION_1, answers)) > 5       # the set does hold answers
