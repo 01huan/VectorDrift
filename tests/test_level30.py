@@ -257,3 +257,14 @@ def test_random_answers_hardly_ever_arrive_in_section_three():
 def test_section_three_needs_each_of_its_blocks():
     for i in range(3):
         assert not check.arrives(SECTION_3, BLOCKS_3[:i] + BLOCKS_3[i + 1:])
+
+
+# --- section 3, criteria 5 and 7: small changes, spare time ------------------------------------------
+def test_most_neighbours_of_section_three_arrive():
+    near = [check.arrives(SECTION_3, blocks) for blocks in check.neighbours(BLOCKS_3)]
+    assert len(near) == 18 and sum(near) >= 0.6 * len(near)          # 17 of 18
+
+
+def test_the_reference_answer_of_section_three_has_no_clock_to_beat():
+    flight = check.fly(SECTION_3, *FORMULA_3)
+    assert flight.time <= SECTION_3.time_limit - 3               # 4.46 s of 8 s
