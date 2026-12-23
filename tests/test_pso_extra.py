@@ -107,7 +107,8 @@ def test_multi_section_money_counts_only_the_screen_being_flown(monkeypatch):
                         pickups=(coin(1.0),)),
         ),
     )
-    first_screen = len(level.pickups)
+    from vector_drift import config
+    first_screen = len(level.pickups) * config.MONEY_PICKUP_VALUE
 
     def fake_evaluate(**kwargs):
         record = SimpleNamespace(score=1.5, outcome=SimulationOutcome.REACHED,

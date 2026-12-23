@@ -250,8 +250,8 @@ def test_shop_registers_every_ability():
 def test_shop_purchase_grants_an_ability_charge():
     from vector_drift import shop as shop_module
 
-    session = FakeSession(money=100)
     item = shop_module.ITEMS["ability_blink"]
+    session = FakeSession(money=item.price)
     assert shop_module.purchase_item(item, session) is True
     assert charge_count(session, "ability_blink") == 1
 

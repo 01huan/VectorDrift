@@ -107,7 +107,7 @@ class GamePickupMixin:
                     # (The sound below still plays.)
                     pass
                 elif self._claim_coin(key):
-                    amount = event.get("amount", 1)
+                    amount = event.get("amount", config.MONEY_PICKUP_VALUE)
                     self.session.money.add(amount)
                     self._add_pickup_fx(self._money_fx, event, amount)   # only coins paid
                     self.money = self.session.money

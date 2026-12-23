@@ -56,7 +56,7 @@ def _collect(scene, pickup):
     """What a flight does when the ship touches a coin."""
     pickup.consumed = True
     scene.flight = SimpleNamespace(pickup_events=[
-        {"kind": "money", "center": pickup.center, "amount": 1}])
+        {"kind": "money", "center": pickup.center, "amount": config.MONEY_PICKUP_VALUE}])
     scene._drain_pickup_events()
     scene.flight = None
 
@@ -107,14 +107,14 @@ def test_a_daily_coin_pays_once_per_day():
     coin = _coins(scene)[0]
 
     _collect(scene, coin)
-    assert _balance(scene.manager) == 1
+    assert _balance(scene.manager) == config.MONEY_PICKUP_VALUE
     record = get_record(scene.session, DAY)
     assert record["coins_taken"] == [list(coin.center)]
 
     again = _daily(scene.manager)
     assert all(p.consumed for p in _coins(again) if p.center == coin.center)
     _collect(again, next(p for p in _coins(again) if p.center == coin.center))
-    assert _balance(scene.manager) == 1
+    assert _balance(scene.manager) == config.MONEY_PICKUP_VALUE
 
 
 def test_daily_coins_are_not_fixed_level_coins():
@@ -126,7 +126,7 @@ def test_daily_coins_are_not_fixed_level_coins():
 def test_the_clear_reward_pays_once_per_day():
     manager = _manager()
     scene = _daily(manager)
-    coins = len(_coins(scene))
+    coins = len(_coins(scene)) * config.MONEY_PICKUP_VALUE
 
     _win(scene)
     assert _balance(manager) == coins + config.CLEAR_REWARD + _level_up_coins(manager)
@@ -142,7 +142,7 @@ def test_the_clear_reward_pays_once_per_day():
 def test_nothing_pays_again_after_reloading_the_save():
     first = _manager()
     scene = _daily(first)
-    coins = len(_coins(scene))
+    coins = len(_coins(scene)) * config.MONEY_PICKUP_VALUE
     _win(scene)
 
     second = _reloaded(first)
@@ -197,7 +197,7 @@ def _miss(scene):
 def test_a_first_clear_fills_the_record():
     manager = _manager()
     scene = _daily(manager)
-    coins = len(_coins(scene))
+    coins = len(_coins(scene)) * config.MONEY_PICKUP_VALUE
 
     _win(scene)
 
@@ -262,4 +262,4 @@ def test_coins_count_when_paid_even_without_a_clear():
     _collect(scene, coin)
     _collect(_daily(manager), coin)     # the same coin again pays nothing
 
-    assert get_record(manager.session, DAY)["coins"] == 1
+    assert get_record(manager.session, DAY)["coins"] == config.MONEY_PICKUP_VALUE

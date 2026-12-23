@@ -200,11 +200,14 @@ MAX_ARROW_PX = 4000       # refuse to allocate arrow temp surfaces larger than t
 
 # --- Costs ---------------------------------------------------------------
 # An answer guarantees the clear, so it costs more than any one-use ability
-# (the priciest is Blink at 18).
-AI_SOLVER_COST = 25
+# (the priciest is Blink at 180).
+# Coin values are on one shared scale: every coin source and price is the
+# same number ×10 as the original scale, so the economy keeps its balance.
+AI_SOLVER_COST = 250
 FREE_ANSWER_LEVELS = (1, 2, 8, 15)  # fixed level ids whose Hint answer page is free
-HINT_ANSWER_COST = 25               # coins for the Hint answer page on other fixed levels
-CLEAR_REWARD = 4                    # coins for reaching the target, once per fixed level / random map
+HINT_ANSWER_COST = 250              # coins for the Hint answer page on other fixed levels
+CLEAR_REWARD = 40                   # coins for reaching the target, once per fixed level / random map
+MONEY_PICKUP_VALUE = 10             # coins one coin picked up on the map pays
 
 # --- Experience and player levels ------------------------------------------
 # Only clears and achievements give XP. The k-th clear of one source gives
@@ -222,9 +225,9 @@ XP_ACHIEVEMENT_TIERS = (10, 20, 30, 40)  # XP for tiers I-IV of a tiered achieve
 XP_ACHIEVEMENT_SINGLE = 40          # XP for a single achievement (hidden ones too)
 XP_LEVEL_FIRST = 100                # XP from Lv 1 to Lv 2
 XP_LEVEL_STEP = 50                  # each further level needs this much more
-LEVEL_UP_COINS = 4                  # coins for every level reached
+LEVEL_UP_COINS = 40                 # coins for every level reached
 LEVEL_MILESTONE_EVERY = 5           # every multiple of this level ...
-LEVEL_MILESTONE_COINS = 8           # ... pays these extra coins
+LEVEL_MILESTONE_COINS = 80          # ... pays these extra coins
 
 # --- Gameplay ------------------------------------------------------------
 MAX_EXPR_LEN = 1000
@@ -248,7 +251,7 @@ DAILY_UTC_OFFSET_HOURS = 8          # "today" is decided in Taiwan time (no DST)
 DAILY_TIME_LIMIT = 10.0             # s of simulated flight per launch
 DAILY_LIVES = 5
 DAILY_MAX_ATTEMPTS = 200            # generation attempts before the fallback map is used
-DAILY_ANSWER_COST = 25              # coins to see a day's reference answer, once per day
+DAILY_ANSWER_COST = 250             # coins to see a day's reference answer, once per day
 
 # --- Daily check-in and chests ------------------------------------------------
 # Reward pools as (kind, amount, weight). kind is "coins", "shards" (chest
@@ -259,11 +262,11 @@ DAILY_ANSWER_COST = 25              # coins to see a day's reference answer, onc
 # average a day's check-in is worth less than one clear reward, and one chest
 # takes a while to build. Keep their coin payouts small when retuning.
 CHECKIN_REWARDS = (
-    ("coins", 1, 18),
-    ("coins", 2, 14),
-    ("coins", 3, 11),
-    ("coins", 4, 7),
-    ("coins", 5, 5),
+    ("coins", 10, 18),
+    ("coins", 20, 14),
+    ("coins", 30, 11),
+    ("coins", 40, 7),
+    ("coins", 50, 5),
     ("shards", 3, 12),
     ("shards", 5, 7),
     ("shards", 8, 3),
@@ -272,9 +275,9 @@ CHECKIN_REWARDS = (
     ("xp", 100, 5),
 )
 CHEST_REWARDS = (
-    ("coins", 10, 28),
-    ("coins", 15, 20),
-    ("coins", 25, 8),
+    ("coins", 100, 28),
+    ("coins", 150, 20),
+    ("coins", 250, 8),
     ("abilities", 1, 24),
     ("abilities", 3, 14),
     ("abilities", 5, 6),

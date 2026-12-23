@@ -237,9 +237,9 @@ The tab is only an aid for writing the formulas. Flights, records, achievements,
 
 ## Hints and the AI Solver
 
-Learning is part of the design. On fixed campaign levels, **Hint** opens a step-by-step walkthrough: one idea per page, then a final page that explains the answer and offers one or more complete formulas. The walkthrough teaches *why* a field works, not just what to copy. Applying a revealed answer resets the current section to its start or checkpoint while keeping your lives, best time, coins and clear reward — **Reveal** (25 coins) is the only cost. The answer pages for levels 1 and 2, level 5 (First Swirl, the first swirl) and level 12 (New Horizon, the first checkpoint) are free, so a complete beginner is never stuck behind a price tag.
+Learning is part of the design. On fixed campaign levels, **Hint** opens a step-by-step walkthrough: one idea per page, then a final page that explains the answer and offers one or more complete formulas. The walkthrough teaches *why* a field works, not just what to copy. Applying a revealed answer resets the current section to its start or checkpoint while keeping your lives, best time, coins and clear reward — **Reveal** (250 coins) is the only cost. The answer pages for levels 1 and 2, level 5 (First Swirl, the first swirl) and level 12 (New Horizon, the first checkpoint) are free, so a complete beginner is never stuck behind a price tag.
 
-Random and custom levels have no hand-written hint. Instead they get **Reveal (25 coins)**, an *offline AI Solver* that searches for a working field using **particle-swarm optimization**. It tries a family of parameterized force-field templates (seven of them, from simple attraction to a 37-parameter combined field), moves 150 candidate particles through the search space, simulates each candidate with the **same physics engine the game uses**, and keeps improving the best candidate until the target is reached or a budget of up to 100,000 simulations is spent. It uses all available CPU cores, is deterministic for a given seed, and never contacts a server — the "AI" runs entirely on your machine. The answer it finds is guaranteed to work because success is decided by the real flight simulation, not by a guess.
+Random and custom levels have no hand-written hint. Instead they get **Reveal (250 coins)**, an *offline AI Solver* that searches for a working field using **particle-swarm optimization**. It tries a family of parameterized force-field templates (seven of them, from simple attraction to a 37-parameter combined field), moves 150 candidate particles through the search space, simulates each candidate with the **same physics engine the game uses**, and keeps improving the best candidate until the target is reached or a budget of up to 100,000 simulations is spent. It uses all available CPU cores, is deterministic for a given seed, and never contacts a server — the "AI" runs entirely on your machine. The answer it finds is guaranteed to work because success is decided by the real flight simulation, not by a guess.
 
 The same solver has a second job behind the scenes: the procedural level validator calls it with a small budget to confirm that a generated map is actually flyable.
 
@@ -274,7 +274,7 @@ The rules are deliberately strict but fair:
 | `DAILY_TIME_LIMIT` | `10.0` seconds of simulated flight per launch. |
 | `DAILY_LIVES` | `5` launches. |
 | `DAILY_MAX_ATTEMPTS` | `200` generation attempts before a safe fallback map is used. |
-| `DAILY_ANSWER_COST` | `25` coins to see the day's reference answer, **once per day**. |
+| `DAILY_ANSWER_COST` | `250` coins to see the day's reference answer, **once per day**. |
 
 A version 2 map starts by drawing one of nine answer templates, each about equally likely, and then looks for a fair route inside that template:
 
@@ -292,7 +292,7 @@ A version 2 map starts by drawing one of nine answer templates, each about equal
 
 The last four are built directly from field blocks. Version 1 drew its answers from the first five only, with stronger coefficients, so parabolas and rotations hardly ever appeared.
 
-**Play picks the day.** The date is decided when you press Play, and Retry / Restart inside the level keep that same day. The daily map uses its own ship, the Daybreak. You can reveal the answer for **25 coins**. The answer also lists the blocks that make the same field (one to three), and its **Apply** on the Blocks tab loads those blocks; on the Text tab it fills in the formulas. **Paying is the only cost** — coins you collect and the clear reward still count exactly as usual, and the page notes that the answer was used. Clearing the same day again pays no second clear reward; the win screen says **Clear reward already collected today**, but the run still counts for your record and your time. Each day's first clear earns a streak bonus; see [Experience and Levels](#experience-and-levels).
+**Play picks the day.** The date is decided when you press Play, and Retry / Restart inside the level keep that same day. The daily map uses its own ship, the Daybreak. You can reveal the answer for **250 coins**. The answer also lists the blocks that make the same field (one to three), and its **Apply** on the Blocks tab loads those blocks; on the Text tab it fills in the formulas. **Paying is the only cost** — coins you collect and the clear reward still count exactly as usual, and the page notes that the answer was used. Clearing the same day again pays no second clear reward; the win screen says **Clear reward already collected today**, but the run still counts for your record and your time. Each day's first clear earns a streak bonus; see [Experience and Levels](#experience-and-levels).
 
 ### The Daily Challenge page
 
@@ -302,13 +302,13 @@ The Daily button opens a calendar of your own history, not just a single Play bu
 
 ## Coins
 
-Coins are the soft currency of the meta-game. You find them on the map, and each fixed level or random map pays 4 coins the first time you clear it. **Level ups:** every new player level pays 4 coins, and every fifth level pays an additional 8.
+Coins are the soft currency of the meta-game. You find them on the map (10 coins a coin), and each fixed level or random map pays 40 coins the first time you clear it. **Level ups:** every new player level pays 40 coins, and every fifth level pays an additional 80.
 
 Coins buy:
-- **Reveal** (25 coins) — the full answer on a hint page, or the solver's field on a random/custom level;
-- the daily answer — `DAILY_ANSWER_COST` is 25 coins, charged once per calendar day for that daily answer;
+- **Reveal** (250 coins) — the full answer on a hint page, or the solver's field on a random/custom level;
+- the daily answer — `DAILY_ANSWER_COST` is 250 coins, charged once per calendar day for that daily answer;
 - answer pages on fixed **levels 1 and 2** (and levels 5 and 12) are free, as noted in the hint walkthroughs;
-- ability charges in the shop, from 6 to 18 coins each.
+- ability charges in the shop, from 60 to 180 coins each.
 
 Prices you cannot afford are shown in **red**. Buying a hint is never a punishment: the coins you collected during the run **are kept**, the **clear reward is still paid**, and your best time is recorded — the price is the only cost. There is no "hint penalty" that takes back progress. Coins also appear in the Daily Challenge, where the same rules apply.
 
@@ -326,7 +326,7 @@ Clears and achievements grant experience; nothing else does. The k-th clear of t
 
 `XP_DAILY_STREAK_STEP` adds 30 XP per consecutive day, counted for at most `XP_DAILY_STREAK_CAP` = 5 days: a first daily clear is worth 300, 330, 360, 390, then 420 XP and no more. A **custom or community map gives no XP** — otherwise players could farm their own maps.
 
-The cost of a player level is `XP_LEVEL_FIRST` = 100 for level 2, then `XP_LEVEL_STEP` = 50 more for each level after that (100, 150, 200, 250 …). `LEVEL_UP_COINS` = 4 coins are paid for each level reached, and `LEVEL_MILESTONE_EVERY` = 5 adds `LEVEL_MILESTONE_COINS` = 8 coins at every fifth level. Each level reached also pays `SHARDS_PER_LEVEL_UP` = 2 chest shards (see [Daily Check-in and Chests](#daily-check-in-and-chests)). A **LEVEL UP** banner and chime celebrate the moment.
+The cost of a player level is `XP_LEVEL_FIRST` = 100 for level 2, then `XP_LEVEL_STEP` = 50 more for each level after that (100, 150, 200, 250 …). `LEVEL_UP_COINS` = 40 coins are paid for each level reached, and `LEVEL_MILESTONE_EVERY` = 5 adds `LEVEL_MILESTONE_COINS` = 80 coins at every fifth level. Each level reached also pays `SHARDS_PER_LEVEL_UP` = 2 chest shards (see [Daily Check-in and Chests](#daily-check-in-and-chests)). A **LEVEL UP** banner and chime celebrate the moment.
 
 Older saves are credited automatically for clears recorded before the XP system existed: a one-time backfill on load, so **running it again gives nothing more**.
 
@@ -338,11 +338,11 @@ The level select's top-left corner has three rows: the coin balance followed by 
 
 | Check-in reward | Weight (= chance in %) |
 |---|---|
-| +1 coin | 18 |
-| +2 coins | 14 |
-| +3 coins | 11 |
-| +4 coins | 7 |
-| +5 coins | 5 |
+| +10 coins | 18 |
+| +20 coins | 14 |
+| +30 coins | 11 |
+| +40 coins | 7 |
+| +50 coins | 5 |
 | +3 chest shards | 12 |
 | +5 chest shards | 7 |
 | +8 chest shards | 3 |
@@ -362,9 +362,9 @@ Every `SHARDS_PER_CHEST` = 20 shards turn into one **chest** at once. Waiting ch
 
 | Chest reward | Weight (= chance in %) |
 |---|---|
-| +10 coins | 28 |
-| +15 coins | 20 |
-| +25 coins | 8 |
+| +100 coins | 28 |
+| +150 coins | 20 |
+| +250 coins | 8 |
 | 1 ability charge | 24 |
 | 3 ability charges | 14 |
 | 5 ability charges | 6 |
@@ -377,13 +377,13 @@ Campaign levels 1 to 15 each fly their own ship skin — fifteen distinct ships 
 
 | Ability | Key | Price | Effect |
 |---|---|---|---|
-| Boost | B | 6 | An instant burst of speed along your heading. |
-| Retro Burn | X | 8 | Instantly cut speed to 40%. |
-| Shield Pulse | V | 10 | A 3-second shield that passes the next rock. |
-| Time Freeze | T | 12 | Pause the flight clock for 3 seconds. |
-| Phase Shift | G | 14 | Pass through obstacles for 2.5 seconds. |
-| Magnet | M | 16 | Pull toward the target for 3 seconds. |
-| Blink | Q | 18 | Teleport 2.5 metres along your heading. |
+| Boost | B | 60 | An instant burst of speed along your heading. |
+| Retro Burn | X | 80 | Instantly cut speed to 40%. |
+| Shield Pulse | V | 100 | A 3-second shield that passes the next rock. |
+| Time Freeze | T | 120 | Pause the flight clock for 3 seconds. |
+| Phase Shift | G | 140 | Pass through obstacles for 2.5 seconds. |
+| Magnet | M | 160 | Pull toward the target for 3 seconds. |
+| Blink | Q | 180 | Teleport 2.5 metres along your heading. |
 
 Abilities are consumable charges bought with coins, shown on the in-flight HUD, and their use is recorded in the replay with the exact time and position. Keys can be rebound in Settings. The shop is data-driven: adding an ability means registering one object, and it automatically appears in the shop, on the HUD and in the replay.
 

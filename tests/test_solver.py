@@ -147,6 +147,25 @@ def test_evaluate_candidate_flies_the_levels_ship(monkeypatch):
     assert result.record.ship_mass == 2.0
 
 
+def test_evaluate_candidate_counts_a_money_pickup_at_its_coin_value():
+    from vector_drift.data import LevelSpec, PickupSpec
+
+    class StraightRight:
+        key = "test_straight"
+
+        def render(self, level, params):
+            return "10", "0"
+
+    level = LevelSpec(id=12345, name="money", start=(0.0, 0.0),
+                      target_center=(6.0, 0.0), target_radius=1.0,
+                      ship_id=LEVEL.ship_id, time_limit=5.0,
+                      pickups=(PickupSpec(center=(1.0, 0.0), radius=0.45, kind="money"),))
+    result = evaluate_candidate(level=level, template=StraightRight(), params={},
+                                config=EvalConfig(dt=1 / 60, max_steps=300))
+    assert result.record.outcome == SimulationOutcome.REACHED
+    assert result.record.money == config.MONEY_PICKUP_VALUE
+
+
 def test_score_reached_outranks_nonreached():
     max_steps = 100
     reached = _score(Outcome.REACHED, 10, max_steps, 5.0)

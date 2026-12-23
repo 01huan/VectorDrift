@@ -40,12 +40,12 @@ def test_a_new_player_has_not_checked_in():
 def test_check_in_pays_remembers_and_saves():
     session = Session()
     saves = []
-    result = checkin.check_in(session, DAY, _roll_for("coins", 5),
+    result = checkin.check_in(session, DAY, _roll_for("coins", 50),
                               save=lambda: saves.append(int(session.money)))
-    assert result.reward.kind == "coins" and result.reward.amount == 5
-    assert int(session.money) == 5
-    assert session.checkin_days == {"2026-12-21": {"kind": "coins", "amount": 5}}
-    assert saves == [5]                    # saved after paying out
+    assert result.reward.kind == "coins" and result.reward.amount == 50
+    assert int(session.money) == 50
+    assert session.checkin_days == {"2026-12-21": {"kind": "coins", "amount": 50}}
+    assert saves == [50]                   # saved after paying out
     assert checkin.checked_in(session, DAY)
 
 
@@ -69,10 +69,10 @@ def test_the_next_day_can_check_in_again():
 
 def test_a_missed_day_costs_nothing():
     session = Session()
-    checkin.check_in(session, DAY, _roll_for("coins", 5))
+    checkin.check_in(session, DAY, _roll_for("coins", 50))
     later = DAY + timedelta(days=5)
-    result = checkin.check_in(session, later, _roll_for("coins", 5))
-    assert result.reward.amount == 5        # same draw as any other day: no streak
+    result = checkin.check_in(session, later, _roll_for("coins", 50))
+    assert result.reward.amount == 50       # same draw as any other day: no streak
 
 
 def test_today_is_taiwan_time(monkeypatch):

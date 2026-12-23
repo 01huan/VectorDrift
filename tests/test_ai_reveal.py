@@ -99,14 +99,14 @@ def _reveal(scene):
 def _collect(scene, pickup):
     pickup.consumed = True
     scene.flight = SimpleNamespace(pickup_events=[
-        {"kind": "money", "center": pickup.center, "amount": 1}])
+        {"kind": "money", "center": pickup.center, "amount": config.MONEY_PICKUP_VALUE}])
     scene._drain_pickup_events()
     scene.flight = None
 
 
 def test_reveal_label_uses_the_config_price():
     scene = _scene(_manager())
-    assert config.AI_SOLVER_COST == 25
+    assert config.AI_SOLVER_COST == 250
     assert (scene.ai_reveal_button.label, scene.ai_reveal_button.price) == ("Reveal", config.AI_SOLVER_COST)
 
 
@@ -169,17 +169,17 @@ def test_reveal_keeps_this_runs_coins_after_paying_price():
     scene = _scene(manager)
     coin = next(p for p in scene.pickups if p.kind == "money")
     _collect(scene, coin)
-    assert int(manager.session.money) == config.AI_SOLVER_COST + 1
+    assert int(manager.session.money) == config.AI_SOLVER_COST + config.MONEY_PICKUP_VALUE
     _open(scene)
     _reveal(scene)
 
-    assert int(manager.session.money) == 1                  # the coin stays
+    assert int(manager.session.money) == config.MONEY_PICKUP_VALUE  # the coin stays
     assert coin.consumed                                    # map is not reset
     assert manager.session.collected_random_coins           # coin stays collected
 
 
 def test_this_runs_coins_count_toward_the_price(monkeypatch):
-    manager = _manager(coins=config.AI_SOLVER_COST - 1)
+    manager = _manager(coins=config.AI_SOLVER_COST - config.MONEY_PICKUP_VALUE)
     scene = _scene(manager)
     _collect(scene, next(p for p in scene.pickups if p.kind == "money"))
     _open(scene)

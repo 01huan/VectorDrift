@@ -21,6 +21,7 @@ No changes to collision loop, game loop, Flight, or GameScene.
 import logging
 import math
 
+from . import config
 from .physics_core import segment_hits_circle
 
 log = logging.getLogger(__name__)
@@ -194,7 +195,7 @@ def money_effect(pickup, ctx):
     player's ``Money`` balance when the level qualifies (fixed level not
     yet cleared, or any random level). Safe to call with ctx=None.
     """
-    amount = getattr(pickup, "amount", 1)
+    amount = getattr(pickup, "amount", config.MONEY_PICKUP_VALUE)
     return {"kind": "money", "center": pickup.center, "amount": amount}
 
 

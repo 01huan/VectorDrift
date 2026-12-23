@@ -13,6 +13,7 @@ import math
 import uuid
 from dataclasses import dataclass
 
+from ..config import MONEY_PICKUP_VALUE
 from ..data import LevelSpec, SHIPS
 from ..expr_parser import parse_expression
 from ..physics import Flight, ForceField, Outcome
@@ -154,7 +155,7 @@ def evaluate_candidate(
         # once steps >= max_steps, so running is False by then.
 
     money_collected = sum(
-        int(e.get("amount", 1)) for e in getattr(flight, "pickup_events", ())
+        int(e.get("amount", MONEY_PICKUP_VALUE)) for e in getattr(flight, "pickup_events", ())
         if e.get("kind") == "money"
     )
 

@@ -28,7 +28,7 @@ def clock(monkeypatch):
     return state
 
 
-def _manager(coins=30):
+def _manager(coins=300):
     audio = SimpleNamespace(play=lambda *a, **k: None, start_loop=lambda *a, **k: None,
                             stop_loop=lambda *a, **k: None)
     manager = SceneManager(audio)
@@ -88,8 +88,8 @@ def test_the_first_answer_asks_with_the_price_and_balance():
     popup = _press_answer(scene)
 
     assert popup is not None and popup.mode == "confirm"
-    assert popup.message == f"Show today's answer for {config.DAILY_ANSWER_COST} coins? (You have 30)"
-    assert _balance(scene) == 30 and not _answer_used(scene)
+    assert popup.message == f"Show today's answer for {config.DAILY_ANSWER_COST} coins? (You have 300)"
+    assert _balance(scene) == 300 and not _answer_used(scene)
     _draw(scene)
 
 
@@ -100,9 +100,9 @@ def test_confirming_charges_once_and_marks_the_day():
     popup = _press_answer(scene)
     _click(scene, popup.confirm_button.rect)
 
-    assert _balance(scene) == 30 - config.DAILY_ANSWER_COST
+    assert _balance(scene) == 300 - config.DAILY_ANSWER_COST
     assert _answer_used(scene)
-    assert saves and saves[-1] == 30 - config.DAILY_ANSWER_COST
+    assert saves and saves[-1] == 300 - config.DAILY_ANSWER_COST
     assert scene.daily_popup.mode == "answer"
     _draw(scene)
 
@@ -110,18 +110,18 @@ def test_confirming_charges_once_and_marks_the_day():
     assert scene.daily_popup is None
     popup = _press_answer(scene)                        # same day: straight to the answer
     assert popup.mode == "answer"
-    assert _balance(scene) == 30 - config.DAILY_ANSWER_COST
+    assert _balance(scene) == 300 - config.DAILY_ANSWER_COST
 
 
 def test_enter_confirms_and_escape_cancels():
     scene = _daily()
     _press_answer(scene)
     _key(scene, pygame.K_ESCAPE)
-    assert scene.daily_popup is None and _balance(scene) == 30
+    assert scene.daily_popup is None and _balance(scene) == 300
 
     _press_answer(scene)
     _key(scene, pygame.K_RETURN)
-    assert scene.daily_popup.mode == "answer" and _balance(scene) == 30 - config.DAILY_ANSWER_COST
+    assert scene.daily_popup.mode == "answer" and _balance(scene) == 300 - config.DAILY_ANSWER_COST
 
 
 def test_cancel_charges_nothing():
@@ -130,7 +130,7 @@ def test_cancel_charges_nothing():
     _click(scene, popup.cancel_button.rect)
 
     assert scene.daily_popup is None
-    assert _balance(scene) == 30 and not _answer_used(scene)
+    assert _balance(scene) == 300 and not _answer_used(scene)
 
 
 def test_too_few_coins_only_explains():
@@ -154,7 +154,7 @@ def test_a_balance_that_dropped_before_confirming_is_not_charged():
     _click(scene, popup.confirm_button.rect)
 
     assert scene.daily_popup.mode == "short"
-    assert _balance(scene) == 5 and not _answer_used(scene)
+    assert _balance(scene) == 50 and not _answer_used(scene)
 
 
 def test_a_paid_day_stays_free_after_reloading_the_save():
@@ -165,7 +165,7 @@ def test_a_paid_day_stays_free_after_reloading_the_save():
     popup = _press_answer(again)
 
     assert popup.mode == "answer"
-    assert _balance(again) == 30 - config.DAILY_ANSWER_COST and _answer_used(again)
+    assert _balance(again) == 300 - config.DAILY_ANSWER_COST and _answer_used(again)
 
 
 def test_payment_belongs_to_the_day_being_played_not_the_clock(clock):
@@ -379,7 +379,7 @@ def _collect(scene, pickup):
     """What a flight does when the ship touches a coin."""
     pickup.consumed = True
     scene.flight = SimpleNamespace(pickup_events=[
-        {"kind": "money", "center": pickup.center, "amount": 1}])
+        {"kind": "money", "center": pickup.center, "amount": config.MONEY_PICKUP_VALUE}])
     scene._drain_pickup_events()
     scene.flight = None
 
@@ -405,14 +405,14 @@ def test_coins_still_pay_after_the_answer_once_per_spot():
     coins = _coins(scene)
     assert coins
     _collect(scene, coins[0])
-    paid = 30 - config.DAILY_ANSWER_COST
-    assert _balance(scene) == paid + 1
-    assert get_record(scene.session, DAY)["coins"] == 1
+    paid = 300 - config.DAILY_ANSWER_COST
+    assert _balance(scene) == paid + config.MONEY_PICKUP_VALUE
+    assert get_record(scene.session, DAY)["coins"] == config.MONEY_PICKUP_VALUE
 
     again = _daily(scene.manager)                       # the same spot later that day
     _collect(again, SimpleNamespace(center=coins[0].center, consumed=False))
-    assert _balance(again) == paid + 1
-    assert get_record(again.session, DAY)["coins"] == 1
+    assert _balance(again) == paid + config.MONEY_PICKUP_VALUE
+    assert get_record(again.session, DAY)["coins"] == config.MONEY_PICKUP_VALUE
 
 
 def test_the_first_clear_after_the_answer_still_pays_its_reward():
@@ -421,7 +421,7 @@ def test_the_first_clear_after_the_answer_still_pays_its_reward():
     stats = scene.session.stats
 
     assert stats["clear_reward"] == config.CLEAR_REWARD
-    assert _balance(scene) >= 30 - config.DAILY_ANSWER_COST + config.CLEAR_REWARD
+    assert _balance(scene) >= 300 - config.DAILY_ANSWER_COST + config.CLEAR_REWARD
     record = get_record(scene.session, DAY)
     assert record["cleared"] and record["clear_rewarded"] and record["answer_used"]
     assert record["best_time"] == pytest.approx(stats["total_time"])

@@ -206,9 +206,9 @@ class ReplayRenderMixin:
                     blast_radius=blast, age=age))
             elif kind == "money" and age < pfx.FLY_S:
                 try:
-                    amount = int(event.get("amount", 1))
+                    amount = int(event.get("amount", config.MONEY_PICKUP_VALUE))
                 except (TypeError, ValueError, OverflowError):
-                    amount = 1
+                    amount = config.MONEY_PICKUP_VALUE
                 effects.effects.append(pfx.PickupEffect(
                     "fly", kind, pfx.FLY_S, center=center, target=pfx.COINS,
                     text=f"+{amount}", color=pfx.MONEY_COLOR, amount=amount, age=age))

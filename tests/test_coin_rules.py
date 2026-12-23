@@ -61,7 +61,7 @@ def _collect(scene, pickup):
     """What a flight does when the ship touches a coin."""
     pickup.consumed = True
     scene.flight = SimpleNamespace(pickup_events=[
-        {"kind": "money", "center": pickup.center, "amount": 1}])
+        {"kind": "money", "center": pickup.center, "amount": config.MONEY_PICKUP_VALUE}])
     scene._drain_pickup_events()
     scene.flight = None
 
@@ -109,8 +109,8 @@ def _arrive(scene):
     scene._end_flight(Outcome.REACHED)
 
 
-def test_clear_reward_is_four():
-    assert config.CLEAR_REWARD == 4
+def test_clear_reward_is_forty():
+    assert config.CLEAR_REWARD == 40
 
 
 @pytest.mark.parametrize("level_id", [1, 3])
@@ -209,14 +209,14 @@ def test_fixed_coin_pays_once_and_stays_gone_after_reset_and_reentry():
     scene = _scene(2, manager)
     coin = _coins(scene)[0]
     _collect(scene, coin)
-    assert _balance(scene) == 1
+    assert _balance(scene) == config.MONEY_PICKUP_VALUE
 
     scene._reset_level()
     assert all(p.consumed for p in _coins(scene))
 
     again = _scene(2, manager)
     assert all(p.consumed for p in _coins(again))
-    assert int(manager.session.money) == 1
+    assert int(manager.session.money) == config.MONEY_PICKUP_VALUE
 
 
 def test_random_coin_pays_once_per_map():
@@ -224,7 +224,7 @@ def test_random_coin_pays_once_per_map():
     scene = _scene(RANDOM_LEVEL_ID, manager, seed=123)
     coin = _coins(scene)[0]
     _collect(scene, coin)
-    assert int(manager.session.money) == 1
+    assert int(manager.session.money) == config.MONEY_PICKUP_VALUE
 
     retry = _scene(RANDOM_LEVEL_ID, manager, seed=123)                    # same map: already taken
     assert [p.consumed for p in _coins(retry)][0]
@@ -232,7 +232,7 @@ def test_random_coin_pays_once_per_map():
     other = _scene(RANDOM_LEVEL_ID, manager, seed=456)                    # a new map pays again
     fresh = [p for p in _coins(other) if not p.consumed][0]
     _collect(other, fresh)
-    assert int(manager.session.money) == 2
+    assert int(manager.session.money) == 2 * config.MONEY_PICKUP_VALUE
 
 
 # --- Mission Complete: coins earned this run ---------------------------------
@@ -253,7 +253,7 @@ def test_win_stats_count_coins_picked_up_plus_the_clear_reward():
     _collect(scene, _coins(scene)[0])
     _win(scene)
     stats = manager.session.stats
-    assert stats["coins_earned"] == 1 + config.CLEAR_REWARD
+    assert stats["coins_earned"] == config.MONEY_PICKUP_VALUE + config.CLEAR_REWARD
     assert stats["clear_reward"] == config.CLEAR_REWARD
 
 
@@ -271,7 +271,7 @@ def test_win_stats_after_a_reveal_still_count_coins():
     _collect(scene, _coins(scene)[0])                       # coins kept after reveal
     scene._reveal_solution()
     _win(scene)
-    assert manager.session.stats["coins_earned"] == 1 + config.CLEAR_REWARD
+    assert manager.session.stats["coins_earned"] == config.MONEY_PICKUP_VALUE + config.CLEAR_REWARD
     assert manager.session.stats["clear_reward"] == config.CLEAR_REWARD
     assert manager.session.stats["solution_used"] is True
 

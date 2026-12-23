@@ -349,7 +349,7 @@ def test_level_thirteen_answer_is_paid_once_for_all_three_sections():
 
     assert 13 not in config.FREE_ANSWER_LEVELS
     manager, scene = _scene()
-    manager.session.money.add(25)
+    manager.session.money.add(250)
     surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
     scene.draw(surface)
 
@@ -366,7 +366,7 @@ def test_level_thirteen_answer_is_paid_once_for_all_three_sections():
     assert popup.confirming and popup.confirm_price is not None
     scene._show_hint_answer(config.HINT_ANSWER_COST)
     assert popup.on_answer_page
-    assert int(manager.session.money) == 25 - config.HINT_ANSWER_COST
+    assert int(manager.session.money) == 250 - config.HINT_ANSWER_COST
     assert 13 in manager.session.paid_answer_levels
 
     # Sections 2 and 3: each one's own answer page opens straight away, at no charge.
@@ -376,4 +376,4 @@ def test_level_thirteen_answer_is_paid_once_for_all_three_sections():
         popup = open_answer()
         assert popup.on_answer_page and not popup.confirming
         assert popup.hint is scene.hint and scene.hint.section == section_number
-        assert int(manager.session.money) == 25 - config.HINT_ANSWER_COST
+        assert int(manager.session.money) == 250 - config.HINT_ANSWER_COST

@@ -172,25 +172,25 @@ def _xp_at_level(level):
     return sum(xp_to_next(n) for n in range(1, level))
 
 
-def test_reaching_level_five_pays_twelve_coins_once():
+def test_reaching_level_five_pays_its_coins_once():
     session = Session()
     session.xp_total, session.xp_rewarded_level = _xp_at_level(4), 4
     session.shards_rewarded_level = 4
     session.xp_total = _xp_at_level(5)
     level_up = progression.pay_level_ups(session)
-    assert level_up == progression.LevelUp(4, 5, 12, 2)
-    assert int(session.money) == 12
+    assert level_up == progression.LevelUp(4, 5, 120, 2)
+    assert int(session.money) == 120
     assert session.xp_rewarded_level == 5
 
     assert progression.pay_level_ups(session) is None       # nothing new: nothing paid
-    assert int(session.money) == 12
+    assert int(session.money) == 120
 
 
 def test_jumping_from_level_one_to_nine_pays_every_level_between():
     session = Session()
     session.xp_total = _xp_at_level(9)
-    assert progression.pay_level_ups(session) == progression.LevelUp(1, 9, 40, 16)
-    assert int(session.money) == 40
+    assert progression.pay_level_ups(session) == progression.LevelUp(1, 9, 400, 16)
+    assert int(session.money) == 400
     assert session.xp_rewarded_level == 9
 
 
@@ -211,13 +211,13 @@ def test_level_up_reads_as_win_stats():
 def test_a_clear_that_levels_up_pays_and_shows_it():
     manager = _manager()
     stats = _win(_scene(1, manager))                    # 100 XP: Lv 1 -> Lv 2
-    assert stats["level_up"] == {"from": 1, "to": 2, "coins": 4, "shards": 2}
-    assert int(manager.session.money) == config.CLEAR_REWARD + 4
+    assert stats["level_up"] == {"from": 1, "to": 2, "coins": 40, "shards": 2}
+    assert int(manager.session.money) == config.CLEAR_REWARD + 40
     assert manager.session.xp_rewarded_level == 2
 
     stats = _win(_scene(1, manager))                    # 150 XP: still Lv 2
     assert "level_up" not in stats
-    assert int(manager.session.money) == config.CLEAR_REWARD + 4
+    assert int(manager.session.money) == config.CLEAR_REWARD + 40
 
 
 # --- task 10: random map clears ---------------------------------------------------------
@@ -246,7 +246,7 @@ def test_random_map_clears_level_up_too():
     from vector_drift.level_presets import RANDOM_LEVEL_ID
     manager = _manager()
     stats = _arrive(_scene(RANDOM_LEVEL_ID, manager, seed=123))
-    assert stats["level_up"] == {"from": 1, "to": 2, "coins": 4, "shards": 2}
+    assert stats["level_up"] == {"from": 1, "to": 2, "coins": 40, "shards": 2}
 
 
 def test_random_map_clear_counts_are_not_saved():

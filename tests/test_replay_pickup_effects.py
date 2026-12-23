@@ -160,7 +160,7 @@ def test_a_shockwave_pickup_bursts_and_blasts(monkeypatch):
     assert blasts and blasts[0] > 0
 
 
-@pytest.mark.parametrize("kind,text", [("money", "+1"), ("extratime", "+3")])
+@pytest.mark.parametrize("kind,text", [("money", f"+{config.MONEY_PICKUP_VALUE}"), ("extratime", "+3")])
 def test_a_taken_pickup_shows_its_short_text(monkeypatch, kind, text):
     scene = _crossing(kind, 98770 if kind == "money" else 98771)
     _seek(scene, 1)

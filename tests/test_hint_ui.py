@@ -336,7 +336,7 @@ def _collect(scene, pickup):
     """What a flight does when the ship touches a coin."""
     pickup.consumed = True
     scene.flight = SimpleNamespace(pickup_events=[
-        {"kind": "money", "center": pickup.center, "amount": 1}])
+        {"kind": "money", "center": pickup.center, "amount": config.MONEY_PICKUP_VALUE}])
     scene._drain_pickup_events()
     scene.flight = None
 
@@ -382,7 +382,7 @@ def _texts_drawn(scene, monkeypatch):
 
 def test_answer_settings_live_in_config():
     assert config.FREE_ANSWER_LEVELS == (1, 2, 8, 15)
-    assert config.HINT_ANSWER_COST == 25
+    assert config.HINT_ANSWER_COST == 250
 
 
 @pytest.mark.parametrize("level_id", [1, 2, 3])
@@ -456,26 +456,26 @@ def test_revealing_keeps_this_runs_coins():
     scene = _scene(2, manager)                              # free answer, one coin
     coin_center = _coin(scene).center
     _collect(scene, _coin(scene))
-    assert int(manager.session.money) == 1
+    assert int(manager.session.money) == config.MONEY_PICKUP_VALUE
 
     _show_answer(scene)
 
-    assert int(manager.session.money) == 1                  # free answer: nothing to pay
+    assert int(manager.session.money) == config.MONEY_PICKUP_VALUE  # free answer: nothing to pay
     assert (2, coin_center) in manager.session.collected_money_pickups
     assert _coin(scene).consumed                            # stays taken on this attempt
 
     _collect(scene, _coin(scene))                           # already collected this map: no pay
-    assert int(manager.session.money) == 1
+    assert int(manager.session.money) == config.MONEY_PICKUP_VALUE
     assert (2, coin_center) in manager.session.collected_money_pickups
 
 
 def test_this_runs_coins_count_toward_the_price(monkeypatch):
     manager = _manager()
-    manager.session.money.add(config.HINT_ANSWER_COST - 1)
+    manager.session.money.add(config.HINT_ANSWER_COST - config.MONEY_PICKUP_VALUE)
     scene = _scene(4, manager)
     _collect(scene, _coin(scene))                           # exactly the price on screen
     popup = _ask_for_answer(scene)
-    assert popup.confirming                                 # (price - 1) + 1, enough to pay
+    assert popup.confirming                                 # (price - a coin) + a coin, enough to pay
     assert not popup.on_answer_page
     assert int(manager.session.money) == config.HINT_ANSWER_COST
 
@@ -488,7 +488,7 @@ def test_paying_with_this_runs_coins_keeps_the_coin():
     popup = _ask_for_answer(scene)
     assert popup.confirming
     _click(scene, popup.confirm_button.rect)
-    assert int(manager.session.money) == 1                  # the coin stays
+    assert int(manager.session.money) == config.MONEY_PICKUP_VALUE  # the coin stays
     assert _coin(scene).consumed
 
 

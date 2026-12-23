@@ -345,7 +345,7 @@ def test_an_achievement_that_levels_up_pops_both_with_the_sound():
     manager = _toast_manager()
     manager.session.xp_total = 90
     ach.unlock(manager, "chain_reaction")                    # +40: Lv 2
-    assert _items(manager.toasts) == [ach.BY_ID["chain_reaction"], LevelUpToast(2, 4, 2)]
+    assert _items(manager.toasts) == [ach.BY_ID["chain_reaction"], LevelUpToast(2, 40, 2)]
     assert manager.audio.played.count("achievement") == 2
 
 
@@ -364,8 +364,8 @@ def test_a_clear_that_levels_up_pops_one_level_up():
     manager.session.xp_rewarded_level = 2                    # achievements reach Lv 3
     manager.session.shards_rewarded_level = 2
     _win(_scene(1, manager))
-    assert _level_ups(manager.toasts) == [LevelUpToast(3, 4, 2)]
-    assert manager.session.stats["level_up"] == {"from": 2, "to": 3, "coins": 4, "shards": 2}
+    assert _level_ups(manager.toasts) == [LevelUpToast(3, 40, 2)]
+    assert manager.session.stats["level_up"] == {"from": 2, "to": 3, "coins": 40, "shards": 2}
 
 
 def test_backfilled_levels_pop_nothing():

@@ -18,6 +18,7 @@ import time
 import concurrent.futures
 from dataclasses import dataclass
 
+from .. import config
 from ..data import LevelSpec
 from .data import SimulationOutcome
 from .engine import EvalConfig, evaluate_candidate
@@ -221,7 +222,8 @@ class PSOSolver(Solver):
         total_money = 0
         for _p in getattr(level, "pickups", ()) or ():
             if getattr(_p, "kind", None) == "money":
-                total_money += int(getattr(_p, "amount", 1) or 1)
+                total_money += int(getattr(_p, "amount", config.MONEY_PICKUP_VALUE)
+                                   or config.MONEY_PICKUP_VALUE)
 
         def _spawn_particles() -> list[Particle]:
             """A fresh random swarm (the only place its draws are defined)."""
