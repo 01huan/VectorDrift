@@ -192,6 +192,12 @@ def test_the_blocks_of_section_three_write_its_formula():
     assert all(len(line) <= 40 for line in FORMULA_3)
 
 
+def test_the_reference_answer_of_section_three_takes_both_pickups_and_arrives():
+    flight = check.fly(SECTION_3, *FORMULA_3)
+    assert flight.outcome is Outcome.REACHED and flight.bounces == 0
+    assert [event["kind"] for event in flight.pickup_events] == ["shockwave", "shield", "shield_used"]
+
+
 def test_section_three_flies_one_loop_to_the_ring():
     flight = check.fly(SECTION_3, *FORMULA_3)
     assert [event["kind"] for event in flight.pickup_events][:2] == ["shockwave", "shield"]
