@@ -138,3 +138,23 @@ def test_no_answer_tried_arrives_in_section_two_without_the_wormhole():
     answers = check.random_answers(200) + check.same_kind_answers(BLOCKS_2, 300)
     assert check.answers_that_arrive(BARE_2, answers) == []
     assert len(check.answers_that_arrive(SECTION_2, answers)) > 5       # the set does hold answers
+
+
+# --- section 2, criteria 4 and 6: simpler answers and random ones ------------------------------------
+def test_one_block_of_a_thin_grid_does_not_arrive_in_section_two():
+    # The full grid (13,267,701): none.
+    size, found = check.single_blocks(SECTION_2, every=32)
+    assert size > 3000 and found == []
+
+
+def test_the_last_single_blocks_of_section_two_do_not_come_back():
+    # The two Swirls of round 7 and one of the 15 of round 3.
+    for direction, a, b, sx, sy in (("cw", -6.4, -8.8, 7.05, 6.65), ("cw", -4.8, -10.0, 1.45, 1.65),
+                                    ("ccw", -3.2, -2.4, 8.65, 0.85)):
+        assert not check.arrives(SECTION_2, [Block("swirl", {"direction": direction},
+                                                   {"a": a, "b": b, "sx": sx, "sy": sy})])
+
+
+def test_random_answers_hardly_ever_arrive_in_section_two():
+    found = check.answers_that_arrive(SECTION_2, check.random_answers(200))
+    assert len(found) < check.RANDOM_LIMIT * 200
