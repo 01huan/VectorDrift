@@ -1391,7 +1391,7 @@ _LEVEL_30_SECTION_2 = SectionSpec(
         ObstacleSpec(center=(-5.2, round(-3.9 + 1.55 * i, 2)), radius=0.8) for i in range(8)
     ) + tuple(
         # A pillar under the arch.
-        ObstacleSpec(center=(6.0, round(-0.3 - 1.55 * i, 2)), radius=0.8) for i in range(5)
+        ObstacleSpec(center=(6.0, round(0.1 - 1.55 * i, 2)), radius=0.8) for i in range(5)
     ) + (
         # Under the black hole; it closes the hole's right side and the wall's foot.
         ObstacleSpec(center=(-1.6, -5.2), radius=1.6),
