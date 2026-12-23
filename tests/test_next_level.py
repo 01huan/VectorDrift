@@ -117,6 +117,17 @@ def test_the_last_campaign_level_has_no_next_button():
     assert isinstance(manager.scene, WinScene)
 
 
+def test_grand_tour_leads_to_the_finale():
+    manager = _manager(21)
+    scene = WinScene(manager)
+    manager.switch(scene)
+    scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
+    _click(scene, scene.next_button.rect)
+    assert isinstance(manager.scene, GameScene)
+    assert manager.session.level_id == 30 == data.LEVELS[-1].id
+    assert manager.scene.level.name == "Homecoming"
+
+
 @pytest.mark.parametrize("level_id", [999, config.DAILY_LEVEL_ID, 1000, -1])
 def test_standalone_levels_have_no_next_button(level_id):
     manager = _manager(level_id)
