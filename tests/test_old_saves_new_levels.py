@@ -17,7 +17,7 @@ from vector_drift.scenes.levels import LevelSelectScene
 
 pytestmark = pytest.mark.usefixtures("pygame_display")
 
-NEW = (25, 26, 19, 16, 17, 23, 27, 18, 22, 28, 24, 20, 21)   # in the order of play
+NEW = (25, 26, 19, 16, 17, 29, 23, 27, 18, 22, 28, 24, 20, 21)   # in the order of play
 ERA_18 = (1, 15, 3, 4, 2, 5, 6, 7, 16, 17, 8, 9, 10, 18, 11, 12, 13, 14)     # the 18 levels before 19 to 21
 FIRST_21 = (1, 15, 3, 4, 2, 5, 6, 7, 19, 16, 17, 8, 9, 10, 18, 11, 20, 12, 13, 21, 14)     # before 20 and 21 moved back
 ERA_21 = (1, 15, 3, 4, 2, 5, 6, 7, 19, 16, 17, 8, 9, 10, 18, 11, 12, 13, 20, 14, 21)     # the 21 levels before 22 to 24
@@ -95,7 +95,8 @@ def test_an_unlocked_clear_every_level_achievement_stays_unlocked():
 
 
 def test_the_new_levels_still_pay_their_first_clear_xp():
-    assert [fixed_level_base_xp(level_id) for level_id in NEW] == [140, 240, 300, 320, 340, 400, 440, 460, 500, 560, 580, 600, 640]
+    assert [fixed_level_base_xp(level_id) for level_id in NEW] == [140, 240, 300, 320, 340, 380, 420, 460, 480, 520, 580, 600,
+                                                                         620, 660]
 
 
 # --- a guest save of the game with 18 levels, read from its file ------------------------------------------
@@ -243,15 +244,16 @@ def test_a_save_stopped_at_level_2_of_the_24_level_game_goes_on_to_seesaw():
 
 def test_a_finished_24_level_save_is_led_to_the_four_new_levels():
     manager = _guest_save(ERA_24)
-    assert _left(ERA_24) == [25, 26, 27, 28]        # Seesaw, Jump Start, Leash, Second Wind
-    for expected in (25, 26, 27, 28):
+    left = _left(ERA_24)
+    assert [level_id for level_id in left if level_id < 29] == [25, 26, 27, 28]  # Seesaw, Jump Start, Leash, Second Wind
+    for expected in left:
         scene = _select(manager)
         assert scene.continue_id == expected and scene.continue_button.enabled
         manager.session.records[expected] = 3.0
 
 
 def test_the_four_new_levels_pay_the_first_clear_xp_of_their_numbers():
-    assert [fixed_level_base_xp(level_id) for level_id in (25, 26, 27, 28)] == [140, 240, 440, 560]
+    assert [fixed_level_base_xp(level_id) for level_id in (25, 26, 27, 28)] == [140, 240, 460, 580]
 
 
 @pytest.mark.parametrize("cleared", [0, 17, 24], ids="cleared{}".format)

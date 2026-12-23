@@ -690,3 +690,30 @@ answers = [
     { kind = "pull", options = { axis = "y" }, params = { c = -3.5, m = 0, k = 8 } },
   ] },
 ]
+
+[level.29.section.1]
+steps = [
+  "A column hangs from the top edge, and behind it a pillar stands on the bottom edge. The ship has to go down under the first one and then up over the second one.",
+  "Use the pull from {level:15}: a pull toward the line y = 0 swings the ship from 4 m above it to 4 m below it and back up. The checkpoint is on the left this time, so Fx has to be negative.",
+  "Fy = -3y swings the ship down, up and down again while a gentle Fx = -1 carries it to the left: under the column, over the pillar and down to the checkpoint.",
+]
+answer_note = "A steady push left, with a pull toward y = 0:"
+answers = [
+  { fx = "-1", fy = "-3y", blocks = [
+    { kind = "push", options = {}, params = { fx = -1, fy = 0 } },
+    { kind = "pull", options = { axis = "y" }, params = { c = 0, m = 0, k = 3 } },
+  ] },
+]
+
+[level.29.section.2]
+steps = [
+  "A new section is a new map. The ship starts again from rest among other rocks, so the formula that flew the last section may not work here. Look at the rocks first, then choose a field.",
+  "This time there is only one big rock to get around, and the way below it is closed. Going over it is a single turn to the left. That is what a swirl does, as in {level:2}.",
+  "Put the center of the swirl 1 m to the left of the ship, at (7, 0), so that it lifts off upward. F = (-y, x - 7) turns too wide and brushes the small rock. Make Fy twice as strong, F = (-y, 2(x - 7)): the ship climbs past that rock, crosses over the big one and comes down at the planet.",
+]
+answer_note = "A swirl around (7, 0), twice as strong in Fy:"
+answers = [
+  { fx = "-y", fy = "2(x - 7)", blocks = [
+    { kind = "swirl", options = { direction = "ccw" }, params = { a = 7, b = 0, sx = 1, sy = 2 } },
+  ] },
+]

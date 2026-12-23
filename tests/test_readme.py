@@ -191,7 +191,7 @@ def test_readme_follows_the_campaign_order():
     assert f"`1`–`{len(data.LEVELS)}`" in levels
     screens = sum(len(level.sections) or 1 for level in data.LEVELS)
     multi = sum(1 for level in data.LEVELS if level.sections)
-    words = {14: "fourteen"}
+    words = {15: "fifteen"}
     assert f"{words[multi]} of them span multiple screens, for {screens} playable screens" in levels
     count = len(data.LEVELS)
     assert f"as levels {count + 1} (Easy) and {count + 2} (Hard)" in levels

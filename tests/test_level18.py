@@ -48,7 +48,7 @@ def test_winding_road_is_a_fixed_two_section_level_between_leash_and_off_the_map
     ids = [level.id for level in data.LEVELS]
     place = ids.index(18)
     assert ids[place - 1:place + 2] == [27, 18, 11]
-    assert level_number(18) == 19
+    assert level_number(18) == 20
     assert LEVEL.lives == 5
 
 
@@ -190,7 +190,7 @@ def test_winding_road_plays_through_its_checkpoint_to_the_win():
 # --- rewards --------------------------------------------------------------------------------------------
 def test_winding_road_gives_the_xp_of_its_number():
     from vector_drift.progression import fixed_level_base_xp
-    assert fixed_level_base_xp(18) == 460
+    assert fixed_level_base_xp(18) == 480
 
 
 def test_winding_road_flies_the_first_ship_again():

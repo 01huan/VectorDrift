@@ -439,6 +439,53 @@ LEVELS = [
             SectionSpec(start=(-7.0, 0.0), target_center=(7.0, 0.0), target_radius=1.0),
         ),
     ),
+    # Plan B: the first level whose screens need different answers (New Horizon's one
+    # formula flies both of its screens). Section 1 is for a Push and a Pull, section 2
+    # for a Swirl. The pan is (-16.8, -3.3), down and to the left, so the checkpoint
+    # (-8.8, -3.3) is (8, 0) of section 2; the strip both screens show, x >= 6.8,
+    # y >= -4.2 of section 2, holds only the checkpoint. No coins: the coin ids of a
+    # multi-section level do not carry the section number yet.
+    # - Section 1: F = (-1, -3y), a steady push left and a Pull toward y = 0. The ship
+    #   swings down under the column that hangs from the top edge, up over the pillar
+    #   that stands on the bottom edge and down again to the checkpoint (5.68 s). A
+    #   Swirl turns one way only, so it passes the first of the two but not the second.
+    # - Section 2: F = (-y, 2(x - 7)), an anticlockwise Swirl round (7, 0). It lifts the
+    #   ship off and carries it over the big rock in one turn to the left, to the planet
+    #   behind it (3.87 s). One Swirl is enough, so single Swirls are allowed here, but
+    #   not many of them, and no other single block.
+    # Each section is cleared only by its own answer (tests/test_level29.py). Its
+    # id is 29, the next free one; its place in LEVELS makes it Level 15.
+    multi_section_level(
+        id=29,
+        name="Plan B",
+        ship_id="ship01",
+        sections=(
+            SectionSpec(
+                start=(8.5, 4.0), target_center=(-8.8, -3.3), target_radius=1.0, time_limit=9.0,
+                obstacles=(
+                    # The column, from the top edge down.
+                    ObstacleSpec(center=(6.3, 6.4), radius=1.6),
+                    ObstacleSpec(center=(6.2, 3.6), radius=1.5),
+                    ObstacleSpec(center=(6.5, 0.9), radius=1.0),
+                    ObstacleSpec(center=(6.5, -0.8), radius=0.8),
+                    # The pillar, from the bottom edge up.
+                    ObstacleSpec(center=(1.5, 0.9), radius=1.6),
+                    ObstacleSpec(center=(1.7, -2.9), radius=2.3),
+                    ObstacleSpec(center=(1.2, -6.6), radius=1.6),
+                ),
+            ),
+            SectionSpec(
+                start=(8.0, 0.0), target_center=(-6.4, -3.0), target_radius=1.0, time_limit=9.0,
+                obstacles=(
+                    ObstacleSpec(center=(1.6, 0.0), radius=3.4),
+                    # It closes the way below.
+                    ObstacleSpec(center=(1.6, -5.6), radius=2.0),
+                    # On its shoulder, in the straight way over the top.
+                    ObstacleSpec(center=(5.8, 2.2), radius=0.9),
+                ),
+            ),
+        ),
+    ),
     # Chapter 2 opens here: no new element, each section reviews one from
     # chapter 1 with a different force field. Level 9 is the first upward pan:
     # pan (0, 11), world y -5.5 -> 5.5 (checkpoint) -> 13.5; the screens share
@@ -495,7 +542,7 @@ LEVELS = [
     # - Section 2: F = (2, -4y). The ship swings over the wall, takes the Shield at
     #   the bottom of the swing and goes up through the corner of the box (4.09 s).
     #   The box is two rocks thick everywhere else, and a Shield passes one.
-    # Its id is 23, the next free one; its place in LEVELS makes it Level 16.
+    # Its id is 23, the next free one; its place in LEVELS makes it Level 17.
     multi_section_level(
         id=23,
         name="Breakthrough",
@@ -627,7 +674,7 @@ LEVELS = [
     #   hangs from the top edge, and rises right of that one to the planet
     #   (4.17 s). One Swirl turns one way only, and this path turns both ways.
     # Each section is cleared only by its own answer (tests/test_level27.py). Its
-    # id is 27, the next free one; its place in LEVELS makes it Level 18.
+    # id is 27, the next free one; its place in LEVELS makes it Level 19.
     multi_section_level(
         id=27,
         name="Leash",
@@ -685,7 +732,7 @@ LEVELS = [
     #   (0, 2.3) makes the ship go round on the right side.
     # One swirl alone cannot pass either of them: its path never bends back the
     # other way (section 1), and it grows too fast to come back (section 2).
-    # Its id is 18, the next free one; its place in LEVELS makes it Level 19.
+    # Its id is 18, the next free one; its place in LEVELS makes it Level 20.
     multi_section_level(
         id=18,
         name="Winding Road",
@@ -822,7 +869,7 @@ LEVELS = [
     # right of x = 0 the Switch pulls it down, harder and harder, to the planet
     # behind the wall (4.18 s). Five single swirls get through too, after 3 to 8
     # bounces (docs/level-design-notes.md).
-    # Its id is 22, the next free one; its place in LEVELS makes it Level 21.
+    # Its id is 22, the next free one; its place in LEVELS makes it Level 22.
     LevelSpec(
         id=22,
         name="First Switch",
@@ -986,7 +1033,7 @@ LEVELS = [
     #   k = 8 is near the end of its slider: at full strength the same path takes
     #   3.74 s, still longer than the limit.
     # Each section is cleared only by its own answer (tests/test_level28.py). Its
-    # id is 28, the next free one; its place in LEVELS makes it Level 24.
+    # id is 28, the next free one; its place in LEVELS makes it Level 25.
     multi_section_level(
         id=28,
         name="Second Wind",
@@ -1045,7 +1092,7 @@ LEVELS = [
     # - Section 3: F = (-1.5(y - 2), 1.5(x - 1) + 5(2 - y)), a swirl around (1, 2) and a Pull
     #   toward y = 2 that keeps it from flinging the ship out. Over the wall, down
     #   through the gap in the floor, up to the planet (3.30 s; 2.33 s at full strength).
-    # Its id is 24, the next free one; its place in LEVELS makes it Level 25.
+    # Its id is 24, the next free one; its place in LEVELS makes it Level 26.
     multi_section_level(
         id=24,
         name="Rush Hour",
@@ -1122,7 +1169,7 @@ LEVELS = [
     #   most) and comes in over the top edge (3.24 s). The row goes from edge to
     #   edge, and the column right of the planet stops the ships that come back
     #   through the right edge, as one swirl alone can.
-    # Its id is 20, the next free one; its place in LEVELS makes it Level 26.
+    # Its id is 20, the next free one; its place in LEVELS makes it Level 27.
     multi_section_level(
         id=20,
         name="Back Door",
@@ -1258,7 +1305,7 @@ LEVELS = [
     #   the right, where it must turn down under the top edge (3.33 s). Twelve
     #   single swirls also get through, after 6 bounces or more.
     # Each section is cleared only by its own answer (tests/test_level21.py). Its
-    # id is 21, the next free one; its place in LEVELS makes it Level 28.
+    # id is 21, the next free one; its place in LEVELS makes it Level 29.
     multi_section_level(
         id=21,
         name="Grand Tour",
@@ -1317,42 +1364,5 @@ LEVELS = [
     ),
 ]
 
-
-# Plan B (id 29), to go between New Horizon and Ascent: two screens, and the first
-# level whose screens need different answers. Section 1 is for a Push and a Pull,
-# section 2 for a Swirl.
-# Section 1: F = (-1, -3y), a steady push left and a Pull toward y = 0. The ship
-# swings down under the column that hangs from the top edge, up over the pillar that
-# stands on the bottom edge and down again to the checkpoint. A Swirl turns one way
-# only, so it can pass the first of the two but not the second.
-_LEVEL_29_SECTION_1 = SectionSpec(
-    start=(8.5, 4.0), target_center=(-8.8, -3.3), target_radius=1.0, time_limit=9.0,
-    obstacles=(
-        # The column, from the top edge down.
-        ObstacleSpec(center=(6.3, 6.4), radius=1.6),
-        ObstacleSpec(center=(6.2, 3.6), radius=1.5),
-        ObstacleSpec(center=(6.5, 0.9), radius=1.0),
-        ObstacleSpec(center=(6.5, -0.8), radius=0.8),
-        # The pillar, from the bottom edge up.
-        ObstacleSpec(center=(1.5, 0.9), radius=1.6),
-        ObstacleSpec(center=(1.7, -2.9), radius=2.3),
-        ObstacleSpec(center=(1.2, -6.6), radius=1.6),
-    ),
-)
-
-# Section 2: F = (-y, 2(x - 7)), an anticlockwise Swirl round (7, 0). It lifts the ship
-# off to the right and carries it over the big rock in one turn to the left, to the
-# planet behind it. One Swirl is enough, so single Swirls are allowed here, but not
-# many of them, and no other single block.
-_LEVEL_29_SECTION_2 = SectionSpec(
-    start=(8.0, 0.0), target_center=(-6.4, -3.0), target_radius=1.0, time_limit=9.0,
-    obstacles=(
-        ObstacleSpec(center=(1.6, 0.0), radius=3.4),
-        # It closes the way below.
-        ObstacleSpec(center=(1.6, -5.6), radius=2.0),
-        # On its shoulder, in the straight way over the top.
-        ObstacleSpec(center=(5.8, 2.2), radius=0.9),
-    ),
-)
 
 __all__ = ["LEVELS"]

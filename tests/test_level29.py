@@ -1,7 +1,7 @@
-"""Plan B (id 29, between New Horizon and Ascent): two screens that need different answers.
+"""Plan B (id 29, Level 15, between New Horizon and Ascent): two screens that need different answers.
 
-The sections live in module constants until both are done. The grids here are
-thin; tools/check_level_design.py flies the full ones (see docs/level-design-notes.md).
+The grids here are thin; tools/check_level_design.py --level 29 --lucky 5 flies the
+full ones (see docs/level-design-notes.md; on section 2 a single Swirl may arrive).
 """
 
 import math
@@ -11,28 +11,54 @@ import pytest
 from tools import check_level_design as check
 from tools import difficulty_index
 from vector_drift import config
-from vector_drift.data import LevelSpec
-from vector_drift.data_levels import _LEVEL_29_SECTION_1 as S1
-from vector_drift.data_levels import _LEVEL_29_SECTION_2 as S2
+from vector_drift import data
+from vector_drift.data import (LevelSpec, default_ship_id, get_level, level_number, section_count,
+                               section_level)
 from vector_drift.field_blocks import Block
-from vector_drift.hints import HintAnswer
+from vector_drift.hints import HintAnswer, get_hint
+from vector_drift.level_presets import is_dynamic_level
 from vector_drift.physics import Outcome
 
-
-def screen(section):
-    return LevelSpec(id=29, name="Plan B", ship_id="ship01", start=section.start,
-                     target_center=section.target_center, target_radius=section.target_radius,
-                     time_limit=section.time_limit, obstacles=section.obstacles)
-
-
-SECTION_1 = screen(S1)
+LEVEL = get_level(29)
+S1, S2 = LEVEL.sections
+SECTION_1 = section_level(LEVEL, 0)
 FORMULA_1 = ("-1", "-3y")
 BLOCKS_1 = [Block("push", {}, {"fx": -1.0, "fy": 0.0}),
             Block("pull", {"axis": "y"}, {"c": 0.0, "m": 0.0, "k": 3.0})]
 
-SECTION_2 = screen(S2)
+SECTION_2 = section_level(LEVEL, 1)
 FORMULA_2 = ("-y", "2(x - 7)")
 BLOCKS_2 = [Block("swirl", {"direction": "ccw"}, {"a": 7.0, "b": 0.0, "sx": 1.0, "sy": 2.0})]
+
+
+# --- the level ------------------------------------------------------------------------------
+def test_plan_b_is_a_fixed_two_section_level_between_new_horizon_and_ascent():
+    assert isinstance(LEVEL, LevelSpec) and LEVEL.name == "Plan B"
+    assert not is_dynamic_level(29) and section_count(LEVEL) == 2
+    ids = [level.id for level in data.LEVELS]
+    place = ids.index(29)
+    assert ids[place - 1:place + 2] == [8, 29, 9]
+    assert level_number(29) == 15
+    assert LEVEL.lives == 5
+
+
+def test_plan_b_uses_no_operator_and_whole_numbers():
+    for k in range(2):
+        for answer in get_hint(29, k).answers:
+            assert all(block.op == "+" for block in answer.blocks)
+            assert all(value == int(value) for block in answer.blocks for value in block.params.values())
+
+
+def test_the_hint_answers_are_the_reference_answers():
+    for k, (formula, blocks) in enumerate(((FORMULA_1, BLOCKS_1), (FORMULA_2, BLOCKS_2))):
+        (answer,) = get_hint(29, k).answers
+        assert (answer.fx, answer.fy) == formula
+        assert list(answer.blocks) == blocks
+
+
+def test_the_hint_says_that_a_new_section_is_a_new_map():
+    first = get_hint(29, 1).steps[0]
+    assert "A new section is a new map" in first and "may not work here" in first
 
 
 # --- section 1, criterion 1: the reference answer ----------------------------------------------
@@ -182,14 +208,9 @@ def test_the_sections_of_plan_b_use_different_kinds_of_blocks():
 
 
 # --- the whole level: checkpoint, pan, win ----------------------------------------------------------------------
-def _plan_b():
-    from vector_drift.data_models import multi_section_level
-    return multi_section_level(id=29, name="Plan B", ship_id="ship01", sections=(S1, S2))
-
-
 def test_the_strip_both_screens_of_plan_b_show_holds_only_the_checkpoint():
     from vector_drift.data import section_shift
-    dx, dy = section_shift(_plan_b(), 0)
+    dx, dy = section_shift(LEVEL, 0)
     assert (dx, dy) == pytest.approx((-16.8, -3.3))          # down and to the left
     # The part of section 2 that section 1 also shows, in section 2's coordinates.
     left, bottom = -config.WORLD_HALF_W - dx, -config.WORLD_HALF_H - dy
@@ -202,18 +223,14 @@ def test_the_strip_both_screens_of_plan_b_show_holds_only_the_checkpoint():
 
 
 @pytest.mark.usefixtures("pygame_display")
-def test_plan_b_plays_through_its_checkpoint_to_the_win(monkeypatch):
+def test_plan_b_plays_through_its_checkpoint_to_the_win():
     from types import SimpleNamespace
 
     import pygame
 
-    from vector_drift import data
     from vector_drift.scenes.base import SceneManager
     from vector_drift.scenes.game import ARRIVED, FLIGHT, PANNING, GameScene
 
-    level = _plan_b()
-    if all(entry.id != 29 for entry in data.LEVELS):
-        monkeypatch.setattr(data, "LEVELS", [*data.LEVELS, level])
     audio = SimpleNamespace(play=lambda *a, **k: None, start_loop=lambda *a, **k: None,
                             stop_loop=lambda *a, **k: None)
     manager = SceneManager(audio)
@@ -243,7 +260,7 @@ def test_plan_b_plays_through_its_checkpoint_to_the_win(monkeypatch):
                 break
             scene.update(0.05)
             scene.draw(surface)
-    assert scene.section_index == 1 and scene.lives == level.lives
+    assert scene.section_index == 1 and scene.lives == LEVEL.lives
     assert scene.total_time == pytest.approx(5.68 + 3.87, abs=0.2)
 
 
@@ -252,3 +269,24 @@ def test_plan_b_plays_through_its_checkpoint_to_the_win(monkeypatch):
 def test_plan_b_has_a_name_in_every_language(language):
     from vector_drift import i18n
     assert "Plan B" in i18n._CATALOGS[language]
+
+
+@pytest.mark.parametrize("language", ["zh-TW", "ja", "ko"])
+def test_the_hints_of_plan_b_are_translated(language):
+    from vector_drift import i18n
+    catalog = i18n._CATALOGS[language]
+    texts = []
+    for k in range(2):
+        texts += [*get_hint(29, k).steps, get_hint(29, k).answer_note]
+    assert [text for text in texts if text not in catalog] == []
+
+
+# --- rewards and ship -----------------------------------------------------------------------------------
+def test_plan_b_gives_the_xp_of_its_number():
+    from vector_drift.progression import fixed_level_base_xp
+    assert fixed_level_base_xp(29) == 380
+
+
+def test_plan_b_flies_the_fifteenth_ship_and_ascent_the_first_one_again():
+    assert default_ship_id(29) == "ship15"
+    assert default_ship_id(9) == "ship01"               # Level 16 now; there are 15 ships
