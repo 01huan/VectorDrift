@@ -169,3 +169,11 @@ def test_every_neighbour_of_section_two_arrives():
 def test_the_reference_answer_of_section_two_has_no_clock_to_beat():
     flight = check.fly(SECTION_2, *FORMULA_2)
     assert flight.time <= SECTION_2.time_limit - 3               # 3.12 s of 8 s
+
+
+# --- section 2, criterion 8: its part of the index -----------------------------------------------------
+def test_section_two_scores_more_than_section_one():
+    one = difficulty_index.section_score(SECTION_1, HintAnswer(*FORMULA_1, blocks=tuple(BLOCKS_1)))
+    two = difficulty_index.section_score(SECTION_2, HintAnswer(*FORMULA_2, blocks=tuple(BLOCKS_2)))
+    assert (two.blocks, two.nz, two.frac, two.key, two.timed) == (2, 6, 0, 1, 0)
+    assert two.total > one.total                                   # 6.90 and 6.74
