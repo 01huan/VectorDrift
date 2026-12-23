@@ -1895,3 +1895,60 @@ section 2, holds the checkpoint and nothing else.
 
 - Checkpoint (-6.3, -4) and later (-7.2, -4) in section 1: the shoulder rock of section 2
   would have been in the strip both screens show.
+
+## Homecoming (id 30, level 30, three screens)
+
+The last level, after Grand Tour. Grand Tour asks for the newer field blocks one at a
+time; Homecoming asks for everything together. Over its three screens the player needs
+four of the five blocks (Ramp, Swirl, Switch, Pull) and four of the five key elements
+(Unbound, wormhole, Shockwave, Shield), and every screen pairs them in a way no level
+before it has: two Ramps with an Unbound, a Swirl and a Switch with a wormhole, a Swirl, a
+Pull and a Switch with a Shockwave and a Shield.
+
+It is meant to be hard to think of and not hard to hit: the numbers are whole or halves,
+most neighbours of the answers arrive, and there is no clock to beat. Ideas for each screen
+were looked for on an empty map first: a scan flew tidy fields and kept those whose path has a
+shape that rocks can ask for and that small changes hardly move. Only then was a layout
+built round the path, and every layout measured is a round.
+
+Rounds are measured with a fast copy of the flier; the numbers in the results tables are
+those of `tools/check_level_design.py`.
+
+### Section 1: rounds
+
+**Teaches:** First Ramp's dive, flown outside the map. Shape of the idea: "down on the left, up
+on the right" is known, and so is "an Unbound lets the ship leave the map"; here the dive
+is so deep that it needs one.
+
+**The natural solution:** F = (1.5(y + 5), 4(x + 3)), two Ramps. High up the ship is pushed
+right hard (13.5 N at the start) and down hard; the push right gets weaker on the way down
+and turns round below y = -5. The ship takes the Unbound at (-0.4, -6.3), leaves the map
+through the bottom edge, is lowest at (3.9, -9.7), right under the wall, and climbs behind
+it to the checkpoint. Main block: the Ramp. Key element: the Unbound.
+
+| Round | Change | Constants | No Unbound | Single | Near | Random | Score |
+|---|---|---|---|---|---|---|---|
+| 1 | The layout as it is now | **0** | **0** | **0** | **6/8** | **1** | **6.74** |
+
+"No Unbound" is the number of answers, of 7,000 like the reference one and random ones, that
+arrive without it; "Single" is out of the 13,267,701 single blocks. The first layout met
+everything. A wall from edge to edge leaves only the way outside, and out there the foot of
+the wall is the only thing to bounce off: a ship that is too fast or too slow just misses.
+
+### Section 1: result
+
+Start (-8, 4), checkpoint (8.1, 4.3) with radius 1, limit 8 s. The wall: (3.2, y) radius 0.8
+for y = -7.4, -5.85, -4.3, -2.75, -1.2, 0.35, 1.9, 3.45, 5.0 and 6.55. The Unbound: (-0.4, -6.3).
+The answer passes 0.83 m from the wall.
+
+| | Criterion | Result | |
+|---|---|---|---|
+| 1 | F = (1.5(y + 5), 4(x + 3)) | arrives, no bounce, Unbound after 1.2 s | met |
+| 2 | constant forces | 0 of 1,681 | met |
+| 3 | without the Unbound | 0 of 7,000 (483 with it); no way past the wall inside the map | met |
+| 4 | single blocks | 0 of 13,267,701 | met |
+| 5 | neighbours | 6 of 8 (not 1.45(y + 5) and 4(x + 2.9)) | met |
+| 6 | random answers | 1 of 2,000 | met |
+| 7 | time | 2.63 s of 8.00 s | met |
+
+Section score 6.74.
