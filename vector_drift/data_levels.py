@@ -1318,4 +1318,26 @@ LEVELS = [
 ]
 
 
+# Plan B (id 29), to go between New Horizon and Ascent: two screens, and the first
+# level whose screens need different answers. Section 1 is for a Push and a Pull,
+# section 2 for a Swirl.
+# Section 1: F = (-1, -3y), a steady push left and a Pull toward y = 0. The ship
+# swings down under the column that hangs from the top edge, up over the pillar that
+# stands on the bottom edge and down again to the checkpoint. A Swirl turns one way
+# only, so it can pass the first of the two but not the second.
+_LEVEL_29_SECTION_1 = SectionSpec(
+    start=(8.5, 4.0), target_center=(-6.3, -4.0), target_radius=1.0, time_limit=9.0,
+    obstacles=(
+        # The column, from the top edge down.
+        ObstacleSpec(center=(6.3, 6.4), radius=1.6),
+        ObstacleSpec(center=(6.2, 3.6), radius=1.5),
+        ObstacleSpec(center=(6.5, 0.9), radius=1.0),
+        ObstacleSpec(center=(6.6, -0.9), radius=1.0),
+        # The pillar, from the bottom edge up.
+        ObstacleSpec(center=(1.7, 1.0), radius=1.8),
+        ObstacleSpec(center=(1.7, -2.4), radius=1.9),
+        ObstacleSpec(center=(1.7, -6.0), radius=1.9),
+    ),
+)
+
 __all__ = ["LEVELS"]

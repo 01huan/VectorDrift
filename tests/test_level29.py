@@ -1,0 +1,41 @@
+"""Plan B (id 29, between New Horizon and Ascent): two screens that need different answers.
+
+The sections live in module constants until both are done. The grids here are
+thin; tools/check_level_design.py flies the full ones (see docs/level-design-notes.md).
+"""
+
+from tools import check_level_design as check
+from vector_drift.data import LevelSpec
+from vector_drift.data_levels import _LEVEL_29_SECTION_1 as S1
+from vector_drift.field_blocks import Block
+from vector_drift.physics import Outcome
+
+
+def screen(section):
+    return LevelSpec(id=29, name="Plan B", ship_id="ship01", start=section.start,
+                     target_center=section.target_center, target_radius=section.target_radius,
+                     time_limit=section.time_limit, obstacles=section.obstacles)
+
+
+SECTION_1 = screen(S1)
+FORMULA_1 = ("-1", "-3y")
+BLOCKS_1 = [Block("push", {}, {"fx": -1.0, "fy": 0.0}),
+            Block("pull", {"axis": "y"}, {"c": 0.0, "m": 0.0, "k": 3.0})]
+
+
+# --- section 1, criterion 1: the reference answer ----------------------------------------------
+def test_the_blocks_of_section_one_write_its_formula():
+    assert check.compose(BLOCKS_1) == FORMULA_1
+
+
+def test_the_reference_answer_of_section_one_arrives_without_a_bounce():
+    flight = check.fly(SECTION_1, *FORMULA_1)
+    assert flight.outcome is Outcome.REACHED and flight.bounces == 0
+
+
+def test_section_one_goes_under_the_column_and_over_the_pillar():
+    path = list(check.fly(SECTION_1, *FORMULA_1).trail)
+    bottom = min((p for p in path if p[0] > 4), key=lambda p: p[1])
+    top = max((p for p in path if p[0] < 4), key=lambda p: p[1])
+    assert bottom[1] < -3 and 5 < bottom[0] < 8            # one Swirl cannot turn left here
+    assert top[1] > 3 and 0 < top[0] < 3                   # and right here
