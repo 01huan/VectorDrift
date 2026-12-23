@@ -61,7 +61,7 @@ def test_section_one_has_no_pickup_or_wormhole_to_take_away():
 
 # --- section 1, criteria 4 and 6: simpler answers and random ones -----------------------------------
 def test_one_block_of_a_thin_grid_does_not_arrive_in_section_one():
-    # The full grid (13,267,701): three Swirls, after 33, 24 and 22 bounces.
+    # The full grid (13,267,701): two Swirls, after 24 and 22 bounces.
     size, found = check.single_blocks(SECTION_1, every=32)
     assert size > 3000 and found == []
 
