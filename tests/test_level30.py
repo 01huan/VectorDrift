@@ -117,3 +117,8 @@ def test_section_two_needs_its_switch_behind_the_wormhole():
     flight = check.fly(SECTION_2, *check.compose(BLOCKS_2[:1]))
     assert flight.outcome is Outcome.OUT_OF_BOUNDS and flight.teleports == 1
     assert flight.y > 7.5
+
+
+# --- section 2, criterion 2: constant forces -----------------------------------------------------
+def test_no_constant_force_arrives_in_section_two():
+    assert check.arrivals(SECTION_2, check.constant_pushes()) == []
