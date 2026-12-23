@@ -1780,7 +1780,7 @@ Push with a Pull does not pass.
 
 **The natural solution:** F = (-1, -3y). The ship starts at rest at (8.5, 4), swings down
 under a column that hangs from the top edge (lowest near x = 6.8), up over a pillar that
-stands on the bottom edge (highest near x = 1.8) and down again to the checkpoint. Main
+stands on the bottom edge (highest near x = 1.9) and down again to the checkpoint. Main
 block: the Pull. The way turns right under the column and left over the pillar, and a Swirl
 turns one way only.
 
@@ -1826,3 +1826,72 @@ radius 1.6, (6.2, 3.6) radius 1.5, (6.5, 0.9) radius 1, (6.5, -0.8) radius 0.8. 
 | 7 | time | 5.68 s of 9.00 s | met |
 
 Section score 4.54.
+
+### Section 2: rounds
+
+**Teaches:** a new section is a new map. The field that flew section 1 is still in the
+player's head; here it flies straight into the big rock and bounces there until the time
+is up, because the ship starts on the line y = 0, where that Pull does nothing.
+
+**The natural solution:** F = (-y, 2(x - 7)), an anticlockwise Swirl round (7, 0), 1 m to
+the left of the start (8, 0). It lifts the ship off, turns it to the left once, over the big
+rock, and brings it down at the planet. With both strengths equal, First Swirl's own
+F = (-y, x - 7), the turn is too wide and the ship brushes the rock on the big one's
+shoulder; Fy has to be stronger.
+
+**Criterion 4 is another one here.** A single Swirl is the answer, so single Swirls must be
+able to arrive. The measure is the grid with every 8th slider step (879,476 single blocks):
+at most 2,600 may arrive, and no single Push or Pull even on the full grid. Main block: the
+Swirl, so criterion 3 flies two-block answers without one.
+
+| Round | Change | Constants | No Swirl | Single | Near | Random | Score |
+|---|---|---|---|---|---|---|---|
+| 1 | One big rock, planet (-6, -1) | 0 | | 4,970 | 6/8 | 6 | 3.97 |
+| 2 | A rock closes the way below, (1.6, -5.6) r 2 | 0 | | 1,996 | 6/8 | 2 | 4.29 |
+| 3 | Planet to (-5.2, -1) | 0 | 12 | 1,563 | 8/8 | 2 | 3.79 |
+| 4 | A rock on the shoulder, (5.8, 2.2) r 0.9 | 0 | 6 | 376 | 8/8 | 0 | 4.20 |
+| 5 | The shoulder rock against the big one, (5.2, 2.4) | 0 | 11 | 672 | 8/8 | 1 | 3.94 |
+| 6 | Round 4 again, the big rock 0.5 m higher | 0 | 8 | 374 | 7/8 | 1 | 4.19 |
+| 7 | Round 4 again, planet to (-6.4, -3) | **0** | **2** | **343** | **8/8** | **0** | **4.20** |
+| 8 | A smaller shoulder rock, (5.5, 2.2) r 0.7 | 0 | 6 | 566 | 8/8 | 1 | 3.94 |
+
+"No Swirl" is the number of 20,000 random two-block answers without a Swirl that arrive (not
+flown in rounds 1 and 2, which failed on other criteria); "Single" is out of 879,476.
+
+- **Rounds 1 to 3** make one way out of two and put the planet where the neighbours' ways
+  lie. What is left is easy, but a Push with a Pull that slides over the big rock's top
+  arrives as well, 12 times in 20,000.
+- **Round 4:** the rock on the shoulder stands in that straight way. The answer swings out
+  to the right of it, 0.48 m away.
+- **Rounds 5 and 6** tried to win the last one or two answers without a Swirl with the rocks;
+  both made it worse or no better.
+- **Round 7:** the planet further along the answer's own curve, low behind the big rock. The
+  slides over the top now come down short of it.
+- **Round 8** asked if the screen could be kinder: a smaller shoulder rock lets more Swirls
+  through (566), but also six answers without one. Dropped; the final layout is round 7's.
+
+### Section 2: result
+
+Start (8, 0), planet (-6.4, -3) with radius 1, limit 9 s. The big rock (1.6, 0) radius 3.4,
+the rock below it (1.6, -5.6) radius 2, the shoulder rock (5.8, 2.2) radius 0.9. The answer
+passes 0.48 m from the shoulder rock and 0.94 m from the big one.
+
+| | Criterion | Result | |
+|---|---|---|---|
+| 1 | F = (-y, 2(x - 7)) | arrives, no bounce | met |
+| 2 | constant forces | 0 of 1,681 | met |
+| 3 | two blocks without a Swirl | 2 of 20,000: F = (-7.5, 8.1(-8.2 + 1.1x - y)), 5 bounces, and F = (-8.3(x - 1), 10(-1.6 + 0.6x - y)), 2 bounces | met |
+| 4 | single blocks | 343 of 879,476 (every 8th step), all Swirls; no Push or Pull of the full 262,701 | met (2,600 allowed) |
+| 5 | neighbours | 8 of 8 | met |
+| 6 | random answers | 0 of 2,000 | met |
+| 7 | time | 3.87 s of 9.00 s | met |
+| 8 | index | 4.54 + 0.4 = 4.94 (section 2: 4.20) | met |
+| 9 | the other section's answer | (-1, -3y) runs out of time here, (-y, 2(x - 7)) leaves the map in section 1 | met |
+
+The camera pans by (-16.8, -3.3). The strip both screens show, x >= 6.8 and y >= -4.2 of
+section 2, holds the checkpoint and nothing else.
+
+### Tried and dropped
+
+- Checkpoint (-6.3, -4) and later (-7.2, -4) in section 1: the shoulder rock of section 2
+  would have been in the strip both screens show.
