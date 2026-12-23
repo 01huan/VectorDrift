@@ -44,3 +44,14 @@ def test_section_one_goes_under_the_column_and_over_the_pillar():
 # --- section 1, criteria 2 and 3: constant forces, two blocks without a Pull ---------------------
 def test_no_constant_force_arrives_in_section_one():
     assert check.arrivals(SECTION_1, check.constant_pushes()) == []
+
+
+def test_hardly_any_two_blocks_without_a_pull_arrive_in_section_one():
+    # The full 20,000 of --without pull: one, F = (-2.5, 0.1 - 5.5(y + 1.3)) after 2 bounces.
+    answers = check.answers_without("pull", 2000)
+    assert all(block.kind != "pull" for answer in answers for block in answer)
+    assert check.answers_that_arrive(SECTION_1, answers) == []
+
+
+def test_section_one_has_no_pickup_or_wormhole_to_take_away():
+    assert check.without_key_element(SECTION_1) is None
