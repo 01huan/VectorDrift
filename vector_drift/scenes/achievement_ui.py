@@ -121,6 +121,7 @@ NAME_SIZES = (17, 15, 13)               # a long name steps down until it fits
 SLIDE_S, HOLD_S = 0.3, 4.0
 MAX_SHOWN = 4                           # more unlocks wait their turn
 TOAST_BG = (20, 26, 44, 240)
+PEEK_ALPHA, PEEK_S = 0.12, 0.12         # see-through level under the pointer; seconds to fade
 
 
 def _ease(x):
@@ -149,6 +150,9 @@ class ToastStack:
     def __init__(self):
         self.shown = []                 # [[achievement, LevelUpToast or TipToast, tier, seconds shown]]
         self.waiting = []               # [(achievement, LevelUpToast or TipToast, tier)]
+        self.alpha = 1.0                # how solid the popups are drawn (see _peek)
+        self._peeking = False
+        self._mouse = None
 
     def push(self, achievement, tier=0):
         self.waiting.append((achievement, tier))
@@ -184,13 +188,48 @@ class ToastStack:
         while self.waiting and len(self.shown) < MAX_SHOWN:
             self.shown.append([*self.waiting.pop(0), 0.0])
 
-    def update(self, dt):
+    def update(self, dt, mouse=None):
         for toast in self.shown:
             toast[2] += dt
         self.shown = [t for t in self.shown if t[2] < 2 * SLIDE_S + HOLD_S]
         self._fill()
+        self._peek(dt, mouse)
+
+    def area(self):
+        """The corner the popups on screen cover at rest, gaps included."""
+        n = len(self.shown)
+        h = n * px(TOAST_H) + max(0, n - 1) * px(TOAST_GAP)
+        return pygame.Rect(config.WINDOW_W - px(TOAST_MARGIN) - px(TOAST_W),
+                           config.WINDOW_H - px(TOAST_MARGIN) - h, px(TOAST_W), h)
+
+    def _peek(self, dt, mouse):
+        """Fade the popups while the pointer is on them.
+
+        Clicks always go to the scene, so a button under a popup has to be
+        visible to be pressed. A pointer that merely rests where a popup
+        comes up does not count: it has to move there first.
+        """
+        moved = mouse is not None and self._mouse is not None and tuple(mouse) != tuple(self._mouse)
+        self._mouse = mouse
+        inside = mouse is not None and bool(self.shown) and self.area().collidepoint(mouse)
+        self._peeking = inside and (self._peeking or moved)
+        step = dt / PEEK_S * (1.0 - PEEK_ALPHA)
+        if self._peeking:
+            self.alpha = max(PEEK_ALPHA, self.alpha - step)
+        else:
+            self.alpha = min(1.0, self.alpha + step)
 
     def draw(self, surface):
+        under = None
+        if self.shown and self.alpha < 1.0:
+            corner = self.area().clip(surface.get_rect())
+            under = surface.subsurface(corner).copy()
+        self._draw_cards(surface)
+        if under is not None:           # put the scene back over the cards, mostly
+            under.set_alpha(round(255 * (1.0 - self.alpha)))
+            surface.blit(under, corner)
+
+    def _draw_cards(self, surface):
         w, h = px(TOAST_W), px(TOAST_H)
         x = config.WINDOW_W - px(TOAST_MARGIN) - w
         for i, (item, tier, t) in enumerate(self.shown):

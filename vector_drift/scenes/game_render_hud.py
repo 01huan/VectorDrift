@@ -11,6 +11,7 @@ from ..config import px
 from ..daily_level import is_daily_level
 from ..data import level_number
 from ..i18n import translate
+from ..level_presets import is_dynamic_level
 from ..preferences import game_binding, key_label
 from ..ui import draw_panel_box, get_font, wrap_text
 from . import pickup_effects as pfx
@@ -86,9 +87,11 @@ class GameHudRenderMixin:
 
     # ------------------------------------------------------------------ left panel
     def level_label(self):
-        """The level row's text: "LV<number>", or "DAILY" on the daily challenge."""
+        """The level row's text: "LV<number>", or "DAILY" / "RANDOM" on those maps."""
         if is_daily_level(self.level.id):
             return "DAILY"
+        if is_dynamic_level(self.level.id):
+            return "RANDOM"                 # not one of the numbered campaign levels
         return f"LV{level_number(self.level.id)}"
 
     def _draw_panel(self, surface):
@@ -102,7 +105,11 @@ class GameHudRenderMixin:
 
         # Level row: "LV1" + level-select button (the number shown, not the id)
         if self.show_level_row:
-            draw_text(surface, self.level_label(), (px(CX - 26), px(LEVEL_ROW_Y)), 22, config.TEXT,
+            label = self.level_label()
+            # Centred, but a wide one ("第 28 ステージ") moves left, clear of the button.
+            half = get_font(22, "bold").size(translate(label))[0] // 2
+            label_x = min(px(CX - 26), self.level_button.rect.left - px(8) - half)
+            draw_text(surface, label, (label_x, px(LEVEL_ROW_Y)), 22, config.TEXT,
                       kind="bold", anchor="center")
             self.level_button.draw(surface)
 

@@ -842,6 +842,8 @@ JA: dict[str, str] = {
 
     # game_render_hud.py / game_render_section.py
     "DAILY": "デイリー",
+    "RANDOM": "ランダム",
+    "Muted (Ctrl+M)": "ミュート中（Ctrl+M）",
     "VECTOR DRIFT": "VECTOR DRIFT",
     "Longest arrow": "最長の矢印",
     "ABILITIES": "能力",

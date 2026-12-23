@@ -196,7 +196,7 @@ def test_a_new_fixed_level_pays_its_first_clear_reward(next_fixed_level):
 
 # --- other places a level's number is shown ---------------------------------------------
 @pytest.mark.usefixtures("pygame_display")
-def test_the_game_panel_shows_the_random_levels_number(monkeypatch):
+def test_the_game_panel_calls_the_random_level_random(monkeypatch):
     from vector_drift.scenes import game as game_module
     from vector_drift.scenes.game import GameScene
 
@@ -207,8 +207,9 @@ def test_the_game_panel_shows_the_random_levels_number(monkeypatch):
     texts = []
     monkeypatch.setattr(game_module, "draw_text", lambda surface, text, *a, **k: texts.append(str(text)))
     scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
-    assert f"LV{level_number(RANDOM_LEVEL_ID)}" in texts
-    assert f"LV{RANDOM_LEVEL_ID}" not in texts
+    # Not a campaign level: "LV29" would read as level 29 of 28 ("第 29 關").
+    assert "RANDOM" in texts
+    assert not any(text.startswith("LV") for text in texts)
 
 
 @pytest.mark.usefixtures("pygame_display")

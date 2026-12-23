@@ -12,7 +12,7 @@ from ..data import is_community_level, is_custom_map
 from ..money import Money
 from ..account.models import ReplaysPropertiesMixin
 from ..config import px
-from ..desktop import set_cursor
+from ..desktop import canvas_mouse_position, set_cursor
 from ..ui import Button, draw_text
 
 log = logging.getLogger(__name__)
@@ -288,7 +288,7 @@ class SceneManager:
             except Exception:
                 pass
         self.scene.update(dt)
-        self.toasts.update(dt)
+        self.toasts.update(dt, self._mouse())
         self._achievement_check_in -= dt
         if self._achievement_check_in <= 0.0:
             # Unlocks that saved progress already proves: purchases, old
@@ -304,6 +304,13 @@ class SceneManager:
                     save_progress(self.account, self.session)
             except Exception:       # noqa: BLE001 - a broken check never stops the game
                 log.debug("achievement check skipped", exc_info=True)
+
+    def _mouse(self):
+        """The pointer in game coordinates, or None without a window."""
+        try:
+            return canvas_mouse_position(self)
+        except pygame.error:
+            return None
 
     def _log_draw_error(self, what):
         """Log a drawing failure without flooding the log.
@@ -328,6 +335,12 @@ class SceneManager:
             self.toasts.draw(surface)
         except Exception:       # noqa: BLE001 - toasts are decoration, never fatal
             self._log_draw_error("the toasts")
+        try:
+            if getattr(self.audio, "muted", False) is True:
+                from .mute_badge import draw_mute_badge
+                draw_mute_badge(surface)
+        except Exception:       # noqa: BLE001 - the badge is decoration, never fatal
+            self._log_draw_error("the mute badge")
 
 
 def draw_overlay_card(surface, background, title, title_color, lines, card_h=320):

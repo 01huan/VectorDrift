@@ -78,9 +78,9 @@ ACHIEVEMENTS = (
     # --- tiered ------------------------------------------------------------------
     A("frequent_flyer", "Frequent Flyer", "Launch {n} times", PROGRESS, tiers=(25, 100, 250, 500)),
     A("home_sweet_home", "Home Sweet Home", "Clear {n} campaign levels", PROGRESS,
-      tiers=(2, 4, 6, ALL), all_text="Clear every campaign level"),
+      tiers=(5, 12, 20, ALL), all_text="Clear every campaign level"),
     A("beginners_luck", "Beginner's Luck", "Clear {n} campaign levels on the first launch", SKILL,
-      tiers=(1, 3, 5, ALL), all_text="Clear every campaign level on the first launch",
+      tiers=(1, 5, 12, ALL), all_text="Clear every campaign level on the first launch",
       one_text="Clear a campaign level on the first launch"),
     A("not_today_gravity", "Not Today, Gravity", "Clear a level with one life left {n} times", SKILL,
       tiers=(1, 5, 10, 20), one_text="Clear a level with one life left"),

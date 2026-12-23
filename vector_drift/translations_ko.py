@@ -628,6 +628,8 @@ KO: dict[str, str] = {
     "Number too large at launch point": "발사 지점에서 숫자가 너무 큽니다",
     # game_render_hud.py / game_render_section.py
     "DAILY": "일일",
+    "RANDOM": "무작위",
+    "Muted (Ctrl+M)": "음소거됨 (Ctrl+M)",
     "VECTOR DRIFT": "VECTOR DRIFT",
     "Longest arrow": "가장 긴 화살표",
     "ABILITIES": "능력",

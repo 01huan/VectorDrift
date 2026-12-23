@@ -279,7 +279,7 @@ def test_flings_shockwaves_and_abilities():
 def test_saved_coins_and_records_unlock_on_the_next_check():
     manager = _manager()
     manager.session.collected_money_pickups = {(1, (float(i), 0.0)) for i in range(12)}
-    manager.session.records = {1: 4.0, 2: 6.0}
+    manager.session.records = {level_id: 6.0 for level_id in ach.campaign_level_ids()[:5]}
     from vector_drift.scenes.achievements_page import AchievementsScene
     manager.switch(AchievementsScene(manager))
     manager.update(0.01)                            # SceneManager checks right away

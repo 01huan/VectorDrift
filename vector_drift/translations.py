@@ -651,6 +651,8 @@ ZH_TW: dict[str, str] = {
 
     # game_render_hud.py / game_render_section.py
     "DAILY": "每日",
+    "RANDOM": "隨機",
+    "Muted (Ctrl+M)": "已靜音（Ctrl+M）",
     "VECTOR DRIFT": "VECTOR DRIFT",
     "Longest arrow": "最長箭頭",
     "ABILITIES": "能力",
