@@ -153,3 +153,12 @@ def test_the_reference_answer_of_section_two_has_no_clock_to_beat():
     flight = check.fly(SECTION_2, *FORMULA_2)
     assert 8 <= SECTION_2.time_limit <= 10
     assert flight.time <= SECTION_2.time_limit - 3               # 3.87 s of 9 s
+
+
+# --- criterion 8: the difficulty index -----------------------------------------------------------------
+def test_the_index_of_plan_b_lies_between_new_horizon_and_ascent():
+    one = difficulty_index.section_score(SECTION_1, HintAnswer(*FORMULA_1, blocks=tuple(BLOCKS_1)))
+    two = difficulty_index.section_score(SECTION_2, HintAnswer(*FORMULA_2, blocks=tuple(BLOCKS_2)))
+    assert (two.blocks, two.nz, two.frac, two.key, two.timed) == (1, 3, 0, 0, 0)
+    assert 3.8 <= max(one.total, two.total) <= 5.1                       # 4.54 and 4.20
+    assert 4.2 <= difficulty_index.level_index([one.total, two.total]) <= 5.5     # 4.94
