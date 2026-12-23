@@ -122,3 +122,19 @@ def test_section_two_needs_its_switch_behind_the_wormhole():
 # --- section 2, criterion 2: constant forces -----------------------------------------------------
 def test_no_constant_force_arrives_in_section_two():
     assert check.arrivals(SECTION_2, check.constant_pushes()) == []
+
+
+# --- section 2, criterion 3: the wormhole ----------------------------------------------------------
+BARE_2 = replace(SECTION_2, holes=())
+
+
+def test_the_wall_of_section_two_closes_every_way_but_the_wormhole():
+    assert check.without_key_element(SECTION_2) == ("wormhole", BARE_2)
+    assert not check.open_way(BARE_2)
+
+
+def test_no_answer_tried_arrives_in_section_two_without_the_wormhole():
+    # The full check: 0 of 7,000 answers, 333 of them with the wormhole.
+    answers = check.random_answers(200) + check.same_kind_answers(BLOCKS_2, 300)
+    assert check.answers_that_arrive(BARE_2, answers) == []
+    assert len(check.answers_that_arrive(SECTION_2, answers)) > 5       # the set does hold answers
