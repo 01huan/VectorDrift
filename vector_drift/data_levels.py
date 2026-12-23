@@ -1348,6 +1348,8 @@ _LEVEL_29_SECTION_2 = SectionSpec(
     start=(8.0, 0.0), target_center=(-6.0, -1.0), target_radius=1.0, time_limit=9.0,
     obstacles=(
         ObstacleSpec(center=(1.6, 0.0), radius=3.4),
+        # It closes the way below.
+        ObstacleSpec(center=(1.6, -5.6), radius=2.0),
     ),
 )
 
