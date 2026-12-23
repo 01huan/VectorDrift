@@ -2015,3 +2015,73 @@ section 1 is (16.1, 10.3).
 | 7 | time | 3.12 s of 8.00 s | met |
 
 Section score 6.90, a little more than section 1's 6.74.
+
+### Section 3: rounds
+
+**Teaches:** planning a whole way before building its field. The planet lies 7 m from the start, right
+behind the wall, and the player sees it all the time; the way there is one big loop. Boomerang's second
+screen has a Shockwave and a Shield too, but there they are met one after the other on a
+way that goes forward. Here the Shield lies on the far side of a rock, away from the planet, and the
+field has to bring the ship back.
+
+**The natural solution:** F = (-(y + 2) + (-6 - x), x + 8 - 3((y + 1) + |y + 1|)): a Swirl round (-8, -2), a
+Pull toward x = -6 and a Switch that pulls down above y = -1. At the start the Switch is what sends the ship
+down (the Swirl alone would push it left, off the map). It takes the Shockwave after
+1.6 s, which opens the wall in front of it, goes through the gap, under the big rock and up on its
+right side, takes the Shield at 3.68 s, and above y = -1 the Switch and the Pull turn it over to the
+left, through one rock of the ring and home. Leave out any one of the three blocks and it does not arrive. Main
+blocks: Swirl, Pull and Switch. Key elements: the Shockwave for the wall, the Shield for the ring.
+
+| Round | Change | Constants | No Shockwave | No Shield | Single | Near | Random | Score |
+|---|---|---|---|---|---|---|---|---|
+| 1 | A wall, a ring of nine equal rocks round the planet, a big rock inside the loop | 0 | 0 | 0 | 0 | 3/18 | 0 | (10.37) |
+| 2 | One big rock, (0.05, 3.9) radius 1.3, as the ring's door | **0** | **0** | **0** | **0** | **17/18** | **0** | **8.81** |
+
+- **Round 1 looked right and did not work:** the answer itself does not arrive. A Shield passes one rock.
+  The ship comes to the ring slantwise and touches two of its rocks, so it is thrown back by
+  the second one and runs out of time. (The score in brackets is only high because hardly any
+  neighbour arrives.)
+- **Round 2 gives the ring a door.** One rock wide enough that a ship on this way meets no other, and
+  seven that close the rest of the ring. It also tells the player where to go in.
+
+Both keys are a must, and each one closes a different thing. Without the Shockwave the wall shuts off the
+planet and the Shield as well, so the Shield cannot stand in for it. The Shockwave blasts four rocks of the wall and
+none of the ring, so it cannot stand in for the Shield.
+
+### Section 3: result
+
+Start (-8.7, 0), planet (-2.4, 3.4) with radius 1, limit 8 s. The Shockwave: (-6.4, -4.2). The Shield: (1, -0.3).
+The wall: (-5, y) radius 0.8 for y = -7.75, -6.2, ... 7.75. The big rock: (-2, -1.4) radius 2. The ring: (-1.5, 5.3),
+(-3, 5.4), (-4.2, 4.5), (-4.5, 3), (-3.6, 1.7), (-2.2, 1.3) and (-0.8, 2) radius 0.8, and the door (0.05, 3.9)
+radius 1.3. The pan from section 2 is (17, -1.8).
+
+| | Criterion | Result | |
+|---|---|---|---|
+| 1 | F = (-(y + 2) + (-6 - x), x + 8 - 3((y + 1) + abs(y + 1))) | arrives, no bounce, both pickups | met |
+| 2 | constant forces | 0 of 1,681 | met |
+| 3 | without the Shockwave | 0 of 7,000 (114 with both); no way past the wall, not even to the Shield | met |
+| 3 | without the Shield | 0 of 7,000; no way into the ring once the wall is open | met |
+| 4 | single blocks | 0 of 13,267,701 | met |
+| 5 | neighbours | 17 of 18 (not the Pull with 1.05), 60 percent needed | met |
+| 6 | random answers | 0 of 2,000 | met |
+| 7 | time | 4.46 s of 8.00 s | met |
+
+### The level
+
+| | Criterion | Result | |
+|---|---|---|---|
+| 8 | difficulty index | 6.74, 6.90, 8.81: 8.81 + 0.8 = **9.61**, wanted 9.6 to 10.8 | met |
+| 9 | each section needs its own answer | none of the three arrives on another screen | met |
+
+9.61 is the highest index of the campaign; Rush Hour (9.49) is next. The two are hard in
+different ways: Rush Hour is tight on time, Homecoming only asks for ideas.
+
+### Not used
+
+- **Extratime,** the fifth key element, and **Push,** the fifth block. Extratime is a must only against a tight clock,
+  and the finale was not to be about hurry; Second Wind and Rush Hour are.
+- **The three blocks of the last screen, one fewer.** Flown for this section: without the Swirl the ship falls off
+  the map at the bottom edge, without the Pull or the Switch it leaves over the left edge.
+- **The other fields of the scan.** For the last screen thousands of fields of a Swirl, a Pull and a Switch were
+  flown on an empty map. Kept were only paths that turn by half a circle or more and cross one straight
+  line where a wall can stand. This one has whole numbers only, and nearly all its neighbours stay close to it.
