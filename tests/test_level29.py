@@ -162,3 +162,15 @@ def test_the_index_of_plan_b_lies_between_new_horizon_and_ascent():
     assert (two.blocks, two.nz, two.frac, two.key, two.timed) == (1, 3, 0, 0, 0)
     assert 3.8 <= max(one.total, two.total) <= 5.1                       # 4.54 and 4.20
     assert 4.2 <= difficulty_index.level_index([one.total, two.total]) <= 5.5     # 4.94
+
+
+# --- criterion 9: a new section is a new map -------------------------------------------------------------
+def test_each_section_of_plan_b_needs_its_own_answer():
+    sections, formulas = (SECTION_1, SECTION_2), (FORMULA_1, FORMULA_2)
+    for k, section in enumerate(sections):
+        for j, formula in enumerate(formulas):
+            assert (check.fly(section, *formula).outcome is Outcome.REACHED) == (j == k)
+
+
+def test_the_sections_of_plan_b_use_different_kinds_of_blocks():
+    assert {b.kind for b in BLOCKS_1}.isdisjoint(b.kind for b in BLOCKS_2)
