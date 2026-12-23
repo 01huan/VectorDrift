@@ -1420,11 +1420,9 @@ LEVELS = [
                     # The wall, from edge to edge; the Shockwave reaches its rocks from y = -6.2 to -1.55.
                     ObstacleSpec(center=(-5.0, round(1.55 * i, 2)), radius=0.8) for i in range(-5, 6)
                 ) + (
-                    # The ring round the planet, out of the Shockwave's reach.
+                    # The ring round the planet, out of the Shockwave's reach. The wall is its left side.
                     ObstacleSpec(center=(-1.5, 5.3), radius=0.8),
-                    ObstacleSpec(center=(-3.0, 5.4), radius=0.8),
-                    ObstacleSpec(center=(-4.2, 4.5), radius=0.8),
-                    ObstacleSpec(center=(-4.5, 3.0), radius=0.8),
+                    ObstacleSpec(center=(-3.3, 5.4), radius=0.8),
                     ObstacleSpec(center=(-3.6, 1.7), radius=0.8),
                     ObstacleSpec(center=(-2.2, 1.3), radius=0.8),
                     ObstacleSpec(center=(-0.8, 2.0), radius=0.8),
