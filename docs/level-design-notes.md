@@ -1755,3 +1755,74 @@ The Extratime is taken 1.44 s before the 3.5 s run out, against Rush Hour's 1.10
   with radius 0.6.
 - Other roofs over the planet ((6.3, -4.2), (6.0, -4.0) radius 1, (7.0, -4.6), (6.6, -3.9)
   radius 1.2): each turned back fewer of round 6's single blocks than (5.6, -3.8).
+
+## Plan B (id 29, level 15, two screens)
+
+New Horizon shows that a level can go on past the edge of the screen, but one formula,
+F = (3, 0), flies both of its screens. Nothing tells the player yet that every section is
+a new map with an answer of its own. Plan B is where that is learned: its two screens are
+easy to read, each is solved by a field the player already knows, and the field of one is
+useless on the other. It stands between New Horizon and Ascent because Ascent already
+expects the player to change the formula and asks for a harder one at the same time.
+
+Section 1 is for a Push and a Pull, section 2 for a Swirl. All numbers in the answers are
+whole. Both screens are flown to the left, and the camera pans down and to the left, which
+neither New Horizon (to the right) nor Ascent (up) does.
+
+Rounds are measured with a fast copy of the flier; the numbers in the results tables are
+those of `tools/check_level_design.py`.
+
+### Section 1: rounds
+
+**Teaches:** nothing new on its own: a Push with a Pull, First Pull's field, flown to the
+left. It has to be a screen that a Swirl does not pass, so that section 2 can be one that a
+Push with a Pull does not pass.
+
+**The natural solution:** F = (-1, -3y). The ship starts at rest at (8.5, 4), swings down
+under a column that hangs from the top edge (lowest near x = 6.8), up over a pillar that
+stands on the bottom edge (highest near x = 1.8) and down again to the checkpoint. Main
+block: the Pull. The way turns right under the column and left over the pillar, and a Swirl
+turns one way only.
+
+| Round | Change | Constants | No Pull | Single | Near | Random | Score |
+|---|---|---|---|---|---|---|---|
+| 1 | First layout, checkpoint (-6.3, -4) | 0 | 1 | 1 | 8/10 | 0 | 5.20 |
+| 2 | The pillar's top rock smaller, (1.5, 0.9) r 1.6 | 0 | 1 | 1 | 8/10 | 0 | 5.20 |
+| 3 | The column's lowest rock smaller, (6.5, -0.8) r 0.8 | 0 | 0 | 5 | 10/10 | 0 | 4.80 |
+| 4 | The pillar's notch moved up: (1.6, -1.7) r 1.2, (1.7, -5) r 2.3 | 0 | 3 | 16 | 10/10 | 0 | 4.80 |
+| 5 | Round 3 again, the pillar's middle rock (1.7, -2.9) r 2.3 | 0 | 0 | 1 | 10/10 | 0 | 4.80 |
+| 6 | Checkpoint to (-7.2, -4) | 0 | 1 | 1 | 10/10 | 1 | 4.54 |
+| 7 | Checkpoint to (-8.8, -3.3) | **0** | **1** | **2** | **10/10** | **1** | **4.54** |
+
+"No Pull" is the number of 20,000 random two-block answers without a Pull that arrive,
+"Single" that of the 13,267,701 single blocks. Every single block in the table bounces 10
+times or more.
+
+- **Rounds 1 to 3:** two of the ten neighbours failed. Making the pillar's top smaller did
+  nothing; both brushed the column's lowest rock, and with that rock smaller all ten arrive.
+- **Round 4** tried to put a rock's middle where the last Swirls came down between the
+  pillar's rocks. The new notch faced the start and caught three times as many.
+- **Round 5:** one big rock as the pillar's middle turns them down and off the map.
+- **Rounds 6 and 7** move the checkpoint along the answer's own way to the left edge. The
+  camera pans from the checkpoint to section 2's start; the closer the checkpoint is to the
+  edge, the narrower the strip that both screens show, and section 2 has a rock at
+  (5.8, 2.2) that would otherwise be seen from section 1.
+
+### Section 1: result
+
+Start (8.5, 4), checkpoint (-8.8, -3.3) with radius 1, limit 9 s. The column: (6.3, 6.4)
+radius 1.6, (6.2, 3.6) radius 1.5, (6.5, 0.9) radius 1, (6.5, -0.8) radius 0.8. The pillar:
+(1.5, 0.9) radius 1.6, (1.7, -2.9) radius 2.3, (1.2, -6.6) radius 1.6. The answer passes
+0.30 m from the column and 0.43 m from the pillar.
+
+| | Criterion | Result | |
+|---|---|---|---|
+| 1 | F = (-1, -3y) | arrives, no bounce | met |
+| 2 | constant forces | 0 of 1,681 | met |
+| 3 | two blocks without a Pull | 1 of 20,000: F = (-2.5, 0.1 - 5.5(y + 1.3)), 2 bounces | met |
+| 4 | single blocks | 2 of 13,267,701: F = (-8.45(y + 5.2), 9.45(x - 7.2)), 24 bounces, and F = (-9.45(y + 4.8), 9.25(x - 8)), 22 bounces | met (5 allowed) |
+| 5 | neighbours | 10 of 10 | met |
+| 6 | random answers | 1 of 2,000 | met |
+| 7 | time | 5.68 s of 9.00 s | met |
+
+Section score 4.54.
