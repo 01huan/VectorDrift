@@ -283,3 +283,17 @@ def test_the_index_of_homecoming_rises_to_the_highest_of_the_campaign():
     assert 8.8 <= three <= 10
     index = difficulty_index.level_index([one, two, three])
     assert 9.6 <= index <= 10.8                                      # 9.61; Rush Hour's 9.49 is next
+
+
+# --- criterion 9: every screen has its own answer ----------------------------------------------------------
+def test_each_section_of_homecoming_needs_its_own_answer():
+    for k, (level, _formula, _blocks) in enumerate(SCREENS):
+        for j, (_level, formula, _blocks) in enumerate(SCREENS):
+            assert (check.fly(level, *formula).outcome is Outcome.REACHED) == (j == k)
+
+
+def test_homecoming_reviews_the_blocks_and_the_key_elements():
+    kinds = {block.kind for _level, _formula, blocks in SCREENS for block in blocks}
+    assert kinds == {"ramp", "swirl", "switch", "pull"}               # four of the five
+    elements = [name for level, _formula, _blocks in SCREENS for name, _bare in check.without_key_elements(level)]
+    assert sorted(elements) == ["Shield", "Shockwave", "Unbound", "wormhole"]      # four of the five, each once
