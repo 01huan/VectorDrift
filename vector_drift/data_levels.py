@@ -1395,6 +1395,8 @@ _LEVEL_30_SECTION_2 = SectionSpec(
     ) + (
         # Under the black hole; it closes the hole's right side and the wall's foot.
         ObstacleSpec(center=(-1.6, -5.2), radius=1.6),
+        # Above the white hole, in the way straight up from it.
+        ObstacleSpec(center=(2.2, 0.6), radius=1.2),
     ),
     holes=(HoleSpec.from_centers((-2.5, -3.2), (2.5, -2.0), 0.5),),
 )
