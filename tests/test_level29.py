@@ -108,3 +108,8 @@ def test_the_reference_answer_of_section_two_arrives_without_a_bounce():
 def test_section_two_goes_over_the_big_rock():
     path = list(check.fly(SECTION_2, *FORMULA_2).trail)
     assert max(y for x, y in path if 0 < x < 3) > 4
+
+
+# --- section 2, criterion 2: constant forces -----------------------------------------------------
+def test_no_constant_force_arrives_in_section_two():
+    assert check.arrivals(SECTION_2, check.constant_pushes()) == []
