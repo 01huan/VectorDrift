@@ -203,3 +203,8 @@ def test_section_three_flies_one_loop_to_the_ring():
     assert [event["kind"] for event in flight.pickup_events][:2] == ["shockwave", "shield"]
     path = list(flight.trail)
     assert min(y for _x, y in path) < -5 and max(x for x, _y in path) > 0.9     # round the big rock
+
+
+# --- section 3, criterion 2: constant forces -----------------------------------------------------
+def test_no_constant_force_arrives_in_section_three():
+    assert check.arrivals(SECTION_3, check.constant_pushes()) == []
