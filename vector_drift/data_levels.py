@@ -1326,7 +1326,7 @@ LEVELS = [
 # stands on the bottom edge and down again to the checkpoint. A Swirl turns one way
 # only, so it can pass the first of the two but not the second.
 _LEVEL_29_SECTION_1 = SectionSpec(
-    start=(8.5, 4.0), target_center=(-6.3, -4.0), target_radius=1.0, time_limit=9.0,
+    start=(8.5, 4.0), target_center=(-7.2, -4.0), target_radius=1.0, time_limit=9.0,
     obstacles=(
         # The column, from the top edge down.
         ObstacleSpec(center=(6.3, 6.4), radius=1.6),
