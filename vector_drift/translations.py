@@ -262,6 +262,21 @@ ZH_TW: dict[str, str] = {
     "This time there is only one big rock to get around, and the way below it is closed. Going over it is a single turn to the left. That is what a swirl does, as in {level:2}.": "這次只要繞過一顆大岩石，而它下方的路是封住的。從上面越過去只需要往左轉一次，這正是漩渦會做的事，就像{level:2}那樣。",
     "Put the center of the swirl 1 m to the left of the ship, at (7, 0), so that it lifts off upward. F = (-y, x - 7) turns too wide and brushes the small rock. Make Fy twice as strong, F = (-y, 2(x - 7)): the ship climbs past that rock, crosses over the big one and comes down at the planet.": "把漩渦的中心放在飛船左邊 1 m 的 (7, 0)，飛船就會往上起飛。F = (-y, x - 7) 轉得太開，會擦到小岩石。讓 Fy 變成兩倍強，F = (-y, 2(x - 7))：飛船會往上避開那顆岩石，越過大岩石，再往下到星球。",
     "A swirl around (7, 0), twice as strong in Fy:": "以 (7, 0) 為中心、Fy 有兩倍強的漩渦：",
+    # hints.toml — level 30, section 1
+    "The wall goes from edge to edge, so the only way to the other side is around its end, outside the map. The Unbound near the bottom edge makes that possible: once the ship has it, the map edge does not stop it for the rest of that life.": "牆從上緣一直延伸到下緣，要到另一邊，只能從地圖外面繞過牆的盡頭。靠近下緣的解除邊界讓這件事變得可行：拿到它之後，這條命剩下的時間裡，地圖邊界都擋不住飛船。",
+    "The ship has to go down first and climb again behind the wall. That is the Ramp from {level:19}: Fy = 4(x + 3) points down on the left of x = -3 and up on the right of it.": "飛船要先往下，再從牆後面爬上來。{level:19}的斜坡就會這樣做：Fy = 4(x + 3) 在 x = -3 左側往下，在右側往上。",
+    "Use a second Ramp for Fx. Fx = 1.5(y + 5) is a hard push right as long as the ship is high up, gets weaker on the way down and turns around below y = -5. The ship dives through the Unbound, turns below the wall and climbs behind it to the checkpoint.": "Fx 用第二個斜坡。Fx = 1.5(y + 5) 在飛船位置高的時候用力往右推，越往下越弱，到了 y = -5 以下就反過來。飛船往下衝，拿到解除邊界，在牆的下方轉彎，再從牆後面爬到檢查點。",
+    "Two Ramps, one from down to up, one that pushes right less the lower the ship is:": "兩個斜坡，一個從往下變成往上，另一個在飛船越低時往右推得越弱：",
+    # hints.toml — level 30, section 2
+    "The wormhole is the only way across the wall. The ship keeps its speed and the same field when it jumps. Behind the wall a pillar stands in front of the checkpoint, so the ship has to go over it and come down right behind it.": "蟲洞是穿過牆的唯一通路。飛船跳躍時會保持速度，力場也不變。牆後面有一根石柱擋在檢查點前面，所以飛船要越過它，再緊接著從它後面下來。",
+    "On the left one swirl is enough, as in {level:2}: centered at (-8, -2), it carries the ship along the bottom edge and up into the black hole. But a swirl only gets stronger farther out. On the right side of the wall this one would throw the ship off the top of the map.": "在左邊，一個漩渦就夠了，就像{level:2}那樣：中心放在 (-8, -2)，它會帶著飛船沿著下緣前進，再往上進入黑洞。但漩渦離中心越遠就越強，到了牆的右邊，它會把飛船從地圖上緣甩出去。",
+    "So let a Switch take over there, as in {level:22}: -4((x - 1) + abs(x - 1)) is 0 up to x = 1 and pulls down harder and harder on the right of it. It changes nothing before the wormhole, and behind it the climb bends over the pillar and down to the checkpoint.": "所以到了那裡，就讓開關接手，就像{level:22}那樣：-4((x - 1) + abs(x - 1)) 在 x = 1 之前都是 0，在它的右側則越來越用力往下拉。它在蟲洞之前什麼都不改變；過了蟲洞，往上的路線就會彎過石柱，往下到檢查點。",
+    "A swirl around (-8, -2), with a Switch that pulls down from x = 1 on:": "以 (-8, -2) 為中心的漩渦，再加上從 x = 1 開始往下拉的開關：",
+    # hints.toml — level 30, section 3
+    "Home is right next door, just behind the wall, but both the wall and the ring around the planet are closed. The Shockwave opens the wall and does not reach the ring. For the ring you need the Shield, and that one is on the far side of the big rock.": "家就在隔壁，就在牆的後面，但牆和星球周圍的石環都是封閉的。震波能炸開牆，卻炸不到石環。要通過石環就需要護盾，而護盾在大岩石的另一側。",
+    "So take the long way around, in one big loop: down, through the gap, under the big rock and up on its right side. A swirl around (-8, -2) turns the ship that way, and a pull toward the line x = -6 brings it back to the left at the end: F = (-(y + 2) + (-6 - x), x + 8).": "所以要繞遠路，飛一個大圈：往下，穿過缺口，從大岩石下方經過，再從它的右側往上。以 (-8, -2) 為中心的漩渦會讓飛船這樣轉，而朝 x = -6 這條線的拉力最後會把它帶回左邊：F = (-(y + 2) + (-6 - x), x + 8)。",
+    "What is missing is a force that sends the ship down at the start and stops its climb at the end. One Switch does both: -3((y + 1) + abs(y + 1)) pulls down above y = -1 and is 0 below it. The ship takes the Shield on the way up, turns left and breaks through one rock of the ring. Welcome home!": "還缺一個力：一開始讓飛船往下，最後又能止住它往上。一個開關就能做到這兩件事：-3((y + 1) + abs(y + 1)) 在 y = -1 上方往下拉，在它下方則是 0。飛船往上的途中拿到護盾，向左轉，再穿過石環的一顆岩石。歡迎回家！",
+    "A swirl around (-8, -2), a pull toward x = -6 and a Switch that pulls down above y = -1:": "以 (-8, -2) 為中心的漩渦、朝 x = -6 的拉力，再加上在 y = -1 上方往下拉的開關：",
 
     # tutorial.toml — basics (multi-line strings keep their newlines)
     "Your ship has no engine. You can't push it - but you can shape the space around it.\nFx and Fy are the two parts of the force at every point of the map. The arrows show that force. The ship starts at rest and follows the arrows. Your ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.\nType **5** in the Fx box. Press **Tab** (or click the Fy box) and type **0**. The green **Play** button at the top right of the Fx/Fy box lights up once both lines have a formula.": "你的飛船沒有引擎，無法自己推進——但你可以塑造它周圍的空間。\nFx 與 Fy 是地圖上每一點的力分量，箭頭顯示的就是這個力。飛船一開始是靜止的，會順著箭頭移動。飛船質量為 1 kg，所以 1 N 的力會產生 1 m/s² 的加速度。\n在 **Fx** 方框輸入 **5**。按 **Tab**（或點一下 Fy 方框）輸入 **0**。兩行都有公式後，右上角的綠色 **開始遊玩** 按鈕才會亮起。",
@@ -403,6 +418,7 @@ ZH_TW: dict[str, str] = {
     "Rush Hour": "尖峰時刻",
     "Boomerang": "迴力鏢",
     "Plan B": "B 計畫",
+    "Homecoming": "返家之路",
     "Second Wind": "回氣",
     "Leash": "牽繩",
     "Jump Start": "一躍而起",

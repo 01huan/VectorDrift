@@ -370,3 +370,10 @@ def test_homecoming_plays_through_both_checkpoints_to_the_win(monkeypatch):
             scene.draw(surface)
     assert scene.section_index == 2 and scene.lives == level.lives
     assert scene.total_time == pytest.approx(2.63 + 3.12 + 4.46, abs=0.2)
+
+
+# --- translations -----------------------------------------------------------------------------------------
+@pytest.mark.parametrize("language", ["zh-TW", "ja", "ko"])
+def test_homecoming_has_a_name_in_every_language(language):
+    from vector_drift import i18n
+    assert "Homecoming" in i18n._CATALOGS[language]

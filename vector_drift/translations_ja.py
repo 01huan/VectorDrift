@@ -455,6 +455,21 @@ JA: dict[str, str] = {
     "This time there is only one big rock to get around, and the way below it is closed. Going over it is a single turn to the left. That is what a swirl does, as in {level:2}.": "今回よける大きな岩は 1 つだけで、その下の道はふさがれています。上を越えるには左へ 1 回曲がるだけです。{level:2}のように、それが渦の動きです。",
     "Put the center of the swirl 1 m to the left of the ship, at (7, 0), so that it lifts off upward. F = (-y, x - 7) turns too wide and brushes the small rock. Make Fy twice as strong, F = (-y, 2(x - 7)): the ship climbs past that rock, crosses over the big one and comes down at the planet.": "渦の中心を宇宙船の 1 m 左、(7, 0) に置くと、宇宙船は上へ飛び立ちます。F = (-y, x - 7) では大きく回りすぎて小さな岩をかすめます。Fy を 2 倍の強さにしましょう：F = (-y, 2(x - 7))。宇宙船はその岩の横を上り、大きな岩を越えて、惑星へ下ります。",
     "A swirl around (7, 0), twice as strong in Fy:": "(7, 0) を中心とし、Fy が 2 倍強い渦：",
+    # hints.toml — level 30, section 1
+    "The wall goes from edge to edge, so the only way to the other side is around its end, outside the map. The Unbound near the bottom edge makes that possible: once the ship has it, the map edge does not stop it for the rest of that life.": "壁は端から端まで続いているので、向こう側へ行くには、マップの外で壁の端を回るしかありません。下の端の近くにある境界解除がそれを可能にします。一度取れば、そのライフの間はマップの端に止められません。",
+    "The ship has to go down first and climb again behind the wall. That is the Ramp from {level:19}: Fy = 4(x + 3) points down on the left of x = -3 and up on the right of it.": "宇宙船はまず下り、それから壁の後ろで上らなければなりません。それは{level:19}の傾斜の動きです。Fy = 4(x + 3) は x = -3 の左では下、右では上を向きます。",
+    "Use a second Ramp for Fx. Fx = 1.5(y + 5) is a hard push right as long as the ship is high up, gets weaker on the way down and turns around below y = -5. The ship dives through the Unbound, turns below the wall and climbs behind it to the checkpoint.": "Fx には 2 つ目の傾斜を使いましょう。Fx = 1.5(y + 5) は宇宙船が高い所にいる間は強く右へ押し、下るにつれて弱まり、y = -5 より下では逆向きになります。宇宙船は境界解除を取って下り、壁の下で向きを変え、壁の後ろをチェックポイントまで上ります。",
+    "Two Ramps, one from down to up, one that pushes right less the lower the ship is:": "2 つの傾斜。1 つは下向きから上向きに変わり、もう 1 つは宇宙船が低いほど右へ押す力が弱くなる：",
+    # hints.toml — level 30, section 2
+    "The wormhole is the only way across the wall. The ship keeps its speed and the same field when it jumps. Behind the wall a pillar stands in front of the checkpoint, so the ship has to go over it and come down right behind it.": "壁を越える道はワームホールだけです。宇宙船はジャンプしても速さを保ち、力場も同じです。壁の後ろではチェックポイントの前に柱が立っているので、宇宙船はそれを越えて、すぐ後ろへ下りなければなりません。",
+    "On the left one swirl is enough, as in {level:2}: centered at (-8, -2), it carries the ship along the bottom edge and up into the black hole. But a swirl only gets stronger farther out. On the right side of the wall this one would throw the ship off the top of the map.": "左側では{level:2}のように渦 1 つで十分です。中心を (-8, -2) に置くと、宇宙船は下の端に沿って進み、ブラックホールへ上っていきます。しかし渦は中心から離れるほど強くなります。壁の右側では、この渦は宇宙船をマップの上へ投げ出してしまいます。",
+    "So let a Switch take over there, as in {level:22}: -4((x - 1) + abs(x - 1)) is 0 up to x = 1 and pulls down harder and harder on the right of it. It changes nothing before the wormhole, and behind it the climb bends over the pillar and down to the checkpoint.": "そこで、そこからは{level:22}のようにスイッチに任せましょう。-4((x - 1) + abs(x - 1)) は x = 1 までは 0 で、その右側ではどんどん強く下へ引きます。ワームホールの前では何も変えず、その後ろでは上る道が柱の上で曲がり、チェックポイントへ下ります。",
+    "A swirl around (-8, -2), with a Switch that pulls down from x = 1 on:": "(-8, -2) を中心とする渦と、x = 1 から先で下へ引くスイッチ：",
+    # hints.toml — level 30, section 3
+    "Home is right next door, just behind the wall, but both the wall and the ring around the planet are closed. The Shockwave opens the wall and does not reach the ring. For the ring you need the Shield, and that one is on the far side of the big rock.": "我が家はすぐ隣、壁のすぐ後ろにあります。でも、壁も惑星を囲む輪も閉じています。衝撃波は壁を開きますが、輪には届きません。輪を抜けるにはシールドが必要で、それは大きな岩の向こう側にあります。",
+    "So take the long way around, in one big loop: down, through the gap, under the big rock and up on its right side. A swirl around (-8, -2) turns the ship that way, and a pull toward the line x = -6 brings it back to the left at the end: F = (-(y + 2) + (-6 - x), x + 8).": "だから遠回りをして、大きく一周しましょう。下って、隙間を抜け、大きな岩の下を通り、その右側を上ります。(-8, -2) を中心とする渦が宇宙船をそのように回し、直線 x = -6 への引力が最後に左へ連れ戻します：F = (-(y + 2) + (-6 - x), x + 8)。",
+    "What is missing is a force that sends the ship down at the start and stops its climb at the end. One Switch does both: -3((y + 1) + abs(y + 1)) pulls down above y = -1 and is 0 below it. The ship takes the Shield on the way up, turns left and breaks through one rock of the ring. Welcome home!": "足りないのは、最初に宇宙船を下へ送り、最後に上昇を止める力です。1 つのスイッチが両方をこなします。-3((y + 1) + abs(y + 1)) は y = -1 より上では下へ引き、下では 0 です。宇宙船は上る途中でシールドを取り、左へ曲がり、輪の岩を 1 つ突き抜けます。おかえりなさい！",
+    "A swirl around (-8, -2), a pull toward x = -6 and a Switch that pulls down above y = -1:": "(-8, -2) を中心とする渦、x = -6 への引力、そして y = -1 より上で下へ引くスイッチ：",
 
     # tutorial.toml — basics
     "Your ship has no engine. You can't push it - but you can shape the space around it.\nFx and Fy are the two parts of the force at every point of the map. The arrows show that force. The ship starts at rest and follows the arrows. Your ship has a mass of 1 kg, so a force of 1 N gives it 1 m/s² of acceleration.\nType **5** in the Fx box. Press **Tab** (or click the Fy box) and type **0**. The green **Play** button at the top right of the Fx/Fy box lights up once both lines have a formula.": "あなたの宇宙船にはエンジンがありません。自分で押すことはできませんが、周囲の空間を形づくることができます。\nFx と Fy はマップ上の各地点における力の 2 つの成分です。矢印がその力を示します。宇宙船は静止状態から始まり、矢印に従って動きます。宇宙船の質量は 1 kg なので、1 N の力で 1 m/s² の加速度が生じます。\n**Fx** ボックスに **5** を入力します。**Tab** を押して（または Fy ボックスをクリックして）**0** を入力します。両方の行に式が入ると、右上の緑色の **プレイ** ボタンが点灯します。",
@@ -596,6 +611,7 @@ JA: dict[str, str] = {
     "Rush Hour": "ラッシュアワー",
     "Boomerang": "ブーメラン",
     "Plan B": "プランB",
+    "Homecoming": "帰路",
     "Second Wind": "セカンドウィンド",
     "Leash": "引き綱",
     "Jump Start": "ジャンプスタート",
