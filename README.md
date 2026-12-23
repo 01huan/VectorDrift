@@ -8,7 +8,7 @@
 >
 > In **Vector Drift**, you play the *Cosmic Architect*. You type two short mathematical formulas, `Fx` and `Fy`, which assign a push to every point in space. The arrows on the screen are the laws of physics you just wrote. Launch the ship and watch it ride your field: it accelerates, curves, bounces off asteroids, slips through wormholes and — if your formulas are good — arrives at its home planet.
 
-This is not a demo of a programming exercise. It is a complete, playable game built from scratch in Python with pygame: a custom expression language (lexer, parser, evaluator), a deterministic fixed-step physics engine, procedurally generated levels checked by an automated validator, an offline AI that *solves* levels with particle-swarm optimization, plus a shop, coins, experience, achievements, a daily challenge, replays, a level editor, a function library, a multiplayer LAN Match and a cloud community. It is fully translated into four languages and backed by more than 4,000 automated tests.
+This is not a demo of a programming exercise. It is a complete, playable game built from scratch in Python with pygame: a custom expression language (lexer, parser, evaluator), a deterministic fixed-step physics engine, procedurally generated levels checked by an automated validator, an offline AI that *solves* levels with particle-swarm optimization, plus a shop, coins, experience, achievements, a daily challenge, replays, a level editor, a function library, a multiplayer LAN Match and a cloud community. It is fully translated into four languages and backed by more than 7,500 automated tests.
 
 **One minute to understand, one minute to run, dozens of hours to master.**
 
@@ -20,7 +20,7 @@ This is not a demo of a programming exercise. It is a complete, playable game bu
 | **Built with** | Python 3.11–3.14, pygame (pygame-ce on 3.14), NumPy; optional Supabase cloud backend |
 | **Platforms** | Windows, macOS, Linux — one-click launchers included |
 | **Languages** | English, 繁體中文, 日本語, 한국어 |
-| **Scale** | 24 campaign levels + endless generated maps + a new daily map every day |
+| **Scale** | 28 campaign levels + endless generated maps + a new daily map every day |
 
 ### Start playing right now
 
@@ -172,7 +172,7 @@ The formulas are not `eval()` strings. Vector Drift implements a small, real lan
 | Roots and rounding | `sqrt`, `abs`, `floor`, `ceil` |
 | Selection | `min`, `max` |
 
-Function names receive the correct number of arguments (`log` also accepts a base); an unknown name is a readable parse error, not a crash. The editor completes names as you type: a popup lists matching signatures (`sin(x)`, `sqrt(x)`, ...) with a one-line explanation, and Tab or Enter inserts the highlighted one with its argument list selected. Custom functions can also be registered in code, which is how the solver's field templates hook into the same evaluator the player uses.
+Function names receive the correct number of arguments (`log` also accepts a base); an unknown name is a readable parse error, not a crash. The editor completes names as you type: a popup lists matching signatures (`sin(x)`, `sqrt(x)`, ...) with a one-line explanation, and Tab or Enter inserts the highlighted one with its argument list selected. Custom functions can also be registered in code; the solver's field templates write the same formula language, so they are parsed and evaluated by the same engine the player uses.
 
 **Example answers** (each pair goes into the two editor boxes):
 
@@ -204,7 +204,7 @@ These are real, tested answers from the campaign, included to show how much vari
 | 4 — First Blast | `3` | `-x - 2y` | A spring toward a slanted line, with a shockwave. |
 | 6 — First Swirl | `-y` | `x + 6` | A swirl that curls under the rocks. |
 | 8 — Jump Start | `1` | `-4y` | A swing that falls into a black hole on its way down. |
-| 11 — First Ramp | `2` | `2(x + 5.5)` | A push that turns from down to up on the way dives under a wall. |
+| 11 — First Ramp | `2` | `2(x + 5.5)` | A push that turns from down to up on the way, diving under a wall. |
 | 12 — Borrowed Time | `1.5` | `-7.5y` | A fast swing around `y = 0` that has to pass through the Extratime. |
 | 13 — U-Turn | `-0.2x` | `-3y` | Two pulls that keep working after the wormhole. |
 | 16 — Breakthrough, section 1 | `y + 3` | `1.5(x + 1)` | One field that pushes down into a wormhole and up again behind it. |
@@ -237,7 +237,7 @@ The tab is only an aid for writing the formulas. Flights, records, achievements,
 
 ## Hints and the AI Solver
 
-Learning is part of the design. On fixed campaign levels, **Hint** opens a step-by-step walkthrough: one idea per page, then a final page that explains the answer and offers one or more complete formulas. The walkthrough teaches *why* a field works, not just what to copy. Applying a revealed answer resets the current section to its start or checkpoint while keeping your lives, best time, coins and clear reward — **Reveal** (250 coins) is the only cost. The answer pages for levels 1 and 2, level 5 (First Swirl, the first swirl) and level 12 (New Horizon, the first checkpoint) are free, so a complete beginner is never stuck behind a price tag.
+Learning is part of the design. On fixed campaign levels, **Hint** opens a step-by-step walkthrough: one idea per page, then a final page that explains the answer and offers one or more complete formulas. The walkthrough teaches *why* a field works, not just what to copy. Applying a revealed answer resets the current section to its start or checkpoint while keeping your lives, best time, coins and clear reward — **Reveal** (250 coins) is the only cost. The answer pages for levels 1 and 2, level 6 (First Swirl, the first swirl) and level 14 (New Horizon, the first checkpoint) are free, so a complete beginner is never stuck behind a price tag.
 
 Random and custom levels have no hand-written hint. Instead they get **Reveal (250 coins)**, an *offline AI Solver* that searches for a working field using **particle-swarm optimization**. It tries a family of parameterized force-field templates (seven of them, from simple attraction to a 37-parameter combined field), moves 150 candidate particles through the search space, simulates each candidate with the **same physics engine the game uses**, and keeps improving the best candidate until the target is reached or a budget of up to 100,000 simulations is spent. It uses all available CPU cores, is deterministic for a given seed, and never contacts a server — the "AI" runs entirely on your machine. The answer it finds is guaranteed to work because success is decided by the real flight simulation, not by a guess.
 
@@ -298,7 +298,7 @@ The last four are built directly from field blocks. Version 1 drew its answers f
 
 The Daily button opens a calendar of your own history, not just a single Play button. Days are marked as **cleared (a green check)**, cleared with an "A" badge after buying the answer, **played but not cleared**, **not played**, or in the future (**dimmed**). **Today has an outline**. The "<" / ">" arrows or the left/right arrow keys move between months, from the **earliest month with a record** up to today's; the page always opens on today's month. Hovering a past day shows its time and lives used. No past calendar day can be replayed — only today, through Play.
 
-**Today not cleared yet does not break it**: the streak shown is the run of consecutive days you *did* clear, ending yesterday, until today is cleared. A day cleared **after paying for the answer still counts** toward that streak. The **Streak bonus** is explained on the page and linked to the XP rules above.
+**Today not cleared yet does not break it**: the streak shown is the run of consecutive days you *did* clear, ending yesterday, until today is cleared. A day cleared **after paying for the answer still counts** toward that streak. The **Streak bonus** is explained on the page and linked to the XP rules below.
 
 ## Coins
 
@@ -307,18 +307,18 @@ Coins are the soft currency of the meta-game. You find them on the map (10 coins
 Coins buy:
 - **Reveal** (250 coins) — the full answer on a hint page, or the solver's field on a random/custom level;
 - the daily answer — `DAILY_ANSWER_COST` is 250 coins, charged once per calendar day for that daily answer;
-- answer pages on fixed **levels 1 and 2** (and levels 5 and 12) are free, as noted in the hint walkthroughs;
+- answer pages on fixed **levels 1 and 2** (and levels 6 and 14) are free, as noted in the hint walkthroughs;
 - ability charges in the shop, from 60 to 180 coins each.
 
 Prices you cannot afford are shown in **red**. Buying a hint is never a punishment: the coins you collected during the run **are kept**, the **clear reward is still paid**, and your best time is recorded — the price is the only cost. There is no "hint penalty" that takes back progress. Coins also appear in the Daily Challenge, where the same rules apply.
 
 ## Experience and Levels
 
-Clears and achievements grant experience; nothing else does. The k-th clear of the same source gives `max(1, base // k)`, so replaying content still pays a little but the big reward is for first discoveries.
+Clears, achievements and daily check-in rewards grant experience; nothing else does. The k-th clear of the same source gives `max(1, base // k)`, so replaying content still pays a little but the big reward is for first discoveries.
 
 | Source | XP |
 |---|---|
-| `XP_FIXED_LEVEL_FIRST`, `XP_FIXED_LEVEL_STEP` | 100 XP for level 1, growing by 20 each level up to 560 XP for level 24. The value goes by the level's number, so it follows the level if the campaign is reordered. |
+| `XP_FIXED_LEVEL_FIRST`, `XP_FIXED_LEVEL_STEP` | 100 XP for level 1, growing by 20 each level up to 640 XP for level 28. The value goes by the level's number, so it follows the level if the campaign is reordered. |
 | `XP_RANDOM_MAP` | 150 XP for the first clear of each random map. |
 | `XP_DAILY` | 300 XP for a daily clear, plus a streak bonus. |
 | `XP_ACHIEVEMENT_TIERS` | 10, 20, 30 and 40 XP for tiers I–IV. |
@@ -405,7 +405,7 @@ Saved functions appear in the Blocks tab's **+ Add block** menu, in the game and
 
 ## Community
 
-With a Supabase account, the Community pages turn the game into a shared laboratory. The Levels and Functions tabs let you publish levels and functions, browse what others have made, search by name or uploader with forgiving fuzzy matching, sort by date, popularity, rating or usage, favourite items, give five-star ratings, and update or delete your own rows. You can inspect a function's formulas before importing it, and imported functions keep their origin so usage statistics are credited to the publisher. Community levels get local ids in a negative namespace derived from the remote row, so an uploader can never collide with a built-in level or one of your own. Statistics such as play counts, clear counts, ratings and ability usage are shown on the cards; player identity in those statistics is hashed per item, while one display name per player keeps attribution consistent. Everything downloaded is validated before it becomes playable. With no account the game simply hides these pages and uses a local guest profile.
+With a Supabase account, the Community pages turn the game into a shared laboratory. The Levels and Functions tabs let you publish levels and functions, browse what others have made, search by name or uploader with forgiving fuzzy matching, sort by date, popularity, rating or usage, favourite items, give five-star ratings, and update or delete your own rows. You can inspect a function's formulas before importing it, and imported functions keep their origin so usage statistics are credited to the publisher. Community levels get local ids in a negative namespace derived from the remote row, so an uploader can never collide with a built-in level or one of your own. Statistics such as play counts, clear counts, ratings and ability usage are shown on the cards; player identity in those statistics is hashed per item, while one display name per player keeps attribution consistent. Everything downloaded is validated before it becomes playable. Without an account you can still browse and import what others made - uploading, favouriting, rating and managing your own rows ask you to log in - and the game otherwise uses a local guest profile.
 
 ## LAN Match (Versus)
 
@@ -591,7 +591,7 @@ The Settings screen offers separate music and sound sliders, toggles, display mo
 
 ### Level design check
 
-`tools/check_level_design.py` measures whether a level can be passed without its idea: it flies the Hint answers, every constant force, the level without its key pickup or wormhole, millions of single blocks, and random answers. `docs/level-design-notes.md` explains the seven criteria and records how the newest levels were designed. It also measures generated levels (a Random Drift map has no Hint answer, so criteria 1, 5 and 7 are skipped and 2, 3, 4 and 6 still run). The level is given by its **id**, not its number:
+`tools/check_level_design.py` measures whether a level can be passed without its idea: it flies the Hint answers, every constant force, the level without its key pickup or wormhole, millions of single blocks, and random answers. `docs/level-design-notes.md` explains the seven criteria and records how the newest levels were designed. It also measures generated levels (a Random Drift map has no Hint answer, so criteria 1, 5 and 7 are skipped; 2, 4 and 6 still run, and 3 runs when the screen has a key element). The level is given by its **id**, not its number:
 
 ```bash
 python tools/check_level_design.py --level 18          # the full check, some minutes
@@ -633,7 +633,7 @@ SUPABASE_URL=https://<your-project>.supabase.co
 SUPABASE_KEY=<your-anon-key>
 ```
 
-Apply `docs/supabase_schema.sql` in your Supabase project first; it defines the tables and database functions for profiles, levels, functions, ratings, favourites and usage counters. On login, the game compares local and cloud profiles, keeps the newer progress, and writes the result back so the two converge. Saved data includes best times, clears, coins, XP, achievements, daily records, custom levels, saved functions, replays, abilities, settings and the display name. Without configuration the game simply skips the account screens and uses a local profile.
+Apply `docs/supabase_schema.sql` in your Supabase project first; it defines the tables and database functions for profiles, levels, functions, ratings, favourites and usage counters. On login, the game compares local and cloud profiles, keeps the newer progress, and writes the result back so the two converge. Saved data includes best times, clears, coins, XP, achievements, daily records, custom levels, saved functions, replays, abilities, the interface language and the display name. Without configuration the game simply skips the account screens and uses a local profile.
 
 ## Project Structure
 
@@ -642,22 +642,26 @@ VectorDrift/
 ├── main.py                     Entry point: display, audio, scene manager, game loop
 ├── run.bat / run.sh / run.command   One-click launchers for each platform
 ├── requirements.txt            Runtime dependencies
+├── requirements-dev.txt        Runtime dependencies plus pytest and pytest-xdist
+├── pyproject.toml              Package metadata, pytest and ruff settings
 ├── docs/supabase_schema.sql    Optional cloud database schema
 ├── docs/level-design-notes.md  How the newer campaign levels were designed and measured
 ├── assets/
 │   ├── images/                 Ship, planet, rock, pickup, ability and story art
 │   ├── music/                  Five background tracks
-│   └── sounds/                 Twenty-five sound effects
+│   ├── sounds/                 Twenty-five sound effects
+│   └── fonts/                  The bundled Noto Sans CJK face
 ├── tools/
 │   ├── make_music.py           Synthesizes the music tracks
 │   ├── make_sounds.py          Synthesizes the sound effects
 │   ├── check_daily.py          Checks the daily generator
 │   ├── check_level_design.py   Measures how hard a level is to pass (campaign or generated)
 │   ├── measure_random_level.py Multi-seed difficulty of a Random Drift card, with intervals
+│   ├── difficulty_index.py     Difficulty index of the campaign levels (run by hand)
 │   ├── fast_flight.py          Flies many force fields at once for that check
 │   ├── daily_report.py         Template mix and timing of either daily generator version
 │   └── play_report.py          Summarizes the local play log
-├── tests/                      324 test modules + conftest, 7,551 collected tests
+├── tests/                      324 test modules + conftest, 7,586 collected tests
 └── vector_drift/
     ├── config.py               Layout, physics, economy and daily constants
     ├── expr_lexer/parser/grammar/evaluator/registry.py   The formula language
@@ -692,7 +696,7 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The suite contains 324 test modules plus a shared conftest; `pytest` collects 7,551 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`), which is how CI runs the suite.
+The suite contains 324 test modules plus a shared conftest; `pytest` collects 7,586 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`), which is how CI runs the suite.
 
 To extend the game: add fixed levels to `data_levels.py`; add a random difficulty in `level_presets.py`; add a pickup with one effect function, one renderer and one placement rule; add a solver template to `solver/templates.py`; add a translation in `translations.py` (and the Japanese/Korean catalogues); add art or audio to `assets/` using the slot names documented in the asset READMEs. Each of these is designed as a registry or a data table, so new content does not require rewriting the game loop.
 
