@@ -62,3 +62,15 @@ def test_no_answer_tried_arrives_in_section_one_without_the_unbound():
     answers = check.random_answers(200) + check.same_kind_answers(BLOCKS_1, 300)
     assert check.answers_that_arrive(BARE_1, answers) == []
     assert len(check.answers_that_arrive(SECTION_1, answers)) > 5       # the set does hold answers
+
+
+# --- section 1, criteria 4 and 6: simpler answers and random ones ------------------------------------
+def test_one_block_of_a_thin_grid_does_not_arrive_in_section_one():
+    # The full grid (13,267,701): none.
+    size, found = check.single_blocks(SECTION_1, every=32)
+    assert size > 3000 and found == []
+
+
+def test_random_answers_hardly_ever_arrive_in_section_one():
+    found = check.answers_that_arrive(SECTION_1, check.random_answers(200))
+    assert len(found) < check.RANDOM_LIMIT * 200
