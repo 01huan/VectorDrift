@@ -39,3 +39,8 @@ def test_section_one_goes_under_the_column_and_over_the_pillar():
     top = max((p for p in path if p[0] < 4), key=lambda p: p[1])
     assert bottom[1] < -3 and 5 < bottom[0] < 8            # one Swirl cannot turn left here
     assert top[1] > 3 and 0 < top[0] < 3                   # and right here
+
+
+# --- section 1, criteria 2 and 3: constant forces, two blocks without a Pull ---------------------
+def test_no_constant_force_arrives_in_section_one():
+    assert check.arrivals(SECTION_1, check.constant_pushes()) == []
