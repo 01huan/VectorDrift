@@ -1214,7 +1214,7 @@ LEVELS = [
             ),
         ),
     ),
-    # Boomerang, the last level but one of the campaign, right before Grand Tour:
+    # Boomerang, the last level before the two that close the campaign:
     # three sections, two checkpoints; pan (0, 13) up, then (16, 13) up and to the
     # right, world (-8, -6.5) -> (-7, 6) (checkpoint) -> (8, 19.5) (checkpoint)
     # -> (23, 32). The screens share y >= 5.5 of
