@@ -158,3 +158,14 @@ def test_the_last_single_blocks_of_section_two_do_not_come_back():
 def test_random_answers_hardly_ever_arrive_in_section_two():
     found = check.answers_that_arrive(SECTION_2, check.random_answers(200))
     assert len(found) < check.RANDOM_LIMIT * 200
+
+
+# --- section 2, criteria 5 and 7: small changes, spare time ------------------------------------------
+def test_every_neighbour_of_section_two_arrives():
+    near = [check.arrives(SECTION_2, blocks) for blocks in check.neighbours(BLOCKS_2)]
+    assert len(near) == 12 and all(near)
+
+
+def test_the_reference_answer_of_section_two_has_no_clock_to_beat():
+    flight = check.fly(SECTION_2, *FORMULA_2)
+    assert flight.time <= SECTION_2.time_limit - 3               # 3.12 s of 8 s
