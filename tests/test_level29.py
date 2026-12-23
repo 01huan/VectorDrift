@@ -126,3 +126,18 @@ def test_hardly_any_two_blocks_without_a_swirl_arrive_in_section_two():
 
 def test_section_two_has_no_pickup_or_wormhole_to_take_away():
     assert check.without_key_element(SECTION_2) is None
+
+
+# --- section 2, criteria 4 and 6: simpler answers and random ones -----------------------------------
+def test_only_swirls_arrive_among_the_single_blocks_of_section_two():
+    # One Swirl is the answer here, so single Swirls may arrive, but not many: 343 of
+    # the 879,476 single blocks with every 8th slider step (2,600 allowed), and no
+    # Push and no Pull of the full grid (262,701).
+    size, found = check.single_blocks(SECTION_2, every=32)
+    assert size > 3000 and len(found) <= 16
+    assert {blocks[0].kind for blocks in found} <= {"swirl"}
+
+
+def test_random_answers_hardly_ever_arrive_in_section_two():
+    found = check.answers_that_arrive(SECTION_2, check.random_answers(200))
+    assert len(found) < check.RANDOM_LIMIT * 200
