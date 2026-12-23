@@ -257,6 +257,17 @@ KO: dict[str, str] = {
     "Swing low with the pull from {level:15}: Fy = 8(-3.5 - y) swings the ship from the bottom edge up to y = 0 and back down, 3.4 m on each side of the line y = -3.5. A steady Fx = 1.5 brings it down into the gap at the bottom of its second swing.": "{level:15}의 당기는 힘으로 낮게 흔드세요. Fy = 8(-3.5 - y)는 우주선을 아래쪽 가장자리에서 y = 0까지 흔들었다가 돌아오게 합니다. y = -3.5 선 위아래로 3.4 m씩입니다. 일정한 Fx = 1.5로 두 번째 흔들림의 바닥에서 틈으로 내려갑니다.",
     "Keep both. A steady push carries the ship 4 times as far in twice the time, so the next swing is longer: over the pillar and down to the planet in the corner.": "둘 다 그대로 두세요. 일정한 힘은 2배의 시간에 4배 멀리 옮기므로 다음 흔들림은 더 깁니다. 기둥을 넘어 모서리의 행성으로 내려갑니다.",
     "A steady push right, with a strong pull toward y = -3.5:": "일정하게 오른쪽으로 미는 힘과 y = -3.5 쪽으로 강하게 당기는 힘:",
+    # hints.toml — level 29, section 1
+    "A column hangs from the top edge, and behind it a pillar stands on the bottom edge. The ship has to go down under the first one and then up over the second one.": "위쪽 가장자리에 기둥이 매달려 있고, 그 뒤에는 다른 기둥이 아래쪽 가장자리에 서 있습니다. 우주선은 첫 번째 기둥 밑을 지난 다음 두 번째 기둥 위를 넘어야 합니다.",
+    "Use the pull from {level:15}: a pull toward the line y = 0 swings the ship from 4 m above it to 4 m below it and back up. The checkpoint is on the left this time, so Fx has to be negative.": "{level:15}의 당기는 힘을 쓰세요. y = 0 선 쪽으로 당기는 힘은 우주선을 선 위 4 m에서 아래 4 m까지 흔들었다가 다시 위로 보냅니다. 이번에는 체크포인트가 왼쪽에 있으니 Fx는 음수여야 합니다.",
+    "Fy = -3y swings the ship down, up and down again while a gentle Fx = -1 carries it to the left: under the column, over the pillar and down to the checkpoint.": "Fy = -3y가 우주선을 아래, 위, 다시 아래로 흔드는 동안 약한 Fx = -1이 왼쪽으로 옮깁니다. 위 기둥 밑을 지나고, 아래 기둥을 넘어, 체크포인트로 내려갑니다.",
+    "A steady push left, with a pull toward y = 0:": "일정하게 왼쪽으로 미는 힘과 y = 0 쪽으로 당기는 힘:",
+
+    # hints.toml — level 29, section 2
+    "A new section is a new map. The ship starts again from rest among other rocks, so the formula that flew the last section may not work here. Look at the rocks first, then choose a field.": "새 구역은 새 맵입니다. 우주선은 다시 정지 상태에서 출발하고 주변의 바위도 다르므로, 지난 구역을 날게 한 공식이 여기서는 통하지 않을 수 있습니다. 먼저 바위를 살펴본 다음 힘의 장을 고르세요.",
+    "This time there is only one big rock to get around, and the way below it is closed. Going over it is a single turn to the left. That is what a swirl does, as in {level:2}.": "이번에는 돌아가야 할 큰 바위가 하나뿐이고, 그 아래쪽 길은 막혀 있습니다. 위로 넘어가려면 왼쪽으로 한 번만 돌면 됩니다. {level:2}에서처럼 소용돌이가 하는 일이 바로 그것입니다.",
+    "Put the center of the swirl 1 m to the left of the ship, at (7, 0), so that it lifts off upward. F = (-y, x - 7) turns too wide and brushes the small rock. Make Fy twice as strong, F = (-y, 2(x - 7)): the ship climbs past that rock, crosses over the big one and comes down at the planet.": "소용돌이 중심을 우주선에서 왼쪽으로 1 m 떨어진 (7, 0)에 두면 우주선이 위로 떠오릅니다. F = (-y, x - 7)은 너무 크게 돌아 작은 바위를 스칩니다. Fy를 2배 강하게 하세요: F = (-y, 2(x - 7)). 우주선은 그 바위 옆을 올라가 큰 바위를 넘고 행성으로 내려갑니다.",
+    "A swirl around (7, 0), twice as strong in Fy:": "(7, 0)을 중심으로 하고 Fy가 2배 강한 소용돌이:",
 
     # tutorial.toml — the vector field lesson
     "Story": "스토리", "Basics": "기초",
@@ -383,6 +394,7 @@ KO: dict[str, str] = {
     "Change of Course": "항로 변경",
     "Rush Hour": "러시아워",
     "Boomerang": "부메랑",
+    "Plan B": "플랜 B",
     "Second Wind": "세컨드 윈드",
     "Leash": "목줄",
     "Jump Start": "점프 스타트",

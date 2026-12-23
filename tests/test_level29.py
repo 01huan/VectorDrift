@@ -245,3 +245,10 @@ def test_plan_b_plays_through_its_checkpoint_to_the_win(monkeypatch):
             scene.draw(surface)
     assert scene.section_index == 1 and scene.lives == level.lives
     assert scene.total_time == pytest.approx(5.68 + 3.87, abs=0.2)
+
+
+# --- translations -----------------------------------------------------------------------------------------
+@pytest.mark.parametrize("language", ["zh-TW", "ja", "ko"])
+def test_plan_b_has_a_name_in_every_language(language):
+    from vector_drift import i18n
+    assert "Plan B" in i18n._CATALOGS[language]
