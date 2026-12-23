@@ -268,3 +268,18 @@ def test_most_neighbours_of_section_three_arrive():
 def test_the_reference_answer_of_section_three_has_no_clock_to_beat():
     flight = check.fly(SECTION_3, *FORMULA_3)
     assert flight.time <= SECTION_3.time_limit - 3               # 4.46 s of 8 s
+
+
+# --- criterion 8: the difficulty index -----------------------------------------------------------------
+SCREENS = ((SECTION_1, FORMULA_1, BLOCKS_1), (SECTION_2, FORMULA_2, BLOCKS_2), (SECTION_3, FORMULA_3, BLOCKS_3))
+
+
+def test_the_index_of_homecoming_rises_to_the_highest_of_the_campaign():
+    scores = [difficulty_index.section_score(level, HintAnswer(*formula, blocks=tuple(blocks)))
+              for level, formula, blocks in SCREENS]
+    assert (scores[2].blocks, scores[2].nz, scores[2].frac, scores[2].key, scores[2].timed) == (3, 8, 0, 1, 0)
+    one, two, three = (score.total for score in scores)
+    assert 6 <= one <= two <= three                                  # 6.74, 6.90 and 8.81
+    assert 8.8 <= three <= 10
+    index = difficulty_index.level_index([one, two, three])
+    assert 9.6 <= index <= 10.8                                      # 9.61; Rush Hour's 9.49 is next
