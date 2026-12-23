@@ -1365,4 +1365,16 @@ LEVELS = [
 ]
 
 
+# Homecoming (id 30), to go last, after Grand Tour: three screens that review the field
+# blocks and the key elements, each in a pair no level has had yet.
+# Section 1: F = (1.5(y + 5), 4(x + 3)), two Ramps and an Unbound. A wall goes from edge
+# to edge; the ship dives through the Unbound, turns outside the map, 2 m below the
+# bottom edge, and climbs behind the wall to the checkpoint.
+_LEVEL_30_SECTION_1 = SectionSpec(
+    start=(-8.0, 4.0), target_center=(8.1, 4.3), target_radius=1.0, time_limit=8.0,
+    # The wall, from edge to edge.
+    obstacles=tuple(ObstacleSpec(center=(3.2, round(-7.4 + 1.55 * i, 2)), radius=0.8) for i in range(10)),
+    pickups=(PickupSpec(center=(-0.4, -6.3), radius=0.45, kind="unbound"),),
+)
+
 __all__ = ["LEVELS"]

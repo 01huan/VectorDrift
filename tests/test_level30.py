@@ -1,0 +1,41 @@
+"""Homecoming (id 30, after Grand Tour): three screens that review the field blocks and the key elements in new pairs.
+
+The sections live in module constants until all of them are done. The grids here
+are thin; tools/check_level_design.py flies the full ones (see docs/level-design-notes.md).
+"""
+
+from tools import check_level_design as check
+from vector_drift.data import LevelSpec
+from vector_drift.data_levels import _LEVEL_30_SECTION_1 as S1
+from vector_drift.field_blocks import Block
+from vector_drift.physics import Outcome
+
+
+def screen(section):
+    return LevelSpec(id=30, name="Homecoming", ship_id="ship01", start=section.start,
+                     target_center=section.target_center, target_radius=section.target_radius,
+                     time_limit=section.time_limit, obstacles=section.obstacles,
+                     pickups=section.pickups, holes=section.holes)
+
+
+SECTION_1 = screen(S1)
+FORMULA_1 = ("1.5(y + 5)", "4(x + 3)")
+BLOCKS_1 = [Block("ramp", {"target": "fx", "var": "y"}, {"c": -5.0, "k": 1.5}),
+            Block("ramp", {"target": "fy", "var": "x"}, {"c": -3.0, "k": 4.0})]
+
+
+# --- section 1, criterion 1: the reference answer ----------------------------------------------
+def test_the_blocks_of_section_one_write_its_formula():
+    assert check.compose(BLOCKS_1) == FORMULA_1
+
+
+def test_the_reference_answer_of_section_one_takes_the_unbound_and_arrives():
+    flight = check.fly(SECTION_1, *FORMULA_1)
+    assert flight.outcome is Outcome.REACHED and flight.bounces == 0
+    assert [event["kind"] for event in flight.pickup_events] == ["unbound"]
+
+
+def test_section_one_turns_outside_the_map_below_the_wall():
+    path = list(check.fly(SECTION_1, *FORMULA_1).trail)
+    x, y = min(path, key=lambda p: p[1])
+    assert y < -9 and 0 < x < 5                   # 7.5 m is the bottom edge, 3.2 the wall
