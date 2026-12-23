@@ -170,6 +170,18 @@ def test_the_key_element_is_named_and_taken_away(level_id, section, name):
     assert gone == (1 if name in ("wormhole", "Extratime") else len(level.pickups))
 
 
+def test_every_key_element_of_a_screen_is_taken_away_on_its_own(capsys):
+    level = section_level(get_level(14), 1)             # Boomerang, section 2: a Shockwave, then a Shield
+    keys = check.without_key_elements(level)
+    assert [name for name, _bare in keys] == ["Shield", "Shockwave"]
+    assert [[p.kind for p in bare.pickups] for _name, bare in keys] == [["shockwave"], ["shield"]]
+    assert check.without_key_element(level) == keys[0]
+    assert check.without_key_elements(get_level(1)) == []
+    check.check_screen(level, get_hint(14, 1).answers[:1], every=200, count=20, near=20)
+    out = capsys.readouterr().out
+    assert "  3. without the Shield: " in out and "  3. without the Shockwave: " in out
+
+
 # --- the script ---------------------------------------------------------------------------
 def test_a_level_without_reference_answers_skips_the_answer_criteria(capsys):
     # A generated level has no Hint answer: 1, 5 and 7 cannot run.

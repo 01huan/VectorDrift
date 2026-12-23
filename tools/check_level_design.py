@@ -259,14 +259,19 @@ def same_kind_answers(blocks, count, seed=SEED):
 
 
 # --- the report -------------------------------------------------------------------------------
-def without_key_element(level):
-    """(what is taken away, the level without it), or None when nothing on the screen is a must."""
-    if level.holes:
-        return "wormhole", replace(level, holes=())
+def without_key_elements(level):
+    """[(what is taken away, the level without it)], one kind of wormhole or pickup at a time."""
+    found = [("wormhole", replace(level, holes=()))] if level.holes else []
     for kind in KEY_PICKUPS:
         if any(p.kind == kind for p in level.pickups):
-            return kind.capitalize(), replace(level, pickups=tuple(p for p in level.pickups if p.kind != kind))
-    return None
+            found.append((kind.capitalize(),
+                          replace(level, pickups=tuple(p for p in level.pickups if p.kind != kind))))
+    return found
+
+
+def without_key_element(level):
+    """The first of without_key_elements, or None when nothing on the screen is a must."""
+    return next(iter(without_key_elements(level)), None)
 
 
 def open_way(level, cell=0.05):
@@ -356,19 +361,20 @@ def check_screen(level, answers, *, every=COARSE, count=RANDOM_ANSWERS, near=500
     constants = constant_pushes()
     found = arrivals(level, constants)
     line(2, f"constant pushes that arrive: {len(found)} of {len(constants[0][1]['fx'])}", not found)
-    key = without_key_element(level)
+    keys = without_key_elements(level)
     tried = random_answers(count) + [blocks for answer in answers
                                      for blocks in same_kind_answers(list(answer.blocks), near)]
-    if key is not None:
-        name, bare = key
-        found = answers_that_arrive(bare, tried)
+    if keys:
         whole = answers_that_arrive(level, tried)
-        line(3, f"without the {name}: {len(found)} of {len(tried)} answers arrive "
-                f"({len(whole)} do with it)", not found)
+        for name, bare in keys:                 # with several key elements each one is a must
+            found = answers_that_arrive(bare, tried)
+            line(3, f"without the {name}: {len(found)} of {len(tried)} answers arrive "
+                    f"({len(whole)} do with it)", not found)
         way = open_way(level)
         out(f"     a way past the rocks that touches no {'wormhole' if level.holes else 'pickup'}: "
             f"{'yes' if way else 'none'}")
-        if timed and name == "Extratime":
+        name, bare = next((k for k in keys if k[0] == "Extratime"), (None, None))
+        if timed and name:
             size, found = single_blocks(bare, every, jobs)
             line(3, f"without the {name}: {len(found)} of {size} single blocks arrive", not found)
             tried = random_answers(WITHOUT_ANSWERS if count >= RANDOM_ANSWERS else 10 * count, sizes=(2, 2))
