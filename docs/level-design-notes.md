@@ -2035,7 +2035,8 @@ blocks: Swirl, Pull and Switch. Key elements: the Shockwave for the wall, the Sh
 | Round | Change | Constants | No Shockwave | No Shield | Single | Near | Random | Score |
 |---|---|---|---|---|---|---|---|---|
 | 1 | A wall, a ring of nine equal rocks round the planet, a big rock inside the loop | 0 | 0 | 0 | 0 | 3/18 | 0 | (10.37) |
-| 2 | One big rock, (0.05, 3.9) radius 1.3, as the ring's door | **0** | **0** | **0** | **0** | **17/18** | **0** | **8.81** |
+| 2 | One big rock, (0.05, 3.9) radius 1.3, as the ring's door | 0 | 0 | 0 | 0 | 17/18 | 0 | 8.81 |
+| 3 | The wall is the ring's left side: two rocks on top of it go, the one above moves 0.3 m left | **0** | **0** | **0** | **0** | **17/18** | **0** | **8.81** |
 
 - **Round 1 looked right and did not work:** the answer itself does not arrive. A Shield passes one rock.
   The ship comes to the ring slantwise and touches two of its rocks, so it is thrown back by
@@ -2043,6 +2044,8 @@ blocks: Swirl, Pull and Switch. Key elements: the Shockwave for the wall, the Sh
   neighbour arrives.)
 - **Round 2 gives the ring a door.** One rock wide enough that a ship on this way meets no other, and
   seven that close the rest of the ring. It also tells the player where to go in.
+- **Round 3 only tidies up.** In a picture of the screen two rocks of the ring lay on top of the wall. The wall
+  closes that side alone, so they went; every number stayed the same.
 
 Both keys are a must, and each one closes a different thing. Without the Shockwave the wall shuts off the
 planet and the Shield as well, so the Shield cannot stand in for it. The Shockwave blasts four rocks of the wall and
@@ -2052,8 +2055,8 @@ none of the ring, so it cannot stand in for the Shield.
 
 Start (-8.7, 0), planet (-2.4, 3.4) with radius 1, limit 8 s. The Shockwave: (-6.4, -4.2). The Shield: (1, -0.3).
 The wall: (-5, y) radius 0.8 for y = -7.75, -6.2, ... 7.75. The big rock: (-2, -1.4) radius 2. The ring: (-1.5, 5.3),
-(-3, 5.4), (-4.2, 4.5), (-4.5, 3), (-3.6, 1.7), (-2.2, 1.3) and (-0.8, 2) radius 0.8, and the door (0.05, 3.9)
-radius 1.3. The pan from section 2 is (17, -1.8).
+(-3.3, 5.4), (-3.6, 1.7), (-2.2, 1.3) and (-0.8, 2) radius 0.8, the door (0.05, 3.9) radius 1.3, and the wall on
+its left. The pan from section 2 is (17, -1.8).
 
 | | Criterion | Result | |
 |---|---|---|---|
