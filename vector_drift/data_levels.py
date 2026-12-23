@@ -1385,13 +1385,16 @@ _LEVEL_30_SECTION_2 = SectionSpec(
     start=(-8.0, -6.0), target_center=(8.3, -1.8), target_radius=1.0, time_limit=8.0,
     obstacles=tuple(
         # The wall, from edge to edge.
-        ObstacleSpec(center=(0.0, round(-7.6 + 1.55 * i, 2)), radius=0.8) for i in range(11)
+        ObstacleSpec(center=(0.0, round(-7.0 + 1.55 * i, 2)), radius=0.8) for i in range(10)
     ) + tuple(
         # A column over the way to the black hole.
         ObstacleSpec(center=(-5.2, round(-3.9 + 1.55 * i, 2)), radius=0.8) for i in range(8)
     ) + tuple(
         # A pillar under the arch.
         ObstacleSpec(center=(6.0, round(-0.3 - 1.55 * i, 2)), radius=0.8) for i in range(5)
+    ) + (
+        # Under the black hole; it closes the hole's right side.
+        ObstacleSpec(center=(-1.6, -4.6), radius=1.0),
     ),
     holes=(HoleSpec.from_centers((-2.5, -3.2), (2.5, -2.0), 0.5),),
 )
