@@ -240,3 +240,20 @@ def test_no_answer_tried_arrives_in_section_three_without_both_pickups():
     for _name, bare in keys:
         assert check.answers_that_arrive(bare, answers) == []
     assert len(check.answers_that_arrive(SECTION_3, answers)) > 5       # the set does hold answers
+
+
+# --- section 3, criteria 4 and 6: simpler answers and random ones ------------------------------------
+def test_one_block_of_a_thin_grid_does_not_arrive_in_section_three():
+    # The full grid (13,267,701): none.
+    size, found = check.single_blocks(SECTION_3, every=32)
+    assert size > 3000 and found == []
+
+
+def test_random_answers_hardly_ever_arrive_in_section_three():
+    found = check.answers_that_arrive(SECTION_3, check.random_answers(200))
+    assert len(found) < check.RANDOM_LIMIT * 200
+
+
+def test_section_three_needs_each_of_its_blocks():
+    for i in range(3):
+        assert not check.arrives(SECTION_3, BLOCKS_3[:i] + BLOCKS_3[i + 1:])
