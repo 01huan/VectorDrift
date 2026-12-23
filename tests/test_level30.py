@@ -4,10 +4,14 @@ The sections live in module constants until all of them are done. The grids here
 are thin; tools/check_level_design.py flies the full ones (see docs/level-design-notes.md).
 """
 
+import math
 from dataclasses import replace
+
+import pytest
 
 from tools import check_level_design as check
 from tools import difficulty_index
+from vector_drift import config
 from vector_drift.data import LevelSpec
 from vector_drift.data_levels import _LEVEL_30_SECTION_1 as S1
 from vector_drift.data_levels import _LEVEL_30_SECTION_2 as S2
@@ -297,3 +301,72 @@ def test_homecoming_reviews_the_blocks_and_the_key_elements():
     assert kinds == {"ramp", "swirl", "switch", "pull"}               # four of the five
     elements = [name for level, _formula, _blocks in SCREENS for name, _bare in check.without_key_elements(level)]
     assert sorted(elements) == ["Shield", "Shockwave", "Unbound", "wormhole"]      # four of the five, each once
+
+
+# --- the whole level: checkpoints, pans, win ----------------------------------------------------------------
+def _homecoming():
+    from vector_drift.data_models import multi_section_level
+    return multi_section_level(id=30, name="Homecoming", ship_id="ship01", sections=(S1, S2, S3))
+
+
+def _discs(section):
+    return ([(rock.center, rock.radius) for rock in section.obstacles]
+            + [(pickup.center, pickup.radius) for pickup in section.pickups]
+            + [(center, hole.radius) for hole in section.holes for center in (hole.black_center, hole.white_center)])
+
+
+@pytest.mark.parametrize("k, pan", [(0, (16.1, 10.3)), (1, (17.0, -1.8))], ids=["pan1", "pan2"])
+def test_the_strips_two_screens_of_homecoming_show_hold_only_the_checkpoint(k, pan):
+    from vector_drift.data import section_shift
+    dx, dy = section_shift(_homecoming(), k)
+    assert (dx, dy) == pytest.approx(pan)
+    for section, sx, sy in ((_homecoming().sections[k], dx, dy), (_homecoming().sections[k + 1], -dx, -dy)):
+        # The other screen's map, in this section's coordinates, touches nothing of it.
+        for (x, y), r in _discs(section):
+            assert abs(x - sx) - r > config.WORLD_HALF_W or abs(y - sy) - r > config.WORLD_HALF_H
+
+
+@pytest.mark.usefixtures("pygame_display")
+def test_homecoming_plays_through_both_checkpoints_to_the_win(monkeypatch):
+    from types import SimpleNamespace
+
+    import pygame
+
+    from vector_drift import data
+    from vector_drift.scenes.base import SceneManager
+    from vector_drift.scenes.game import ARRIVED, FLIGHT, PANNING, GameScene
+
+    level = _homecoming()
+    if all(entry.id != 30 for entry in data.LEVELS):
+        monkeypatch.setattr(data, "LEVELS", [*data.LEVELS, level])
+    audio = SimpleNamespace(play=lambda *a, **k: None, start_loop=lambda *a, **k: None,
+                            stop_loop=lambda *a, **k: None)
+    manager = SceneManager(audio)
+    manager.session.level_id = 30
+    scene = GameScene(manager)
+    manager.switch(scene)
+    surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
+    for k, expected in enumerate((PANNING, PANNING, ARRIVED)):
+        section, formula, _blocks = SCREENS[k]
+        assert scene.section_index == k and scene.level.start == section.start
+        scene.editor.set_lines(list(formula))
+        scene._on_text_change(scene.editor)
+        scene._try_launch()
+        flight = scene.flight
+        assert (flight.x, flight.y) == section.start            # its own coordinates
+        assert (flight.vx, flight.vy) == (0.0, 0.0)
+        assert flight.max_steps * config.DT == pytest.approx(section.time_limit, abs=0.01)
+        for _ in range(400):
+            if scene.state != FLIGHT:
+                break
+            scene.update(0.05)
+            assert all(math.isfinite(v) for v in (flight.x, flight.y, flight.vx, flight.vy))
+        assert scene.state == expected                          # it never got stuck
+        assert flight.time <= flight.max_steps * config.DT - 1
+        for _ in range(400):
+            if scene.state != PANNING:
+                break
+            scene.update(0.05)
+            scene.draw(surface)
+    assert scene.section_index == 2 and scene.lives == level.lives
+    assert scene.total_time == pytest.approx(2.63 + 3.12 + 4.46, abs=0.2)
