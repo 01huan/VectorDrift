@@ -7,9 +7,11 @@ are thin; tools/check_level_design.py flies the full ones (see docs/level-design
 from dataclasses import replace
 
 from tools import check_level_design as check
+from tools import difficulty_index
 from vector_drift.data import LevelSpec
 from vector_drift.data_levels import _LEVEL_30_SECTION_1 as S1
 from vector_drift.field_blocks import Block
+from vector_drift.hints import HintAnswer
 from vector_drift.physics import Outcome
 
 
@@ -85,3 +87,10 @@ def test_half_of_the_neighbours_of_section_one_arrive():
 def test_the_reference_answer_of_section_one_has_no_clock_to_beat():
     flight = check.fly(SECTION_1, *FORMULA_1)
     assert flight.time <= SECTION_1.time_limit - 3               # 2.63 s of 8 s
+
+
+# --- section 1, criterion 8: its part of the index -----------------------------------------------------
+def test_section_one_scores_its_part_of_the_index():
+    score = difficulty_index.section_score(SECTION_1, HintAnswer(*FORMULA_1, blocks=tuple(BLOCKS_1)))
+    assert (score.blocks, score.nz, score.frac, score.key, score.timed) == (2, 4, 1, 1, 0)
+    assert 6 <= score.total <= 8                                   # 6.74
