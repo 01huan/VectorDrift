@@ -4,8 +4,13 @@ The sections live in module constants until both are done. The grids here are
 thin; tools/check_level_design.py flies the full ones (see docs/level-design-notes.md).
 """
 
+import math
+
+import pytest
+
 from tools import check_level_design as check
 from tools import difficulty_index
+from vector_drift import config
 from vector_drift.data import LevelSpec
 from vector_drift.data_levels import _LEVEL_29_SECTION_1 as S1
 from vector_drift.data_levels import _LEVEL_29_SECTION_2 as S2
@@ -174,3 +179,69 @@ def test_each_section_of_plan_b_needs_its_own_answer():
 
 def test_the_sections_of_plan_b_use_different_kinds_of_blocks():
     assert {b.kind for b in BLOCKS_1}.isdisjoint(b.kind for b in BLOCKS_2)
+
+
+# --- the whole level: checkpoint, pan, win ----------------------------------------------------------------------
+def _plan_b():
+    from vector_drift.data_models import multi_section_level
+    return multi_section_level(id=29, name="Plan B", ship_id="ship01", sections=(S1, S2))
+
+
+def test_the_strip_both_screens_of_plan_b_show_holds_only_the_checkpoint():
+    from vector_drift.data import section_shift
+    dx, dy = section_shift(_plan_b(), 0)
+    assert (dx, dy) == pytest.approx((-16.8, -3.3))          # down and to the left
+    # The part of section 2 that section 1 also shows, in section 2's coordinates.
+    left, bottom = -config.WORLD_HALF_W - dx, -config.WORLD_HALF_H - dy
+    for rock in S2.obstacles:
+        (x, y), r = rock.center, rock.radius
+        assert x + r < left or y + r < bottom
+    for rock in S1.obstacles:                       # the same part in section 1's coordinates
+        (x, y), r = rock.center, rock.radius
+        assert x - r > config.WORLD_HALF_W + dx or y - r > config.WORLD_HALF_H + dy
+
+
+@pytest.mark.usefixtures("pygame_display")
+def test_plan_b_plays_through_its_checkpoint_to_the_win(monkeypatch):
+    from types import SimpleNamespace
+
+    import pygame
+
+    from vector_drift import data
+    from vector_drift.scenes.base import SceneManager
+    from vector_drift.scenes.game import ARRIVED, FLIGHT, PANNING, GameScene
+
+    level = _plan_b()
+    if all(entry.id != 29 for entry in data.LEVELS):
+        monkeypatch.setattr(data, "LEVELS", [*data.LEVELS, level])
+    audio = SimpleNamespace(play=lambda *a, **k: None, start_loop=lambda *a, **k: None,
+                            stop_loop=lambda *a, **k: None)
+    manager = SceneManager(audio)
+    manager.session.level_id = 29
+    scene = GameScene(manager)
+    manager.switch(scene)
+    surface = pygame.Surface((config.WINDOW_W, config.WINDOW_H))
+    sections, formulas = (SECTION_1, SECTION_2), (FORMULA_1, FORMULA_2)
+    for k, expected in enumerate((PANNING, ARRIVED)):
+        assert scene.section_index == k and scene.level.start == sections[k].start
+        scene.editor.set_lines(list(formulas[k]))
+        scene._on_text_change(scene.editor)
+        scene._try_launch()
+        flight = scene.flight
+        assert (flight.x, flight.y) == sections[k].start        # its own coordinates
+        assert (flight.vx, flight.vy) == (0.0, 0.0)
+        assert flight.max_steps * config.DT == pytest.approx(sections[k].time_limit, abs=0.01)
+        for _ in range(400):
+            if scene.state != FLIGHT:
+                break
+            scene.update(0.05)
+            assert all(math.isfinite(v) for v in (flight.x, flight.y, flight.vx, flight.vy))
+        assert scene.state == expected                          # it never got stuck
+        assert flight.time <= flight.max_steps * config.DT - 1
+        for _ in range(400):
+            if scene.state != PANNING:
+                break
+            scene.update(0.05)
+            scene.draw(surface)
+    assert scene.section_index == 1 and scene.lives == level.lives
+    assert scene.total_time == pytest.approx(5.68 + 3.87, abs=0.2)
