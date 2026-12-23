@@ -55,3 +55,15 @@ def test_hardly_any_two_blocks_without_a_pull_arrive_in_section_one():
 
 def test_section_one_has_no_pickup_or_wormhole_to_take_away():
     assert check.without_key_element(SECTION_1) is None
+
+
+# --- section 1, criteria 4 and 6: simpler answers and random ones -----------------------------------
+def test_one_block_of_a_thin_grid_does_not_arrive_in_section_one():
+    # The full grid (13,267,701): three Swirls, after 33, 24 and 22 bounces.
+    size, found = check.single_blocks(SECTION_1, every=32)
+    assert size > 3000 and found == []
+
+
+def test_random_answers_hardly_ever_arrive_in_section_one():
+    found = check.answers_that_arrive(SECTION_1, check.random_answers(200))
+    assert len(found) < check.RANDOM_LIMIT * 200
