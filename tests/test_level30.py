@@ -74,3 +74,14 @@ def test_one_block_of_a_thin_grid_does_not_arrive_in_section_one():
 def test_random_answers_hardly_ever_arrive_in_section_one():
     found = check.answers_that_arrive(SECTION_1, check.random_answers(200))
     assert len(found) < check.RANDOM_LIMIT * 200
+
+
+# --- section 1, criteria 5 and 7: small changes, spare time ------------------------------------------
+def test_half_of_the_neighbours_of_section_one_arrive():
+    near = [check.arrives(SECTION_1, blocks) for blocks in check.neighbours(BLOCKS_1)]
+    assert len(near) == 8 and 2 * sum(near) >= len(near)          # 6 of 8
+
+
+def test_the_reference_answer_of_section_one_has_no_clock_to_beat():
+    flight = check.fly(SECTION_1, *FORMULA_1)
+    assert flight.time <= SECTION_1.time_limit - 3               # 2.63 s of 8 s
