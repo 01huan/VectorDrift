@@ -39,3 +39,8 @@ def test_section_one_turns_outside_the_map_below_the_wall():
     path = list(check.fly(SECTION_1, *FORMULA_1).trail)
     x, y = min(path, key=lambda p: p[1])
     assert y < -9 and 0 < x < 5                   # 7.5 m is the bottom edge, 3.2 the wall
+
+
+# --- section 1, criterion 2: constant forces -----------------------------------------------------
+def test_no_constant_force_arrives_in_section_one():
+    assert check.arrivals(SECTION_1, check.constant_pushes()) == []
