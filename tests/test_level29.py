@@ -8,6 +8,7 @@ from tools import check_level_design as check
 from tools import difficulty_index
 from vector_drift.data import LevelSpec
 from vector_drift.data_levels import _LEVEL_29_SECTION_1 as S1
+from vector_drift.data_levels import _LEVEL_29_SECTION_2 as S2
 from vector_drift.field_blocks import Block
 from vector_drift.hints import HintAnswer
 from vector_drift.physics import Outcome
@@ -23,6 +24,10 @@ SECTION_1 = screen(S1)
 FORMULA_1 = ("-1", "-3y")
 BLOCKS_1 = [Block("push", {}, {"fx": -1.0, "fy": 0.0}),
             Block("pull", {"axis": "y"}, {"c": 0.0, "m": 0.0, "k": 3.0})]
+
+SECTION_2 = screen(S2)
+FORMULA_2 = ("-y", "2(x - 7)")
+BLOCKS_2 = [Block("swirl", {"direction": "ccw"}, {"a": 7.0, "b": 0.0, "sx": 1.0, "sy": 2.0})]
 
 
 # --- section 1, criterion 1: the reference answer ----------------------------------------------
@@ -88,3 +93,18 @@ def test_section_one_scores_between_a_first_screen_and_an_ascent():
     score = difficulty_index.section_score(SECTION_1, HintAnswer(*FORMULA_1, blocks=tuple(BLOCKS_1)))
     assert (score.blocks, score.nz, score.frac, score.key, score.timed) == (2, 2, 0, 0, 0)
     assert 3.8 <= score.total <= 5.1                              # 4.54
+
+
+# --- section 2, criterion 1: the reference answer ----------------------------------------------
+def test_the_block_of_section_two_writes_its_formula():
+    assert check.compose(BLOCKS_2) == FORMULA_2
+
+
+def test_the_reference_answer_of_section_two_arrives_without_a_bounce():
+    flight = check.fly(SECTION_2, *FORMULA_2)
+    assert flight.outcome is Outcome.REACHED and flight.bounces == 0
+
+
+def test_section_two_goes_over_the_big_rock():
+    path = list(check.fly(SECTION_2, *FORMULA_2).trail)
+    assert max(y for x, y in path if 0 < x < 3) > 4
