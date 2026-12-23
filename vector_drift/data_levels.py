@@ -1351,7 +1351,7 @@ _LEVEL_29_SECTION_2 = SectionSpec(
         # It closes the way below.
         ObstacleSpec(center=(1.6, -5.6), radius=2.0),
         # On its shoulder, in the straight way over the top.
-        ObstacleSpec(center=(5.8, 2.2), radius=0.9),
+        ObstacleSpec(center=(5.2, 2.4), radius=0.9),
     ),
 )
 
