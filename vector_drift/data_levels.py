@@ -1334,7 +1334,7 @@ _LEVEL_29_SECTION_1 = SectionSpec(
         ObstacleSpec(center=(6.5, 0.9), radius=1.0),
         ObstacleSpec(center=(6.6, -0.9), radius=1.0),
         # The pillar, from the bottom edge up.
-        ObstacleSpec(center=(1.7, 1.0), radius=1.8),
+        ObstacleSpec(center=(1.5, 0.9), radius=1.6),
         ObstacleSpec(center=(1.7, -2.4), radius=1.9),
         ObstacleSpec(center=(1.7, -6.0), radius=1.9),
     ),
