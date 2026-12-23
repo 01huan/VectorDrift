@@ -15,6 +15,7 @@ from vector_drift.data_levels import _LEVEL_30_SECTION_3 as S3
 from vector_drift.field_blocks import Block
 from vector_drift.hints import HintAnswer
 from vector_drift.physics import Outcome
+from vector_drift.pickups import SHOCKWAVE_BLAST_RADIUS, obstacles_hit_by_blast
 
 
 def screen(section):
@@ -208,3 +209,34 @@ def test_section_three_flies_one_loop_to_the_ring():
 # --- section 3, criterion 2: constant forces -----------------------------------------------------
 def test_no_constant_force_arrives_in_section_three():
     assert check.arrivals(SECTION_3, check.constant_pushes()) == []
+
+
+# --- section 3, criterion 3: the Shockwave and the Shield -----------------------------------------------
+def test_without_the_shockwave_section_three_is_closed_at_the_wall():
+    # Neither the planet nor the Shield, which could pass one rock, can be reached.
+    assert not check.open_way(replace(SECTION_3, pickups=()))
+    (shield,) = [p for p in SECTION_3.pickups if p.kind == "shield"]
+    assert not check.open_way(replace(SECTION_3, pickups=(), target_center=shield.center,
+                                      target_radius=shield.radius))
+
+
+def test_without_the_shield_section_three_is_closed_at_the_ring():
+    # The Shockwave opens the wall, and not one rock of the ring or the big one.
+    (wave,) = [p for p in SECTION_3.pickups if p.kind == "shockwave"]
+    left, _hit = obstacles_hit_by_blast(wave.center, SHOCKWAVE_BLAST_RADIUS, SECTION_3.obstacles)
+    assert len(SECTION_3.obstacles) - len(left) == 4
+    assert all(rock.center[0] == -5.0 for rock in SECTION_3.obstacles if rock not in left)
+    blasted = replace(SECTION_3, obstacles=tuple(left), pickups=())
+    assert not check.open_way(blasted)
+    (shield,) = [p for p in SECTION_3.pickups if p.kind == "shield"]
+    assert check.open_way(replace(blasted, target_center=shield.center, target_radius=shield.radius))
+
+
+def test_no_answer_tried_arrives_in_section_three_without_both_pickups():
+    # The full check: 0 of 7,000 answers without either of them, 114 with both.
+    answers = check.random_answers(200) + check.same_kind_answers(BLOCKS_3, 800)
+    keys = check.without_key_elements(SECTION_3)
+    assert [name for name, _bare in keys] == ["Shield", "Shockwave"]
+    for _name, bare in keys:
+        assert check.answers_that_arrive(bare, answers) == []
+    assert len(check.answers_that_arrive(SECTION_3, answers)) > 5       # the set does hold answers
