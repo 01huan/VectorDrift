@@ -486,3 +486,24 @@ def test_losing_every_life_in_the_game():
         scene.flight.abort()
         scene._end_flight(Outcome.ABORTED)
     assert "houston" in _unlocked(manager)
+
+
+def test_the_every_level_achievements_ask_for_all_thirty_levels():
+    ids = ach.campaign_level_ids()
+    assert len(ids) == 30 and {29, 30} <= set(ids)          # Plan B and Homecoming count
+    for achievement_id in ("home_sweet_home", "beginners_luck"):
+        assert ach.thresholds(ach.BY_ID[achievement_id])[-1] == 30
+
+
+def test_clearing_all_but_the_last_level_is_not_every_level():
+    manager = _manager()
+    *others, finale = ach.campaign_level_ids()
+    assert finale == 30
+    for lid in others:
+        manager.session.records[lid] = 5.0
+        _clear(manager, level_id=lid, first_try=True, solution_used=False)
+    every = {"home_sweet_home.4", "beginners_luck.4", "look_ma_no_hints"}
+    assert not every & set(_unlocked(manager))
+    manager.session.records[finale] = 5.0
+    _clear(manager, level_id=finale, first_try=True, solution_used=False)
+    assert every <= set(_unlocked(manager))
