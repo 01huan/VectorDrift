@@ -11,6 +11,7 @@ from tools import difficulty_index
 from vector_drift.data import LevelSpec
 from vector_drift.data_levels import _LEVEL_30_SECTION_1 as S1
 from vector_drift.data_levels import _LEVEL_30_SECTION_2 as S2
+from vector_drift.data_levels import _LEVEL_30_SECTION_3 as S3
 from vector_drift.field_blocks import Block
 from vector_drift.hints import HintAnswer
 from vector_drift.physics import Outcome
@@ -32,6 +33,12 @@ SECTION_2 = screen(S2)
 FORMULA_2 = ("-(y + 2)", "2(x + 8) - 4((x - 1) + abs(x - 1))")
 BLOCKS_2 = [Block("swirl", {"direction": "ccw"}, {"a": -8.0, "b": -2.0, "sx": 1.0, "sy": 2.0}),
             Block("switch", {"target": "fy", "var": "x", "side": "above"}, {"c": 1.0, "k": -4.0})]
+
+SECTION_3 = screen(S3)
+FORMULA_3 = ("-(y + 2) + (-6 - x)", "x + 8 - 3((y + 1) + abs(y + 1))")
+BLOCKS_3 = [Block("swirl", {"direction": "ccw"}, {"a": -8.0, "b": -2.0, "sx": 1.0, "sy": 1.0}),
+            Block("pull", {"axis": "x"}, {"c": -6.0, "m": 0.0, "k": 1.0}),
+            Block("switch", {"target": "fy", "var": "y", "side": "above"}, {"c": -1.0, "k": -3.0})]
 
 
 # --- section 1, criterion 1: the reference answer ----------------------------------------------
@@ -177,3 +184,16 @@ def test_section_two_scores_more_than_section_one():
     two = difficulty_index.section_score(SECTION_2, HintAnswer(*FORMULA_2, blocks=tuple(BLOCKS_2)))
     assert (two.blocks, two.nz, two.frac, two.key, two.timed) == (2, 6, 0, 1, 0)
     assert two.total > one.total                                   # 6.90 and 6.74
+
+
+# --- section 3, criterion 1: the reference answer ----------------------------------------------
+def test_the_blocks_of_section_three_write_its_formula():
+    assert check.compose(BLOCKS_3) == FORMULA_3
+    assert all(len(line) <= 40 for line in FORMULA_3)
+
+
+def test_section_three_flies_one_loop_to_the_ring():
+    flight = check.fly(SECTION_3, *FORMULA_3)
+    assert [event["kind"] for event in flight.pickup_events][:2] == ["shockwave", "shield"]
+    path = list(flight.trail)
+    assert min(y for _x, y in path) < -5 and max(x for x, _y in path) > 0.9     # round the big rock
