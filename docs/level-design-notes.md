@@ -200,7 +200,7 @@ its rocks overlap, so the flood fill finds no way across without the wormhole.
   it gave a result. A layout that a person can explain is easier to fix: each of
   the two changes above answers one thing that the round before had shown.
 
-## Winding Road (id 18, level 19, two screens)
+## Winding Road (id 18, level 20, two screens)
 
 **Teaches:** choosing the kind of field. Both screens have a closed wall and one
 Shield, which passes one rock, but the first needs a swing and the second a turn.
@@ -408,7 +408,7 @@ with x.
 - *An S-shaped way,* which no Swirl can fly: a Ramp with a Push cannot fly it either
   with two or three tidy blocks, and it is what the next levels ask for.
 
-## Back Door (id 20, level 26, two screens)
+## Back Door (id 20, level 27, two screens)
 
 **Teaches:** using a pickup as part of the way instead of as a bonus. Each screen
 has a target that rocks close off completely. On the first one a Shockwave makes
@@ -513,7 +513,7 @@ lower left corner.
 - *The Unbound in the lower left corner,* close to the ship: the screens share that
   corner during the pan, so nothing may stand there.
 
-## Grand Tour (id 21, level 28, three screens)
+## Grand Tour (id 21, level 29, three screens)
 
 **Teaches:** choosing the right tool. Each screen asks for another one of the newer
 blocks: a force that grows along the way (Ramp), a force that comes on after a
@@ -738,7 +738,7 @@ x >= 7.2, y >= -2.5 of section 2, with nothing but the checkpoint in it.
 - *An exit in the lower half in section 3:* more than ten times as many Swirls find the planet
   from there, because the hard Pull throws everything across y = 0 again.
 
-## First Switch (id 22, level 21)
+## First Switch (id 22, level 22)
 
 From here on the notes are about the three levels that made the campaign 24 long, with
 ids 22 to 24. They were put in between the others too. All headings on this page,
@@ -831,7 +831,7 @@ Only on an empty map, before the first round:
 - *A Pull plus a Switch:* three things to set at once, too much for the first Switch.
 - *The Switch's line away from 0:* the paths were no better, and x = 0 needs no number.
 
-## Breakthrough (id 23, level 16, two screens)
+## Breakthrough (id 23, level 17, two screens)
 
 **Teaches:** what First Ramp and First Wormhole showed, now together: a force that
 grows with the place turns round when a wormhole changes the place. Then a Shield
@@ -946,7 +946,7 @@ Only on an empty map, before the first rounds:
 - *The swing of section 2 upside down,* from (-9, 4): the same path, but a worse overlap
   with section 1.
 
-## Rush Hour (id 24, level 25, three screens)
+## Rush Hour (id 24, level 26, three screens)
 
 **Teaches:** planning a whole flight against the clock. Borrowed Time asked for one
 Extratime; here every screen does, and each one wants another kind of field.
@@ -1489,7 +1489,7 @@ First Unbound's, as it should be.
 - *A planet where the answer comes in flat (round 9):* the Swirls that were left
   were not choosing the planet but the black hole.
 
-## Leash (id 27, level 18, two screens)
+## Leash (id 27, level 19, two screens)
 
 Winding Road's second screen was the first to ask for three blocks at once: a Swirl
 held back by two Pulls. Leash comes before it and teaches the step with two blocks, a
@@ -1611,7 +1611,7 @@ at (-0.4, -4.9).
 
 Section score 5.90 (section 2: 6.97), so the level's index is 6.97 + 0.4 = 7.37.
 
-## Second Wind (id 28, level 24, two screens)
+## Second Wind (id 28, level 25, two screens)
 
 Rush Hour asks for two things at once on every screen: a field that flies the right
 path, and an Extratime against a clock far shorter than usual. Second Wind comes before
