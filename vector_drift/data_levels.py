@@ -1385,7 +1385,7 @@ _LEVEL_30_SECTION_2 = SectionSpec(
     start=(-8.0, -6.0), target_center=(8.3, -1.8), target_radius=1.0, time_limit=8.0,
     obstacles=tuple(
         # The wall, from edge to edge.
-        ObstacleSpec(center=(0.0, round(-7.0 + 1.55 * i, 2)), radius=0.8) for i in range(10)
+        ObstacleSpec(center=(0.0, round(-7.6 + 1.55 * i, 2)), radius=0.8) for i in range(11)
     ) + tuple(
         # A column over the way to the black hole.
         ObstacleSpec(center=(-5.2, round(-3.9 + 1.55 * i, 2)), radius=0.8) for i in range(8)
