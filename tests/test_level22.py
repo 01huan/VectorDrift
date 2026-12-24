@@ -117,8 +117,8 @@ def test_first_switch_gives_the_xp_of_its_number():
     assert fixed_level_base_xp(22) == 520
 
 
-def test_first_switch_flies_the_first_ship_again():
-    assert default_ship_id(22) == "ship01"              # there are 15 ships for the first 15 levels
+def test_first_switch_flies_the_ship_of_its_number():
+    assert default_ship_id(22) == "ship22"              # it is Level 22
 
 
 # --- translations -----------------------------------------------------------------------------------------

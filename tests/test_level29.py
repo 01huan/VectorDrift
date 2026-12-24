@@ -287,6 +287,6 @@ def test_plan_b_gives_the_xp_of_its_number():
     assert fixed_level_base_xp(29) == 380
 
 
-def test_plan_b_flies_the_fifteenth_ship_and_ascent_the_first_one_again():
-    assert default_ship_id(29) == "ship15"
-    assert default_ship_id(9) == "ship01"               # Level 16 now; there are 15 ships
+def test_plan_b_and_ascent_after_it_fly_the_ships_of_their_numbers():
+    assert default_ship_id(29) == "ship15"              # it is Level 15
+    assert default_ship_id(9) == "ship16"               # and moved Ascent to Level 16

@@ -276,5 +276,5 @@ def test_leash_gives_the_xp_of_its_number():
     assert fixed_level_base_xp(27) == 460
 
 
-def test_leash_flies_the_first_ship_again():
-    assert default_ship_id(27) == "ship01"              # there are 15 ships for the first 15 levels
+def test_leash_flies_the_ship_of_its_number():
+    assert default_ship_id(27) == "ship19"              # it is Level 19

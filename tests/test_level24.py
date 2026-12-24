@@ -231,8 +231,8 @@ def test_rush_hour_gives_the_xp_of_its_number():
     assert fixed_level_base_xp(24) == 600
 
 
-def test_rush_hour_flies_the_first_ship_again():
-    assert default_ship_id(24) == "ship01"              # there are 15 ships for the first 15 levels
+def test_rush_hour_flies_the_ship_of_its_number():
+    assert default_ship_id(24) == "ship26"              # it is Level 26
 
 
 # --- translations -----------------------------------------------------------------------------------------

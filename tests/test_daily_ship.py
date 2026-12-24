@@ -109,7 +109,7 @@ def test_fixed_and_random_levels_keep_their_ship(level_id, ship_id):
     assert _game(_manager(), level_id).ship.id == ship_id
 
 
-@pytest.mark.parametrize("level_id", [None, 0, 1, 11, 15, 16, 99, 900, RANDOM_LEVEL_ID,
+@pytest.mark.parametrize("level_id", [None, 0, 1, 11, 30, 31, 99, 900, RANDOM_LEVEL_ID,
                                       -3, "x", "daybreak", 2.5, True])
 def test_default_ship_id_never_picks_daybreak(level_id):
     assert default_ship_id(level_id) != "daybreak"

@@ -1,12 +1,13 @@
 """Each level flies its own ship: level N flies shipNN, else ship01; no picking."""
 import math
+from dataclasses import replace
 
 import pygame
 import pytest
 
-from vector_drift import data_models
+from vector_drift import config, data_models
 from vector_drift import data
-from vector_drift.data import SHIPS, ShipSpec, default_ship_id, level_ship_id
+from vector_drift.data import SHIPS, ShipSpec, default_ship_id, level_number, level_ship_id
 from vector_drift.level_presets import RANDOM_LEVEL_ID
 from vector_drift.scenes.base import SceneManager
 
@@ -30,9 +31,9 @@ LEVEL_SHIPS = ([(level.id, _ship_for(n)) for n, level in enumerate(data.LEVELS, 
                + [(RANDOM_LEVEL_ID, _ship_for(len(data.LEVELS) + 1))])
 
 
-def test_ships_01_to_15_and_daybreak_share_the_same_physics():
-    # ship01-15 for the levels, daybreak for the daily challenge (test_daily_ship).
-    assert list(SHIPS) == [f"ship{n:02d}" for n in range(1, 16)] + ["daybreak"]
+def test_ships_01_to_30_and_daybreak_share_the_same_physics():
+    # ship01-30 for the levels, daybreak for the daily challenge (test_daily_ship).
+    assert list(SHIPS) == [f"ship{n:02d}" for n in range(1, 31)] + ["daybreak"]
     for sid, ship in SHIPS.items():
         name = "Daybreak" if sid == "daybreak" else sid
         assert (ship.id, ship.name, ship.mass, ship.hull_radius) == (sid, name, 1.0, 0.2)
@@ -45,8 +46,19 @@ def test_level_n_flies_ship_n():
     assert level_ship_id(RANDOM_LEVEL_ID) == _ship_for(len(data.LEVELS) + 1)
 
 
+def test_every_campaign_level_has_a_ship_of_its_own():
+    flown = [level_ship_id(level.id) for level in data.LEVELS]
+    assert flown == [f"ship{n:02d}" for n in range(1, 31)]
+
+
+def test_random_drift_flies_ship01_and_the_daily_challenge_daybreak():
+    assert level_number(RANDOM_LEVEL_ID) == 31   # the slot after the 30 campaign levels
+    assert level_ship_id(RANDOM_LEVEL_ID) == "ship01"
+    assert level_ship_id(config.DAILY_LEVEL_ID) == "daybreak"
+
+
 def test_levels_whose_ship_is_not_made_yet_fly_ship01():
-    for n in (24, 30):                           # ship16+ are not in SHIPS (yet)
+    for n in (31, 40):                           # ship31+ are not in SHIPS (yet)
         assert f"ship{n:02d}" not in SHIPS
         assert level_ship_id(n) == "ship01"
     for odd in (None, 0, -3, "x", 2.5, True):
@@ -55,9 +67,13 @@ def test_levels_whose_ship_is_not_made_yet_fly_ship01():
 
 def test_a_new_ship_in_ships_is_flown_by_its_level(monkeypatch):
     ships = dict(SHIPS)
-    ships["ship16"] = ShipSpec(id="ship16", name="ship16", mass=1.0, hull_radius=0.2)
+    ships["ship31"] = ShipSpec(id="ship31", name="ship31", mass=1.0, hull_radius=0.2)
     monkeypatch.setattr(data_models, "SHIPS", ships)
-    assert level_ship_id(_id_of(16)) == "ship16"
+    assert level_ship_id(RANDOM_LEVEL_ID) == "ship31"            # it sits in slot 31
+    # A 31st campaign level would take that slot, and the ship with it.
+    monkeypatch.setattr(data, "LEVELS", [*data.LEVELS, replace(data.LEVELS[0], id=31)])
+    assert level_ship_id(_id_of(31)) == "ship31"
+    assert level_ship_id(RANDOM_LEVEL_ID) == "ship01"
 
 
 def test_custom_and_community_levels_fly_ship01(monkeypatch):

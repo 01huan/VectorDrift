@@ -399,5 +399,5 @@ def test_homecoming_gives_the_xp_of_its_number():
     assert fixed_level_base_xp(30) == 680
 
 
-def test_homecoming_flies_the_first_ship_again():
-    assert default_ship_id(30) == "ship01"               # there are 15 ships for the first 15 levels
+def test_homecoming_flies_the_ship_of_its_number():
+    assert default_ship_id(30) == "ship30"              # it is Level 30

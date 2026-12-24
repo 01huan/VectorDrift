@@ -193,8 +193,8 @@ def test_winding_road_gives_the_xp_of_its_number():
     assert fixed_level_base_xp(18) == 480
 
 
-def test_winding_road_flies_the_first_ship_again():
-    assert default_ship_id(18) == "ship01"              # there are 15 ships for the first 15 levels
+def test_winding_road_flies_the_ship_of_its_number():
+    assert default_ship_id(18) == "ship20"              # it is Level 20
 
 
 # --- translations -----------------------------------------------------------------------------------------

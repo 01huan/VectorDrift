@@ -200,7 +200,7 @@ def test_breakthrough_gives_the_xp_of_its_number():
 
 
 def test_breakthrough_flies_the_ship_of_its_number():
-    assert default_ship_id(23) == "ship01"
+    assert default_ship_id(23) == "ship17"              # it is Level 17
 
 
 # --- translations -----------------------------------------------------------------------------------------

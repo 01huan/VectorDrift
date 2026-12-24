@@ -138,6 +138,20 @@ def test_every_ship_has_its_own_512px_image():
         image_assets.clear_cache()
 
 
+def test_every_ship_picture_is_512px_with_a_transparent_background():
+    # A picture without an alpha channel would fly inside a coloured square.
+    from vector_drift.data import SHIPS
+    for ship_id in SHIPS:
+        path = image_assets.IMAGES_DIR / image_assets.get_spec(f"ship.{ship_id}").path
+        picture = pygame.image.load(str(path))
+        assert picture.get_size() == (512, 512), ship_id
+        assert picture.get_masks()[3] != 0, f"{ship_id} has no alpha channel"
+        alpha = pygame.surfarray.array_alpha(picture)
+        for edge in (alpha[0], alpha[-1], alpha[:, 0], alpha[:, -1]):
+            assert edge.max() == 0, f"{ship_id} touches the edge of its picture"
+        assert alpha.max() > 250, f"{ship_id} is see-through"
+
+
 def test_planet_has_a_512px_image():
     # Real assets/ on purpose: the target must ship its picture.
     spec = image_assets.get_spec("target.planet")

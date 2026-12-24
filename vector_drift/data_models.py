@@ -164,13 +164,14 @@ def multi_section_level(id, name, ship_id, sections, lives=5):
 
 # Ship skins: same physics, different look (assets/images/ships/<id>.png).
 # The shown name is the id until the team picks real names. Fixed level N
-# flies shipNN (default_ship_id); to add a ship, add its picture and its
+# flies shipNN (default_ship_id), and ship01-30 cover the whole campaign;
+# the random levels after it fly ship01. To add a ship, add its picture and its
 # entry here: the level with its number switches to it on its own.
 # The daily challenge flies its own ship, Daybreak (daily_level.DAILY_SHIP);
 # its id is not shipNN, so no level number ever picks it.
 SHIPS = {
     f"ship{n:02d}": ShipSpec(id=f"ship{n:02d}", name=f"ship{n:02d}", mass=1.0, hull_radius=0.2)
-    for n in range(1, 16)
+    for n in range(1, 31)
 }
 SHIPS["daybreak"] = ShipSpec(id="daybreak", name="Daybreak", mass=1.0, hull_radius=0.2)
 DEFAULT_SHIP_ID = "ship01"

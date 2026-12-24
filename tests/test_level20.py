@@ -224,8 +224,8 @@ def test_back_door_gives_the_xp_of_its_number():
     assert fixed_level_base_xp(20) == 620
 
 
-def test_back_door_flies_the_first_ship_again():
-    assert default_ship_id(20) == "ship01"              # there are 15 ships for the first 15 levels
+def test_back_door_flies_the_ship_of_its_number():
+    assert default_ship_id(20) == "ship27"              # it is Level 27
 
 
 # --- translations -----------------------------------------------------------------------------------------
