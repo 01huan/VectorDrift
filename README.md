@@ -378,7 +378,7 @@ Every ability charge is drawn on its own, with all seven consumable abilities eq
 
 ## Ships, Abilities and the Shop
 
-Campaign levels 1 to 15 each fly their own ship skin — fifteen distinct ships plus the Daybreak used only in the Daily Challenge — and later levels fly the first one again. Skins are cosmetic: every ship has the same mass and hull radius, so unlocking one never changes the difficulty. The shop therefore sells **abilities**, not ships.
+All 30 campaign levels fly their own ship skin — thirty distinct ships, plus the Daybreak used only in the Daily Challenge. Random, custom and community levels fly the first one. Skins are cosmetic: every ship has the same mass and hull radius, so unlocking one never changes the difficulty. The shop therefore sells **abilities**, not ships.
 
 | Ability | Key | Price | Effect |
 |---|---|---|---|
@@ -666,7 +666,7 @@ VectorDrift/
 │   ├── fast_flight.py          Flies many force fields at once for that check
 │   ├── daily_report.py         Template mix and timing of either daily generator version
 │   └── play_report.py          Summarizes the local play log
-├── tests/                      326 test modules + conftest, 7,743 collected tests
+├── tests/                      326 test modules + conftest, 7,749 collected tests
 └── vector_drift/
     ├── config.py               Layout, physics, economy and daily constants
     ├── expr_lexer/parser/grammar/evaluator/registry.py   The formula language
@@ -701,7 +701,7 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The suite contains 326 test modules plus a shared conftest; `pytest` collects 7,743 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`), which is how CI runs the suite.
+The suite contains 326 test modules plus a shared conftest; `pytest` collects 7,749 test cases covering the expression parser, physics outcomes and edge cases, collision geometry, generated levels and their validator, public-level validation, the solver, accounts and cloud sync, replays, the daily generator and calendar, XP and coins, achievements, i18n with verbatim player text, every scene, and the README itself. `pytest-xdist` is included for parallel runs (`pytest -n auto`), which is how CI runs the suite.
 
 To extend the game: add fixed levels to `data_levels.py`; add a random difficulty in `level_presets.py`; add a pickup with one effect function, one renderer and one placement rule; add a solver template to `solver/templates.py`; add a translation in `translations.py` (and the Japanese/Korean catalogues); add art or audio to `assets/` using the slot names documented in the asset READMEs. Each of these is designed as a registry or a data table, so new content does not require rewriting the game loop.
 
