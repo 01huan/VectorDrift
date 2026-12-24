@@ -17,11 +17,13 @@ from vector_drift.scenes.levels import LevelSelectScene
 
 pytestmark = pytest.mark.usefixtures("pygame_display")
 
-NEW = (25, 26, 19, 16, 17, 23, 27, 18, 22, 28, 24, 20, 21)   # in the order of play
+NEW = (25, 26, 19, 16, 17, 29, 23, 27, 18, 22, 28, 24, 20, 21, 30)   # in the order of play
 ERA_18 = (1, 15, 3, 4, 2, 5, 6, 7, 16, 17, 8, 9, 10, 18, 11, 12, 13, 14)     # the 18 levels before 19 to 21
 FIRST_21 = (1, 15, 3, 4, 2, 5, 6, 7, 19, 16, 17, 8, 9, 10, 18, 11, 20, 12, 13, 21, 14)     # before 20 and 21 moved back
 ERA_21 = (1, 15, 3, 4, 2, 5, 6, 7, 19, 16, 17, 8, 9, 10, 18, 11, 12, 13, 20, 14, 21)     # the 21 levels before 22 to 24
 ERA_24 = (1, 15, 3, 4, 2, 5, 6, 7, 19, 16, 17, 8, 9, 23, 10, 18, 11, 22, 12, 13, 24, 20, 14, 21)  # before 25 to 28
+ERA_28 = (1, 15, 25, 3, 4, 2, 5, 26, 6, 7, 19, 16, 17, 8, 9, 23, 10, 27, 18, 11, 22, 12, 13, 28, 24,
+          20, 14, 21)     # the 28 levels before 29 and 30
 OLD_ORDER = (1, 15, 3, 4, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14)     # the 15 levels before them
 
 
@@ -95,7 +97,8 @@ def test_an_unlocked_clear_every_level_achievement_stays_unlocked():
 
 
 def test_the_new_levels_still_pay_their_first_clear_xp():
-    assert [fixed_level_base_xp(level_id) for level_id in NEW] == [140, 240, 300, 320, 340, 400, 440, 460, 500, 560, 580, 600, 640]
+    assert [fixed_level_base_xp(level_id) for level_id in NEW] == [140, 240, 300, 320, 340, 380, 420, 460, 480, 520, 580, 600,
+                                                                         620, 660, 680]
 
 
 # --- a guest save of the game with 18 levels, read from its file ------------------------------------------
@@ -168,7 +171,7 @@ def test_next_level_leads_through_the_whole_campaign():
     route = [data.LEVELS[0].id]
     while (following := data.next_campaign_level_id(route[-1])) is not None:
         route.append(following)
-    assert route == _left(()) and route[-3:] == [20, 14, 21]
+    assert route == _left(()) and route[-3:] == [14, 21, 30]
 
 
 # --- a save of the game with 21 levels, before First Switch, Breakthrough and Rush Hour (ids 22 to 24) ------
@@ -243,15 +246,16 @@ def test_a_save_stopped_at_level_2_of_the_24_level_game_goes_on_to_seesaw():
 
 def test_a_finished_24_level_save_is_led_to_the_four_new_levels():
     manager = _guest_save(ERA_24)
-    assert _left(ERA_24) == [25, 26, 27, 28]        # Seesaw, Jump Start, Leash, Second Wind
-    for expected in (25, 26, 27, 28):
+    left = _left(ERA_24)
+    assert [level_id for level_id in left if level_id < 29] == [25, 26, 27, 28]  # Seesaw, Jump Start, Leash, Second Wind
+    for expected in left:
         scene = _select(manager)
         assert scene.continue_id == expected and scene.continue_button.enabled
         manager.session.records[expected] = 3.0
 
 
 def test_the_four_new_levels_pay_the_first_clear_xp_of_their_numbers():
-    assert [fixed_level_base_xp(level_id) for level_id in (25, 26, 27, 28)] == [140, 240, 440, 560]
+    assert [fixed_level_base_xp(level_id) for level_id in (25, 26, 27, 28)] == [140, 240, 460, 580]
 
 
 @pytest.mark.parametrize("cleared", [0, 17, 24], ids="cleared{}".format)
@@ -267,3 +271,53 @@ def test_a_finished_24_level_save_keeps_its_every_level_achievements():
     achievements.check_state(manager)               # what loading a profile runs: 24 of 28 cleared
     assert achievements.is_unlocked(manager.session, "home_sweet_home.4")
     assert achievements.is_unlocked(manager.session, "beginners_luck.4")
+
+
+# --- a save of the game with 28 levels, before Plan B and Homecoming (ids 29 and 30) -------------------------
+def test_the_levels_after_28_only_slot_in():
+    assert [level.id for level in data.LEVELS if level.id < 29] == list(ERA_28)
+
+
+@pytest.mark.parametrize("cleared", [14, 15, 28], ids="stopped_at_level{}".format)
+def test_a_save_of_the_28_level_game_loads_and_continues_through_what_is_left(cleared):
+    # Stopped at level N of the 28-level game: levels 1 to N cleared there.
+    done = ERA_28[:cleared]
+    manager = _guest_save(done)
+    session = manager.session
+    assert session.records == {level_id: pytest.approx(2.0 + level_id / 10) for level_id in done}
+    assert {level_id: session.fixed_clear_counts.get(level_id, 0) for level_id in ERA_28} == \
+        {level_id: 2 if level_id in done else 0 for level_id in ERA_28}
+    assert session.xp_total == 5000 and session.money.amount == 77     # nothing paid twice, nothing lost
+    assert not {29, 30} & (set(session.records) | set(session.clear_rewarded_levels))
+    left = _left(done)
+    assert left[0] == 29 and left[-1] == 30         # Plan B is Level 15, Homecoming the last one
+    for expected in left:                           # each once, in the new order
+        scene = _select(manager)
+        assert scene.continue_id == expected and scene.continue_button.enabled
+        session.records[expected] = 3.0
+    assert set(session.records) == {level.id for level in data.LEVELS}
+
+
+def test_a_save_stopped_at_the_last_level_of_the_28_level_game_goes_on_there():
+    # Everything but Grand Tour cleared: Plan B first, then Grand Tour, then Homecoming.
+    assert _left(ERA_28[:27]) == [29, 21, 30]
+
+
+def test_a_finished_28_level_save_is_led_to_the_two_new_levels():
+    assert _left(ERA_28) == [29, 30]
+    assert [fixed_level_base_xp(level_id) for level_id in (29, 30)] == [380, 680]
+
+
+@pytest.mark.parametrize("cleared", [0, 14, 28], ids="cleared{}".format)
+def test_every_level_stays_open_for_a_28_level_save(cleared):
+    scene = _select(_guest_save(ERA_28[:cleared]))
+    assert set(_playable(scene)) >= {level.id for level in data.LEVELS}
+
+
+def test_a_finished_28_level_save_keeps_its_every_level_achievements():
+    manager = _guest_save(ERA_28)
+    keys = ("home_sweet_home.4", "beginners_luck.4", "look_ma_no_hints")
+    for key in keys:
+        achievements.unlock(manager, key)
+    achievements.check_state(manager)               # what loading a profile runs: 28 of 30 cleared
+    assert all(achievements.is_unlocked(manager.session, key) for key in keys)

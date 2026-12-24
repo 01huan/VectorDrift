@@ -1,4 +1,4 @@
-"""Second Wind (id 28, Level 24, between Change of Course and Rush Hour): a Switch's kick without a clock, then an Extratime that the clock needs.
+"""Second Wind (id 28, Level 25, between Change of Course and Rush Hour): a Switch's kick without a clock, then an Extratime that the clock needs.
 
 The grids here are thin; tools/check_level_design.py --level 28 --timed flies
 the full ones (see docs/level-design-notes.md).
@@ -49,7 +49,7 @@ def test_second_wind_is_a_fixed_two_section_level_between_change_of_course_and_r
     ids = [level.id for level in data.LEVELS]
     place = ids.index(28)
     assert ids[place - 1:place + 2] == [13, 28, 24]
-    assert level_number(28) == 24
+    assert level_number(28) == 25
     assert LEVEL.lives == 5
 
 
@@ -321,7 +321,7 @@ def test_the_hints_of_second_wind_are_translated(language):
 # --- rewards and ship -----------------------------------------------------------------------------------
 def test_second_wind_gives_the_xp_of_its_number():
     from vector_drift.progression import fixed_level_base_xp
-    assert fixed_level_base_xp(28) == 560
+    assert fixed_level_base_xp(28) == 580
 
 
 def test_second_wind_flies_the_first_ship_again():

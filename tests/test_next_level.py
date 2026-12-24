@@ -40,10 +40,14 @@ def test_next_campaign_level_id_follows_the_campaign():
     assert data.next_campaign_level_id(2) == 5
     assert data.next_campaign_level_id(5) == 26            # First Extratime -> Jump Start
     assert data.next_campaign_level_id(26) == 6            # -> First Unbound
+    assert data.next_campaign_level_id(8) == 29            # New Horizon -> Plan B
+    assert data.next_campaign_level_id(29) == 9            # -> Ascent
     assert data.next_campaign_level_id(10) == 27           # Shortcut -> Leash
     assert data.next_campaign_level_id(27) == 18           # -> Winding Road
     assert data.next_campaign_level_id(13) == 28           # Change of Course -> Second Wind
     assert data.next_campaign_level_id(28) == 24           # -> Rush Hour
+    assert data.next_campaign_level_id(21) == 30           # Grand Tour -> Homecoming
+    assert data.next_campaign_level_id(30) is None         # the finale
 
 
 def test_only_fixed_campaign_levels_have_a_next():
@@ -111,6 +115,17 @@ def test_the_last_campaign_level_has_no_next_button():
     scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
     _click(scene, scene.next_button.rect)
     assert isinstance(manager.scene, WinScene)
+
+
+def test_grand_tour_leads_to_the_finale():
+    manager = _manager(21)
+    scene = WinScene(manager)
+    manager.switch(scene)
+    scene.draw(pygame.Surface((config.WINDOW_W, config.WINDOW_H)))
+    _click(scene, scene.next_button.rect)
+    assert isinstance(manager.scene, GameScene)
+    assert manager.session.level_id == 30 == data.LEVELS[-1].id
+    assert manager.scene.level.name == "Homecoming"
 
 
 @pytest.mark.parametrize("level_id", [999, config.DAILY_LEVEL_ID, 1000, -1])

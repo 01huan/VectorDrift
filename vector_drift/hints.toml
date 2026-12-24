@@ -690,3 +690,73 @@ answers = [
     { kind = "pull", options = { axis = "y" }, params = { c = -3.5, m = 0, k = 8 } },
   ] },
 ]
+
+[level.29.section.1]
+steps = [
+  "A column hangs from the top edge, and behind it a pillar stands on the bottom edge. The ship has to go down under the first one and then up over the second one.",
+  "Use the pull from {level:15}: a pull toward the line y = 0 swings the ship from 4 m above it to 4 m below it and back up. The checkpoint is on the left this time, so Fx has to be negative.",
+  "Fy = -3y swings the ship down, up and down again while a gentle Fx = -1 carries it to the left: under the column, over the pillar and down to the checkpoint.",
+]
+answer_note = "A steady push left, with a pull toward y = 0:"
+answers = [
+  { fx = "-1", fy = "-3y", blocks = [
+    { kind = "push", options = {}, params = { fx = -1, fy = 0 } },
+    { kind = "pull", options = { axis = "y" }, params = { c = 0, m = 0, k = 3 } },
+  ] },
+]
+
+[level.29.section.2]
+steps = [
+  "A new section is a new map. The ship starts again from rest among other rocks, so the formula that flew the last section may not work here. Look at the rocks first, then choose a field.",
+  "This time there is only one big rock to get around, and the way below it is closed. Going over it is a single turn to the left. That is what a swirl does, as in {level:2}.",
+  "Put the center of the swirl 1 m to the left of the ship, at (7, 0), so that it lifts off upward. F = (-y, x - 7) turns too wide and brushes the small rock. Make Fy twice as strong, F = (-y, 2(x - 7)): the ship climbs past that rock, crosses over the big one and comes down at the planet.",
+]
+answer_note = "A swirl around (7, 0), twice as strong in Fy:"
+answers = [
+  { fx = "-y", fy = "2(x - 7)", blocks = [
+    { kind = "swirl", options = { direction = "ccw" }, params = { a = 7, b = 0, sx = 1, sy = 2 } },
+  ] },
+]
+
+[level.30.section.1]
+steps = [
+  "The wall goes from edge to edge, so the only way to the other side is around its end, outside the map. The Unbound near the bottom edge makes that possible: once the ship has it, the map edge does not stop it for the rest of that life.",
+  "The ship has to go down first and climb again behind the wall. That is the Ramp from {level:19}: Fy = 4(x + 3) points down on the left of x = -3 and up on the right of it.",
+  "Use a second Ramp for Fx. Fx = 1.5(y + 5) is a hard push right as long as the ship is high up, gets weaker on the way down and turns around below y = -5. The ship dives through the Unbound, turns below the wall and climbs behind it to the checkpoint.",
+]
+answer_note = "Two Ramps, one from down to up, one that pushes right less the lower the ship is:"
+answers = [
+  { fx = "1.5(y + 5)", fy = "4(x + 3)", blocks = [
+    { kind = "ramp", options = { target = "fx", var = "y" }, params = { c = -5, k = 1.5 } },
+    { kind = "ramp", options = { target = "fy", var = "x" }, params = { c = -3, k = 4 } },
+  ] },
+]
+
+[level.30.section.2]
+steps = [
+  "The wormhole is the only way across the wall. The ship keeps its speed and the same field when it jumps. Behind the wall a pillar stands in front of the checkpoint, so the ship has to go over it and come down right behind it.",
+  "On the left one swirl is enough, as in {level:2}: centered at (-8, -2), it carries the ship along the bottom edge and up into the black hole. But a swirl only gets stronger farther out. On the right side of the wall this one would throw the ship off the top of the map.",
+  "So let a Switch take over there, as in {level:22}: -4((x - 1) + abs(x - 1)) is 0 up to x = 1 and pulls down harder and harder on the right of it. It changes nothing before the wormhole, and behind it the climb bends over the pillar and down to the checkpoint.",
+]
+answer_note = "A swirl around (-8, -2), with a Switch that pulls down from x = 1 on:"
+answers = [
+  { fx = "-(y + 2)", fy = "2(x + 8) - 4((x - 1) + abs(x - 1))", blocks = [
+    { kind = "swirl", options = { direction = "ccw" }, params = { a = -8, b = -2, sx = 1, sy = 2 } },
+    { kind = "switch", options = { target = "fy", var = "x", side = "above" }, params = { c = 1, k = -4 } },
+  ] },
+]
+
+[level.30.section.3]
+steps = [
+  "Home is right next door, just behind the wall, but both the wall and the ring around the planet are closed. The Shockwave opens the wall and does not reach the ring. For the ring you need the Shield, and that one is on the far side of the big rock.",
+  "So take the long way around, in one big loop: down, through the gap, under the big rock and up on its right side. A swirl around (-8, -2) turns the ship that way, and a pull toward the line x = -6 brings it back to the left at the end: F = (-(y + 2) + (-6 - x), x + 8).",
+  "What is missing is a force that sends the ship down at the start and stops its climb at the end. One Switch does both: -3((y + 1) + abs(y + 1)) pulls down above y = -1 and is 0 below it. The ship takes the Shield on the way up, turns left and breaks through one rock of the ring. Welcome home!",
+]
+answer_note = "A swirl around (-8, -2), a pull toward x = -6 and a Switch that pulls down above y = -1:"
+answers = [
+  { fx = "-(y + 2) + (-6 - x)", fy = "x + 8 - 3((y + 1) + abs(y + 1))", blocks = [
+    { kind = "swirl", options = { direction = "ccw" }, params = { a = -8, b = -2, sx = 1, sy = 1 } },
+    { kind = "pull", options = { axis = "x" }, params = { c = -6, m = 0, k = 1 } },
+    { kind = "switch", options = { target = "fy", var = "y", side = "above" }, params = { c = -1, k = -3 } },
+  ] },
+]

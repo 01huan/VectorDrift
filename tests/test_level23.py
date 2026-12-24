@@ -40,7 +40,7 @@ def test_breakthrough_is_a_fixed_two_section_level_between_ascent_and_shortcut()
     ids = [level.id for level in data.LEVELS]
     place = ids.index(23)
     assert ids[place - 1:place + 2] == [9, 23, 10]
-    assert level_number(23) == 16
+    assert level_number(23) == 17
     assert LEVEL.lives == 5
     assert section_shift(LEVEL, 0) == pytest.approx((15.1, 9.2))
 
@@ -196,7 +196,7 @@ def test_breakthrough_plays_through_its_checkpoint_to_the_win():
 # --- rewards --------------------------------------------------------------------------------------------
 def test_breakthrough_gives_the_xp_of_its_number():
     from vector_drift.progression import fixed_level_base_xp
-    assert fixed_level_base_xp(23) == 400
+    assert fixed_level_base_xp(23) == 420
 
 
 def test_breakthrough_flies_the_ship_of_its_number():

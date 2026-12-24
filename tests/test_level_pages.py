@@ -86,12 +86,21 @@ def test_real_levels_show_up_to_the_planned_count():
     _assert_covers(pages, max(highest, config.PLANNED_LEVELS))
 
 
-def test_planned_count_of_24_gives_three_full_width_pages(monkeypatch):
-    assert config.PLANNED_LEVELS == 24
+def test_planned_count_of_30_gives_three_full_pages_and_one_of_three(monkeypatch):
+    assert config.PLANNED_LEVELS == 30
     _fake_levels(monkeypatch, 8, config.PLANNED_LEVELS)
     pages = _walk_pages(_scene())
-    assert [p[0] for p in pages] == [1, 10, 19]
-    assert [len(p) for p in pages] == [9, 9, 6]
+    assert [p[0] for p in pages] == [1, 10, 19, 28]
+    assert [len(p) for p in pages] == [9, 9, 9, 3]
+
+
+def test_every_planned_level_is_made():
+    # So no card of the real campaign says "Coming soon".
+    scene = _scene()
+    assert len(data.LEVELS) == config.PLANNED_LEVELS == len(scene.level_ids)
+    for _ in range(scene.page_count):
+        assert all(level_id in scene.levels for level_id, _rect in scene.cards)
+        scene._turn(1)
 
 
 @pytest.mark.parametrize("planned, highest, shown", [

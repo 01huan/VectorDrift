@@ -1,4 +1,4 @@
-"""Leash (id 27, Level 18, between Shortcut and Winding Road): a swing through a Shockwave's gap, then a Swirl that a Pull holds back.
+"""Leash (id 27, Level 19, between Shortcut and Winding Road): a swing through a Shockwave's gap, then a Swirl that a Pull holds back.
 
 The grids here are thin; tools/check_level_design.py --level 27 flies the full
 ones (see docs/level-design-notes.md).
@@ -35,7 +35,7 @@ def test_leash_is_a_fixed_two_section_level_between_shortcut_and_winding_road():
     ids = [level.id for level in data.LEVELS]
     place = ids.index(27)
     assert ids[place - 1:place + 2] == [10, 27, 18]
-    assert level_number(27) == 18
+    assert level_number(27) == 19
     assert LEVEL.lives == 5
 
 
@@ -273,7 +273,7 @@ def test_leash_plays_through_its_checkpoint_to_the_win():
 # --- rewards and ship -----------------------------------------------------------------------------------
 def test_leash_gives_the_xp_of_its_number():
     from vector_drift.progression import fixed_level_base_xp
-    assert fixed_level_base_xp(27) == 440
+    assert fixed_level_base_xp(27) == 460
 
 
 def test_leash_flies_the_first_ship_again():
