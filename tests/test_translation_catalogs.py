@@ -22,6 +22,7 @@ from string import Formatter
 import pytest
 
 from vector_drift import i18n
+from vector_drift.data_models import SHIPS
 
 CATALOG_LANGUAGES = ("zh-TW", "ja", "ko")
 ALL_LANGUAGES = ("en",) + CATALOG_LANGUAGES
@@ -184,3 +185,12 @@ def test_a_missing_entry_falls_back_to_english(language, monkeypatch):
     template = "Level {level}"
     monkeypatch.delitem(catalog, template)
     assert i18n.t(template, level=5) == "Level 5"
+
+
+@pytest.mark.parametrize("language", CATALOG_LANGUAGES)
+def test_every_ship_name_is_translated_with_its_number(language):
+    catalog = i18n._CATALOGS[language]
+    word = catalog["ship01"].removesuffix(" 01")
+    for ship in SHIPS.values():
+        if ship.id != "daybreak":
+            assert catalog.get(ship.name) == f"{word} {ship.id.removeprefix('ship')}"
